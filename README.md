@@ -1,92 +1,72 @@
-# erp-accounting-service
+## Hướng dẫn sử dụng Template Java XDP Project cho Service
 
+Một ứng dụng hoàn chỉnh sẽ bao gồm 2 phần, Frontend và Backend.
 
+Một project Frontend được hiểu là đại diện cho một Application
 
-## Getting started
+Một project Backend được hiểu là đại diện cho một Service
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Đây là template mẫu cho một project **Backend**. Phục vụ mục đích để lập trình viên có thể nhanh chóng khởi tạo dự án và phát triển trên framework XDP
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Sau khi tạo mới một dự án trắng, sẽ copy toàn bộ source code từ dự án template này vào và thực hiện một số thao tác như sau:
 
-## Add your files
+***Replace toàn bộ project theo keyword***
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_replace.png)
+
+> - erp-accounting => Tên namespace trên Rancher được cấp bởi DevOps, ví dụ (erp)
+> - erp-accounting-service => tên service (lưu ý sẽ phải trùng với app_name khi build ra image trên gitlab-ci pattern tên là *module-app-service* )
+> - Quản lý kế toán => mô tả (ui for erp)
+> - erp-accounting => Topic đặt lịch trên hệ thống core (có thể không sử dụng)
+> - "1.0.0" => version lựa chọn mặc định khi bật ứng dụng (ví dụ: "1.0.0", "qas-1.0.0", "prod-1.0.0" ...)
+> - ["1.0.0", "1.0.1", "1.0.2"] => danh sách version hiện hữu trên registry (ví dụ: ["1.0.0", "1.0.1", "1.0.2"] ...)
+> - erp_accounting_service => Schema của database (đặt theo chuẩn ###_###)
+> - 172.16.101.39 => IP Host của database
+> - 5432 => Port của database
+> - xdp => Username trên database
+> - gjEyCJRruMz28kw96OWXy5JBN9pOROXT => Password trên database
+> - 172.16.101.36 => IP Host của Redis
+> - 6379 => Port của Redis
+> - 172.16.101.36:9092 => Đường dẫn của Kafka
+> - 172.16.101.36:2181 => Đường dẫn của Zookeeper
 
 ```
-cd existing_repo
-git remote add origin http://gitlab.xdp.vn/xdp/erp/erp-accounting/erp-accounting-service.git
-git branch -M main
-git push -uf origin main
+	LƯU Ý KHÔNG SỬA:
+	Sử dụng file application trong project heml3, KHÔNG SỬA một số keyword
+		- DB_HOST
+		- DB_URL
+		- DB_USERNAME
+		- DB_PASSWORD
+		- KAFKA_URL
+		- REDIS_CONFIG
+		- REDIS_HOST
+		- REDIS_PORT
+		- REDIS_URL
+		- API_KEY
+		- ANSI_STATUS
+		- ROUTE_CONTEXT
+		- DATE_FORMAT
+		- TZ
 ```
+## Deploy ứng dụng lên môi trường Rancher
+Devlead sau khi nhận bàn giao Project và Namepsace trên Rancher thì vào khu vực được phân quyền và tạo Catalog trỏ về Project dự án của mình
+( <em>Ví dụ trong trường hợp này là namespace: ebidding và service của mình là ebidding-bsr-service</em> )
+### Tạo Catalog
 
-## Integrate with your tools
+### Chọn namespace đã được phân quyền
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_choice_namespace.png)
 
-- [ ] [Set up project integrations](http://gitlab.xdp.vn/xdp/erp/erp-accounting/erp-accounting-service/-/settings/integrations)
+### Tạo catalog từ source code dự án (lưu ý chọn đúng nhánh source code)
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_add_catalog.png)
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_add_catalog_detail.png)
 
-## Collaborate with your team
+### Chọn Catalog vừa được thêm mới
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_launch.png)
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_choice_launch.png)
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### Kiểm tra một số cấu hình cần thiết
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_choice_launch_2.png)
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_choice_launch_3.png)
 
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Ứng dụng đã chạy thành công
+![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_done.png)
