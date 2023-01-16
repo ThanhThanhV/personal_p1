@@ -71,8 +71,8 @@ cache:
   expries: 5
   expireAfter: write
 nspace:
-  scheduleTopic: erp-accounting
-  sync-service: md-service
+  scheduleTopic: erp-accounting-service
+  sync-service: accounting-service
   token: 1
   policy: false
   cache:

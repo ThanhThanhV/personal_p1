@@ -1,5 +1,5 @@
 dbschema: erp_accounting_service
-applicationName: erp-accounting-service
+applicationName: erp_accounting_service
 DB_HOST: 172.16.101.39
 DB_URL: jdbc:postgresql://172.16.101.39:5432/nspace?stringtype=unspecified
 DB_USERNAME: xdp
@@ -29,9 +29,7 @@ spring:
     date-format: ${DATE_FORMAT}
     time-zone: ${TZ}
   application:
-    name: hcm-time
-  profiles:
-    active: local
+    name: ${applicationName}
   output:
     ansi:
       enabled: never
@@ -66,7 +64,7 @@ spring:
     enabled: false
   kafka:
     bootstrap-servers: 172.16.101.36:9092
-    group: erp-accounting-service
+    group: erp-md-service
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
@@ -109,7 +107,7 @@ nspace:
     config: ${REDIS_CONFIG}
     expires: 0
     expireAfter: write
-  application: erp-accounting-service
+  application: erp-md-service
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
@@ -158,6 +156,11 @@ nspace:
     request:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       url: ${ROUTE_CONTEXT}/wf/request
+    erp_accounting_service:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/erp/accounting
+    #      url: http://localhost:8093
     hcm:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
