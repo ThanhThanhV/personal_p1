@@ -33,7 +33,7 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.editFromId as editFromId " +
             ", thp.transactionNumber as editFromTransactionHeader " +
             " from TransactionHeader th " +
-            " left join TransactionHeader thp on thp.id = th.editFromId" +
+            " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(th.transactionNumber, '')))" +
