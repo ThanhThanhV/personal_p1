@@ -176,3 +176,8 @@ nspace:
       cache:
         expires: 5
         expiresAfter: write
+    erp-md:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/erp/md
+    #      url: http://localhost:8093
