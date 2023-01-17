@@ -73,6 +73,8 @@ subprojects {
             dependency "org.awaitility:awaitility:${awaitilityVersion}"
             dependency "io.vertx:vertx-core:${vertxVersion}"
             dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
+
+            dependency "com.xdp.erp:md-share:${erpShareVersion}"
         }
     }
 
