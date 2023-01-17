@@ -31,10 +31,9 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.modifiedDate as modifiedDate " +
             ", th.salePersonId as salePersonId " +
             ", th.editFromId as editFromId " +
-//            ", (select thp.transactionNumber from TransactionHeader thp " +
-//            " where thp.id = th.editFromId " +
-//            " and thp.status = 1) as editFromTransactionHeader " +
-            " from TransactionHeader th" +
+            ", thp.transactionNumber as editFromTransactionHeader " +
+            " from TransactionHeader th " +
+            " left join TransactionHeader thp on thp.id = th.editFromId" +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(th.transactionNumber, '')))" +
