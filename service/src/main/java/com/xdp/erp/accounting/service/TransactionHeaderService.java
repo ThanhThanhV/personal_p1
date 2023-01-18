@@ -1,9 +1,12 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
+import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import com.xdp.erp.md.share.dto.TransactionItemDTO;
@@ -13,7 +16,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,9 +34,16 @@ public class TransactionHeaderService {
 
     private final TransactionItemRepo transactionItemRepo;
 
-    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo) {
+    private final CoElementRepo coElementRepo;
+
+    private final ErpMdModuleService erpMdModuleService;
+
+    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService) {
         this.repo = repo;
         this.transactionItemRepo = transactionItemRepo;
+        this.coElementRepo = coElementRepo;
+        this.erpMdModuleService = erpMdModuleService;
+
     }
 
 
@@ -114,9 +123,9 @@ public class TransactionHeaderService {
 
         var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
 
-        var transactionHeaderNumber = String.format("%010d", sequence);
+        var documentNumber = String.format("%010d", sequence);
 
-        obj.setTransactionNumber(transactionHeaderNumber);
+        obj.setDocumentNumber(documentNumber);
         obj.setSequence(sequence);
 
         var now = java.time.LocalDate.now();
@@ -203,6 +212,14 @@ public class TransactionHeaderService {
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
 
 
+        var listAccountByType = erpMdModuleService.listAccountIds(cid,uid,"2,4");
+        var listAccountId = new ArrayList<String>();
+
+        for (var accountDTO : listAccountByType){
+            listAccountId.add(accountDTO.getId().toString());
+        }
+
+
         for (TransactionItemDTO item : request.getItems()){
             item.setTransactionHeaderId(result.getId());
 
@@ -218,6 +235,21 @@ public class TransactionHeaderService {
             transactionItem.setUpdateBy(uid);
             transactionItem.setStatus(Constants.ENTITY_ACTIVE);
             transactionItemRepo.save(transactionItem);
+
+            if (listAccountId.contains(String.valueOf(item.getAccountId()))) {
+
+                CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, item);
+                CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                coElement.setTransactionHeaderId(result.getId());
+                coElement.setCompanyId(cid);
+                coElement.setCreateBy(uid);
+                coElement.setUpdateBy(uid);
+                coElement.setStatus(Constants.ENTITY_ACTIVE);
+                coElementRepo.save(coElement);
+
+            }
+
         }
 
         return result;

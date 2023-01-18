@@ -1,0 +1,140 @@
+package com.xdp.erp.accounting.service;
+
+import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.lib.dto.BaseResponse;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.*;
+
+@Service
+@Transactional
+@Log4j2
+public class ErpMdModuleService {
+
+    @Value("${nspace.service.erp-md.url}")
+    public String UserServiceURL;
+    @Value("${nspace.service.erp-md.key}")
+    public String UserServiceKey;
+
+
+
+    protected HttpEntity<ResponseEntity> getRequest(String requestUserId, long companyId) {
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", requestUserId);
+        headers.set("cid", String.valueOf(companyId));
+        headers.set("key", UserServiceKey);
+        HttpEntity<ResponseEntity> request = new HttpEntity<>(headers);
+        return request;
+    }
+
+    protected HttpHeaders createHeader(String userId, Long companyId) {
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", userId);
+        headers.set("cid", String.valueOf(companyId));
+        headers.set("key", UserServiceKey);
+        return headers;
+    }
+
+    public List<AccountDTO> listAccountIds(Long cid, String uid, String accountTypeParam) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-account-with-type").queryParam("accountType", accountTypeParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+
+//    public OpportunityMobileDTO getInfoForOpp(String uid, Long cid, OpportunityMobileDTO request) {
+//
+//        RestTemplate restTemplate = new RestTemplate();
+//        Map<String, Object> map = new HashMap<>();
+//
+//
+//        final HttpHeaders headers = new HttpHeaders();
+//        headers.set("uid", uid);
+//        headers.set("cid", String.valueOf(cid));
+//        headers.set("key", UserServiceKey);
+//
+//        map.put("id", request.getId());
+//        map.put("employeeId", request.getEmployeeId());
+//        map.put("opportunityCode", request.getOpportunityCode());
+//        map.put("opportunityName", request.getOpportunityName());
+//        map.put("accountId", request.getAccountId());
+//        map.put("accountName", request.getAccountName());
+//        map.put("opportunityStageId", request.getOpportunityStageId());
+//        map.put("opportunityTypeId", request.getOpportunityTypeId());
+//        map.put("opportunityTypeName", request.getOpportunityTypeName());
+//        map.put("opportunityStageReasonName", request.getOpportunityStageReasonName());
+//        map.put("probability", request.getProbability());
+//        map.put("amount", request.getAmount());
+//        map.put("currencyExchangeRateId", request.getCurrencyExchangeRateId());
+//        map.put("description", request.getDescription());
+//        map.put("opportunityUUID", request.getOpportunityUUID());
+//        map.put("leadSourceId", request.getLeadSourceId());
+//        map.put("leadSourceName", request.getLeadSourceName());
+//        map.put("startDate", request.getStartDate());
+//        map.put("closeDate", request.getCloseDate());
+//        map.put("createBy", request.getCreateBy());
+//        map.put("updateBy", request.getUpdateBy());
+//        map.put("status", request.getStatus());
+//        map.put("createDate", request.getCreateDate());
+//        map.put("modifiedDate", request.getModifiedDate());
+//        map.put("priceId", request.getPriceId());
+//
+//        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+//
+//        var responseType = new ParameterizedTypeReference<BaseResponse<OpportunityMobileDTO>>() {
+//        };
+//
+//
+//        OpportunityMobileDTO result = null;
+//
+//        try {
+//            var response = restTemplate.exchange(new URI(UserServiceURL + "/sale-module-service/get-info-for-opp"), HttpMethod.POST, requestHttp, responseType).getBody();
+//            result = response.getData();
+//
+//
+//        } catch (URISyntaxException e) {
+//            throw new RuntimeException(e);
+//        }
+//
+//        return result;
+//
+//    }
+
+
+
+
+}

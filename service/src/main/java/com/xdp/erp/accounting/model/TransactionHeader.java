@@ -47,7 +47,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     private String description;
 
     @Column(length = 10)
-    private String transactionNumber;
+    private String documentNumber;
 
     @Column
     private Date transactionDate;
@@ -92,7 +92,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .description(request.getDescription())
-                .transactionNumber(request.getTransactionNumber())
+                .documentNumber(request.getDocumentNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
                 .accountingPeriod(request.getAccountingPeriod())
@@ -119,7 +119,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .description(request.getDescription())
-                .transactionNumber(request.getTransactionNumber())
+                .documentNumber(request.getDocumentNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
                 .accountingPeriod(request.getAccountingPeriod())
@@ -173,7 +173,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .description(request.getDescription())
-                .transactionNumber(request.getTransactionNumber())
+                .documentNumber(request.getDocumentNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
                 .accountingPeriod(request.getAccountingPeriod())

@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.TransactionHeader;
-import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,7 +20,7 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
     @Query(value = " select th.id as id " +
             ", th.transactionTypeId as transactionTypeId " +
             ", th.accountingDate as accountingDate  " +
-            ", th.transactionNumber as transactionNumber  " +
+            ", th.documentNumber as documentNumber  " +
             ", th.description as description  " +
             ", th.exchangeRateId as exchangeRateId  " +
             ", th.transactionStage as transactionStage  " +
@@ -31,12 +30,12 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.modifiedDate as modifiedDate " +
             ", th.salePersonId as salePersonId " +
             ", th.editFromId as editFromId " +
-            ", thp.transactionNumber as editFromTransactionHeader " +
+            ", thp.documentNumber as editfromDocNumber " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
-            " and (lower(nspace.public.vietnamese_unaccent(concat(th.transactionNumber, '')))" +
+            " and (lower(nspace.public.vietnamese_unaccent(concat(th.documentNumber, '')))" +
             " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "
     )
