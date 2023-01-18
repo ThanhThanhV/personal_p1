@@ -213,10 +213,19 @@ public class TransactionHeaderService {
 
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid,uid,"2,4");
-        var listAccountId = new ArrayList<String>();
+        var listAccountIdType2 = new ArrayList<String>();
+        var listAccountIdType4 = new ArrayList<String>();
 
         for (var accountDTO : listAccountByType){
-            listAccountId.add(accountDTO.getId().toString());
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)){
+                listAccountIdType2.add(accountDTO.getId().toString());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)){
+                listAccountIdType4.add(accountDTO.getId().toString());
+            }
+
         }
 
 
@@ -234,20 +243,25 @@ public class TransactionHeaderService {
             transactionItem.setCreateBy(uid);
             transactionItem.setUpdateBy(uid);
             transactionItem.setStatus(Constants.ENTITY_ACTIVE);
-            transactionItemRepo.save(transactionItem);
 
-            if (listAccountId.contains(String.valueOf(item.getAccountId()))) {
 
-                CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, item);
-                CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+            CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, item);
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
-                coElement.setTransactionHeaderId(result.getId());
-                coElement.setCompanyId(cid);
-                coElement.setCreateBy(uid);
-                coElement.setUpdateBy(uid);
-                coElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElement.setTransactionHeaderId(result.getId());
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
+
+
+            if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))){
+                transactionItemRepo.save(transactionItem);
                 coElementRepo.save(coElement);
+            }
 
+            if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))){
+                coElementRepo.save(coElement);
             }
 
         }
