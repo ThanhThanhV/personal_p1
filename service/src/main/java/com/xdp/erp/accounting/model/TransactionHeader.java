@@ -37,6 +37,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     private Long transactionTypeId;
 
     @Column
+    private Long sobId;
+
+    @Column
     private Long exchangeRateId;
 
     @Column
@@ -101,6 +104,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .originalDebitAmount(request.getOriginalDebitAmount())
                 .salePersonId(request.getSalePersonId())
                 .editFromId(request.getEditFromId())
+                .sobId(request.getSobId())
 
                 .build();
     }
@@ -128,6 +132,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .originalDebitAmount(request.getOriginalDebitAmount())
                 .salePersonId(request.getSalePersonId())
                 .editFromId(request.getEditFromId())
+                .sobId(request.getSobId())
 
                 .build();
     }
@@ -181,6 +186,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .transactionStage(request.getTransactionStage())
                 .originalCreditAmount(request.getOriginalCreditAmount())
                 .originalDebitAmount(request.getOriginalDebitAmount())
+                .sobId(request.getSobId())
                 .build();
 
     }
