@@ -212,7 +212,7 @@ public class TransactionHeaderService {
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
 
 
-        var listAccountByType = erpMdModuleService.listAccountIds(cid,uid,"2,4");
+        var listAccountByType = erpMdModuleService.listAccountIds(cid,uid,"2,4"); //type of account
         var listAccountIdType2 = new ArrayList<String>();
         var listAccountIdType4 = new ArrayList<String>();
 
@@ -276,25 +276,7 @@ public class TransactionHeaderService {
 
         for (CreateTransactionHeader request : requestDTOs) {
 
-            TransactionHeaderDTO transactionHeaderDTO = TransactionHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
-            var transactionHeader = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
-
-            for (TransactionItemDTO item : request.getItems()) {
-                item.setTransactionHeaderId(transactionHeader.getId());
-
-                TransactionItem transactionItem = TransactionItem.of(cid, uid, item);
-
-                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-
-                transactionItem.setCompanyId(cid);
-                transactionItem.setCreateBy(uid);
-                transactionItem.setUpdateBy(uid);
-                transactionItem.setStatus(Constants.ENTITY_ACTIVE);
-                transactionItemRepo.save(transactionItem);
-            }
+            var transactionHeader = create(cid, uid, request);
 
             result.add(transactionHeader);
         }
