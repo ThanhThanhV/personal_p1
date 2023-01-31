@@ -1,0 +1,26 @@
+categories:
+  - service
+questions:
+  - variable: container.image.tag
+    description: "Quản lý kế toán"
+    type: enum
+    default: "1.0.0"
+    options: ["1.0.0", "1.0.1", "1.0.2"]
+    required: true
+    label: Api Version
+    group: "global Settings"
+  - variable: replicaCount
+    description: "Replicas"
+    type: int
+    default: 1
+    required: true
+    label: Api Version
+    group: "global Settings"
+  - variable: configMap.files.application.enable
+    description: "Enable application config"
+    type: boolean
+    default: true
+    required: true
+    label: Enable application config
+    group: "global Settings"
+
