@@ -50,6 +50,10 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
         return TransactionItemDTO.builder()
                 .id(request.getId())
                 .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
 
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .accountId(request.getAccountId())
