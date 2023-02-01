@@ -31,6 +31,10 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.salePersonId as salePersonId " +
             ", th.editFromId as editFromId " +
             ", thp.documentNumber as editfromDocNumber " +
+            ", th.sobId as sobId " +
+            ", th.documentTypeId as documentTypeId " +
+            ", th.referenceDocument as referenceDocument " +
+            ", th.transactionDate as transactionDate " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " where th.status = 1 " +
