@@ -258,11 +258,12 @@ public class TransactionHeaderService {
             if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))){
                 transactionItemRepo.save(transactionItem);
                 coElementRepo.save(coElement);
-            }
-
-            if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))){
+            } else if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))){
                 coElementRepo.save(coElement);
+            } else {
+                transactionItemRepo.save(transactionItem);
             }
+            
 
         }
 
