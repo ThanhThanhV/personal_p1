@@ -79,6 +79,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long salePersonId;
 
+    @Column
+    private BigDecimal exchangeRate;
+
 
 
     public static TransactionHeaderDTO toDTO( TransactionHeader request){
@@ -105,6 +108,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .salePersonId(request.getSalePersonId())
                 .editFromId(request.getEditFromId())
                 .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
 
                 .build();
     }
@@ -133,6 +137,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .salePersonId(request.getSalePersonId())
                 .editFromId(request.getEditFromId())
                 .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
 
                 .build();
     }
@@ -187,6 +192,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .originalCreditAmount(request.getOriginalCreditAmount())
                 .originalDebitAmount(request.getOriginalDebitAmount())
                 .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
                 .build();
 
     }
