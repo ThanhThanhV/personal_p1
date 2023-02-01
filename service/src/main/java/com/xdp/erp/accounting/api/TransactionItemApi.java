@@ -59,4 +59,42 @@ public class TransactionItemApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Transaction Item by Id "
+            , description = "View single Transaction item, path param is TransactionItemId"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getById(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/list/{transactionHeaderId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View List Transaction Item by Id "
+            , description = "View list Transaction item, path param is TransactionHeader"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listByTransactionHeaderId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "transactionHeaderId") Long transactionHeaderId){
+        try {
+            return ResponseUtils.handlerSuccess(service.listByTransactionHeaderId(cid, transactionHeaderId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

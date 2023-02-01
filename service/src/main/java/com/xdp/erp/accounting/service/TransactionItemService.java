@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
+import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import com.xdp.erp.md.share.dto.TransactionItemDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -9,6 +11,9 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @Transactional
@@ -126,6 +131,27 @@ public class TransactionItemService {
 
         return obj.toDTO();
     }
+
+    public TransactionItemDTO findByCompanyIdAndId(Long cid, Long id) {
+        TransactionItem obj = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionItem());
+        return obj.toDTO();
+    }
+
+    public List<TransactionItemDTO> listByTransactionHeaderId(Long cid, Long transactionHeaderId) {
+
+        List<TransactionItem> items = repo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, transactionHeaderId, Constants.ENTITY_ACTIVE);
+
+        var result = new ArrayList<TransactionItemDTO>();
+
+        for (var item : items){
+            var dto = TransactionItem.toDTO(item);
+            result.add(dto);
+        }
+
+        return result;
+    }
+
+
 
 
 }
