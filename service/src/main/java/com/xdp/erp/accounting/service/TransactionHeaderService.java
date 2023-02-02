@@ -234,9 +234,40 @@ public class TransactionHeaderService {
 
             TransactionItem transactionItem = TransactionItem.of(cid, uid, item);
 
-            if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)){
-                transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+
+            /**
+             * create items from new transaction
+             **/
+
+            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+
+                    if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                        transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+
+            }
+
+            /**
+             * create items from old transaction
+             **/
+
+            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())){   //ghi dao
+
+                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)){
+                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+
+            }
+
+            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())){ // ghi am
+
+                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)){
+                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+
             }
 
             transactionItem.setCompanyId(cid);
