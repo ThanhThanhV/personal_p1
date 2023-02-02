@@ -10,6 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.camunda.feel.syntaxtree.In;
 import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.Column;
@@ -82,6 +83,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private BigDecimal exchangeRate;
 
+    @Column
+    private Integer postingType;
+
 
 
     public static TransactionHeaderDTO toDTO( TransactionHeader request){
@@ -109,6 +113,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .editFromId(request.getEditFromId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
+                .postingType(request.getPostingType())
 
                 .build();
     }
@@ -138,6 +143,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .editFromId(request.getEditFromId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
+                .postingType(request.getPostingType())
 
                 .build();
     }
@@ -193,6 +199,8 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .originalDebitAmount(request.getOriginalDebitAmount())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
+                .postingType(request.getPostingType())
+
                 .build();
 
     }
