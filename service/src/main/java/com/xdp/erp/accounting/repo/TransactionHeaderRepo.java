@@ -2,11 +2,14 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.lib.repo.BaseRepo;
+import org.camunda.feel.syntaxtree.In;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -37,17 +40,30 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.transactionDate as transactionDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
+            ",  sum(abs(ti.originalAmount)) as totalOriginalAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
+            " left join TransactionItem ti on ti.transactionHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
-            " and (lower(nspace.public.vietnamese_unaccent(concat(th.documentNumber, '')))" +
+            " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
+            " and (th.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
+            " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (th.accountingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (th.accountingDate < :toDate))" +
+            " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')) ))" +
             " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "
+            + " group by id, transactionTypeId, accountingDate, documentNumber, description, exchangeRateId, transactionStage, createBy, createDate, updateBy, modifiedDate, salePersonId, editFromId, editfromDocNumber, sobId, documentTypeId, referenceDocument, transactionDate, exchangeRate, postingType "
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid
             , @Param("search" ) String search
+            , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
+            , @Param("exchangeRateIdsToQuery" ) List<Long> exchangeRateIdsToQuery
+            , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
+            , @Param("fromDate" ) Date fromDate
+            , @Param("toDate" ) Date toDate
             , Pageable pageable
     );
 

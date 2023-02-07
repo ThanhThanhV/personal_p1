@@ -22,9 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @Transactional
@@ -111,6 +109,10 @@ public class TransactionHeaderService {
 
         TransactionHeader obj = TransactionHeader.of(cid, uid, request);
 
+        if (request.getTransactionStage() == null){
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.posted.v());
+        }
+
         if (request.getEditFromId() != null){
             obj.setEditFromId(request.getEditFromId());
         }
@@ -145,9 +147,32 @@ public class TransactionHeaderService {
         return result;
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, Pageable pageable){
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable){
 
-        var result = repo.search(cid, search, pageable);
+        var transactionTypeIdsToQuery  = new ArrayList<Long>();
+        var exchangeRateIdsToQuery  = new ArrayList<Long>();
+        var transactionStagesToQuery  = new ArrayList<Integer>();
+
+        for (String x : transactionTypeIds.split(",")) {
+            transactionTypeIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : exchangeRateIds.split(",")) {
+            exchangeRateIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : transactionStages.split(",")) {
+            transactionStagesToQuery.add(Integer.parseInt(x));
+        }
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate,  pageable);
 
         return result;
     }
