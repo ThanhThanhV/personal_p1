@@ -18,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -43,9 +44,14 @@ public class TransactionHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
+            , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds
+            , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, search,  pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
