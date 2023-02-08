@@ -130,14 +130,9 @@ public class TransactionHeaderService {
         obj.setDocumentNumber(documentNumber);
         obj.setSequence(sequence);
 
-        var now = java.time.LocalDate.now();
+        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
 
-        var year = Integer.toString(now.getYear()) ;
-        var monthValue = Long.parseLong(Integer.toString(now.getMonth().getValue()));
-
-        var month = String.format("%02d", monthValue);
-
-        obj.setAccountingPeriod(month + "." + year);
+        obj.setPeriodId(periodDTO.getId());
 
         obj = repo.save(obj);
 
