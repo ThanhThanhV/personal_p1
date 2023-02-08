@@ -54,7 +54,7 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')) ))" +
             " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "
-            + " group by id, transactionTypeId, accountingDate, documentNumber, description, exchangeRateId, transactionStage, createBy, createDate, updateBy, modifiedDate, salePersonId, editFromId, editfromDocNumber, sobId, documentTypeId, referenceDocument, transactionDate, exchangeRate, postingType "
+            + " group by th.id, th.transactionTypeId, th.accountingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.transactionDate, th.exchangeRate, th.postingType "
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid

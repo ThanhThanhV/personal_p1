@@ -60,7 +60,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     private Date accountingDate;
 
     @Column
-    private String accountingPeriod;
+    private Long periodId;
 
     @Column
     private Integer transactionStage;
@@ -105,7 +105,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .documentNumber(request.getDocumentNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
-                .accountingPeriod(request.getAccountingPeriod())
+                .periodId(request.getPeriodId())
                 .transactionStage(request.getTransactionStage())
                 .originalCreditAmount(request.getOriginalCreditAmount())
                 .originalDebitAmount(request.getOriginalDebitAmount())
@@ -135,7 +135,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .documentNumber(request.getDocumentNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
-                .accountingPeriod(request.getAccountingPeriod())
+                .periodId(request.getPeriodId())
                 .transactionStage(request.getTransactionStage())
                 .originalCreditAmount(request.getOriginalCreditAmount())
                 .originalDebitAmount(request.getOriginalDebitAmount())
@@ -192,7 +192,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .documentNumber(request.getDocumentNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
-                .accountingPeriod(request.getAccountingPeriod())
+                .periodId(request.getPeriodId())
                 .transactionDate(request.getTransactionDate())
                 .transactionStage(request.getTransactionStage())
                 .originalCreditAmount(request.getOriginalCreditAmount())
