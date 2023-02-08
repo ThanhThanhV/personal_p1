@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.log4j.Log4j2;
@@ -97,6 +98,44 @@ public class ErpMdModuleService {
         PeriodDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public AccountHistoryDTO createAccountHistory(Long cid, String uid, AccountHistoryDTO dto) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("accountId", dto.getAccountId());
+        map.put("periodId", dto.getPeriodId());
+        map.put("ptdCreditBalance", dto.getPtdCreditBalance());
+        map.put("ptdDebitBalance", dto.getPtdDebitBalance());
+        map.put("organizationId", dto.getOrganizationId());
+        map.put("endBalance", dto.getEndBalance());
+        map.put("debitBalance", dto.getDebitBalance());
+        map.put("creditBalance", dto.getCreditBalance());
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date");
+        var responseType = new ParameterizedTypeReference<BaseResponse<AccountHistoryDTO>>() {
+        };
+
+
+        AccountHistoryDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
 

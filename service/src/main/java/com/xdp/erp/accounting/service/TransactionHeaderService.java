@@ -6,16 +6,15 @@ import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
-import com.xdp.erp.md.share.dto.CoElementDTO;
-import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.camunda.bpm.engine.impl.identity.Account;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -303,7 +302,7 @@ public class TransactionHeaderService {
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
             if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))){
@@ -349,5 +348,45 @@ public class TransactionHeaderService {
 
 
         return result;
+    }
+
+    public TransactionHeaderDTO approveTransaction(Long cid, String uid, ApproveTransactionRequest request) {
+
+        var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
+        transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        var result = repo.save(transactionHeader);
+
+        var listCoElement = coElementRepo.findByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
+
+        //update Co Element
+        for (CoElement coElement : listCoElement){
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElement.setUpdateBy(uid);
+            coElementRepo.save(coElement);
+        }
+
+        //update AccountHistory
+
+        var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+
+        for (var item : listTransactionItem){
+
+            AccountHistoryDTO dto = new AccountHistoryDTO();
+            dto.setAccountId(item.getAccountId());
+            dto.setPeriodId(transactionHeader.getPeriodId());
+
+            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)){
+                dto.setDebitBalance(item.getOriginalAmount());
+            }
+
+            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)){
+                dto.setCreditBalance(item.getOriginalAmount());
+            }
+
+            var accountHistoryDTO = erpMdModuleService.createAccountHistory(cid, uid, dto);
+        }
+
+        return result.toDTO();
+
     }
 }

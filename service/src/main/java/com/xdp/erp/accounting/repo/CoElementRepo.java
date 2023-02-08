@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface CoElementRepo extends BaseRepo<CoElement, Long> {
     Optional<CoElement> findByCompanyIdAndId(long cid, Long id);
     List<CoElement> findByCompanyIdAndIdIn(Long cid, List<Long> transactionIds);
+    List<CoElement> findByCompanyIdAndTransactionHeaderIdAndStatus(Long cid, Long transactionHeaderIds, Integer status);
 
     // must make cleare with business
 //    @Query(value = "select c.id as id" +

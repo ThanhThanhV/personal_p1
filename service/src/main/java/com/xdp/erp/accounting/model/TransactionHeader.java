@@ -10,7 +10,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.camunda.feel.syntaxtree.In;
 import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.Column;
@@ -18,9 +17,7 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 
 @Entity
 @Data
@@ -86,6 +83,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer postingType;
 
+    @Column
+    private Long organizationId;
+
 
 
     public static TransactionHeaderDTO toDTO( TransactionHeader request){
@@ -114,6 +114,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
+                .organizationId(request.getOrganizationId())
 
                 .build();
     }
@@ -144,6 +145,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
+                .organizationId(request.getOrganizationId())
 
                 .build();
     }
@@ -200,6 +202,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
+                .organizationId(request.getOrganizationId())
 
                 .build();
 
