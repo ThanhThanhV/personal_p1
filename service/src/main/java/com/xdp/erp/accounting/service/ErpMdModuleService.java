@@ -128,7 +128,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-history");
         var responseType = new ParameterizedTypeReference<BaseResponse<AccountHistoryDTO>>() {
         };
 

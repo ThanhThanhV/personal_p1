@@ -374,6 +374,7 @@ public class TransactionHeaderService {
             AccountHistoryDTO dto = new AccountHistoryDTO();
             dto.setAccountId(item.getAccountId());
             dto.setPeriodId(transactionHeader.getPeriodId());
+            dto.setOrganizationId(transactionHeader.getOrganizationId());
 
             if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)){
                 dto.setDebitBalance(item.getOriginalAmount());
