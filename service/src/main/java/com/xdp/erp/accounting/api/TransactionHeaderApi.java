@@ -5,6 +5,7 @@ import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
+import com.xdp.erp.md.share.request.TransItemTypeForward;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -59,6 +60,34 @@ public class TransactionHeaderApi {
         }
     }
 
+    @GetMapping("/search-by-type")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all Transaction with type"
+            , description = "Search all Transaction "
+            , tags = { "Transaction"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByType(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
+            , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds
+            , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "transType", defaultValue = "0") Integer transType
+            , Pageable pageable) {
+        try{
+            Page<Map<String, Object>> results = service.searchByType(cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, transType, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
@@ -74,6 +103,44 @@ public class TransactionHeaderApi {
             , @RequestBody CreateTransactionHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("create-single-header")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create TransactionHeader "
+            , description = "Create single Transaction"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity create(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody TransactionHeaderDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createSingleTransactionHeader(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("forward-type")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create TransactionHeader type forward with multi Items"
+            , description = "Create TransactionHeader type forward with multi Items"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createForwardType(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<TransItemTypeForward> items) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createTransTypeForward(cid, uid, items));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

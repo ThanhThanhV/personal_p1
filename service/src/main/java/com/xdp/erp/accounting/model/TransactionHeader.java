@@ -4,6 +4,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.request.CreateTransTypeForward;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -85,6 +86,8 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
 
     @Column
     private Long organizationId;
+    @Column
+    private Integer transType;
 
 
 
@@ -115,6 +118,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .organizationId(request.getOrganizationId())
+                .transType(request.getTransType())
 
                 .build();
     }
@@ -146,6 +150,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .organizationId(request.getOrganizationId())
+                .transType(request.getTransType())
 
                 .build();
     }
@@ -203,6 +208,42 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .organizationId(request.getOrganizationId())
+                .transType(request.getTransType())
+
+                .build();
+
+    }
+
+    public static TransactionHeader ofFromCreateTransTypeForward(CreateTransTypeForward request){
+        return TransactionHeader.builder()
+                .exchangeRateId(request.getExchangeRateId())
+                .description(request.getDescription())
+                .transactionDate(request.getTransactionDate())
+                .accountingDate(request.getAccountingDate())
+                .periodId(request.getPeriodId())
+                .salePersonId(request.getSalePersonId())
+                .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
+                .organizationId(request.getOrganizationId())
+                .transType(request.getTransType())
+
+                .build();
+
+    }
+
+    public static TransactionHeaderDTO toDTOFromCreateTransTypeForward(CreateTransTypeForward request){
+        return TransactionHeaderDTO.builder()
+
+                .exchangeRateId(request.getExchangeRateId())
+                .description(request.getDescription())
+                .transactionDate(request.getTransactionDate())
+                .accountingDate(request.getAccountingDate())
+                .periodId(request.getPeriodId())
+                .salePersonId(request.getSalePersonId())
+                .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
+                .organizationId(request.getOrganizationId())
+                .transType(request.getTransType())
 
                 .build();
 
