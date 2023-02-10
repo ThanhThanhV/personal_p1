@@ -464,9 +464,12 @@ public class TransactionHeaderService {
 
         for (var requestItem : items) {
 
-            var transItem = new TransactionItem();
-
             var itemObject = TransactionItem.ofFromTransItemTypeForward(requestItem);
+
+            if (requestItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                requestItem.setLocalAmount(requestItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                requestItem.setOriginalAmount(requestItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+            }
 
             itemObject.setTransactionHeaderId(requestItem.getTransactionHeaderId());
             itemObject.setSequence(requestItem.getSequence());
