@@ -184,10 +184,10 @@ public class TransactionHeaderApi {
         }
     }
 
-    @PostMapping("/approve-transaction")
+    @PostMapping("/change-stage")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Edit TransactionHeader "
-            , description = "Create another Transaction from old transaction"
+    @Operation(summary = "Change Stage TransactionHeader "
+            , description = "Change Stage TransactionHeader"
             , tags = { "TransactionHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -197,7 +197,7 @@ public class TransactionHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody ApproveTransactionRequest request) {
         try {
-            return ResponseUtils.handlerSuccess(service.approveTransaction(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
