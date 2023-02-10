@@ -3,7 +3,9 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.service.TransactionHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
+import com.xdp.erp.md.share.request.TransItemTypeForward;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -58,6 +60,34 @@ public class TransactionHeaderApi {
         }
     }
 
+    @GetMapping("/search-by-type")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all Transaction with type"
+            , description = "Search all Transaction "
+            , tags = { "Transaction"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByType(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
+            , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds
+            , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "transType", defaultValue = "0") Integer transType
+            , Pageable pageable) {
+        try{
+            Page<Map<String, Object>> results = service.searchByType(cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, transType, pageable);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
@@ -73,6 +103,44 @@ public class TransactionHeaderApi {
             , @RequestBody CreateTransactionHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("create-single-header")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create TransactionHeader "
+            , description = "Create single Transaction"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity create(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody TransactionHeaderDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createSingleTransactionHeader(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("forward-type")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create TransactionHeader type forward with multi Items"
+            , description = "Create TransactionHeader type forward with multi Items"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createForwardType(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<TransItemTypeForward> items) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createTransTypeForward(cid, uid, items));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -116,6 +184,25 @@ public class TransactionHeaderApi {
         }
     }
 
+    @PostMapping("/change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage TransactionHeader "
+            , description = "Change Stage TransactionHeader"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity approve(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ApproveTransactionRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 //    @PostMapping("/create-multi-adjust")
 //    @ActionMapping(action = Permission.CREATE_ADJUST)
@@ -137,25 +224,25 @@ public class TransactionHeaderApi {
 //    }
 
 
-    @PutMapping("/{id}")
-    @ActionMapping(action = Permission.UPDATE)
-    @Operation(summary = "Update TransactionHeader by Id "
-            , description = "Update single Transaction, path param is TransactionId"
-            , tags = { "TransactionHeader" }
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity update(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-            , @RequestBody TransactionHeaderDTO dto) {
-        try {
-            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @PutMapping("/{id}")
+//    @ActionMapping(action = Permission.UPDATE)
+//    @Operation(summary = "Update TransactionHeader by Id "
+//            , description = "Update single Transaction, path param is TransactionId"
+//            , tags = { "TransactionHeader" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity update(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+//            , @RequestBody TransactionHeaderDTO dto) {
+//        try {
+//            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)

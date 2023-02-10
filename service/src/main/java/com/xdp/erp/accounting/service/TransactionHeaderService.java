@@ -6,11 +6,10 @@ import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
-import com.xdp.erp.md.share.dto.CoElementDTO;
-import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
+import com.xdp.erp.md.share.request.TransItemTypeForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -36,12 +35,14 @@ public class TransactionHeaderService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService) {
+    private final AccountHistoryService accountHistoryService;
+
+    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService) {
         this.repo = repo;
         this.transactionItemRepo = transactionItemRepo;
         this.coElementRepo = coElementRepo;
         this.erpMdModuleService = erpMdModuleService;
-
+        this.accountHistoryService = accountHistoryService;
     }
 
 
@@ -98,25 +99,28 @@ public class TransactionHeaderService {
 //            throw new BusinessException("period-is-closed-with-module");
 //        }
 //    }
-    /** create Account
+
+    /**
+     * create Account
      * cid : id of company update
      * uid: id of user update
      * request: payload update
-     * **/
+     **/
 
     public TransactionHeaderDTO createSingleTransactionHeader(Long cid, String uid, TransactionHeaderDTO request) {
 //        valid(cid, request);
 
         TransactionHeader obj = TransactionHeader.of(cid, uid, request);
 
-        if (request.getTransactionStage() == null){
+        if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.posted.v());
         }
 
-        if (request.getEditFromId() != null){
+        if (request.getEditFromId() != null) {
             obj.setEditFromId(request.getEditFromId());
         }
 
+        obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.posted.v());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -142,11 +146,11 @@ public class TransactionHeaderService {
         return result;
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable){
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
 
-        var transactionTypeIdsToQuery  = new ArrayList<Long>();
-        var exchangeRateIdsToQuery  = new ArrayList<Long>();
-        var transactionStagesToQuery  = new ArrayList<Integer>();
+        var transactionTypeIdsToQuery = new ArrayList<Long>();
+        var exchangeRateIdsToQuery = new ArrayList<Long>();
+        var transactionStagesToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
@@ -167,20 +171,51 @@ public class TransactionHeaderService {
             toDate = c.getTime();
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate,  pageable);
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
 
         return result;
     }
 
-    /** update Account
+    public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer transType, Pageable pageable) {
+
+        var transactionTypeIdsToQuery = new ArrayList<Long>();
+        var exchangeRateIdsToQuery = new ArrayList<Long>();
+        var transactionStagesToQuery = new ArrayList<Integer>();
+
+        for (String x : transactionTypeIds.split(",")) {
+            transactionTypeIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : exchangeRateIds.split(",")) {
+            exchangeRateIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : transactionStages.split(",")) {
+            transactionStagesToQuery.add(Integer.parseInt(x));
+        }
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var result = repo.searchByType(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, transType, pageable);
+
+        return result;
+    }
+
+    /**
+     * update Account
      * cid : id of company update
      * uid: id of user update
      * request: payload update
-     * **/
+     **/
 
     public TransactionHeaderDTO update(Long cid, String uid, Long id, TransactionHeaderDTO request) {
 //        valid(cid, request);
-        TransactionHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+        TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -189,14 +224,15 @@ public class TransactionHeaderService {
         return obj.toDTO();
     }
 
-    /** delete Account
+    /**
+     * delete Account
      * cid : id of company update
      * uid: id of user update
      * id: id of record
-     * **/
+     **/
 
     public TransactionHeaderDTO markDelete(Long cid, String uid, Long id) {
-        TransactionHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+        TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -207,7 +243,7 @@ public class TransactionHeaderService {
 
     public String deleteMulti(Long cid, String uid, DeleteDTO dto) {
 
-        for (Long id : dto.getListIdToDelete()){
+        for (Long id : dto.getListIdToDelete()) {
             markDelete(cid, uid, id);
         }
 
@@ -215,10 +251,11 @@ public class TransactionHeaderService {
 
     }
 
-    /** find Account by id
+    /**
+     * find Account by id
      * cid : id of company update
      * search: String searchText
-     * **/
+     **/
     public TransactionHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
         TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionHeader());
         return obj.toDTO();
@@ -232,24 +269,24 @@ public class TransactionHeaderService {
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
 
 
-        var listAccountByType = erpMdModuleService.listAccountIds(cid,uid,"2,4"); //type of account
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "2,4"); //type of account
         var listAccountIdType2 = new ArrayList<String>();
         var listAccountIdType4 = new ArrayList<String>();
 
-        for (var accountDTO : listAccountByType){
+        for (var accountDTO : listAccountByType) {
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)){
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
                 listAccountIdType2.add(accountDTO.getId().toString());
             }
 
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)){
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
                 listAccountIdType4.add(accountDTO.getId().toString());
             }
 
         }
 
 
-        for (TransactionItemDTO item : request.getItems()){
+        for (TransactionItemDTO item : request.getItems()) {
             item.setTransactionHeaderId(result.getId());
 
             TransactionItem transactionItem = TransactionItem.of(cid, uid, item);
@@ -261,10 +298,10 @@ public class TransactionHeaderService {
 
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
 
-                    if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                        transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                        transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
-                    }
+                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                }
 
             }
 
@@ -272,18 +309,16 @@ public class TransactionHeaderService {
              * create items from old transaction
              **/
 
-            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())){   //ghi dao
+            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {   //ghi dao
 
-                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)){
+                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
                     transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
-            }
+            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
 
-            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())){ // ghi am
-
-                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)){
+                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                     transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
                 }
@@ -303,18 +338,18 @@ public class TransactionHeaderService {
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
-            if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))){
+            if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))) {
                 transactionItemRepo.save(transactionItem);
                 coElementRepo.save(coElement);
-            } else if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))){
+            } else if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))) {
                 coElementRepo.save(coElement);
             } else {
                 transactionItemRepo.save(transactionItem);
             }
-            
+
 
         }
 
@@ -341,7 +376,7 @@ public class TransactionHeaderService {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new TransactionHeader());
 
-        if (transactionHeader.getEditFromId() != null){
+        if (transactionHeader.getEditFromId() != null) {
             throw new BusinessException("cant-edit-from-this-transaction");
         }
 
@@ -349,5 +384,123 @@ public class TransactionHeaderService {
 
 
         return result;
+    }
+
+    public TransactionHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
+
+        var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
+
+        if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+            transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            var listCoElement = coElementRepo.findByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
+
+            if (listCoElement.size() != 0) {
+
+                for (CoElement coElement : listCoElement) {
+                    coElement.setStatus(Constants.ENTITY_ACTIVE);
+                    coElement.setUpdateBy(uid);
+                    coElementRepo.save(coElement);
+                }
+            }
+
+            //update AccountHistory
+
+            var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+
+            for (var item : listTransactionItem) {
+
+                AccountHistoryDTO dto = new AccountHistoryDTO();
+                dto.setAccountId(item.getAccountId());
+                dto.setPeriodId(transactionHeader.getPeriodId());
+                dto.setOrganizationId(transactionHeader.getOrganizationId());
+
+                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    dto.setDebitBalance(item.getOriginalAmount());
+                    dto.setCreditBalance(BigDecimal.ZERO);
+                }
+
+                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                    dto.setCreditBalance(item.getOriginalAmount());
+                    dto.setDebitBalance(BigDecimal.ZERO);
+                }
+
+                accountHistoryService.create(cid, uid, dto);
+            }
+
+
+        } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        }
+
+        transactionHeader.setUpdateBy(uid);
+        var result = repo.save(transactionHeader);
+
+        return result.toDTO();
+
+    }
+
+
+    public List<TransItemTypeForward> createTransTypeForward(Long cid, String uid, List<TransItemTypeForward> items) {
+
+        var result = new ArrayList<TransItemTypeForward>();
+
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "2,4"); //type of account
+
+        var listAccountIdType2 = new ArrayList<String>();
+        var listAccountIdType4 = new ArrayList<String>();
+
+        for (var accountDTO : listAccountByType) {
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType2.add(accountDTO.getId().toString());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType4.add(accountDTO.getId().toString());
+            }
+
+        }
+
+        for (var item : items) {
+
+            var transItem = new TransactionItem();
+
+            var itemObject = TransactionItem.ofFromTransItemTypeForward(item);
+
+            itemObject.setSequence(item.getSequence());
+            itemObject.setTransactionHeaderId(item.getTransactionHeaderId());
+            itemObject.setCompanyId(cid);
+            itemObject.setCreateBy(uid);
+            itemObject.setUpdateBy(uid);
+            itemObject.setStatus(Constants.ENTITY_ACTIVE);
+
+            var transItemDTO = TransactionItem.toDTOFromTransItemTypeForward(item);
+
+            CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, transItemDTO);
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+            coElement.setTransactionHeaderId(item.getTransactionHeaderId());
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_INACTIVE);
+
+
+            if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))) {
+                transItem = transactionItemRepo.save(itemObject);
+                coElementRepo.save(coElement);
+            } else if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))) {
+                coElementRepo.save(coElement);
+            } else {
+                transItem = transactionItemRepo.save(itemObject);
+            }
+
+            result.add(TransItemTypeForward.toDTOFromTransItem(transItem.toDTO()));
+
+        }
+
+        return result;
+
     }
 }

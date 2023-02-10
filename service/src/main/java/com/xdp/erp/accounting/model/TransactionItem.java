@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.md.share.request.TransItemTypeForward;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -46,6 +47,10 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
     private String description;
 
 
+    @Column
+    private Integer sequence;
+
+
     public static TransactionItemDTO toDTO(TransactionItem request){
         return TransactionItemDTO.builder()
                 .id(request.getId())
@@ -79,6 +84,31 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
                 .build();
         object.setStatus(request.getStatus());
         return object;
+    }
+
+    public static TransactionItem ofFromTransItemTypeForward ( TransItemTypeForward request){
+        return TransactionItem.builder()
+                .transactionHeaderId(request.getTransactionHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .originalAmount(request.getOriginalAmount())
+                .localAmount(request.getLocalAmount())
+                .description(request.getDescription())
+                .sequence(request.getSequence())
+                .build();
+
+    }
+
+    public static TransactionItemDTO toDTOFromTransItemTypeForward ( TransItemTypeForward request){
+        return TransactionItemDTO.builder()
+                .transactionHeaderId(request.getTransactionHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .originalAmount(request.getOriginalAmount())
+                .localAmount(request.getLocalAmount())
+                .description(request.getDescription())
+                .build();
+
     }
 
 
