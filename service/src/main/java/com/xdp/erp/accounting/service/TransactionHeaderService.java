@@ -388,6 +388,7 @@ public class TransactionHeaderService {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
         transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        transactionHeader.setUpdateBy(uid);
         var result = repo.save(transactionHeader);
 
         //update Co Element
