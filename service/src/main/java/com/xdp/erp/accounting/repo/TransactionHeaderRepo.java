@@ -87,6 +87,7 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.transactionDate as transactionDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
+            ",  sum(abs(ti.originalAmount)) as totalOriginalAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " left join TransactionItem ti on ti.transactionHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +

@@ -462,42 +462,66 @@ public class TransactionHeaderService {
 
         }
 
-        for (var item : items) {
+        for (var requestItem : items) {
 
             var transItem = new TransactionItem();
 
-            var itemObject = TransactionItem.ofFromTransItemTypeForward(item);
+            var itemObject = TransactionItem.ofFromTransItemTypeForward(requestItem);
 
-            itemObject.setSequence(item.getSequence());
-            itemObject.setTransactionHeaderId(item.getTransactionHeaderId());
+            itemObject.setTransactionHeaderId(requestItem.getTransactionHeaderId());
+            itemObject.setSequence(requestItem.getSequence());
             itemObject.setCompanyId(cid);
             itemObject.setCreateBy(uid);
             itemObject.setUpdateBy(uid);
             itemObject.setStatus(Constants.ENTITY_ACTIVE);
 
-            var transItemDTO = TransactionItem.toDTOFromTransItemTypeForward(item);
+            var transItemDTO = TransactionItem.toDTOFromTransItemTypeForward(requestItem);
 
             CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, transItemDTO);
             CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
-            coElement.setTransactionHeaderId(item.getTransactionHeaderId());
+            coElement.setTransactionHeaderId(requestItem.getTransactionHeaderId());
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
-            if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))) {
-                transItem = transactionItemRepo.save(itemObject);
+            if (listAccountIdType2.contains(String.valueOf(requestItem.getAccountId()))) {
+                transactionItemRepo.save(itemObject);
                 coElementRepo.save(coElement);
-            } else if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))) {
+            } else if (listAccountIdType4.contains(String.valueOf(requestItem.getAccountId()))) {
                 coElementRepo.save(coElement);
             } else {
-                transItem = transactionItemRepo.save(itemObject);
+                transactionItemRepo.save(itemObject);
             }
 
-            result.add(TransItemTypeForward.toDTOFromTransItem(transItem.toDTO()));
 
+
+        }
+
+        //setUuid
+
+        var listItemTransTypeForward = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus( cid, items.get(0).getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+
+        for( var itemTransTypeForward : listItemTransTypeForward){
+            for (var itemTransTypeForwardRef : listItemTransTypeForward){
+
+                String uuid = UUID.randomUUID().toString();
+
+                if(itemTransTypeForward.getSequence().equals(itemTransTypeForwardRef.getSequence())){
+
+                    itemTransTypeForward.setItemUuid(uuid);
+                    itemTransTypeForwardRef.setItemUuid(uuid);
+                    transactionItemRepo.save(itemTransTypeForward);
+                    transactionItemRepo.save(itemTransTypeForwardRef);
+                    break;
+                }
+            }
+
+            var resultItemDTO = TransItemTypeForward.toDTOFromTransItem(itemTransTypeForward.toDTO());
+
+            result.add(resultItemDTO);
         }
 
         return result;
