@@ -119,6 +119,7 @@ public class TransactionHeaderService {
             obj.setEditFromId(request.getEditFromId());
         }
 
+        obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.posted.v());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
