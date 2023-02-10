@@ -46,9 +46,12 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
     @Column
     private String description;
 
-
     @Column
     private Integer sequence;
+
+
+    @Column
+    private String itemUuid;
 
 
     public static TransactionItemDTO toDTO(TransactionItem request){
@@ -94,7 +97,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
                 .originalAmount(request.getOriginalAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
-                .sequence(request.getSequence())
+                .itemUuid(request.getItemUuid())
                 .build();
 
     }
