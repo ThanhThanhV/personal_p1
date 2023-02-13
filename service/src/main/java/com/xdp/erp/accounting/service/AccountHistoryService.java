@@ -46,13 +46,13 @@ public class AccountHistoryService {
         AccountHistory exists = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getOrganizationId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
         if (!exists.isNew()) {
 
-            var originalCreditAmount = Math.abs(Double.parseDouble(request.getCreditBalance().toString()));
-            var originalDebitAmount = Math.abs(Double.parseDouble(request.getDebitBalance().toString()));
+            var originalCreditAmount = Math.abs(Double.parseDouble(request.getCreditAmount().toString()));
+            var originalDebitAmount = Math.abs(Double.parseDouble(request.getDebitAmount().toString()));
 
-            exists.setCreditBalance(exists.getCreditBalance().add(BigDecimal.valueOf(originalCreditAmount).multiply(BigDecimal.valueOf(-1))));
-            exists.setDebitBalance(exists.getDebitBalance().add(BigDecimal.valueOf(originalDebitAmount)));
+            exists.setCreditAmount(exists.getCreditAmount().add(BigDecimal.valueOf(originalCreditAmount).multiply(BigDecimal.valueOf(-1))));
+            exists.setDebitAmount(exists.getDebitAmount().add(BigDecimal.valueOf(originalDebitAmount)));
 
-            var endBalance = exists.getEndBalance().add(exists.getDebitBalance()).subtract(exists.getCreditBalance());
+            var endBalance = exists.getEndBalance().add(exists.getDebitAmount()).subtract(exists.getDebitAmount());
             exists.setEndBalance(endBalance);
 
             repo.save(exists);
@@ -62,12 +62,12 @@ public class AccountHistoryService {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
-            if (request.getCreditBalance() != null) {
-                obj.setCreditBalance(request.getCreditBalance());
+            if (request.getCreditAmount() != null) {
+                obj.setCreditAmount(request.getCreditAmount());
             }
 
-            if (request.getDebitBalance() != null) {
-                obj.setDebitBalance(request.getDebitBalance());
+            if (request.getDebitAmount() != null) {
+                obj.setDebitAmount(request.getDebitAmount());
             }
 
 
@@ -89,7 +89,7 @@ public class AccountHistoryService {
                 obj.setPtdDebitBalance(BigDecimal.ZERO);
             }
 
-            var endBalance = ((obj.getPtdCreditBalance().add(obj.getPtdDebitBalance())).add(obj.getDebitBalance())).subtract(BigDecimal.valueOf(Math.abs(Double.parseDouble(obj.getCreditBalance().toString()))));
+            var endBalance = ((obj.getPtdCreditBalance().add(obj.getPtdDebitBalance())).add(obj.getDebitAmount())).subtract(BigDecimal.valueOf(Math.abs(Double.parseDouble(obj.getCreditAmount().toString()))));
             obj.setEndBalance(endBalance);
 
             obj.setCompanyId(cid);

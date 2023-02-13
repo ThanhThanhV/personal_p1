@@ -37,9 +37,9 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
     @Column
     private BigDecimal endBalance;
     @Column
-    private BigDecimal debitBalance;
+    private BigDecimal debitAmount;
     @Column
-    private BigDecimal  creditBalance;
+    private BigDecimal  creditAmount;
     @Column
     private Long organizationId;
 
@@ -63,8 +63,8 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
                 .ptdCreditBalance(request.getPtdCreditBalance())
                 .ptdDebitBalance(request.getPtdDebitBalance())
                 .endBalance(request.getEndBalance())
-                .debitBalance(request.getDebitBalance())
-                .creditBalance(request.getCreditBalance())
+                .debitAmount(request.getDebitAmount())
+                .creditAmount(request.getDebitAmount())
                 .organizationId(request.getOrganizationId())
                 .build();
     }
