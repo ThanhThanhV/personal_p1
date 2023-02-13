@@ -416,13 +416,13 @@ public class TransactionHeaderService {
                 dto.setOrganizationId(transactionHeader.getOrganizationId());
 
                 if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    dto.setDebitBalance(item.getOriginalAmount());
-                    dto.setCreditBalance(BigDecimal.ZERO);
+                    dto.setDebitAmount(item.getOriginalAmount());
+                    dto.setCreditAmount(BigDecimal.ZERO);
                 }
 
                 if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                    dto.setCreditBalance(item.getOriginalAmount());
-                    dto.setDebitBalance(BigDecimal.ZERO);
+                    dto.setCreditAmount(item.getOriginalAmount());
+                    dto.setDebitAmount(BigDecimal.ZERO);
                 }
 
                 accountHistoryService.create(cid, uid, dto);
