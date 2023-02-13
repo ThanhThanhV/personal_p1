@@ -462,6 +462,18 @@ public class TransactionHeaderService {
 
         }
 
+        var listUUID = new HashMap<Integer, String>();
+        var sequenceSet = new HashSet<Integer>();
+
+        for (var item : items) {
+            sequenceSet.add(item.getSequence());
+        }
+
+        for (var sequence : sequenceSet) {
+            var uuid = UUID.randomUUID().toString();
+            listUUID.put(sequence, uuid);
+        }
+
         for (var requestItem : items) {
 
             var itemObject = TransactionItem.ofFromTransItemTypeForward(requestItem);
@@ -471,6 +483,7 @@ public class TransactionHeaderService {
                 requestItem.setOriginalAmount(requestItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
             }
 
+            itemObject.setItemUuid(listUUID.get(requestItem.getSequence()));
             itemObject.setTransactionHeaderId(requestItem.getTransactionHeaderId());
             itemObject.setSequence(requestItem.getSequence());
             itemObject.setCompanyId(cid);
@@ -499,35 +512,12 @@ public class TransactionHeaderService {
                 transactionItemRepo.save(itemObject);
             }
 
-
-
-        }
-
-        //setUuid
-
-        var listItemTransTypeForward = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus( cid, items.get(0).getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
-
-        for( var itemTransTypeForward : listItemTransTypeForward){
-            for (var itemTransTypeForwardRef : listItemTransTypeForward){
-
-                String uuid = UUID.randomUUID().toString();
-
-                if(itemTransTypeForward.getSequence().equals(itemTransTypeForwardRef.getSequence())){
-
-                    itemTransTypeForward.setItemUuid(uuid);
-                    itemTransTypeForwardRef.setItemUuid(uuid);
-                    transactionItemRepo.save(itemTransTypeForward);
-                    transactionItemRepo.save(itemTransTypeForwardRef);
-                    break;
-                }
-            }
-
-            var resultItemDTO = TransItemTypeForward.toDTOFromTransItem(itemTransTypeForward.toDTO());
+            var resultItemDTO = TransItemTypeForward.toDTOFromTransItem(itemObject.toDTO());
 
             result.add(resultItemDTO);
+
         }
 
         return result;
-
     }
 }
