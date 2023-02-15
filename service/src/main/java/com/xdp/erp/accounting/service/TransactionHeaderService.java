@@ -440,6 +440,18 @@ public class TransactionHeaderService {
         return result;
     }
 
+    public List<TransactionHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) {
+        var result = new ArrayList<TransactionHeaderDTO>();
+
+        for (ApproveTransactionRequest item : items) {
+            var transactionHeader = changeStage(cid, uid, item);
+            result.add(transactionHeader);
+        }
+
+        return result;
+    }
+
+
     public TransactionHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());

@@ -204,6 +204,25 @@ public class TransactionHeaderApi {
         }
     }
 
+    @PostMapping("/mass-change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage TransactionHeader "
+            , description = "Change Stage TransactionHeader"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity massChangeStage(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<ApproveTransactionRequest> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 //    @PostMapping("/create-multi-adjust")
 //    @ActionMapping(action = Permission.CREATE_ADJUST)
