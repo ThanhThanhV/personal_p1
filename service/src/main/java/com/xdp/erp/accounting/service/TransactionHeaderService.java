@@ -269,18 +269,18 @@ public class TransactionHeaderService {
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
 
 
-        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "2,4"); //type of account
-        var listAccountIdType2 = new ArrayList<String>();
-        var listAccountIdType4 = new ArrayList<String>();
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,3"); //type of account
+        var listAccountIdType1 = new ArrayList<String>();
+        var listAccountIdType3 = new ArrayList<String>();
 
         for (var accountDTO : listAccountByType) {
 
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType2.add(accountDTO.getId().toString());
+                listAccountIdType1.add(accountDTO.getId().toString());
             }
 
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType4.add(accountDTO.getId().toString());
+                listAccountIdType3.add(accountDTO.getId().toString());
             }
 
         }
@@ -341,10 +341,10 @@ public class TransactionHeaderService {
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
-            if (listAccountIdType2.contains(String.valueOf(item.getAccountId()))) {
+            if (listAccountIdType1.contains(String.valueOf(item.getAccountId()))) {
                 transactionItemRepo.save(transactionItem);
                 coElementRepo.save(coElement);
-            } else if (listAccountIdType4.contains(String.valueOf(item.getAccountId()))) {
+            } else if (listAccountIdType3.contains(String.valueOf(item.getAccountId()))) {
                 coElementRepo.save(coElement);
             } else {
                 transactionItemRepo.save(transactionItem);
