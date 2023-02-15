@@ -110,6 +110,8 @@ public class TransactionHeaderService {
     public TransactionHeaderDTO createSingleTransactionHeader(Long cid, String uid, TransactionHeaderDTO request) {
 //        valid(cid, request);
 
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
         TransactionHeader obj = TransactionHeader.of(cid, uid, request);
 
         if (request.getTransactionStage() == null) {
@@ -120,6 +122,7 @@ public class TransactionHeaderService {
             obj.setEditFromId(request.getEditFromId());
         }
 
+        obj.setSalePersonId(salePersonDTO.getId());
         obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -440,6 +443,9 @@ public class TransactionHeaderService {
     public TransactionHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
+
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+        transactionHeader.setSalePersonId(salePersonDTO.getId());
 
         if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
