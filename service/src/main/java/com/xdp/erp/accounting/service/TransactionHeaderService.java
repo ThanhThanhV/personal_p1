@@ -113,14 +113,14 @@ public class TransactionHeaderService {
         TransactionHeader obj = TransactionHeader.of(cid, uid, request);
 
         if (request.getTransactionStage() == null) {
-            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.posted.v());
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
         if (request.getEditFromId() != null) {
             obj.setEditFromId(request.getEditFromId());
         }
 
-        obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.posted.v());
+        obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -213,10 +213,61 @@ public class TransactionHeaderService {
      * request: payload update
      **/
 
-    public TransactionHeaderDTO update(Long cid, String uid, Long id, TransactionHeaderDTO request) {
+    public TransactionHeaderDTO update(Long cid, String uid, Long id, CreateTransactionHeader request) {
 //        valid(cid, request);
         TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
-        MapperUtils.copyWithoutAudit(request, obj);
+        var listItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+
+        var listItemIds = new ArrayList<Long>();
+
+        for (var item : listItem ){
+            listItemIds.add(item.getId());
+        }
+
+        var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
+
+        if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())){
+
+            obj.setTransactionDate(request.getTransactionDate());
+            obj.setAccountingDate(request.getAccountingDate());
+            obj.setReferenceDocument(request.getReferenceDocument());
+            obj.setDescription(request.getDescription());
+
+            if (listItem.size() > 0){
+                for ( var itemDTO : request.getItems() ){
+
+                    for ( var item : listItem ){
+                        if (item.getId().equals(itemDTO.getId())){
+
+                            item.setLocalAmount(itemDTO.getLocalAmount());
+                            item.setLocalAmount(itemDTO.getLocalAmount());
+                            item.setUpdateBy(uid);
+                            transactionItemRepo.save(item);
+
+                            break;
+                        }
+                    }
+
+                    for (var co : listCo){
+                        if (co.getTransactionItemId().equals(itemDTO.getId())){
+
+                            MapperUtils.copyWithoutAudit(itemDTO, co);
+                            co.setUpdateBy(uid);
+                            coElementRepo.save(co);
+
+                            break;
+                        }
+                    }
+                }
+            }
+
+        } else if(obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())){
+
+            obj.setReferenceDocument(request.getReferenceDocument());
+            obj.setReferenceDocument(request.getDescription());
+
+        }
+
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
@@ -334,7 +385,6 @@ public class TransactionHeaderService {
             CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, item);
             CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
-            coElement.setTransactionHeaderId(result.getId());
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
@@ -342,7 +392,8 @@ public class TransactionHeaderService {
 
 
             if (listAccountIdType1.contains(String.valueOf(item.getAccountId()))) {
-                transactionItemRepo.save(transactionItem);
+                transactionItem = transactionItemRepo.save(transactionItem);
+                coElement.setTransactionItemId(transactionItem.getId());
                 coElementRepo.save(coElement);
             } else if (listAccountIdType3.contains(String.valueOf(item.getAccountId()))) {
                 coElementRepo.save(coElement);
@@ -393,16 +444,16 @@ public class TransactionHeaderService {
         if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
             transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-            var listCoElement = coElementRepo.findByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
-
-            if (listCoElement.size() != 0) {
-
-                for (CoElement coElement : listCoElement) {
-                    coElement.setStatus(Constants.ENTITY_ACTIVE);
-                    coElement.setUpdateBy(uid);
-                    coElementRepo.save(coElement);
-                }
-            }
+//            var listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
+//
+//            if (listCoElement.size() != 0) {
+//
+//                for (CoElement coElement : listCoElement) {
+//                    coElement.setStatus(Constants.ENTITY_ACTIVE);
+//                    coElement.setUpdateBy(uid);
+//                    coElementRepo.save(coElement);
+//                }
+//            }
 
             //update AccountHistory
 
@@ -496,7 +547,7 @@ public class TransactionHeaderService {
             CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, transItemDTO);
             CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
-            coElement.setTransactionHeaderId(requestItem.getTransactionHeaderId());
+            coElement.setTransactionItemId(itemObject.getId());
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
@@ -505,6 +556,7 @@ public class TransactionHeaderService {
 
             if (listAccountIdType2.contains(String.valueOf(requestItem.getAccountId()))) {
                 transactionItemRepo.save(itemObject);
+
                 coElementRepo.save(coElement);
             } else if (listAccountIdType4.contains(String.valueOf(requestItem.getAccountId()))) {
                 coElementRepo.save(coElement);

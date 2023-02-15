@@ -123,8 +123,8 @@ public class ErpMdModuleService {
         map.put("ptdDebitBalance", dto.getPtdDebitBalance());
         map.put("organizationId", dto.getOrganizationId());
         map.put("endBalance", dto.getEndBalance());
-        map.put("debitBalance", dto.getDebitBalance());
-        map.put("creditBalance", dto.getCreditBalance());
+        map.put("debitBalance", dto.getDebitAmount());
+        map.put("creditBalance", dto.getCreditAmount());
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 

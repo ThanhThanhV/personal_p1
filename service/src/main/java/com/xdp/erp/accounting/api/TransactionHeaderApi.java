@@ -237,7 +237,7 @@ public class TransactionHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-            , @RequestBody TransactionHeaderDTO dto) {
+            , @RequestBody CreateTransactionHeader dto) {
         try {
             return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
         } catch (Exception ex) {
