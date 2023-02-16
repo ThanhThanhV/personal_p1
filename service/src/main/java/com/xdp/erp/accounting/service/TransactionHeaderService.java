@@ -456,12 +456,14 @@ public class TransactionHeaderService {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
 
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-        transactionHeader.setSaleApproveId(salePersonDTO.getId());
+        if (request.getTransactionHeaderStage() != transactionHeader.getTransactionStage()) {
 
-        if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            transactionHeader.setSaleApproveId(salePersonDTO.getId());
 
-            transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 //            var listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
 //
 //            if (listCoElement.size() != 0) {
@@ -473,39 +475,42 @@ public class TransactionHeaderService {
 //                }
 //            }
 
-            //update AccountHistory
+                //update AccountHistory
 
-            var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+                var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
 
-            for (var item : listTransactionItem) {
+                for (var item : listTransactionItem) {
 
-                AccountHistoryDTO dto = new AccountHistoryDTO();
-                dto.setAccountId(item.getAccountId());
-                dto.setPeriodId(transactionHeader.getPeriodId());
-                dto.setOrganizationId(transactionHeader.getOrganizationId());
+                    AccountHistoryDTO dto = new AccountHistoryDTO();
+                    dto.setAccountId(item.getAccountId());
+                    dto.setPeriodId(transactionHeader.getPeriodId());
+                    dto.setOrganizationId(transactionHeader.getOrganizationId());
 
-                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    dto.setDebitAmount(item.getOriginalAmount());
-                    dto.setCreditAmount(BigDecimal.ZERO);
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        dto.setDebitAmount(item.getOriginalAmount());
+                        dto.setCreditAmount(BigDecimal.ZERO);
+                    }
+
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                        dto.setCreditAmount(item.getOriginalAmount());
+                        dto.setDebitAmount(BigDecimal.ZERO);
+                    }
+
+                    accountHistoryService.create(cid, uid, dto);
                 }
 
-                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                    dto.setCreditAmount(item.getOriginalAmount());
-                    dto.setDebitAmount(BigDecimal.ZERO);
-                }
 
-                accountHistoryService.create(cid, uid, dto);
+            } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             }
 
+            transactionHeader.setUpdateBy(uid);
+            var result = repo.save(transactionHeader);
 
-        } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            return result.toDTO();
         }
 
-        transactionHeader.setUpdateBy(uid);
-        var result = repo.save(transactionHeader);
-
-        return result.toDTO();
+        return null;
 
     }
 
