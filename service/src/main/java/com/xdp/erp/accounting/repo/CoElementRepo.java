@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.lib.repo.BaseRepo;
+import org.springframework.data.jpa.repository.Query;
 
 
 import java.util.List;
@@ -11,7 +12,10 @@ import java.util.Optional;
 public interface CoElementRepo extends BaseRepo<CoElement, Long> {
     Optional<CoElement> findByCompanyIdAndId(long cid, Long id);
     List<CoElement> findByCompanyIdAndIdIn(Long cid, List<Long> transactionIds);
-    List<CoElement> findByCompanyIdAndTransactionHeaderIdAndStatus(Long cid, Long transactionHeaderIds, Integer status);
+//    List<CoElement> findByCompanyIdAndTransactionHeaderIdAndStatus(Long cid, Long transactionHeaderIds, Integer status);
+
+
+    List<CoElement> findByCompanyIdAndTransactionItemIdIn(Long cid, List<Long> transactionItemIds);
 
     // must make cleare with business
 //    @Query(value = "select c.id as id" +

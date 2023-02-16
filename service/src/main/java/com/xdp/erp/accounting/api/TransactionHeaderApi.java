@@ -6,6 +6,7 @@ import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
 import com.xdp.erp.md.share.request.TransItemTypeForward;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -203,6 +204,25 @@ public class TransactionHeaderApi {
         }
     }
 
+    @PostMapping("/mass-change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage TransactionHeader "
+            , description = "Change Stage TransactionHeader"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity massChangeStage(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<ApproveTransactionRequest> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 //    @PostMapping("/create-multi-adjust")
 //    @ActionMapping(action = Permission.CREATE_ADJUST)
@@ -224,25 +244,25 @@ public class TransactionHeaderApi {
 //    }
 
 
-//    @PutMapping("/{id}")
-//    @ActionMapping(action = Permission.UPDATE)
-//    @Operation(summary = "Update TransactionHeader by Id "
-//            , description = "Update single Transaction, path param is TransactionId"
-//            , tags = { "TransactionHeader" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity update(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-//            , @RequestBody TransactionHeaderDTO dto) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PutMapping("/{id}")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Update TransactionHeader by Id "
+            , description = "Update single Transaction, path param is TransactionId"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity update(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            , @RequestBody CreateTransactionHeader dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)

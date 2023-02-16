@@ -40,6 +40,7 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.transactionDate as transactionDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
+            ", th.saleApproveId as saleApproveId " +
             ",  sum(abs(ti.originalAmount)) as totalOriginalAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
@@ -87,6 +88,7 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.transactionDate as transactionDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
+            ", th.saleApproveId as saleApproveId " +
             ",  sum(abs(ti.originalAmount)) as totalOriginalAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +

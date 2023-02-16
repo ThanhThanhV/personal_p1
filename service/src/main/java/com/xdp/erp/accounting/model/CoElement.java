@@ -32,7 +32,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
     private Long id;
 
     @Column
-    private Long transactionHeaderId;
+    private Long transactionItemId;
 
     @Column
     private Long accountId;
@@ -73,7 +73,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
 
     public static CoElement of(Long cid, String uid, CoElementDTO request){
         CoElement object = CoElement.builder()
-                .transactionHeaderId(request.getTransactionHeaderId())
+
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .originalAmount(request.getOriginalAmount())
@@ -104,7 +104,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .id(request.getId())
                 .status(request.getStatus())
 
-                .transactionHeaderId(request.getTransactionHeaderId())
+
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .originalAmount(request.getOriginalAmount())
@@ -130,7 +130,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
     public static CoElementDTO toDTOFromTransactionItem(Long cid, String uid, TransactionItemDTO item){
         return CoElementDTO.builder()
 
-                .transactionHeaderId(item.getTransactionHeaderId())
+
                 .accountId(item.getAccountId())
                 .recordType(item.getRecordType())
                 .originalAmount(item.getOriginalAmount())
