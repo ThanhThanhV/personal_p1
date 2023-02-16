@@ -457,7 +457,7 @@ public class TransactionHeaderService {
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-        transactionHeader.setSalePersonId(salePersonDTO.getId());
+        transactionHeader.setSaleApproveId(salePersonDTO.getId());
 
         if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 

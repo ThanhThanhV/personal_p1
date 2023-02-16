@@ -89,6 +89,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer transType;
 
+    @Column
+    private Long saleApproveId;
+
 
 
     public static TransactionHeaderDTO toDTO( TransactionHeader request){
