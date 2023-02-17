@@ -129,9 +129,9 @@ public class TransactionHeaderApi {
         }
     }
 
-    @PostMapping("forward-type")
+    @PutMapping("forward-type")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create TransactionHeader type forward with multi Items"
+    @Operation(summary = "Update trans type forward with multi Items"
             , description = "Create TransactionHeader type forward with multi Items"
             , tags = { "TransactionHeader" }
     )
