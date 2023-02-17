@@ -515,11 +515,26 @@ public class TransactionHeaderService {
 
     }
 
+    public TransactionHeaderDTO updateTransHeader(Long cid, String uid, Long id, TransactionHeaderDTO request) {
+
+        var transactionHeader = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionHeader());
+
+        if(transactionHeader.isNew()){
+            throw new BusinessException("transaction-header-not-found");
+        }
+
+        MapperUtils.copyWithoutAudit(request, transactionHeader);
+        transactionHeader = repo.save(transactionHeader);
+
+        return transactionHeader.toDTO();
+
+    }
+
 
     public CreateTransTypeForward createTransTypeForward(Long cid, String uid, CreateTransTypeForward request) {
 
         CreateTransTypeForward result = new CreateTransTypeForward();
-        var resultHeaderDTO = createSingleTransactionHeader(cid, uid, request.getHeaderDTO());
+        var resultHeaderDTO = updateTransHeader(cid, uid, request.getHeaderDTO().getId(), request.getHeaderDTO());
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
