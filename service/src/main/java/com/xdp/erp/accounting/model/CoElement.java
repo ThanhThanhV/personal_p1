@@ -35,6 +35,9 @@ public class CoElement extends XDPBasePersistModel<Long> {
     private Long transactionItemId;
 
     @Column
+    private Long transactionHeaderId;
+
+    @Column
     private Long accountId;
 
     @Column

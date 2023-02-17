@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.service.TransactionHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
+import com.xdp.erp.md.share.request.CreateTransTypeForward;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
 import com.xdp.erp.md.share.request.TransItemTypeForward;
 import com.xdp.erp.md.share.utils.Constants;
@@ -139,7 +140,7 @@ public class TransactionHeaderApi {
     protected ResponseEntity createForwardType(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody List<TransItemTypeForward> items) {
+            , @RequestBody CreateTransTypeForward items) {
         try {
             return ResponseUtils.handlerSuccess(service.createTransTypeForward(cid, uid, items));
         } catch (Exception ex) {

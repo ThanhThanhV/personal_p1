@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
+import com.xdp.erp.md.share.request.CreateTransTypeForward;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
 import com.xdp.erp.md.share.request.TransItemTypeForward;
 import com.xdp.erp.md.share.utils.Constants;
@@ -223,24 +224,24 @@ public class TransactionHeaderService {
 
         var listItemIds = new ArrayList<Long>();
 
-        for (var item : listItem ){
+        for (var item : listItem) {
             listItemIds.add(item.getId());
         }
 
         var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
 
-        if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())){
+        if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
             obj.setTransactionDate(request.getTransactionDate());
             obj.setAccountingDate(request.getAccountingDate());
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
 
-            if (listItem.size() > 0){
-                for ( var itemDTO : request.getItems() ){
+            if (listItem.size() > 0) {
+                for (var itemDTO : request.getItems()) {
 
-                    for ( var item : listItem ){
-                        if (item.getId().equals(itemDTO.getId())){
+                    for (var item : listItem) {
+                        if (item.getId().equals(itemDTO.getId())) {
 
                             item.setLocalAmount(itemDTO.getLocalAmount());
                             item.setLocalAmount(itemDTO.getLocalAmount());
@@ -251,8 +252,8 @@ public class TransactionHeaderService {
                         }
                     }
 
-                    for (var co : listCo){
-                        if (co.getTransactionItemId().equals(itemDTO.getId())){
+                    for (var co : listCo) {
+                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
 
                             MapperUtils.copyWithoutAudit(itemDTO, co);
                             co.setUpdateBy(uid);
@@ -264,7 +265,7 @@ public class TransactionHeaderService {
                 }
             }
 
-        } else if(obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())){
+        } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setReferenceDocument(request.getDescription());
@@ -515,84 +516,104 @@ public class TransactionHeaderService {
     }
 
 
-    public List<TransItemTypeForward> createTransTypeForward(Long cid, String uid, List<TransItemTypeForward> items) {
+    public CreateTransTypeForward createTransTypeForward(Long cid, String uid, CreateTransTypeForward request) {
 
-        var result = new ArrayList<TransItemTypeForward>();
+        CreateTransTypeForward result = new CreateTransTypeForward();
+        var resultHeaderDTO = createSingleTransactionHeader(cid, uid, request.getHeaderDTO());
 
-        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "2,4"); //type of account
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
-        var listAccountIdType2 = new ArrayList<String>();
-        var listAccountIdType4 = new ArrayList<String>();
+        var listAccountIdType1 = new ArrayList<Long>();
+        var listAccountIdType2 = new ArrayList<Long>();
+        var listAccountIdType3 = new ArrayList<Long>();
 
         for (var accountDTO : listAccountByType) {
 
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType2.add(accountDTO.getId().toString());
+                listAccountIdType1.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(accountDTO.getId());
             }
 
             if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType4.add(accountDTO.getId().toString());
+                listAccountIdType3.add(accountDTO.getId());
             }
 
         }
 
-        var listUUID = new HashMap<Integer, String>();
-        var sequenceSet = new HashSet<Integer>();
+        for (var requestItem : request.getItems()) {
 
-        for (var item : items) {
-            sequenceSet.add(item.getSequence());
-        }
+            TransactionItem itemReceive = new TransactionItem();
 
-        for (var sequence : sequenceSet) {
-            var uuid = UUID.randomUUID().toString();
-            listUUID.put(sequence, uuid);
-        }
+            itemReceive.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
+            itemReceive.setAccountId(requestItem.getAccountIdReceive());
+            itemReceive.setDescription(requestItem.getAccountForwardType());
+            itemReceive.setCompanyId(cid);
+            itemReceive.setCreateBy(uid);
+            itemReceive.setUpdateBy(uid);
+            itemReceive.setStatus(Constants.ENTITY_ACTIVE);
 
-        for (var requestItem : items) {
+            var itemReceiveDTO = itemReceive.toDTO();
 
-            var itemObject = TransactionItem.ofFromTransItemTypeForward(requestItem);
+            CoElementDTO coElementReceiveDTO = CoElement.toDTOFromTransactionItem(cid, uid, itemReceiveDTO);
+            CoElement coElementReceive = CoElement.of(cid, uid, coElementReceiveDTO);
 
-            if (requestItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                requestItem.setLocalAmount(requestItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                requestItem.setOriginalAmount(requestItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+            coElementReceive.setCompanyId(cid);
+            coElementReceive.setCreateBy(uid);
+            coElementReceive.setUpdateBy(uid);
+            coElementReceive.setStatus(Constants.ENTITY_INACTIVE);
+
+            if (listAccountIdType1.contains(itemReceiveDTO.getAccountId())) {
+                itemReceive = transactionItemRepo.save(itemReceive);
+                coElementReceive.setTransactionItemId(itemReceive.getId());
+                coElementRepo.save(coElementReceive);
+            } else if (listAccountIdType3.contains(itemReceiveDTO.getAccountId())) {
+                coElementReceive.setTransactionHeaderId(resultHeaderDTO.getId());
+                coElementRepo.save(coElementReceive);
+            } else if (listAccountIdType2.contains(itemReceiveDTO.getAccountId())){
+                transactionItemRepo.save(itemReceive);
             }
 
-            itemObject.setItemUuid(listUUID.get(requestItem.getSequence()));
-            itemObject.setTransactionHeaderId(requestItem.getTransactionHeaderId());
-            itemObject.setSequence(requestItem.getSequence());
-            itemObject.setCompanyId(cid);
-            itemObject.setCreateBy(uid);
-            itemObject.setUpdateBy(uid);
-            itemObject.setStatus(Constants.ENTITY_ACTIVE);
+            TransactionItem itemSender = new TransactionItem();
 
-            var transItemDTO = TransactionItem.toDTOFromTransItemTypeForward(requestItem);
+            itemSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            itemSender.setAccountId(requestItem.getAccountIdSender());
+            itemSender.setDescription(requestItem.getAccountForwardType());
+            itemSender.setCompanyId(cid);
+            itemSender.setCreateBy(uid);
+            itemSender.setUpdateBy(uid);
+            itemSender.setStatus(Constants.ENTITY_ACTIVE);
 
-            CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, transItemDTO);
-            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+            var itemSenderDTO = itemSender.toDTO();
+            CoElementDTO coElementSenderDTO = CoElement.toDTOFromTransactionItem(cid, uid, itemSenderDTO);
+            CoElement coElementSender = CoElement.of(cid, uid, coElementSenderDTO);
 
-            coElement.setTransactionItemId(itemObject.getId());
-            coElement.setCompanyId(cid);
-            coElement.setCreateBy(uid);
-            coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_INACTIVE);
+            coElementSender.setCompanyId(cid);
+            coElementSender.setCreateBy(uid);
+            coElementSender.setUpdateBy(uid);
+            coElementSender.setStatus(Constants.ENTITY_INACTIVE);
 
-
-            if (listAccountIdType2.contains(String.valueOf(requestItem.getAccountId()))) {
-                transactionItemRepo.save(itemObject);
-
-                coElementRepo.save(coElement);
-            } else if (listAccountIdType4.contains(String.valueOf(requestItem.getAccountId()))) {
-                coElementRepo.save(coElement);
-            } else {
-                transactionItemRepo.save(itemObject);
+            if (listAccountIdType1.contains(itemSenderDTO.getAccountId())) {
+                itemSender = transactionItemRepo.save(itemSender);
+                coElementSender.setTransactionItemId(itemSender.getId());
+                coElementRepo.save(coElementSender);
+            } else if (listAccountIdType3.contains(itemSenderDTO.getAccountId())) {
+                coElementSender.setTransactionHeaderId(resultHeaderDTO.getId());
+                coElementRepo.save(coElementReceive);
+            } else if (listAccountIdType2.contains(itemReceiveDTO.getAccountId())) {
+                transactionItemRepo.save(itemReceive);
             }
 
-            var resultItemDTO = TransItemTypeForward.toDTOFromTransItem(itemObject.toDTO());
-
-            result.add(resultItemDTO);
-
         }
+
+        result.setHeaderDTO(resultHeaderDTO);
+        result.setItems(request.getItems());
 
         return result;
+
     }
+
 }
+
