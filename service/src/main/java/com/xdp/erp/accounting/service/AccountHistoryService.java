@@ -49,8 +49,16 @@ public class AccountHistoryService {
             var originalCreditAmount = Math.abs(Double.parseDouble(request.getCreditAmount().toString()));
             var originalDebitAmount = Math.abs(Double.parseDouble(request.getDebitAmount().toString()));
 
-            exists.setCreditAmount(exists.getCreditAmount().add(BigDecimal.valueOf(originalCreditAmount).multiply(BigDecimal.valueOf(-1))));
-            exists.setDebitAmount(exists.getDebitAmount().add(BigDecimal.valueOf(originalDebitAmount)));
+            if(exists.getCreditAmount() != null) {
+                exists.setCreditAmount(exists.getCreditAmount().add(BigDecimal.valueOf(originalCreditAmount).multiply(BigDecimal.valueOf(-1))));
+            } else {
+                exists.setCreditAmount(BigDecimal.ZERO);
+            }
+            if(exists.getDebitAmount() != null) {
+                exists.setDebitAmount(exists.getDebitAmount().add(BigDecimal.valueOf(originalDebitAmount)));
+            } else {
+                exists.setDebitAmount(BigDecimal.ZERO);
+            }
 
             var endBalance = exists.getEndBalance().add(exists.getDebitAmount()).subtract(exists.getDebitAmount());
             exists.setEndBalance(endBalance);
