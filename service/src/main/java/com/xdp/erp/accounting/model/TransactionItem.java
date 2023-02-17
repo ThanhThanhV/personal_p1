@@ -89,30 +89,20 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
         return object;
     }
 
-    public static TransactionItem ofFromTransItemTypeForward ( TransItemTypeForward request){
-        return TransactionItem.builder()
-                .transactionHeaderId(request.getTransactionHeaderId())
-                .accountId(request.getAccountId())
-                .recordType(request.getRecordType())
-                .originalAmount(request.getOriginalAmount())
-                .localAmount(request.getLocalAmount())
-                .description(request.getDescription())
-                .itemUuid(request.getItemUuid())
-                .build();
+//    public static TransactionItem ofFromTransItemTypeForward (TransItemTypeForward request){
+//        return TransactionItem.builder()
+//                .transactionHeaderId(request.getTransactionHeaderId())
+//                .accountId(request.getAccountId())
+//                .recordType(request.getRecordType())
+//                .originalAmount(request.getOriginalAmount())
+//                .localAmount(request.getLocalAmount())
+//                .description(request.getDescription())
+//                .itemUuid(request.getItemUuid())
+//                .build();
+//
+//    }
 
-    }
 
-    public static TransactionItemDTO toDTOFromTransItemTypeForward ( TransItemTypeForward request){
-        return TransactionItemDTO.builder()
-                .transactionHeaderId(request.getTransactionHeaderId())
-                .accountId(request.getAccountId())
-                .recordType(request.getRecordType())
-                .originalAmount(request.getOriginalAmount())
-                .localAmount(request.getLocalAmount())
-                .description(request.getDescription())
-                .build();
-
-    }
 
 
     public TransactionItemDTO toDTO(){

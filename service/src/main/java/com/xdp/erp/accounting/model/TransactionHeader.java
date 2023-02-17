@@ -217,41 +217,6 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
 
     }
 
-    public static TransactionHeader ofFromCreateTransTypeForward(CreateTransTypeForward request){
-        return TransactionHeader.builder()
-                .exchangeRateId(request.getExchangeRateId())
-                .description(request.getDescription())
-                .transactionDate(request.getTransactionDate())
-                .accountingDate(request.getAccountingDate())
-                .periodId(request.getPeriodId())
-                .salePersonId(request.getSalePersonId())
-                .sobId(request.getSobId())
-                .exchangeRate(request.getExchangeRate())
-                .organizationId(request.getOrganizationId())
-                .transType(request.getTransType())
-
-                .build();
-
-    }
-
-    public static TransactionHeaderDTO toDTOFromCreateTransTypeForward(CreateTransTypeForward request){
-        return TransactionHeaderDTO.builder()
-
-                .exchangeRateId(request.getExchangeRateId())
-                .description(request.getDescription())
-                .transactionDate(request.getTransactionDate())
-                .accountingDate(request.getAccountingDate())
-                .periodId(request.getPeriodId())
-                .salePersonId(request.getSalePersonId())
-                .sobId(request.getSobId())
-                .exchangeRate(request.getExchangeRate())
-                .organizationId(request.getOrganizationId())
-                .transType(request.getTransType())
-
-                .build();
-
-    }
-
     public TransactionHeaderDTO toDTO(){
         return toDTO(this);
     }
