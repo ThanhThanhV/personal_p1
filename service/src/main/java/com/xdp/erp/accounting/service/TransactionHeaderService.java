@@ -124,7 +124,6 @@ public class TransactionHeaderService {
         }
 
         obj.setSalePersonId(salePersonDTO.getId());
-        obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
