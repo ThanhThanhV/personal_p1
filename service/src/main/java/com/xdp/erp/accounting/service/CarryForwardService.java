@@ -61,7 +61,13 @@ public class CarryForwardService {
         CarryForward obj = CarryForward.of(cid, uid, request);
 
 
-        obj.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        if (request.getCarryForwardStage() == null){
+            obj.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        } else {
+            obj.setCarryForwardStage(request.getCarryForwardStage());
+        }
+
+
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -70,8 +76,8 @@ public class CarryForwardService {
 
         var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
 
-        var documentNumber = String.format("%010d", sequence);
-        obj.setDocumentNumber(documentNumber);
+        var carryForwardNumber = String.format("%010d", sequence);
+        obj.setCarryForwardNumber(carryForwardNumber);
 
         obj = repo.save(obj);
 

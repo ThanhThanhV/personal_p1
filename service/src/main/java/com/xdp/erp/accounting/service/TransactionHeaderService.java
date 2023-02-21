@@ -239,6 +239,23 @@ public class TransactionHeaderService {
             if (listItem.size() > 0) {
                 for (var itemDTO : request.getItems()) {
 
+                    if (itemDTO.getId() == null) {
+                        TransactionItem item = TransactionItem.of(cid, uid, itemDTO);
+                        item.setTransactionHeaderId(obj.getId());
+                        item.setCreateBy(uid);
+                        item.setUpdateBy(uid);
+                        item.setStatus(Constants.ENTITY_ACTIVE);
+
+
+                        if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                            item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            item.setOriginalAmount(itemDTO.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+
+                        item = transactionItemRepo.save(item);
+
+                    }
+
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
