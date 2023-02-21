@@ -261,7 +261,7 @@ public class TransactionHeaderService {
                         if (item.getId().equals(itemDTO.getId())) {
 
                             item.setLocalAmount(itemDTO.getLocalAmount());
-                            item.setLocalAmount(itemDTO.getLocalAmount());
+                            item.setOriginalAmount(itemDTO.getOriginalAmount());
                             item.setUpdateBy(uid);
                             transactionItemRepo.save(item);
 
