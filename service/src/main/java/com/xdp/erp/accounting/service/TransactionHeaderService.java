@@ -243,6 +243,7 @@ public class TransactionHeaderService {
                     if (itemDTO.getId() == null) {
                         TransactionItem item = TransactionItem.of(cid, uid, itemDTO);
                         item.setTransactionHeaderId(obj.getId());
+                        item.setCompanyId(cid);
                         item.setCreateBy(uid);
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
