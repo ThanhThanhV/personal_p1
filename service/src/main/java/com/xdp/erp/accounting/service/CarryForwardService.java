@@ -17,12 +17,13 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional
@@ -61,7 +62,7 @@ public class CarryForwardService {
         CarryForward obj = CarryForward.of(cid, uid, request);
 
 
-        if (request.getCarryForwardStage() == null){
+        if (request.getCarryForwardStage() == null) {
             obj.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         } else {
             obj.setCarryForwardStage(request.getCarryForwardStage());
@@ -167,7 +168,6 @@ public class CarryForwardService {
     }
 
 
-
     /**
      * delete Account
      * cid : id of company update
@@ -200,21 +200,21 @@ public class CarryForwardService {
 //        valid(cid, request);
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, id));
 
-            if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+        if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
-                obj.setTransactionDate(request.getTransactionDate());
-                obj.setAccountingDate(request.getAccountingDate());
-                obj.setDescription(request.getDescription());
+            obj.setTransactionDate(request.getTransactionDate());
+            obj.setAccountingDate(request.getAccountingDate());
+            obj.setDescription(request.getDescription());
 
 
-            } else if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-                obj.setDescription(request.getDescription());
+        } else if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            obj.setDescription(request.getDescription());
 
-            }
+        }
 
-            obj.setUpdateBy(uid);
-            obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-            obj = repo.save(obj);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
 
 
         return obj.toDTO();
@@ -280,4 +280,18 @@ public class CarryForwardService {
 //        return null;
 //
 //    }
+
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, Date fromDate, Date toDate, Pageable pageable) {
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var result = repo.search(cid, search, fromDate, toDate, pageable);
+
+        return result;
+    }
 }
