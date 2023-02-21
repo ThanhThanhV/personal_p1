@@ -129,25 +129,6 @@ public class TransactionHeaderApi {
         }
     }
 
-    @PutMapping("forward-type")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Update trans type forward with multi Items"
-            , description = "Create TransactionHeader type forward with multi Items"
-            , tags = { "TransactionHeader" }
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity createForwardType(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody CreateTransTypeForward items) {
-        try {
-            return ResponseUtils.handlerSuccess(service.createTransTypeForward(cid, uid, items));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
     @PostMapping("/create-multi")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi TransactionHeader"

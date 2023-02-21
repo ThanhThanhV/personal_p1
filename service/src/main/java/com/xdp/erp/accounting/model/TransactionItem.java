@@ -53,6 +53,9 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
     @Column
     private String itemUuid;
 
+    @Column
+    private Integer accountForwardType;
+
 
     public static TransactionItemDTO toDTO(TransactionItem request){
         return TransactionItemDTO.builder()

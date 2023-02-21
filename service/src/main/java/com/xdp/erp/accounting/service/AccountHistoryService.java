@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @Transactional
@@ -132,8 +134,21 @@ public class AccountHistoryService {
      * cid : id of company update
      * search: String searchText
      **/
-    public AccountHistory findByCompanyIdAndId(Long cid, Long id) {
-        AccountHistory obj = repo.findByCompanyIdAndId(cid, id).orElse(new AccountHistory());
-        return obj;
+    public List<AccountHistory> listAccountHistory(Long cid, Long organizationId, String accountIds) {
+
+        var listAccountId = new ArrayList<Long>();
+
+        for (String x : accountIds.split(",")) {
+            listAccountId.add(Long.parseLong(x));
+        }
+
+        var listAccount = repo.listAccountHistoryByCreateDate(cid, organizationId,  listAccountId);
+        return listAccount;
+    }
+
+    public AccountHistory findByCompanyIdAndId(Long cid, Long id){
+
+        return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, id));
+
     }
 }

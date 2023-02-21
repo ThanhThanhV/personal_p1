@@ -59,4 +59,24 @@ public class AccountHistoryApi {
         }
     }
 
+    @GetMapping("/account")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View AccountHistory by Id "
+            , description = "View single AccountHistory, path param is AccountHistoryId"
+            , tags = { "AccountHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByAccountId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Organization Id") @RequestHeader Long organizationId
+            , @Parameter(description = "Path Variable") @PathVariable(value = "accountId") String accountIds){
+        try {
+            return ResponseUtils.handlerSuccess(service.listAccountHistory(cid, organizationId, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
