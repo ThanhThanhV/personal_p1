@@ -40,7 +40,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private String description;
 
     @Column(length = 10)
-    private String documentNumber;
+    private String carryForwardNumber;
 
     @Column
     private Date transactionDate;
@@ -58,8 +58,6 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private Long sequence;
     @Column
     private BigDecimal exchangeRate;
-    @Column
-    private Integer transType;
 
 
     public static CarryForwardDTO toDTO(CarryForward request){
@@ -72,13 +70,13 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .description(request.getDescription())
-                .documentNumber(request.getDocumentNumber())
+                .carryForwardNumber(request.getCarryForwardNumber())
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
-                .transType(request.getTransType())
+                .carryForwardStage(request.getCarryForwardStage())
 
                 .build();
     }
@@ -118,12 +116,10 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .transactionDate(request.getTransactionDate())
                 .accountingDate(request.getAccountingDate())
                 .periodId(request.getPeriodId())
-                .transactionDate(request.getTransactionDate())
-                .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
-                .transType(request.getTransType())
-                .description(request.getDescription())
+                .carryForwardStage(request.getCarryForwardStage())
+
 
                 .build();
 

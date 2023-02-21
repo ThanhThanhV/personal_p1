@@ -150,4 +150,28 @@ public class CarryForwardApi {
 //        }
 //    }
 
+//    @GetMapping("/search")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "Search all Transaction with type"
+//            , description = "Search all Transaction "
+//            , tags = { "Transaction"  }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity search(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//
+//            , @RequestParam(value = "search", defaultValue = "#") String search
+//            , @RequestParam(value = "fromDate", required = false) Date fromDate
+//            , @RequestParam(value = "toDate", required = false) Date toDate
+//            , Pageable pageable) {
+//        try{
+//            Page<Map<String, Object>> results = service.search(cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, pageable);
+//            return ResponseUtils.handlerSuccess(results);
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+
 }
