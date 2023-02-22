@@ -124,7 +124,8 @@ public class CarryForwardService {
 
                 TransactionHeader obj = TransactionHeader.of(cid, uid, headerDTO);
 
-
+                obj.setTransType(Constants.TRANS_TYPE_CARRY_FORWARD);
+                obj.setReferenceId(request.getCarryForwardDTO().getId());
                 obj.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                 obj.setTransactionStage(request.getCarryForwardDTO().getCarryForwardStage());
                 obj.setCompanyId(cid);
