@@ -124,6 +124,8 @@ public class CarryForwardService {
 
                 TransactionHeader obj = TransactionHeader.of(cid, uid, headerDTO);
 
+
+                obj.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                 obj.setTransactionStage(request.getCarryForwardDTO().getCarryForwardStage());
                 obj.setCompanyId(cid);
                 obj.setCreateBy(uid);
@@ -131,6 +133,14 @@ public class CarryForwardService {
                 obj.setStatus(Constants.ENTITY_ACTIVE);
 
                 obj = transactionHeaderRepo.save(obj);
+
+                var sequence = transactionHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
+
+                var documentNumber = String.format("%010d", sequence);
+
+                obj.setDocumentNumber(documentNumber);
+                obj.setSequence(sequence);
+
                 result.add(obj.toDTO());
 
                 // create transaction item
