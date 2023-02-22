@@ -138,7 +138,7 @@ public class CarryForwardService {
                 TransactionItem itemReceiver = new TransactionItem();
                 itemReceiver.setTransactionHeaderId(obj.getId());
                 itemReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
-                itemReceiver.setAccountId(requestItem.getAccountIdReceive());
+                itemReceiver.setAccountId(requestItem.getAccountIdReceiver());
                 itemReceiver.setDescription(requestItem.getDescription());
                 itemReceiver.setAccountForwardType(requestItem.getAccountForwardType());
                 itemReceiver.setCompanyId(cid);
