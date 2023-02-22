@@ -333,6 +333,19 @@ public class TransactionHeaderService {
         return obj.toDTO();
     }
 
+    public List<TransactionHeaderDTO> listByReferenceId(Long cid, Long referenceId, Integer transType) {
+
+        var result = new ArrayList<TransactionHeaderDTO>();
+
+        List<TransactionHeader> listTran = repo.findByCompanyIdAndReferenceIdAndTransTypeAndStatus(cid, referenceId, transType, Constants.ENTITY_ACTIVE);
+
+        for (var tran : listTran) {
+            result.add(tran.toDTO());
+        }
+
+        return result;
+    }
+
 
     public TransactionHeaderDTO create(Long cid, String uid, CreateTransactionHeader request) {
 //        validateTransactionSequence(cid, request);
