@@ -124,7 +124,6 @@ public class TransactionHeaderService {
         }
 
         obj.setSalePersonId(salePersonDTO.getId());
-        obj.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -262,7 +261,7 @@ public class TransactionHeaderService {
                         if (item.getId().equals(itemDTO.getId())) {
 
                             item.setLocalAmount(itemDTO.getLocalAmount());
-                            item.setLocalAmount(itemDTO.getLocalAmount());
+                            item.setOriginalAmount(itemDTO.getOriginalAmount());
                             item.setUpdateBy(uid);
                             transactionItemRepo.save(item);
 
