@@ -76,6 +76,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
+                .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
 
                 .build();
