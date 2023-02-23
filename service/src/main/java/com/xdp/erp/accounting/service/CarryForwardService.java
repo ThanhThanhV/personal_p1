@@ -1,18 +1,16 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.model.AccountHistory;
-import com.xdp.erp.accounting.model.CarryForward;
-import com.xdp.erp.accounting.model.TransactionHeader;
-import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.repo.CarryForwardItemRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
+import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransTypeForward;
-import com.xdp.erp.md.share.request.CreateTransactionHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -22,7 +20,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -38,11 +35,14 @@ public class CarryForwardService {
 
     private final TransactionItemRepo transactionItemRepo;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo) {
+    private final CarryForwardItemRepo carryForwardItemRepo;
+
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.transactionHeaderRepo = transactionHeaderRepo;
         this.transactionItemRepo = transactionItemRepo;
+        this.carryForwardItemRepo = carryForwardItemRepo;
     }
 
 
@@ -84,94 +84,24 @@ public class CarryForwardService {
 
         return obj.toDTO();
 
-
     }
 
-    public List<TransactionHeaderDTO> createTransTypeForward(Long cid, String uid, CreateTransTypeForward request) {
+    public List<CarryForwardItemDTO> createCarryForwardItem(Long cid, String uid, List<CarryForwardItemDTO> request) {
 
-        var result = new ArrayList<TransactionHeaderDTO>();
+        var result = new ArrayList<CarryForwardItemDTO>();
 
-        if (request.getItems().size() > 0) {
+        if (request.size() > 0) {
+            for (var requestItem : request) {
 
-//            var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-//
-//            var listAccountIdType1 = new ArrayList<Long>();
-//            var listAccountIdType2 = new ArrayList<Long>();
-//            var listAccountIdType3 = new ArrayList<Long>();
+                var obj = CarryForwardItem.of(cid, uid, requestItem);
 
-//            for (var accountDTO : listAccountByType) {
-//
-//                if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-//                    listAccountIdType1.add(accountDTO.getId());
-//                }
-//
-//                if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-//                    listAccountIdType2.add(accountDTO.getId());
-//                }
-//
-//                if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-//                    listAccountIdType3.add(accountDTO.getId());
-//                }
-//
-//            }
-
-            for (var requestItem : request.getItems()) {
-
-                // create transaction header
-
-                var headerDTO = new TransactionHeaderDTO();
-                MapperUtils.copyWithoutAudit(request.getCarryForwardDTO(), headerDTO);
-
-                TransactionHeader obj = TransactionHeader.of(cid, uid, headerDTO);
-
-                obj.setTransType(Constants.TRANS_TYPE_CARRY_FORWARD);
-                obj.setReferenceId(request.getCarryForwardDTO().getId());
-                obj.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-                obj.setTransactionStage(request.getCarryForwardDTO().getCarryForwardStage());
                 obj.setCompanyId(cid);
                 obj.setCreateBy(uid);
                 obj.setUpdateBy(uid);
                 obj.setStatus(Constants.ENTITY_ACTIVE);
 
-                obj = transactionHeaderRepo.save(obj);
-
-                var sequence = transactionHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
-
-                var documentNumber = String.format("%010d", sequence);
-
-                obj.setDocumentNumber(documentNumber);
-                obj.setSequence(sequence);
-
+                obj = carryForwardItemRepo.save(obj);
                 result.add(obj.toDTO());
-
-                // create transaction item
-
-                TransactionItem itemReceiver = new TransactionItem();
-                itemReceiver.setTransactionHeaderId(obj.getId());
-                itemReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
-                itemReceiver.setAccountId(requestItem.getAccountIdReceiver());
-                itemReceiver.setDescription(requestItem.getDescription());
-                itemReceiver.setAccountForwardType(requestItem.getAccountForwardType());
-                itemReceiver.setCompanyId(cid);
-                itemReceiver.setCreateBy(uid);
-                itemReceiver.setUpdateBy(uid);
-                itemReceiver.setStatus(Constants.ENTITY_ACTIVE);
-
-
-                TransactionItem itemSender = new TransactionItem();
-                itemSender.setTransactionHeaderId(obj.getId());
-                itemSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                itemSender.setAccountId(requestItem.getAccountIdSender());
-                itemSender.setDescription(requestItem.getDescription());
-                itemSender.setAccountForwardType(requestItem.getAccountForwardType());
-                itemSender.setCompanyId(cid);
-                itemSender.setCreateBy(uid);
-                itemSender.setUpdateBy(uid);
-                itemSender.setStatus(Constants.ENTITY_ACTIVE);
-
-                transactionItemRepo.save(itemReceiver);
-                transactionItemRepo.save(itemSender);
-
             }
         }
 
@@ -213,8 +143,8 @@ public class CarryForwardService {
 
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
-            obj.setTransactionDate(request.getTransactionDate());
-            obj.setAccountingDate(request.getAccountingDate());
+            obj.setDocDate(request.getDocDate());
+            obj.setPostingDate(request.getPostingDate());
             obj.setDescription(request.getDescription());
 
 
@@ -231,66 +161,115 @@ public class CarryForwardService {
         return obj.toDTO();
     }
 
-//    public List<CarryForwardDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) {
-//        var result = new ArrayList<CarryForwardDTO>();
-//
-//        for (ApproveTransactionRequest item : items) {
-//            var transactionHeader = changeStage(cid, uid, item);
-//            result.add(transactionHeader);
-//        }
-//
-//        return result;
-//    }
+    public String massChangeStage(Long cid, String uid, List<ApproveRequest> requests) {
+
+        if (requests.size() != 0) {
+
+            for (ApproveRequest request : requests) {
+                changeStage(cid, uid, request);
+            }
+
+            return "success";
+        }
+
+        return "nothing change";
 
 
-//    public CarryForwardDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
-//
-//        var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
-//
-//        if (request.getTransactionHeaderStage() != carryForward.getCarryForwardStage()) {
-//
-//            if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-//
-//                carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-//
-//                //update AccountHistory
-//
-//                var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
-//
-//                for (var item : listTransactionItem) {
-//
-//                    AccountHistoryDTO dto = new AccountHistoryDTO();
-//                    dto.setAccountId(item.getAccountId());
-//                    dto.setPeriodId(transactionHeader.getPeriodId());
-//                    dto.setOrganizationId(transactionHeader.getOrganizationId());
-//
-//                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(item.getOriginalAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-//                        dto.setCreditAmount(item.getOriginalAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    accountHistoryService.create(cid, uid, dto);
-//                }
-//
-//
-//            } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-//                transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-//            }
-//
-//            transactionHeader.setUpdateBy(uid);
-//            var result = repo.save(transactionHeader);
-//
-//            return result.toDTO();
-//        }
-//
-//        return null;
-//
-//    }
+    }
+
+
+    public List<TransactionHeaderDTO> changeStage(Long cid, String uid, ApproveRequest request) {
+
+        var result = new ArrayList<TransactionHeaderDTO>();
+
+        CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+
+        if (request.getStage() != carryForward.getCarryForwardStage()) {
+
+            if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+
+                for (var item : listItems) {
+
+                    var headerDTO = new TransactionHeaderDTO();
+                    MapperUtils.copyWithoutAudit(carryForward.toDTO(), headerDTO);
+
+                    TransactionHeader header = TransactionHeader.of(cid, uid, headerDTO);
+
+
+                    header.setTransactionDate(carryForward.getDocDate());
+                    header.setAccountingDate(carryForward.getPostingDate());
+                    header.setTransType(Constants.TRANS_TYPE_CARRY_FORWARD);
+                    header.setReferenceId(carryForward.getId());
+                    header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+                    header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                    header.setSaleApproveUid(uid);
+                    header.setCompanyId(cid);
+                    header.setCreateBy(uid);
+                    header.setUpdateBy(uid);
+                    header.setStatus(Constants.ENTITY_ACTIVE);
+
+                    header = transactionHeaderRepo.save(header);
+
+                    var sequence = transactionHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, header.getId());
+
+                    var documentNumber = String.format("%010d", sequence);
+
+                    header.setDocumentNumber(documentNumber);
+                    header.setSequence(sequence);
+
+                    header = transactionHeaderRepo.save(header);
+                    result.add(header.toDTO());
+
+
+                    // create transaction item
+
+                    TransactionItem itemReceiver = new TransactionItem();
+                    itemReceiver.setTransactionHeaderId(header.getId());
+                    itemReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
+                    itemReceiver.setAccountId(item.getAccountIdReceiver());
+                    itemReceiver.setDescription(item.getDescription());
+                    itemReceiver.setAccountForwardType(item.getAccountForwardType());
+                    itemReceiver.setCompanyId(cid);
+                    itemReceiver.setCreateBy(uid);
+                    itemReceiver.setUpdateBy(uid);
+                    itemReceiver.setStatus(Constants.ENTITY_ACTIVE);
+
+
+                    TransactionItem itemSender = new TransactionItem();
+                    itemSender.setTransactionHeaderId(header.getId());
+                    itemSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                    itemSender.setAccountId(item.getAccountIdSender());
+                    itemSender.setDescription(item.getDescription());
+                    itemSender.setAccountForwardType(item.getAccountForwardType());
+                    itemSender.setCompanyId(cid);
+                    itemSender.setCreateBy(uid);
+                    itemSender.setUpdateBy(uid);
+                    itemSender.setStatus(Constants.ENTITY_ACTIVE);
+
+                    transactionItemRepo.save(itemReceiver);
+                    transactionItemRepo.save(itemSender);
+
+
+                }
+
+
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            }
+
+            carryForward.setUpdateBy(uid);
+            repo.save(carryForward);
+
+            return result;
+        }
+
+        return null;
+
+    }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, Date fromDate, Date toDate, Pageable pageable) {
 
