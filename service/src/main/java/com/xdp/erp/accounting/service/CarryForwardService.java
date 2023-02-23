@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ResultForwardDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.CarryForwardItemRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
@@ -283,5 +284,27 @@ public class CarryForwardService {
         var result = repo.search(cid, search, fromDate, toDate, pageable);
 
         return result;
+    }
+
+    public ResultForwardDTO listItemsById(Long cid, Long id){
+
+        var result = new ResultForwardDTO();
+
+        CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+        result.setCarryForwardDTO(carryForward.toDTO());
+
+        var listItemsDTO = new ArrayList<CarryForwardItemDTO>();
+
+
+        List<CarryForwardItem> listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+
+        for (var item : listItems) {
+            listItemsDTO.add(item.toDTO());
+        }
+
+        result.setItemDTOS(listItemsDTO);
+
+        return result;
+
     }
 }

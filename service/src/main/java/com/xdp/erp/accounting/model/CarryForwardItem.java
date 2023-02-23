@@ -76,6 +76,7 @@ public class CarryForwardItem extends XDPBasePersistModel<Long> {
                 .accountIdReceiver(request.getAccountIdReceiver())
                 .sequence(request.getSequence())
                 .localAmount(request.getLocalAmount())
+                .carryForwardId(request.getCarryForwardId())
                 .build();
     }
     public static CarryForwardItem of(Long cid, String uid, CarryForwardItemDTO request) {

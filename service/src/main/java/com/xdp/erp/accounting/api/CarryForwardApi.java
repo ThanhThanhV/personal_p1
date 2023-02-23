@@ -114,6 +114,25 @@ public class CarryForwardApi {
         }
     }
 
+    @GetMapping("/item/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Transaction by Id "
+            , description = "View single Transaction, path param is TransactionId"
+            , tags = { "CarryForward" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByCarryForwardId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.listItemsById(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
