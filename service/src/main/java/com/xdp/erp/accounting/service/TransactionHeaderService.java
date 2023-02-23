@@ -276,16 +276,16 @@ public class TransactionHeaderService {
                         }
                     }
 
-                    for (var co : listCo) {
-                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
-
-                            MapperUtils.copyWithoutAudit(itemDTO, co);
-                            co.setUpdateBy(uid);
-                            coElementRepo.save(co);
-
-                            break;
-                        }
-                    }
+//                    for (var co : listCo) {
+//                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
+//
+//                            MapperUtils.copyWithoutAudit(itemDTO, co);
+//                            co.setUpdateBy(uid);
+//                            coElementRepo.save(co);
+//
+//                            break;
+//                        }
+//                    }
                 }
             }
 
