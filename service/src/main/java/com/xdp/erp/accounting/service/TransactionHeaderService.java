@@ -253,7 +253,11 @@ public class TransactionHeaderService {
                             item.setOriginalAmount(itemDTO.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
                         }
 
-                        item = transactionItemRepo.save(item);
+                        if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
+                            transactionItemRepo.save(item);
+                        }
+
+
 
                     }
 
@@ -263,7 +267,10 @@ public class TransactionHeaderService {
                             item.setLocalAmount(itemDTO.getLocalAmount());
                             item.setOriginalAmount(itemDTO.getOriginalAmount());
                             item.setUpdateBy(uid);
-                            transactionItemRepo.save(item);
+
+                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
+                                item = transactionItemRepo.save(item);
+                            }
 
                             break;
                         }
@@ -432,13 +439,20 @@ public class TransactionHeaderService {
 
 
             if (listAccountIdType1.contains(String.valueOf(item.getAccountId()))) {
-                transactionItem = transactionItemRepo.save(transactionItem);
-                coElement.setTransactionItemId(transactionItem.getId());
-                coElementRepo.save(coElement);
+
+                if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
+                    transactionItem = transactionItemRepo.save(transactionItem);
+                    coElement.setTransactionItemId(transactionItem.getId());
+                    coElementRepo.save(coElement);
+                }
+
+
             } else if (listAccountIdType3.contains(String.valueOf(item.getAccountId()))) {
                 coElementRepo.save(coElement);
             } else {
-                transactionItemRepo.save(transactionItem);
+                if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0 ) {
+                    transactionItemRepo.save(transactionItem);
+                }
             }
 
 
