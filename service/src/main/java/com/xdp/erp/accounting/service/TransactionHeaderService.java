@@ -263,9 +263,9 @@ public class TransactionHeaderService {
 
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
-
                             item.setLocalAmount(itemDTO.getLocalAmount());
                             item.setOriginalAmount(itemDTO.getOriginalAmount());
+                            item.setDescription(itemDTO.getDescription());
                             item.setUpdateBy(uid);
 
                             if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
