@@ -122,6 +122,25 @@ public class CoElementApi {
         }
     }
 
+    @GetMapping("/searchByItem/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View CoElement by Transaction Item Id"
+            , description = "View single CoElement, path param is CoElementId"
+            , tags = { "CoElement" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByTransactionItemId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.findByTransactionItemId(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete CoElement by Id "
