@@ -19,8 +19,8 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
     Optional<CarryForward> findByCompanyIdAndIdAndStatus(Long cid, Long id, Integer status);
 
     @Query(value = " select c.id as id " +
-            " , c.accountingDate as accountingDate " +
-            " , c.transactionDate as transactionDate " +
+            " , c.postingDate as postingDate " +
+            " , c.docDate as docDate " +
             " , c.carryForwardNumber as carryForwardNumber " +
             " , c.description as description " +
             " , c.exchangeRate as exchangeRate " +
@@ -31,11 +31,12 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.updateBy as updateBy " +
             " , c.carryForwardStage as carryForwardStage " +
             " , c.sobId as sobId " +
+            " , c.salePersonId as salePersonId " +
             " from CarryForward c " +
             " where c.status = 1 " +
             " and c.companyId = :companyId" +
-            " and ((COALESCE(:fromDate, '#') = '#') or (c.accountingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (c.accountingDate < :toDate))" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (c.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (c.postingDate < :toDate))" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(c.carryForwardNumber, '')) ))" +
             " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "

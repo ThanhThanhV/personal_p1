@@ -3,8 +3,10 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.service.CarryForwardService;
 import com.xdp.erp.accounting.service.TransactionHeaderService;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
+import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
 import com.xdp.erp.md.share.request.CreateTransTypeForward;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
@@ -52,20 +54,20 @@ public class CarryForwardApi {
         }
     }
 
-    @PostMapping("/trans-type-forward")
+    @PostMapping("/items")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create single carry forward with mutil Items"
-            , description = "Create single Transaction"
-            , tags = { "CarryForward" }
+    @Operation(summary = "Create Items for carry forward"
+            , description = "Create Items for carry forward"
+            , tags = {"CarryForward"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity createTransTypeForward(
+    protected ResponseEntity createItems(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody CreateTransTypeForward request) {
+            , @RequestBody List<CarryForwardItemDTO> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createTransTypeForward(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.createCarryForwardItem(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -131,24 +133,24 @@ public class CarryForwardApi {
         }
     }
 
-//    @PostMapping("/mass-change-stage")
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Change Stage TransactionHeader "
-//            , description = "Change Stage TransactionHeader"
-//            , tags = { "CarryForward" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity massChangeStage(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody List<ApproveTransactionRequest> request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("/mass-change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage TransactionHeader "
+            , description = "Change Stage TransactionHeader"
+            , tags = { "CarryForward" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity massChangeStage(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<ApproveRequest> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
