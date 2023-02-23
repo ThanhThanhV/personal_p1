@@ -17,6 +17,8 @@ public interface CoElementRepo extends BaseRepo<CoElement, Long> {
 
     List<CoElement> findByCompanyIdAndTransactionItemIdIn(Long cid, List<Long> transactionItemIds);
 
+    CoElement findByCompanyIdAndTransactionItemId(Long cid, Long transactionItemId);
+
     // must make cleare with business
 //    @Query(value = "select c.id as id" +
 //            " from CoElement c" +
