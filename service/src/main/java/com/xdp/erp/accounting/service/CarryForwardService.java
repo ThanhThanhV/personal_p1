@@ -260,6 +260,8 @@ public class CarryForwardService {
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
             carryForward.setUpdateBy(uid);
