@@ -201,8 +201,8 @@ public class CarryForwardService {
                     TransactionHeader header = TransactionHeader.of(cid, uid, headerDTO);
 
 
-                    header.setTransactionDate(carryForward.getDocDate());
-                    header.setAccountingDate(carryForward.getPostingDate());
+                    header.setDocDate(carryForward.getDocDate());
+                    header.setPostingDate(carryForward.getPostingDate());
                     header.setTransType(Constants.TRANS_TYPE_CARRY_FORWARD);
                     header.setReferenceId(carryForward.getId());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
