@@ -24,9 +24,9 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
 
     @Query(value = " select th.id as id " +
             ", th.transactionTypeId as transactionTypeId " +
-            ", th.accountingDate as accountingDate  " +
+            ", th.postingDate as postingDate  " +
             ", th.documentNumber as documentNumber  " +
-            ", th.description as description  " +
+            ", th.documentHeaderText as documentHeaderText  " +
             ", th.exchangeRateId as exchangeRateId  " +
             ", th.transactionStage as transactionStage  " +
             ", th.createBy as createBy  " +
@@ -39,12 +39,12 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.sobId as sobId " +
             ", th.documentTypeId as documentTypeId " +
             ", th.referenceDocument as referenceDocument " +
-            ", th.transactionDate as transactionDate " +
+            ", th.docDate as docDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
             ", th.saleApproveUid as saleApproveUid " +
             ", th.approveDate as approveDate " +
-            ",  sum(abs(ti.originalAmount)) as totalOriginalAmount " +
+            ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " left join TransactionItem ti on ti.transactionHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
@@ -53,12 +53,12 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (th.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (th.accountingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (th.accountingDate < :toDate))" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')) ))" +
             " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "
-            + " group by th.id, th.transactionTypeId, th.accountingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.transactionDate, th.exchangeRate, th.postingType "
+            + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.documentHeaderText, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid
@@ -73,9 +73,9 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
 
     @Query(value = " select th.id as id " +
             ", th.transactionTypeId as transactionTypeId " +
-            ", th.accountingDate as accountingDate  " +
+            ", th.postingDate as postingDate  " +
             ", th.documentNumber as documentNumber  " +
-            ", th.description as description  " +
+            ", th.documentHeaderText as documentHeaderText  " +
             ", th.exchangeRateId as exchangeRateId  " +
             ", th.transactionStage as transactionStage  " +
             ", th.createBy as createBy  " +
@@ -88,12 +88,12 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.sobId as sobId " +
             ", th.documentTypeId as documentTypeId " +
             ", th.referenceDocument as referenceDocument " +
-            ", th.transactionDate as transactionDate " +
+            ", th.docDate as docDate " +
             ", th.exchangeRate as exchangeRate " +
             ", th.postingType as postingType " +
             ", th.saleApproveUid as saleApproveUid " +
             ", th.approveDate as approveDate " +
-            ",  sum(abs(ti.originalAmount)) as totalOriginalAmount " +
+            ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " left join TransactionItem ti on ti.transactionHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
@@ -103,12 +103,12 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (th.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (th.accountingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (th.accountingDate < :toDate))" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')) ))" +
             " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "
-            + " group by th.id, th.transactionTypeId, th.accountingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.transactionDate, th.exchangeRate, th.postingType "
+            + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.documentHeaderText, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
     )
     Page<Map<String, Object>> searchByType(
             @Param("companyId" ) Long cid
