@@ -247,32 +247,25 @@ public class TransactionHeaderService {
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
 
-                        if (itemDTO.getLocalAmount() != null){
-
-
-                            if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                item.setTransactionAmount(itemDTO.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                            }
-
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
-                                transactionItemRepo.save(item);
-                            }
 
                         if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
                             item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             item.setTransactionAmount(itemDTO.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-
                         }
+
+                        if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
+                            transactionItemRepo.save(item);
+                        }
+
 
 
                     }
 
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
+
                             item.setLocalAmount(itemDTO.getLocalAmount());
                             item.setTransactionAmount(itemDTO.getTransactionAmount());
-                            item.setDescription(itemDTO.getDescription());
                             item.setUpdateBy(uid);
 
                             if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
@@ -283,23 +276,23 @@ public class TransactionHeaderService {
                         }
                     }
 
-//                    for (var co : listCo) {
-//                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
-//
-//                            MapperUtils.copyWithoutAudit(itemDTO, co);
-//                            co.setUpdateBy(uid);
-//                            coElementRepo.save(co);
-//
-//                            break;
-//                        }
-//                    }
+                    for (var co : listCo) {
+                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
+
+                            MapperUtils.copyWithoutAudit(itemDTO, co);
+                            co.setUpdateBy(uid);
+                            coElementRepo.save(co);
+
+                            break;
+                        }
+                    }
                 }
             }
 
         } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
             obj.setReferenceDocument(request.getReferenceDocument());
-            obj.setReferenceDocument(request.getDocumentHeaderText());
+            obj.setDocumentHeaderText(request.getDocumentHeaderText());
 
         }
 
