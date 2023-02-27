@@ -247,15 +247,19 @@ public class TransactionHeaderService {
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
 
+                        if (itemDTO.getLocalAmount() != null){
 
-                        if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                            item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            item.setOriginalAmount(itemDTO.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                            if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                item.setOriginalAmount(itemDTO.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+
+                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
+                                transactionItemRepo.save(item);
+                            }
                         }
 
-                        if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
-                            transactionItemRepo.save(item);
-                        }
+
 
 
 
