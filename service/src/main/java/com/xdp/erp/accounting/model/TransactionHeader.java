@@ -46,16 +46,19 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private String referenceDocument;
     @Column
-    private String description;
+    private String documentHeaderText;
 
     @Column(length = 10)
     private String documentNumber;
 
     @Column
-    private Date transactionDate;
+    private Date docDate;
 
     @Column
-    private Date accountingDate;
+    private Date postingDate;
+
+    @Column
+    private String fiscalPeriod;
 
     @Column
     private Long periodId;
@@ -64,10 +67,10 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     private Integer transactionStage;
 
     @Column
-    private BigDecimal originalCreditAmount;
+    private BigDecimal transactionCreditAmount;
 
     @Column
-    private BigDecimal originalDebitAmount;
+    private BigDecimal transactionDebitAmount;
 
     @Column
     private Long editFromId;
@@ -111,14 +114,15 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
-                .description(request.getDescription())
+                .documentHeaderText(request.getDocumentHeaderText())
                 .documentNumber(request.getDocumentNumber())
-                .transactionDate(request.getTransactionDate())
-                .accountingDate(request.getAccountingDate())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
                 .transactionStage(request.getTransactionStage())
-                .originalCreditAmount(request.getOriginalCreditAmount())
-                .originalDebitAmount(request.getOriginalDebitAmount())
+                .transactionCreditAmount(request.getTransactionCreditAmount())
+                .transactionDebitAmount(request.getTransactionDebitAmount())
+                .fiscalPeriod(request.getFiscalPeriod())
                 .salePersonId(request.getSalePersonId())
                 .editFromId(request.getEditFromId())
                 .sobId(request.getSobId())
@@ -143,14 +147,15 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
-                .description(request.getDescription())
+                .documentHeaderText(request.getDocumentHeaderText())
                 .documentNumber(request.getDocumentNumber())
-                .transactionDate(request.getTransactionDate())
-                .accountingDate(request.getAccountingDate())
+                .docDate(request.getDocDate())
+                .fiscalPeriod(request.getFiscalPeriod())
+                .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
                 .transactionStage(request.getTransactionStage())
-                .originalCreditAmount(request.getOriginalCreditAmount())
-                .originalDebitAmount(request.getOriginalDebitAmount())
+                .transactionCreditAmount(request.getTransactionCreditAmount())
+                .transactionDebitAmount(request.getTransactionDebitAmount())
                 .salePersonId(request.getSalePersonId())
                 .editFromId(request.getEditFromId())
                 .sobId(request.getSobId())
@@ -202,15 +207,15 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
-                .description(request.getDescription())
+                .documentHeaderText(request.getDocumentHeaderText())
                 .documentNumber(request.getDocumentNumber())
-                .transactionDate(request.getTransactionDate())
-                .accountingDate(request.getAccountingDate())
+                .fiscalPeriod(request.getFiscalPeriod())
+                .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
-                .transactionDate(request.getTransactionDate())
+                .docDate(request.getDocDate())
                 .transactionStage(request.getTransactionStage())
-                .originalCreditAmount(request.getOriginalCreditAmount())
-                .originalDebitAmount(request.getOriginalDebitAmount())
+                .transactionCreditAmount(request.getTransactionCreditAmount())
+                .transactionDebitAmount(request.getTransactionDebitAmount())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())

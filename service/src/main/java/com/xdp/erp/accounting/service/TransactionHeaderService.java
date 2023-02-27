@@ -231,10 +231,10 @@ public class TransactionHeaderService {
 
         if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
-            obj.setTransactionDate(request.getTransactionDate());
-            obj.setAccountingDate(request.getAccountingDate());
+            obj.setDocDate(request.getDocDate());
+            obj.setPostingDate(request.getPostingDate());
             obj.setReferenceDocument(request.getReferenceDocument());
-            obj.setDescription(request.getDescription());
+            obj.setDocumentHeaderText(request.getDocumentHeaderText());
 
             if (listItem.size() > 0) {
                 for (var itemDTO : request.getItems()) {
@@ -250,7 +250,7 @@ public class TransactionHeaderService {
 
                         if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
                             item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            item.setOriginalAmount(itemDTO.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                            item.setTransactionAmount(itemDTO.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                         }
 
                         if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
@@ -264,7 +264,7 @@ public class TransactionHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
                             item.setLocalAmount(itemDTO.getLocalAmount());
-                            item.setOriginalAmount(itemDTO.getOriginalAmount());
+                            item.setTransactionAmount(itemDTO.getTransactionAmount());
                             item.setDescription(itemDTO.getDescription());
                             item.setUpdateBy(uid);
 
@@ -292,7 +292,7 @@ public class TransactionHeaderService {
         } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
             obj.setReferenceDocument(request.getReferenceDocument());
-            obj.setReferenceDocument(request.getDescription());
+            obj.setReferenceDocument(request.getDocumentHeaderText());
 
         }
 
@@ -398,7 +398,7 @@ public class TransactionHeaderService {
 
                 if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
                     transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
             }
@@ -411,14 +411,14 @@ public class TransactionHeaderService {
 
                 if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
                     transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
             } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
 
                 if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                     transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transactionItem.setOriginalAmount(transactionItem.getOriginalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
             }
@@ -538,12 +538,12 @@ public class TransactionHeaderService {
                     dto.setOrganizationId(transactionHeader.getOrganizationId());
 
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dto.setDebitAmount(item.getOriginalAmount());
+                        dto.setDebitAmount(item.getTransactionAmount());
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                        dto.setCreditAmount(item.getOriginalAmount());
+                        dto.setCreditAmount(item.getTransactionAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 

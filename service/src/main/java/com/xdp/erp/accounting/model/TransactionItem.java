@@ -38,7 +38,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
     private Integer recordType;
 
     @Column
-    private BigDecimal originalAmount;
+    private BigDecimal transactionAmount;
 
     @Column
     private BigDecimal localAmount;
@@ -48,10 +48,6 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
 
     @Column
     private Integer sequence;
-
-
-    @Column
-    private String itemUuid;
 
     @Column
     private Integer accountForwardType;
@@ -69,7 +65,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
-                .originalAmount(request.getOriginalAmount())
+                .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .build();
@@ -84,7 +80,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
-                .originalAmount(request.getOriginalAmount())
+                .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .build();
