@@ -554,6 +554,8 @@ public class TransactionHeaderService {
 
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
             transactionHeader.setUpdateBy(uid);
