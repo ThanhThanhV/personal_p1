@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -72,12 +74,12 @@ public class AccountHistoryService {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
-            if (request.getCreditAmount() != null) {
-                obj.setCreditAmount(request.getCreditAmount());
+            if (request.getCreditAmount() == null) {
+                obj.setCreditAmount(BigDecimal.ZERO);
             }
 
-            if (request.getDebitAmount() != null) {
-                obj.setDebitAmount(request.getDebitAmount());
+            if (request.getDebitAmount() == null) {
+                obj.setDebitAmount(BigDecimal.ZERO);
             }
 
 
@@ -149,6 +151,51 @@ public class AccountHistoryService {
     public AccountHistory findByCompanyIdAndId(Long cid, Long id){
 
         return repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, id));
+
+    }
+
+    public List<AccountHistoryDTO> getByAccountIdAndPeriodId(Long cid, Long organizationId, String accountIds, Long periodId){
+
+        var result = new ArrayList<AccountHistoryDTO>();
+
+        var accountIdsToQuery = new ArrayList<Long>();
+        for (String x : accountIds.split(",")) {
+            accountIdsToQuery.add(Long.parseLong(x));
+        }
+
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndOrganizationIdAndPeriodIdAndStatus(cid, accountIdsToQuery, organizationId, periodId, Constants.ENTITY_ACTIVE);
+
+        for (var accountHistory : listAccHistory){
+
+            result.add(accountHistory.toDTO());
+
+        }
+
+        return result;
+
+    }
+
+
+    public Map<String, Object > updateAmount(Long cid, Long organizationId, Long accountIdSender, Long accountIdReceiver, Long periodId){
+
+        var mapAmount = new HashMap<String, Object>();
+
+        var accountHistorySender = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus( cid, accountIdSender, organizationId, periodId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, accountIdSender));
+        
+        var accountHistoryReceiver = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus( cid, accountIdReceiver, organizationId, periodId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, accountIdReceiver));
+
+        var amount = accountHistorySender.getEndBalance().add(accountHistoryReceiver.getEndBalance());
+        mapAmount.put("amount", amount);
+        var amountForward = accountHistoryReceiver.getEndBalance().subtract(accountHistorySender.getEndBalance());
+        mapAmount.put("amountForward", amountForward);
+
+        accountHistorySender.setEndBalance(BigDecimal.ZERO);
+        accountHistoryReceiver.setEndBalance(amount);
+
+        repo.save(accountHistorySender);
+        repo.save(accountHistoryReceiver);
+
+        return mapAmount;
 
     }
 }

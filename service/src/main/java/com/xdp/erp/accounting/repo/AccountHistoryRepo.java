@@ -13,6 +13,8 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
 
     Optional<AccountHistory> findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(Long cid, Long accountId, Long organizationId, Long periodId, Integer status);
 
+    List<AccountHistory> findByCompanyIdAndAccountIdInAndOrganizationIdAndPeriodIdAndStatus(Long cid, List<Long> accountIds, Long organizationId, Long periodId, Integer status);
+
     @Query(value = "select max(ah.createDate) " +
             "from AccountHistory ah " +
             "where ah.companyId =:companyId " +
