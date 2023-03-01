@@ -507,11 +507,11 @@ public class TransactionHeaderService {
 
         if (request.getTransactionHeaderStage() != transactionHeader.getTransactionStage()) {
 
-            transactionHeader.setSaleApproveUid(uid);
-            transactionHeader.setApproveDate(new Date());
-
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
+                transactionHeader.setSaleApproveUid(uid);
+                transactionHeader.setApproveDate(new Date());
+                
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 //            var listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
 //
