@@ -439,7 +439,7 @@ public class TransactionHeaderService {
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
-            if (listAccountIdType1.contains(String.valueOf(item.getAccountId()))) {
+            if (listAccountIdType1.contains(item.getAccountId())) {
 
                 if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
                     transactionItem = transactionItemRepo.save(transactionItem);
@@ -448,7 +448,7 @@ public class TransactionHeaderService {
                 }
 
 
-            } else if (listAccountIdType3.contains(String.valueOf(item.getAccountId()))) {
+            } else if (listAccountIdType3.contains(item.getAccountId())) {
                 coElementRepo.save(coElement);
             } else {
                 if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0 ) {
