@@ -56,6 +56,12 @@ public class CarryForwardItem extends XDPBasePersistModel<Long> {
     @Column
     private Long carryForwardId;
 
+    @Column
+    private BigDecimal lastEndBalanceSender;
+
+    @Column
+    private BigDecimal lastEndBalanceReceiver;
+
 
 
 

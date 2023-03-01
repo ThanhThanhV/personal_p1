@@ -113,6 +113,8 @@ public class CarryForwardService {
                 var historyResult = accountHistoryService.updateAmount(cid, carryForward.getOrganizationId(), requestItem.getAccountIdSender(), requestItem.getAccountIdReceiver(), carryForward.getPeriodId());
 
                 obj.setLocalAmount((BigDecimal) historyResult.get("amountForward"));
+                obj.setLastEndBalanceReceiver((BigDecimal) historyResult.get("lastEndBalanceReceiver"));
+                obj.setLastEndBalanceSender((BigDecimal) historyResult.get("lastEndBalanceSender"));
 
                 obj = carryForwardItemRepo.save(obj);
                 result.add(obj.toDTO());
@@ -213,9 +215,9 @@ public class CarryForwardService {
 
                     TransactionHeader header = TransactionHeader.of(cid, uid, headerDTO);
 
-
                     header.setDocDate(carryForward.getDocDate());
                     header.setPostingDate(carryForward.getPostingDate());
+                    header.setApproveDate(new Date());
                     header.setTransType(Constants.TRANS_TYPE_CARRY_FORWARD);
                     header.setReferenceId(carryForward.getId());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
@@ -241,37 +243,45 @@ public class CarryForwardService {
 
                     // create transaction item
 
-                    var accountIds = new ArrayList<Long>();
-                    accountIds.add(item.getAccountIdReceiver());
-                    accountIds.add(item.getAccountIdSender());
-
-                    var accountReceiverHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(cid, item.getAccountIdReceiver(), header.getOrganizationId(), header.getPeriodId(), Constants.ENTITY_ACTIVE);
-
-                    TransactionItem itemReceiver = new TransactionItem();
-                    itemReceiver.setTransactionHeaderId(header.getId());
-                    itemReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
-                    itemReceiver.setAccountId(item.getAccountIdReceiver());
-                    itemReceiver.setDescription(item.getDescription());
-                    itemReceiver.setAccountForwardType(item.getAccountForwardType());
-                    itemReceiver.setCompanyId(cid);
-                    itemReceiver.setCreateBy(uid);
-                    itemReceiver.setUpdateBy(uid);
-                    itemReceiver.setStatus(Constants.ENTITY_ACTIVE);
+//                    var accountIds = new ArrayList<Long>();
+//                    accountIds.add(item.getAccountIdReceiver());
+//                    accountIds.add(item.getAccountIdSender());
 
 
-                    TransactionItem itemSender = new TransactionItem();
-                    itemSender.setTransactionHeaderId(header.getId());
-                    itemSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                    itemSender.setAccountId(item.getAccountIdSender());
-                    itemSender.setDescription(item.getDescription());
-                    itemSender.setAccountForwardType(item.getAccountForwardType());
-                    itemSender.setCompanyId(cid);
-                    itemSender.setCreateBy(uid);
-                    itemSender.setUpdateBy(uid);
-                    itemSender.setStatus(Constants.ENTITY_ACTIVE);
+                    TransactionItem itemCredit = new TransactionItem(); //Cos
+                    itemCredit.setTransactionHeaderId(header.getId());
+                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
+                    itemCredit.setDescription(item.getDescription());
+                    itemCredit.setAccountForwardType(item.getAccountForwardType());
+                    itemCredit.setCompanyId(cid);
+                    itemCredit.setCreateBy(uid);
+                    itemCredit.setUpdateBy(uid);
+                    itemCredit.setStatus(Constants.ENTITY_ACTIVE);
 
-                    transactionItemRepo.save(itemReceiver);
-                    transactionItemRepo.save(itemSender);
+
+                    TransactionItem itemDebit = new TransactionItem(); //nowj
+                    itemCredit.setTransactionHeaderId(header.getId());
+                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                    itemCredit.setDescription(item.getDescription());
+                    itemCredit.setAccountForwardType(item.getAccountForwardType());
+                    itemCredit.setCompanyId(cid);
+                    itemCredit.setCreateBy(uid);
+                    itemCredit.setUpdateBy(uid);
+                    itemCredit.setStatus(Constants.ENTITY_ACTIVE);
+
+                    if (item.getLastEndBalanceSender().compareTo(BigDecimal.ZERO) > 0) {
+                        itemCredit.setAccountId(item.getAccountIdSender());
+                        itemDebit.setAccountId(item.getAccountIdReceiver());
+                    } else if(item.getLastEndBalanceSender().compareTo(BigDecimal.ZERO) < 0) {
+                        itemCredit.setAccountId(item.getAccountIdReceiver());
+                        itemDebit.setAccountId(item.getAccountIdSender());
+                    } else {
+                        itemCredit.setAccountId(item.getAccountIdSender());
+                        itemDebit.setAccountId(item.getAccountIdReceiver());
+                    }
+
+                    transactionItemRepo.save(itemCredit);
+                    transactionItemRepo.save(itemDebit);
 
 
                 }

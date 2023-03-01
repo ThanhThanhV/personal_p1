@@ -181,11 +181,14 @@ public class AccountHistoryService {
         var mapAmount = new HashMap<String, Object>();
 
         var accountHistorySender = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus( cid, accountIdSender, organizationId, periodId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, accountIdSender));
-        
+        mapAmount.put("lastEndBalanceSender", accountHistorySender.getEndBalance());
+
         var accountHistoryReceiver = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus( cid, accountIdReceiver, organizationId, periodId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, accountIdReceiver));
+        mapAmount.put("lastEndBalanceReceiver", accountHistoryReceiver.getEndBalance());
 
         var amount = accountHistorySender.getEndBalance().add(accountHistoryReceiver.getEndBalance());
         mapAmount.put("amount", amount);
+
         var amountForward = accountHistoryReceiver.getEndBalance().subtract(accountHistorySender.getEndBalance());
         mapAmount.put("amountForward", amountForward);
 
