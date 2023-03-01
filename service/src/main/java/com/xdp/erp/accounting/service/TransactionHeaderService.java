@@ -363,27 +363,27 @@ public class TransactionHeaderService {
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
 
 
-//        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-//
-//        var listAccountIdType1 = new ArrayList<Long>();
-//        var listAccountIdType2 = new ArrayList<Long>();
-//        var listAccountIdType3 = new ArrayList<Long>();
-//
-//        for (var accountDTO : listAccountByType) {
-//
-//            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-//                listAccountIdType1.add(accountDTO.getId());
-//            }
-//
-//            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-//                listAccountIdType2.add(accountDTO.getId());
-//            }
-//
-//            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-//                listAccountIdType3.add(accountDTO.getId());
-//            }
-//
-//        }
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
+
+        var listAccountIdType1 = new ArrayList<Long>();
+        var listAccountIdType2 = new ArrayList<Long>();
+        var listAccountIdType3 = new ArrayList<Long>();
+
+        for (var accountDTO : listAccountByType) {
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(accountDTO.getId());
+            }
+
+        }
 
 
         for (TransactionItemDTO item : request.getItems()) {
@@ -448,8 +448,12 @@ public class TransactionHeaderService {
                 if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
 
                     transactionItem = transactionItemRepo.save(transactionItem);
-                    coElement.setTransactionItemId(transactionItem.getId());
-                    coElementRepo.save(coElement);
+
+                    if (listAccountIdType1.contains(transactionItem.getAccountId()) || listAccountIdType3.contains(transactionItem.getAccountId())) {
+                        coElement.setTransactionItemId(transactionItem.getId());
+                        coElementRepo.save(coElement);
+                    }
+                    
                 }
             }
 
