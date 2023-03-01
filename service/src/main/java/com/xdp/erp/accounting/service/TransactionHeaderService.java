@@ -398,8 +398,13 @@ public class TransactionHeaderService {
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
 
                 if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+
+                    if (transactionItem.getLocalAmount() != null) {
+                        if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
                 }
 
             }
@@ -438,10 +443,13 @@ public class TransactionHeaderService {
             coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-            if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                transactionItem = transactionItemRepo.save(transactionItem);
-                coElement.setTransactionItemId(transactionItem.getId());
-                coElementRepo.save(coElement);
+            if (transactionItem.getLocalAmount() != null ) {
+                if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+
+                    transactionItem = transactionItemRepo.save(transactionItem);
+                    coElement.setTransactionItemId(transactionItem.getId());
+                    coElementRepo.save(coElement);
+                }
             }
 
 
