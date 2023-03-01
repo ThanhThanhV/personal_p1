@@ -47,6 +47,9 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
     public static AccountHistory of(Long cid, String uid, AccountHistoryDTO request){
         return AccountHistory.builder()
                 .id(request.getId())
+
+                .creditAmount(request.getCreditAmount())
+                .debitAmount(request.getDebitAmount())
                 .accountId(request.getAccountId())
                 .periodId(request.getPeriodId())
                 .organizationId(request.getOrganizationId())
