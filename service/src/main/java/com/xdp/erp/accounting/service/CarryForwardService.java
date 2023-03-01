@@ -260,24 +260,30 @@ public class CarryForwardService {
 
 
                     TransactionItem itemDebit = new TransactionItem(); //nowj
-                    itemCredit.setTransactionHeaderId(header.getId());
-                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                    itemCredit.setDescription(item.getDescription());
-                    itemCredit.setAccountForwardType(item.getAccountForwardType());
-                    itemCredit.setCompanyId(cid);
-                    itemCredit.setCreateBy(uid);
-                    itemCredit.setUpdateBy(uid);
-                    itemCredit.setStatus(Constants.ENTITY_ACTIVE);
+                    itemDebit.setTransactionHeaderId(header.getId());
+                    itemDebit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                    itemDebit.setDescription(item.getDescription());
+                    itemDebit.setAccountForwardType(item.getAccountForwardType());
+                    itemDebit.setCompanyId(cid);
+                    itemDebit.setCreateBy(uid);
+                    itemDebit.setUpdateBy(uid);
+                    itemDebit.setStatus(Constants.ENTITY_ACTIVE);
 
                     if (item.getLastEndBalanceSender().compareTo(BigDecimal.ZERO) > 0) {
                         itemCredit.setAccountId(item.getAccountIdSender());
                         itemDebit.setAccountId(item.getAccountIdReceiver());
+                        itemDebit.setLocalAmount(item.getLastEndBalanceSender());
+                        itemCredit.setLocalAmount(item.getLastEndBalanceSender());
                     } else if(item.getLastEndBalanceSender().compareTo(BigDecimal.ZERO) < 0) {
                         itemCredit.setAccountId(item.getAccountIdReceiver());
                         itemDebit.setAccountId(item.getAccountIdSender());
+                        itemDebit.setLocalAmount(item.getLastEndBalanceSender());
+                        itemCredit.setLocalAmount(item.getLastEndBalanceSender());
                     } else {
                         itemCredit.setAccountId(item.getAccountIdSender());
                         itemDebit.setAccountId(item.getAccountIdReceiver());
+                        itemDebit.setLocalAmount(BigDecimal.ZERO);
+                        itemCredit.setLocalAmount(BigDecimal.ZERO);
                     }
 
                     transactionItemRepo.save(itemCredit);
