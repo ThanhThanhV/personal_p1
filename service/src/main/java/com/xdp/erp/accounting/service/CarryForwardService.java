@@ -2,16 +2,11 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ResultForwardDTO;
 import com.xdp.erp.accounting.model.*;
-import com.xdp.erp.accounting.repo.CarryForwardItemRepo;
-import com.xdp.erp.accounting.repo.CarryForwardRepo;
-import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
-import com.xdp.erp.accounting.repo.TransactionItemRepo;
+import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import com.xdp.erp.md.share.request.ApproveRequest;
-import com.xdp.erp.md.share.request.ApproveTransactionRequest;
-import com.xdp.erp.md.share.request.CreateTransTypeForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -21,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -38,12 +34,18 @@ public class CarryForwardService {
 
     private final CarryForwardItemRepo carryForwardItemRepo;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo) {
+    private final AccountHistoryRepo accountHistoryRepo;
+
+    private final AccountHistoryService accountHistoryService;
+
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, AccountHistoryService accountHistoryService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.transactionHeaderRepo = transactionHeaderRepo;
         this.transactionItemRepo = transactionItemRepo;
         this.carryForwardItemRepo = carryForwardItemRepo;
+        this.accountHistoryRepo = accountHistoryRepo;
+        this.accountHistoryService = accountHistoryService;
     }
 
 
@@ -62,6 +64,7 @@ public class CarryForwardService {
 
         CarryForward obj = CarryForward.of(cid, uid, request);
 
+        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         if (request.getCarryForwardStage() == null) {
             obj.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
@@ -69,7 +72,7 @@ public class CarryForwardService {
             obj.setCarryForwardStage(request.getCarryForwardStage());
         }
 
-
+        obj.setOrganizationId(salePerson.getOrganizationId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -91,6 +94,12 @@ public class CarryForwardService {
 
         var result = new ArrayList<CarryForwardItemDTO>();
 
+        var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.get(0).getCarryForwardId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+
+        if (carryForward.isNew()){
+            throw new EntityNotFoundException(CarryForward.class, request.get(0).getCarryForwardId());
+        }
+
         if (request.size() > 0) {
             for (var requestItem : request) {
 
@@ -100,6 +109,10 @@ public class CarryForwardService {
                 obj.setCreateBy(uid);
                 obj.setUpdateBy(uid);
                 obj.setStatus(Constants.ENTITY_ACTIVE);
+
+                var historyResult = accountHistoryService.updateAmount(cid, carryForward.getOrganizationId(), requestItem.getAccountIdSender(), requestItem.getAccountIdReceiver(), carryForward.getPeriodId());
+
+                obj.setLocalAmount((BigDecimal) historyResult.get("amountForward"));
 
                 obj = carryForwardItemRepo.save(obj);
                 result.add(obj.toDTO());
@@ -227,6 +240,12 @@ public class CarryForwardService {
 
 
                     // create transaction item
+
+                    var accountIds = new ArrayList<Long>();
+                    accountIds.add(item.getAccountIdReceiver());
+                    accountIds.add(item.getAccountIdSender());
+
+                    var accountReceiverHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(cid, item.getAccountIdReceiver(), header.getOrganizationId(), header.getPeriodId(), Constants.ENTITY_ACTIVE);
 
                     TransactionItem itemReceiver = new TransactionItem();
                     itemReceiver.setTransactionHeaderId(header.getId());

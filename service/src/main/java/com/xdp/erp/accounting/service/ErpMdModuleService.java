@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
+import com.xdp.erp.md.share.dto.SalePersonDTO;
 import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
@@ -105,7 +106,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public PeriodDTO getSalePersonByUid(Long cid, String uid) {
+    public SalePersonDTO getSalePersonByUid(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -119,11 +120,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/sale-person/get-by-uid").queryParam("salePersonUserId", uid);
-        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<SalePersonDTO>>() {
         };
 
 
-        PeriodDTO result = null;
+        SalePersonDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
