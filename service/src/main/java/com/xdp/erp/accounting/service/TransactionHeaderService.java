@@ -438,23 +438,12 @@ public class TransactionHeaderService {
             coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-
-            if (listAccountIdType1.contains(item.getAccountId())) {
-
-                if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
-                    transactionItem = transactionItemRepo.save(transactionItem);
-                    coElement.setTransactionItemId(transactionItem.getId());
-                    coElementRepo.save(coElement);
-                }
-
-
-            } else if (listAccountIdType3.contains(item.getAccountId())) {
+            if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
+                transactionItem = transactionItemRepo.save(transactionItem);
+                coElement.setTransactionItemId(transactionItem.getId());
                 coElementRepo.save(coElement);
-            } else {
-                if (transactionItem.getLocalAmount() != null || transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) == 0 ) {
-                    transactionItemRepo.save(transactionItem);
-                }
             }
+
 
 
         }
