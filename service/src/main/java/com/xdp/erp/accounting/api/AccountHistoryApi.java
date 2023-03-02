@@ -70,10 +70,9 @@ public class AccountHistoryApi {
     protected ResponseEntity getByAccountId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Organization Id") @RequestHeader Long organizationId
-            , @Parameter(description = "Path Variable") @PathVariable(value = "accountId") String accountIds){
+            , @Parameter(description = "Path Variable") @PathVariable(value = "accountIds") String accountIds){
         try {
-            return ResponseUtils.handlerSuccess(service.listAccountHistory(cid, organizationId, accountIds));
+            return ResponseUtils.handlerSuccess(service.listAccountHistory(cid, uid, accountIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

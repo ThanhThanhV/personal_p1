@@ -23,8 +23,12 @@ public class AccountHistoryService {
 
     private final AccountHistoryRepo repo;
 
-    public AccountHistoryService(AccountHistoryRepo repo) {
+    private final ErpMdModuleService erpMdModuleService;
+
+
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService) {
         this.repo = repo;
+        this.erpMdModuleService = erpMdModuleService;
     }
 
 
@@ -136,7 +140,9 @@ public class AccountHistoryService {
      * cid : id of company update
      * search: String searchText
      **/
-    public List<AccountHistory> listAccountHistory(Long cid, Long organizationId, String accountIds) {
+    public List<AccountHistory> listAccountHistory(Long cid, String uid, String accountIds) {
+
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var listAccountId = new ArrayList<Long>();
 
@@ -144,7 +150,7 @@ public class AccountHistoryService {
             listAccountId.add(Long.parseLong(x));
         }
 
-        var listAccount = repo.listAccountHistoryByCreateDate(cid, organizationId,  listAccountId);
+        var listAccount = repo.listAccountHistoryByCreateDate(cid, salePersonDTO.getOrganizationId(),  listAccountId);
         return listAccount;
     }
 
