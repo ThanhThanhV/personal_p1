@@ -25,14 +25,16 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
                                                            @Param("organizationId") Long organizationId,
                                                            @Param("accountId") Long accountId);
 
-    @Query(value = "select max(ah.createDate) " +
+    @Query(value = "select ah " +
             "from AccountHistory ah " +
             "where ah.companyId =:companyId " +
             "and ah.organizationId = :organizationId " +
+            "and ah.periodId = :periodId " +
             "and (ah.accountId in :accountIds or 0 in :accountIds) " +
             "and ah.status = 1")
-    List<AccountHistory> listAccountHistoryByCreateDate(@Param("companyId") Long cid,
+    List<AccountHistory> listAccountHistoryByPeriod(@Param("companyId") Long cid,
                                                        @Param("organizationId") Long organizationId,
+                                                       @Param("periodId") Long periodId,
                                                        @Param("accountIds") List<Long> accountIds);
 }
 

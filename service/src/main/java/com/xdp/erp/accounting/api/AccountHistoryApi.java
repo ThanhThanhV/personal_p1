@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.AccountHistoryService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "AccountHistory", description = "AccountHistory API ")
 public class AccountHistoryApi {
     private final AccountHistoryService service;
+
+    private final ErpMdModuleService erpMdModuleService;
     
 //    @PostMapping()
 //    @ActionMapping(action = Permission.CREATE)
@@ -70,9 +73,29 @@ public class AccountHistoryApi {
     protected ResponseEntity getByAccountId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "accountIds") String accountIds){
+            , @RequestParam(value = "accountIds") String accountIds
+            , @RequestParam(value = "periodId") Long periodId){
         try {
-            return ResponseUtils.handlerSuccess(service.listAccountHistory(cid, uid, accountIds));
+            return ResponseUtils.handlerSuccess(service.listAccountHistory(cid, uid, periodId, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-end-balance")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View AccountHistory by Id "
+            , description = "View single AccountHistory, path param is AccountHistoryId"
+            , tags = { "AccountHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByAccountId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "periodId") Long periodId){
+        try {
+            return ResponseUtils.handlerSuccess(service.getEndBalance(cid, uid, periodId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
