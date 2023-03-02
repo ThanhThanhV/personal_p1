@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ResultAccountForwardDTO;
+import com.xdp.erp.accounting.dto.ResultForwardDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
@@ -140,7 +142,7 @@ public class AccountHistoryService {
      * cid : id of company update
      * search: String searchText
      **/
-    public List<AccountHistory> listAccountHistory(Long cid, String uid, String accountIds) {
+    public List<AccountHistory> listAccountHistory(Long cid, String uid, Long periodId, String accountIds) {
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
@@ -150,7 +152,7 @@ public class AccountHistoryService {
             listAccountId.add(Long.parseLong(x));
         }
 
-        var listAccount = repo.listAccountHistoryByCreateDate(cid, salePersonDTO.getOrganizationId(),  listAccountId);
+        var listAccount = repo.listAccountHistoryByPeriod(cid, salePersonDTO.getOrganizationId(), periodId,  listAccountId);
         return listAccount;
     }
 
@@ -181,6 +183,59 @@ public class AccountHistoryService {
 
     }
 
+    public List<ResultAccountForwardDTO> getEndBalance(Long cid, String uid, Long periodId){
+
+        var result = new ArrayList<ResultAccountForwardDTO>();
+
+        var listAccountForwards = erpMdModuleService.getListAccountForward(cid, uid);
+
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
+        var listAccountIds = new ArrayList<Long>();
+
+        for (var accountForward : listAccountForwards){
+
+            listAccountIds.add(Long.parseLong(accountForward.get("accountIdSend").toString()));
+            listAccountIds.add(Long.parseLong(accountForward.get("accountIdReceived").toString()));
+
+            }
+
+        var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndOrganizationIdAndPeriodIdAndStatus(cid, listAccountIds, salePersonDTO.getOrganizationId(), periodId, Constants.ENTITY_ACTIVE);
+
+        for (var accountForward : listAccountForwards){
+
+            var resultAccountForwardDTO = new ResultAccountForwardDTO();
+
+            resultAccountForwardDTO.setId(Long.parseLong(accountForward.get("id").toString()));
+            resultAccountForwardDTO.setAccountIdSender(Long.parseLong(accountForward.get("accountIdSend").toString()));
+            resultAccountForwardDTO.setAccountIdReceiver(Long.parseLong(accountForward.get("accountIdReceived").toString()));
+
+            for (var accountHistory : listAccountHistory){
+
+                if (accountHistory.getAccountId().equals(resultAccountForwardDTO.getAccountIdSender())){
+
+                    resultAccountForwardDTO.setEndBalanceSender(accountHistory.getEndBalance());
+
+                }
+
+                if (accountHistory.getAccountId().equals(resultAccountForwardDTO.getAccountIdReceiver())){
+
+                    resultAccountForwardDTO.setEndBalanceReceiver(accountHistory.getEndBalance());
+
+                }
+
+            }
+
+            result.add(resultAccountForwardDTO);
+
+        }
+
+       return result;
+
+    }
+
+
+
 
     public Map<String, Object > updateAmount(Long cid, Long organizationId, Long accountIdSender, Long accountIdReceiver, Long periodId){
 
@@ -195,7 +250,7 @@ public class AccountHistoryService {
         var amount = accountHistorySender.getEndBalance().add(accountHistoryReceiver.getEndBalance());
         mapAmount.put("amount", amount);
 
-        var amountForward = accountHistoryReceiver.getEndBalance().subtract(accountHistorySender.getEndBalance());
+        var amountForward = accountHistorySender.getEndBalance();
         mapAmount.put("amountForward", amountForward);
 
         accountHistorySender.setEndBalance(BigDecimal.ZERO);
