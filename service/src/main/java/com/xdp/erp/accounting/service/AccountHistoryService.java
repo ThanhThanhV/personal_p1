@@ -256,7 +256,7 @@ public class AccountHistoryService {
 
             for (var dto : dtos){
 
-                if (accountHistory.getAccountId().equals(dto.getAccountId())){
+                if (accountHistory.getAccountId().equals(dto.getId())){
 
                     accountHistory.setEndBalance(dto.getEndBalance());
                     accountHistory.setUpdateBy(uid);
