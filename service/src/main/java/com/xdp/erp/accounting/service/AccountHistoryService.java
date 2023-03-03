@@ -209,6 +209,8 @@ public class AccountHistoryService {
             resultAccountForwardDTO.setId(Long.parseLong(accountForward.get("id").toString()));
             resultAccountForwardDTO.setAccountIdSender(Long.parseLong(accountForward.get("accountIdSend").toString()));
             resultAccountForwardDTO.setAccountIdReceiver(Long.parseLong(accountForward.get("accountIdReceived").toString()));
+            resultAccountForwardDTO.setAccountForwardType(Integer.parseInt(accountForward.get("accountForwardType").toString()));
+
             if (accountForward.get("description") != null){
                 resultAccountForwardDTO.setDescription(accountForward.get("description").toString());
             }
