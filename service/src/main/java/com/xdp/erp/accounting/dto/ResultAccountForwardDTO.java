@@ -26,6 +26,8 @@ public class ResultAccountForwardDTO {
 
     private Integer sequence;
 
+    private Integer accountForwardType;
+
 
 
 }
