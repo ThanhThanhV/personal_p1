@@ -60,6 +60,11 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
     public static AccountHistoryDTO toDTO(AccountHistory request){
         return AccountHistoryDTO.builder()
                 .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
 
                 .accountId(request.getAccountId())
                 .periodId(request.getPeriodId())
