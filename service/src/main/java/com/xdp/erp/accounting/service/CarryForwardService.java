@@ -75,6 +75,8 @@ public class CarryForwardService {
             obj.setCarryForwardStage(request.getCarryForwardStage());
         }
 
+
+        obj.setSalePersonId(salePerson.getId());
         obj.setOrganizationId(salePerson.getOrganizationId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
