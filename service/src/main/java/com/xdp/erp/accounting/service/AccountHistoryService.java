@@ -1,10 +1,11 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ResultAccountForwardDTO;
-import com.xdp.erp.accounting.dto.ResultForwardDTO;
 import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
+import com.xdp.erp.accounting.model.CFEndBalance;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.accounting.repo.CFEndBalanceRepo;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -15,9 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @Transactional
@@ -28,10 +27,13 @@ public class AccountHistoryService {
 
     private final ErpMdModuleService erpMdModuleService;
 
+    private final CFEndBalanceRepo cfEndBalanceRepo;
 
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService) {
+
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
+        this.cfEndBalanceRepo = cfEndBalanceRepo;
     }
 
 
@@ -242,33 +244,20 @@ public class AccountHistoryService {
     }
 
 
+    public List<CFEndBalance> saveAmount(Long cid, String uid, Long carryForwardId, List<UpdateAccountHistoryDTO> dtos){
 
 
-    public List<AccountHistoryDTO> updateAmount(Long cid, String uid, Long periodId, List<UpdateAccountHistoryDTO> dtos){
+       var result = new ArrayList<CFEndBalance>();
 
-        var result = new ArrayList<AccountHistoryDTO>();
+       for (var dto : dtos){
 
-        var organizationId = erpMdModuleService.getSalePersonByUid(cid, uid).getOrganizationId();
+           var cfEndBalance = CFEndBalance.of(cid, uid, dto);
+           cfEndBalance.setCarryForwardId(carryForwardId);
+           cfEndBalance.setStatus(Constants.ENTITY_ACTIVE);
+           cfEndBalance = cfEndBalanceRepo.save(cfEndBalance);
+           result.add(cfEndBalance);
 
-        var listAccountHistory = repo.findByCompanyIdAndOrganizationIdAndPeriodIdAndStatus( cid, organizationId, periodId, Constants.ENTITY_ACTIVE);
-
-        for (var accountHistory : listAccountHistory){
-
-            for (var dto : dtos){
-
-                if (accountHistory.getAccountId().equals(dto.getId())){
-
-                    accountHistory.setEndBalance(dto.getEndBalance());
-                    accountHistory.setUpdateBy(uid);
-                    accountHistory = repo.save(accountHistory);
-                    result.add(accountHistory.toDTO());
-
-                    break;
-                }
-
-            }
-
-        }
+       }
 
         return result;
 

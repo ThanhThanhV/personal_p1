@@ -38,7 +38,9 @@ public class CarryForwardService {
 
     private final AccountHistoryService accountHistoryService;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, AccountHistoryService accountHistoryService) {
+    private final CFEndBalanceRepo cfEndBalanceRepo;
+
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, AccountHistoryService accountHistoryService, CFEndBalanceRepo cfEndBalanceRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.transactionHeaderRepo = transactionHeaderRepo;
@@ -46,6 +48,7 @@ public class CarryForwardService {
         this.carryForwardItemRepo = carryForwardItemRepo;
         this.accountHistoryRepo = accountHistoryRepo;
         this.accountHistoryService = accountHistoryService;
+        this.cfEndBalanceRepo = cfEndBalanceRepo;
     }
 
 
@@ -206,6 +209,29 @@ public class CarryForwardService {
 
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
+                //update accountHistory
+
+                var organizationId = erpMdModuleService.getSalePersonByUid(cid, uid).getOrganizationId();
+
+                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndOrganizationIdAndPeriodIdAndStatus( cid, organizationId, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+
+                var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+
+                for (var item : listCFEndBalance) {
+
+                    var accountHistory = listAccountHistory.stream().filter(x -> x.getAccountId().equals(item.getAccountId())).findFirst().orElse(new AccountHistory());
+
+
+                    if (!accountHistory.isNew()){
+                        accountHistory.setEndBalance(item.getEndBalance());
+                        accountHistory.setUpdateBy(uid);
+
+                        accountHistoryRepo.save(accountHistory);
+                    }
+
+                }
+
+                //create transactionHeader
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 
                 for (var item : listItems) {
@@ -269,16 +295,16 @@ public class CarryForwardService {
                     itemDebit.setUpdateBy(uid);
                     itemDebit.setStatus(Constants.ENTITY_ACTIVE);
 
-                    if (item.getLastEndBalanceSender().compareTo(BigDecimal.ZERO) > 0) {
+                    itemDebit.setLocalAmount(item.getLocalAmount());
+                    itemCredit.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+
+                    if (item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                         itemCredit.setAccountId(item.getAccountIdSender());
                         itemDebit.setAccountId(item.getAccountIdReceiver());
-                        itemDebit.setLocalAmount(item.getLastEndBalanceSender());
-                        itemCredit.setLocalAmount(item.getLastEndBalanceSender());
-                    } else if(item.getLastEndBalanceSender().compareTo(BigDecimal.ZERO) < 0) {
+
+                    } else if(item.getLocalAmount().compareTo(BigDecimal.ZERO) < 0) {
                         itemCredit.setAccountId(item.getAccountIdReceiver());
                         itemDebit.setAccountId(item.getAccountIdSender());
-                        itemDebit.setLocalAmount(item.getLastEndBalanceSender());
-                        itemCredit.setLocalAmount(item.getLastEndBalanceSender());
                     } else {
                         itemCredit.setAccountId(item.getAccountIdSender());
                         itemDebit.setAccountId(item.getAccountIdReceiver());
