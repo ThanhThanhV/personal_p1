@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.CarryForwardDTO;
-import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,18 +13,20 @@ import java.util.List;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ResultAccountForwardDTO extends XDPBaseDTO {
+public class ResultAccountForwardDTO {
     private Long id;
 
-    private Long accountIdSender;
-
     private Long accountIdReceiver;
-
-    private BigDecimal endBalanceSender;
-
+    private Long accountIdSender;
     private BigDecimal endBalanceReceiver;
-
+    private BigDecimal endBalanceSender;
     private BigDecimal localAmount;
+
+    private String description;
+
+    private Integer sequence;
+
+
 
 }
 
