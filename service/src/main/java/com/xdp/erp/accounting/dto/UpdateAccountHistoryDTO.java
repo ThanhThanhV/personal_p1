@@ -14,7 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class UpdateAccountHistoryDTO {
-    private Long accountId;
+    private Long id; //accountId
     private BigDecimal endBalance;
 
 }

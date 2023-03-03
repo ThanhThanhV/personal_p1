@@ -104,10 +104,10 @@ public class AccountHistoryApi {
         }
     }
 
-    @PostMapping("/update-end-balance")
+    @PostMapping("/save-end-balance")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "update end balance of account history after forward"
-            , description = "update end balance of account history after forward"
+    @Operation(summary = "save end balance of account history after forward"
+            , description = "save end balance of account history after forward"
             , tags = { "AccountHistory" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -115,10 +115,10 @@ public class AccountHistoryApi {
     protected ResponseEntity getByAccountId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "periodId") Long periodId
+            , @RequestParam(value = "carryForwardId") Long carryForwardId
             , @RequestBody List<UpdateAccountHistoryDTO> dtos){
         try {
-            return ResponseUtils.handlerSuccess(service.updateAmount(cid, uid, periodId, dtos));
+            return ResponseUtils.handlerSuccess(service.saveAmount(cid, uid, carryForwardId, dtos));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
