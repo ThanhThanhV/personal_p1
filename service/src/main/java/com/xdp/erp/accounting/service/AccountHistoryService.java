@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ResultAccountForwardDTO;
 import com.xdp.erp.accounting.dto.ResultForwardDTO;
+import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
@@ -243,29 +244,33 @@ public class AccountHistoryService {
 
 
 
-    public Map<String, Object > updateAmount(Long cid, Long organizationId, Long accountIdSender, Long accountIdReceiver, Long periodId){
+    public List<AccountHistoryDTO> updateAmount(Long cid, String uid, Long periodId, List<UpdateAccountHistoryDTO> dtos){
 
-        var mapAmount = new HashMap<String, Object>();
+        var result = new ArrayList<AccountHistoryDTO>();
 
-        var accountHistorySender = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus( cid, accountIdSender, organizationId, periodId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, accountIdSender));
-        mapAmount.put("lastEndBalanceSender", accountHistorySender.getEndBalance());
+        var organizationId = erpMdModuleService.getSalePersonByUid(cid, uid).getOrganizationId();
 
-        var accountHistoryReceiver = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus( cid, accountIdReceiver, organizationId, periodId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, accountIdReceiver));
-        mapAmount.put("lastEndBalanceReceiver", accountHistoryReceiver.getEndBalance());
+        var listAccountHistory = repo.findByCompanyIdAndOrganizationIdAndPeriodIdAndStatus( cid, organizationId, periodId, Constants.ENTITY_ACTIVE);
 
-        var amount = accountHistorySender.getEndBalance().add(accountHistoryReceiver.getEndBalance());
-        mapAmount.put("amount", amount);
+        for (var accountHistory : listAccountHistory){
 
-        var amountForward = accountHistorySender.getEndBalance();
-        mapAmount.put("amountForward", amountForward);
+            for (var dto : dtos){
 
-        accountHistorySender.setEndBalance(BigDecimal.ZERO);
-        accountHistoryReceiver.setEndBalance(amount);
+                if (accountHistory.getAccountId().equals(dto.getAccountId())){
 
-        repo.save(accountHistorySender);
-        repo.save(accountHistoryReceiver);
+                    accountHistory.setEndBalance(dto.getEndBalance());
+                    accountHistory.setUpdateBy(uid);
+                    accountHistory = repo.save(accountHistory);
+                    result.add(accountHistory.toDTO());
 
-        return mapAmount;
+                    break;
+                }
+
+            }
+
+        }
+
+        return result;
 
     }
 }
