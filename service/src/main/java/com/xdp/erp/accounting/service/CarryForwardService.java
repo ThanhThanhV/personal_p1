@@ -110,11 +110,11 @@ public class CarryForwardService {
                 obj.setUpdateBy(uid);
                 obj.setStatus(Constants.ENTITY_ACTIVE);
 
-                var historyResult = accountHistoryService.updateAmount(cid, carryForward.getOrganizationId(), requestItem.getAccountIdSender(), requestItem.getAccountIdReceiver(), carryForward.getPeriodId());
-
-                obj.setLocalAmount((BigDecimal) historyResult.get("amountForward"));
-                obj.setLastEndBalanceReceiver((BigDecimal) historyResult.get("lastEndBalanceReceiver"));
-                obj.setLastEndBalanceSender((BigDecimal) historyResult.get("lastEndBalanceSender"));
+//                var historyResult = accountHistoryService.updateAmount(cid, carryForward.getOrganizationId(), requestItem.getAccountIdSender(), requestItem.getAccountIdReceiver(), carryForward.getPeriodId());
+//
+//                obj.setLocalAmount((BigDecimal) historyResult.get("amountForward"));
+//                obj.setLastEndBalanceReceiver((BigDecimal) historyResult.get("lastEndBalanceReceiver"));
+//                obj.setLastEndBalanceSender((BigDecimal) historyResult.get("lastEndBalanceSender"));
 
                 obj = carryForwardItemRepo.save(obj);
                 result.add(obj.toDTO());
