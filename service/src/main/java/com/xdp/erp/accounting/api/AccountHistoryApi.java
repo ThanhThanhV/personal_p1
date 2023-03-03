@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
@@ -14,6 +15,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("account-history")
@@ -96,6 +99,26 @@ public class AccountHistoryApi {
             , @RequestParam(value = "periodId") Long periodId){
         try {
             return ResponseUtils.handlerSuccess(service.getEndBalance(cid, uid, periodId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/update-end-balance")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "update end balance of account history after forward"
+            , description = "update end balance of account history after forward"
+            , tags = { "AccountHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByAccountId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "periodId") Long periodId
+            , @RequestBody List<UpdateAccountHistoryDTO> dtos){
+        try {
+            return ResponseUtils.handlerSuccess(service.updateAmount(cid, uid, periodId, dtos));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
