@@ -45,9 +45,9 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer paymentMethod;
     @Column
-    private String docNo;
+    private String documentNumber;
     @Column
-    private String refNo;
+    private String referenceDocument;
 
     @Column
     private Date docDate;
@@ -99,8 +99,8 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .salePersonIdReceive(request.getSalePersonIdReceive())
                 .paymentMethod(request.getPaymentMethod())
-                .docNo(request.getDocNo())
-                .refNo(request.getRefNo())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
@@ -137,8 +137,8 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .salePersonIdReceive(request.getSalePersonIdReceive())
                 .paymentMethod(request.getPaymentMethod())
-                .docNo(request.getDocNo())
-                .refNo(request.getRefNo())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
