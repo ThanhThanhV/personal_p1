@@ -87,6 +87,20 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .build();
     }
 
+    public static ExRateEvaluateDTO toDTOFromCreateExRateEvaluate(CreateExRateEvaluate request) {
+        return ExRateEvaluateDTO.builder()
+
+                .fiscalYearId(request.getFiscalYearId())
+                .month(request.getMonth())
+                .sobId(request.getSobId())
+                .exRateEvaluateStage(request.getExRateEvaluateStage())
+                .exchangeRateTypeId(request.getExchangeRateTypeId())
+                .postingDate(request.getPostingDate())
+                .docDate(request.getDocDate())
+                .description(request.getDescription())
+                .build();
+    }
+
     public ExRateEvaluateDTO toDTO(){
         return toDTO(this);
     }
