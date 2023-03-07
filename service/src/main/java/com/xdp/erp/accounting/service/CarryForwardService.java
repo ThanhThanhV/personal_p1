@@ -139,7 +139,7 @@ public class CarryForwardService {
 
     public CarryForwardDTO markDelete(Long cid, String uid, Long id) {
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, id));
-        obj.setStatus(Constants.ENTITY_ACTIVE);
+        obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 
