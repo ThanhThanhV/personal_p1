@@ -83,7 +83,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private Integer internalTransaction;
 
     @Column
-    private Integer internalUnit;
+    private Long internalUnit;
     @Column
     private Long approvedBy;
     @Column

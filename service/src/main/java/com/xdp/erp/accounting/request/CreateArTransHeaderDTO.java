@@ -76,7 +76,7 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
     private Integer internalTransaction;
 
 
-    private Integer internalUnit;
+    private Long internalUnit;
 
     private Long approvedBy;
 
