@@ -21,7 +21,7 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
      
     private Long transactionTypeId;
      
-    private Long docTypeId;
+    private Long documentTypeId;
      
     private Long exchangeRateId;
      

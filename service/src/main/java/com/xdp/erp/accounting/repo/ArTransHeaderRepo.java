@@ -23,11 +23,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.customerId as customerId " +
             ", ath.termId as termId  " +
             ", ath.transactionTypeId as transactionTypeId  " +
-            ", ath.docTypeId as docTypeId  " +
+            ", ath.documentTypeId as documentTypeId  " +
             ", ath.exchangeRateId as exchangeRateId  " +
             ", ath.postingType as postingType  " +
-            ", ath.docNo as docNo  " +
-            ", ath.refNo as refNo  " +
+            ", ath.documentNumber as documentNumber  " +
+            ", ath.referenceDocument as referenceDocument  " +
             ", ath.docDate as docDate  " +
             ", ath.postingDate as postingDate " +
             ", ath.periodId as periodId " +
@@ -56,10 +56,10 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (ath.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
-            " and (lower(coalesce(ath.docNo, ''))" +
+            " and (lower(coalesce(ath.documentNumber, ''))" +
             " like lower((concat('%',:search,'%'))) " +
             " or coalesce(:search, '#') = '#') "
-            + " group by  ath.id, ath.customerId, ath.termId, ath.transactionTypeId, ath.docTypeId, ath.exchangeRateId, ath.postingType, ath.docNo, ath.refNo, ath.docDate, ath.postingDate, ath.periodId, ath.description, ath.dueDate, ath.sobId, ath.transStage, ath.debitAmount, ath.creditAmount, ath.organizationId, ath.moduleId, ath.taxCal, ath.salePersonId, ath.internalTransaction, ath.internalUnit, ath.approvedBy, ath.approvedDate, ath.taxId "
+            + " group by  ath.id, ath.customerId, ath.termId, ath.transactionTypeId, ath.documentTypeId, ath.exchangeRateId, ath.postingType, ath.documentNumber, ath.referenceDocument, ath.docDate, ath.postingDate, ath.periodId, ath.description, ath.dueDate, ath.sobId, ath.transStage, ath.debitAmount, ath.creditAmount, ath.organizationId, ath.moduleId, ath.taxCal, ath.salePersonId, ath.internalTransaction, ath.internalUnit, ath.approvedBy, ath.approvedDate, ath.taxId "
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid

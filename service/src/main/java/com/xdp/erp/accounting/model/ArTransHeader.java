@@ -34,15 +34,15 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private Long termId;
     private Long transactionTypeId;
     @Column
-    private Long docTypeId;
+    private Long documentTypeId;
     @Column
     private Long exchangeRateId;
     @Column
     private Integer postingType;
     @Column
-    private String docNo;
+    private String documentNumber;
     @Column
-    private String refNo;
+    private String referenceDocument;
     @Column
     private Date docDate;
     private Date postingDate;
@@ -100,11 +100,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .customerId(request.getCustomerId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
-                .docTypeId(request.getDocTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .postingType(request.getPostingType())
-                .docNo(request.getDocNo())
-                .refNo(request.getRefNo())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .description(request.getDescription())
@@ -138,11 +138,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .customerId(request.getCustomerId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
-                .docTypeId(request.getDocTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .postingType(request.getPostingType())
-                .docNo(request.getDocNo())
-                .refNo(request.getRefNo())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .description(request.getDescription())
@@ -181,11 +181,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .customerId(request.getCustomerId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
-                .docTypeId(request.getDocTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .postingType(request.getPostingType())
-                .docNo(request.getDocNo())
-                .refNo(request.getRefNo())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())

@@ -244,7 +244,7 @@ public class ArTransHeaderService {
 
         } else if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
-            obj.setRefNo(request.getRefNo());
+            obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
 
         }
@@ -303,7 +303,7 @@ public class ArTransHeaderService {
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setArTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
-        invoiceDTO.setInvoiceNo(request.getInvoiceNo());
+        invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
