@@ -1,0 +1,17 @@
+package com.xdp.erp.accounting.repo;
+
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.lib.repo.BaseRepo;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
+
+    Optional<ArTransDetails> findByCompanyIdAndId(long cid, Long id);
+
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long arTransHeaderId, Integer status);
+
+
+}

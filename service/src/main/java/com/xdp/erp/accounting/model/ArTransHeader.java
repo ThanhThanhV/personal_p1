@@ -1,0 +1,212 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
+import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ArTransHeader extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+    @Column
+    private Long customerId;
+    private Long termId;
+    private Long transactionTypeId;
+    @Column
+    private Long docTypeId;
+    @Column
+    private Long exchangeRateId;
+    @Column
+    private Integer postingType;
+    @Column
+    private String docNo;
+    @Column
+    private String refNo;
+    @Column
+    private Date docDate;
+    private Date postingDate;
+    @Column
+    private Long periodId;
+
+    @Column
+    private String description;
+
+    @Column
+    private Date dueDate;
+
+    @Column
+    private Long sobId;
+
+    @Column
+    private Integer transStage;
+
+    @Column
+    private BigDecimal debitAmount;
+
+    @Column
+    private BigDecimal creditAmount;
+
+    @Column
+    private Long organizationId;
+
+    @Column
+    private Long moduleId;
+
+    @Column
+    private Integer taxCal;
+
+    @Column
+    private Long salePersonId;
+
+    @Column
+    private Integer internalTransaction;
+
+    @Column
+    private Integer internalUnit;
+    @Column
+    private Long approvedBy;
+    @Column
+    private Date approvedDate;
+
+    @Column
+    private Long taxId;
+
+
+
+    public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
+        return ArTransHeader.builder()
+
+                .customerId(request.getCustomerId())
+                .termId(request.getTermId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .docTypeId(request.getDocTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .postingType(request.getPostingType())
+                .docNo(request.getDocNo())
+                .refNo(request.getRefNo())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .dueDate(request.getDueDate())
+                .sobId(request.getSobId())
+                .transStage(request.getTransStage())
+                .debitAmount(request.getDebitAmount())
+                .creditAmount(request.getCreditAmount())
+                .moduleId(request.getModuleId())
+                .taxCal(request.getTaxCal())
+                .internalTransaction(request.getInternalTransaction())
+                .internalUnit(request.getInternalUnit())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .taxId(request.getTaxId())
+
+                .build();
+
+    }
+
+    public static ArTransHeaderDTO toDTO(ArTransHeader request){
+        return ArTransHeaderDTO.builder()
+
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .customerId(request.getCustomerId())
+                .termId(request.getTermId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .docTypeId(request.getDocTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .postingType(request.getPostingType())
+                .docNo(request.getDocNo())
+                .refNo(request.getRefNo())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .dueDate(request.getDueDate())
+                .sobId(request.getSobId())
+                .transStage(request.getTransStage())
+                .debitAmount(request.getDebitAmount())
+                .creditAmount(request.getCreditAmount())
+                .organizationId(request.getOrganizationId())
+                .moduleId(request.getModuleId())
+                .taxCal(request.getTaxCal())
+                .salePersonId(request.getSalePersonId())
+                .internalTransaction(request.getInternalTransaction())
+                .internalUnit(request.getInternalUnit())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .taxId(request.getTaxId())
+
+                .build();
+    }
+
+    public ArTransHeaderDTO toDTO(){
+        return toDTO(this);
+    }
+
+    public static ArTransHeaderDTO toDTOFromArTransHeader(Long cid, String uid, CreateArTransHeaderDTO request){
+
+        return ArTransHeaderDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .customerId(request.getCustomerId())
+                .termId(request.getTermId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .docTypeId(request.getDocTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .postingType(request.getPostingType())
+                .docNo(request.getDocNo())
+                .refNo(request.getRefNo())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .periodId(request.getPeriodId())
+                .description(request.getDescription())
+                .dueDate(request.getDueDate())
+                .sobId(request.getSobId())
+                .transStage(request.getTransStage())
+                .debitAmount(request.getDebitAmount())
+                .creditAmount(request.getCreditAmount())
+                .organizationId(request.getOrganizationId())
+                .moduleId(request.getModuleId())
+                .taxCal(request.getTaxCal())
+                .salePersonId(request.getSalePersonId())
+                .internalTransaction(request.getInternalTransaction())
+                .internalUnit(request.getInternalUnit())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .taxId(request.getTaxId())
+
+                .build();
+    }
+
+}
+
