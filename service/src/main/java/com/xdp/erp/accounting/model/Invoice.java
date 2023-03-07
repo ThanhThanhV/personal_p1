@@ -1,0 +1,78 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
+import com.xdp.erp.accounting.dto.InvoiceDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class Invoice extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+    @Column
+    private Long arTransHeaderId;
+    @Column
+    private String invoiceNo;
+    @Column
+    private String invoiceSign;
+    @Column
+    private String invoiceFormat;
+
+
+
+    public static Invoice of(Long cid, String uid, InvoiceDTO request){
+        return Invoice.builder()
+
+                .arTransHeaderId(request.getArTransHeaderId())
+                .invoiceNo(request.getInvoiceNo())
+                .invoiceSign(request.getInvoiceSign())
+                .invoiceFormat(request.getInvoiceFormat())
+
+
+                .build();
+
+    }
+
+    public static InvoiceDTO toDTO(Invoice request){
+        return InvoiceDTO.builder()
+
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .arTransHeaderId(request.getArTransHeaderId())
+                .invoiceNo(request.getInvoiceNo())
+                .invoiceSign(request.getInvoiceSign())
+                .invoiceFormat(request.getInvoiceFormat())
+
+                .build();
+    }
+
+    public InvoiceDTO toDTO(){
+        return toDTO(this);
+    }
+
+}
+

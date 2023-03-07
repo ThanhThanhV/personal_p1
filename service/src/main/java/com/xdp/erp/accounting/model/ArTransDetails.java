@@ -1,0 +1,86 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.apache.kafka.common.protocol.types.Field;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ArTransDetails extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+    @Column
+    private Long arTransHeaderId;
+
+    @Column
+    private Long accountId;
+    @Column
+    private Integer recordType;
+
+    @Column
+    private BigDecimal localAmount;
+
+    @Column
+    private BigDecimal baseAmount;
+    @Column
+    private String description;
+    
+    public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
+        return ArTransDetails.builder()
+
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+
+                .build();
+
+    }
+
+    public static ArTransDetailsDTO toDTO(ArTransDetails request){
+
+        return ArTransDetailsDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+
+                .arTransHeaderId(request.getArTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .build();
+    }
+
+    public ArTransDetailsDTO toDTO(){
+        return toDTO(this);
+    }
+
+}
+

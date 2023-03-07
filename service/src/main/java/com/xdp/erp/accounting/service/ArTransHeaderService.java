@@ -1,0 +1,488 @@
+package com.xdp.erp.accounting.service;
+
+import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
+import com.xdp.erp.accounting.dto.InvoiceDTO;
+import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
+import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.request.ApproveRequest;
+import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
+import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.*;
+
+@Service
+@Transactional
+@Log4j2
+public class ArTransHeaderService {
+    private final ArTransHeaderRepo repo;
+
+    private final ArTransDetailsRepo arTransDetailsRepo;
+
+    private final ErpMdModuleService erpMdModuleService;
+
+    private final CoElementRepo coElementRepo;
+
+    private final InvoiceService invoiceService;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService) {
+        this.repo = repo;
+        this.arTransDetailsRepo = arTransDetailsRepo;
+        this.erpMdModuleService = erpMdModuleService;
+        this.coElementRepo = coElementRepo;
+        this.invoiceService = invoiceService;
+    }
+
+
+    /** common validate **/
+//    public void valid(Long cid, TransactionDTO request){
+//        Validation.validSelectedValue("postingType", request.getPostingType(), "postingType", true);
+//        Validation.validSelectedValue("transactionTypeId", request.getTransactionTypeId(), "transactionType", true);
+//        Validation.validBasic("totalLocalAmount", request.getTotalLocalAmount(), null, null, true);
+//        Validation.validBasic("totalOriginAmount", request.getTotalOriginalAmount(), null, null, true);
+//        Validation.validSelectedValue("currencyId", request.getCurrencyId(), "currency", true);
+//        Validation.validBasic("invoiceNumber", request.getInvoiceNumber(), 2l, 20l, true);
+//        Validation.validBasic("recordType", request.getRecordType(), 0l, 4l, true);
+//        Validation.validBasic("sequence", request.getSequence(), 1l, null, true);
+//        Validation.validBasic("transactionDate", request.getTransactionDate(), null, null, true);
+//        Validation.validSelectedValue("periodId", request.getPeriodId(), "period", true);
+//        Validation.validSelectedValue("account", request.getAccount(), "account", true);
+//        Validation.validSelectedValue("organizationId", request.getOrganizationId(), "organization", true);
+//
+//
+//        AccountModel account = categoryComponent.getAccountById(cid, request.getAccount());
+//        if(account == null){
+//            Validation.throwEntityNotFound("account", "id", request.getAccount());
+//        }
+//        if(!CompareUtil.compare(account.getOrganizationId(), request.getOrganizationId())){
+//            Validation.throwInValid(ERPException.ResponseCode.MUST_INCLUDE, "account", MessageContext.getMessage("organization"));
+//        }
+//        //valid segment value
+//        if(CompareUtil.compare(account.getAccountType(), Constants.ACCOUNT_TYPE_REVENUE_COST)){
+//            Map<Integer, List<SegmentValueModel>> segmentGroup = categoryComponent.getMapSegmentValueByOrder(cid);
+//            segmentGroup.keySet().stream().forEach(k -> {
+//                String methodName = "getSegment" + Utils.pad(k.toString(), 2);
+//                try {
+//                    Method method = request.getClass().getMethod(methodName);
+//                    Long segmentValueId = (Long) method.invoke(request);
+//                    segmentGroup.get(k).parallelStream().filter(f ->
+//                            CompareUtil.compare(segmentValueId, f.getId())
+//                    ).findFirst().orElseThrow(() -> Validation.inValid(ERPException.ResponseCode.MUST_INCLUDE, "account", MessageContext.getMessage("organization")));
+//                } catch (NoSuchMethodException e) {
+//                    e.printStackTrace();
+//                } catch (InvocationTargetException e) {
+//                    e.printStackTrace();
+//                } catch (IllegalAccessException e) {
+//                    e.printStackTrace();
+//                }
+//            });
+//        }
+//        //valid period & fiscalyear
+//        PeriodModel period = categoryComponent.getPeriodById(cid, request.getPeriodId());
+//        if(period == null){
+//            Validation.throwInValid(ERPException.ResponseCode.MUST_INCLUDE, "periodId", MessageContext.getMessage("period"));
+//        }
+//        List<Closure> closure = closureRepo.getClosed(cid, request.getPeriodId(), request.getTransactionTypeId());
+//        if(closure != null && !closure.isEmpty()){
+//            throw new BusinessException("period-is-closed-with-module");
+//        }
+//    }
+
+    /**
+     * create Account
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     **/
+
+    public ArTransHeaderDTO createSingleArTransHeader(Long cid, String uid, ArTransHeaderDTO request) {
+//        valid(cid, request);
+
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
+        ArTransHeader obj = ArTransHeader.of(cid, uid, request);
+
+        if (request.getTransStage() == null) {
+            request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        }
+
+        obj.setOrganizationId(salePersonDTO.getOrganizationId());
+        obj.setSalePersonId(salePersonDTO.getId());
+        obj.setCompanyId(cid);
+        obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+
+//        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
+//
+//        var documentNumber = String.format("%010d", sequence);
+//
+//        obj.setDocumentNumber(documentNumber);
+//        obj.setSequence(sequence);
+
+        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
+
+        obj.setPeriodId(periodDTO.getId());
+
+        obj = repo.save(obj);
+
+        var result = obj.toDTO();
+
+
+
+
+        return result;
+    }
+
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+
+        var transactionTypeIdsToQuery = new ArrayList<Long>();
+        var exchangeRateIdsToQuery = new ArrayList<Long>();
+        var transactionStagesToQuery = new ArrayList<Integer>();
+
+        for (String x : transactionTypeIds.split(",")) {
+            transactionTypeIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : exchangeRateIds.split(",")) {
+            exchangeRateIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : transactionStages.split(",")) {
+            transactionStagesToQuery.add(Integer.parseInt(x));
+        }
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+
+        return result;
+    }
+
+    /**
+     * update Account
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     **/
+
+    public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
+//        valid(cid, request);
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+
+        var listDetailsIds = new ArrayList<Long>();
+
+        for (var item : listItem) {
+            listDetailsIds.add(item.getId());
+        }
+
+        if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
+
+            obj.setDocDate(request.getDocDate());
+            obj.setPostingDate(request.getPostingDate());
+
+            if (listItem.size() > 0) {
+                for (var itemDTO : request.getItems()) {
+
+                    if (itemDTO.getId() == null) {
+                        ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
+                        item.setArTransHeaderId(obj.getId());
+                        item.setCompanyId(cid);
+                        item.setCreateBy(uid);
+                        item.setUpdateBy(uid);
+                        item.setStatus(Constants.ENTITY_ACTIVE);
+
+                        if (itemDTO.getLocalAmount() != null) {
+
+                            if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                item.setBaseAmount(itemDTO.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+
+                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                                arTransDetailsRepo.save(item);
+                            }
+                        }
+
+
+                    }
+
+                    for (var item : listItem) {
+                        if (item.getId().equals(itemDTO.getId())) {
+
+                            item.setLocalAmount(itemDTO.getLocalAmount());
+                            item.setBaseAmount(itemDTO.getBaseAmount());
+                            item.setUpdateBy(uid);
+
+                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                                item = arTransDetailsRepo.save(item);
+                            }
+
+                            break;
+                        }
+                    }
+
+                }
+            }
+
+        } else if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+            obj.setRefNo(request.getRefNo());
+            obj.setDescription(request.getDescription());
+
+        }
+
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+
+        return obj.toDTO();
+    }
+
+    /**
+     * delete Account
+     * cid : id of company update
+     * uid: id of user update
+     * id: id of record
+     **/
+
+    public ArTransHeaderDTO markDelete(Long cid, String uid, Long id) {
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+        obj.setStatus(Constants.ENTITY_INACTIVE);
+        obj.setUpdateBy(uid);
+        obj = repo.save(obj);
+
+        return obj.toDTO();
+    }
+
+
+    public String deleteMulti(Long cid, String uid, DeleteDTO dto) {
+
+        for (Long id : dto.getListIdToDelete()) {
+            markDelete(cid, uid, id);
+        }
+
+        return "delete-success";
+
+    }
+
+    /**
+     * find Account by id
+     * cid : id of company update
+     * search: String searchText
+     **/
+    public ArTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
+        return obj.toDTO();
+    }
+
+
+    public ArTransHeaderDTO create(Long cid, String uid, CreateArTransHeaderDTO request) {
+//        validateTransactionSequence(cid, request);
+
+        ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
+        var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO);
+
+        var invoiceDTO = new InvoiceDTO();
+        invoiceDTO.setArTransHeaderId(result.getId());
+        invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+        invoiceDTO.setInvoiceNo(request.getInvoiceNo());
+        invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+
+        var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
+
+        var listAccountIdType1 = new ArrayList<Long>();
+        var listAccountIdType2 = new ArrayList<Long>();
+        var listAccountIdType3 = new ArrayList<Long>();
+
+        for (var accountDTO : listAccountByType) {
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(accountDTO.getId());
+            }
+
+        }
+
+
+        for (var item : request.getItems()) {
+            item.setArTransHeaderId(result.getId());
+
+            ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
+
+            /**
+             * create items from new transaction
+             **/
+
+            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+
+                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+
+                    if (transDetail.getLocalAmount() != null) {
+                        if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+                }
+
+            }
+
+            /**
+             * điều chỉnh
+             **/
+
+            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {   //ghi dao
+
+                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                    transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+
+            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+
+                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+
+            }
+
+            transDetail.setCompanyId(cid);
+            transDetail.setCreateBy(uid);
+            transDetail.setUpdateBy(uid);
+            transDetail.setStatus(Constants.ENTITY_ACTIVE);
+
+
+            CoElementDTO coElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, item);
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_INACTIVE);
+
+            if (transDetail.getLocalAmount() != null) {
+                if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+
+                    transDetail = arTransDetailsRepo.save(transDetail);
+
+                    if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
+                        coElement.setTransactionItemId(transDetail.getId());
+                        coElementRepo.save(coElement);
+                    }
+
+                }
+            }
+
+
+        }
+
+        return result;
+    }
+
+    public List<ArTransHeaderDTO> createMulti(Long cid, String uid, List<CreateArTransHeaderDTO> requestDTOs) {
+//        validateTransactionSequence(cid, request);
+
+        var result = new ArrayList<ArTransHeaderDTO>();
+
+        for (CreateArTransHeaderDTO request : requestDTOs) {
+
+            var arTransHeaderDTO = create(cid, uid, request);
+
+            result.add(arTransHeaderDTO);
+        }
+
+        return result;
+    }
+
+
+    public List<ArTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) {
+        var result = new ArrayList<ArTransHeaderDTO>();
+
+        for (ApproveRequest item : items) {
+            var arTransHeaderDTO = changeStage(cid, uid, item);
+            result.add(arTransHeaderDTO);
+        }
+
+        return result;
+    }
+
+
+    public ArTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) {
+
+        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+
+        var arTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ArTransHeader());
+
+        if (request.getStage() != arTransHeader.getTransStage()) {
+
+            if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                arTransHeader.setApprovedBy(salePerson.getId());
+                arTransHeader.setApprovedDate(new Date());
+
+                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+//
+
+
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+            }
+
+            arTransHeader.setUpdateBy(uid);
+
+            var result = repo.save(arTransHeader);
+
+            return result.toDTO();
+
+        }
+
+        return arTransHeader.toDTO();
+    }
+
+        public ArTransHeaderDTO updateTransHeader (Long cid, String uid, Long id, ArTransHeaderDTO request){
+
+            var arTransHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
+
+            if (arTransHeader.isNew()) {
+                throw new BusinessException("transaction-header-not-found");
+            }
+
+            MapperUtils.copyWithoutAudit(request, arTransHeader);
+            arTransHeader = repo.save(arTransHeader);
+
+            return arTransHeader.toDTO();
+
+        }
+
+    }
+
