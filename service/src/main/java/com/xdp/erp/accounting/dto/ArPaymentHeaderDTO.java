@@ -29,9 +29,9 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
      
     private Integer paymentMethod;
      
-    private String docNo;
+    private String documentNumber;
      
-    private String refNo;
+    private String referenceDocument;
 
      
     private Date docDate;
@@ -55,8 +55,6 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
      
     private Long sobId;
 
-
-     
     private BigDecimal debitAmount;
      
     private BigDecimal creditAmount;
