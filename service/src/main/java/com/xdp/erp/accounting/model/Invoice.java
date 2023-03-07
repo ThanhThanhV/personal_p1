@@ -31,7 +31,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
     @Column
     private Long arTransHeaderId;
     @Column
-    private String invoiceNo;
+    private String invoiceNumber;
     @Column
     private String invoiceSign;
     @Column
@@ -43,7 +43,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
         return Invoice.builder()
 
                 .arTransHeaderId(request.getArTransHeaderId())
-                .invoiceNo(request.getInvoiceNo())
+                .invoiceNumber(request.getInvoiceNumber())
                 .invoiceSign(request.getInvoiceSign())
                 .invoiceFormat(request.getInvoiceFormat())
 
@@ -63,7 +63,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .arTransHeaderId(request.getArTransHeaderId())
-                .invoiceNo(request.getInvoiceNo())
+                .invoiceNumber(request.getInvoiceNumber())
                 .invoiceSign(request.getInvoiceSign())
                 .invoiceFormat(request.getInvoiceFormat())
 

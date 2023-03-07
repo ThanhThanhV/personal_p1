@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 public class InvoiceDTO extends XDPBaseDTO {
     private Long id;
     private Long arTransHeaderId;
-    private String invoiceNo;
+    private String invoiceNumber;
     private String invoiceSign;
     private String invoiceFormat;
 

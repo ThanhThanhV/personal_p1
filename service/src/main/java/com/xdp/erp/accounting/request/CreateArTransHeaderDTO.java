@@ -24,7 +24,7 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
 
     private Long transactionTypeId;
 
-    private Long docTypeId;
+    private Long documentTypeId;
 
     private Long exchangeRateId;
 
@@ -32,9 +32,9 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
 
     private Long taxId;
 
-    private String docNo;
+    private String documentNumber;
 
-    private String refNo;
+    private String referenceDocument;
 
     private Date docDate;
 

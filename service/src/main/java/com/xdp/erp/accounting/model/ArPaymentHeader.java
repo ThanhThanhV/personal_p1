@@ -37,7 +37,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long transactionTypeId;
     @Column
-    private Long docTypeId;
+    private Long documentTypeId;
     @Column
     private Long exchangeRateId;
     @Column
@@ -95,7 +95,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
 
                 .customerId(request.getCustomerId())
                 .transactionTypeId(request.getTransactionTypeId())
-                .docTypeId(request.getDocTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .salePersonIdReceive(request.getSalePersonIdReceive())
                 .paymentMethod(request.getPaymentMethod())
@@ -133,7 +133,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
 
                 .customerId(request.getCustomerId())
                 .transactionTypeId(request.getTransactionTypeId())
-                .docTypeId(request.getDocTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .salePersonIdReceive(request.getSalePersonIdReceive())
                 .paymentMethod(request.getPaymentMethod())
