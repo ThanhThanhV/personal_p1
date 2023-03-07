@@ -93,7 +93,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     private Integer transType;
 
     @Column
-    private String saleApproveUid;
+    private Long saleApproveId;
 
     @Column
     private Date approveDate;
@@ -130,6 +130,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .postingType(request.getPostingType())
                 .organizationId(request.getOrganizationId())
                 .transType(request.getTransType())
+                .saleApproveId(request.getSaleApproveId())
 
                 .build();
     }
@@ -163,6 +164,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .postingType(request.getPostingType())
                 .organizationId(request.getOrganizationId())
                 .transType(request.getTransType())
+
 
                 .build();
     }

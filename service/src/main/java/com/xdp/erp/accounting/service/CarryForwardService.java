@@ -101,7 +101,7 @@ public class CarryForwardService {
 
         var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.get(0).getCarryForwardId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
 
-        if (carryForward.isNew()){
+        if (carryForward.isNew()) {
             throw new EntityNotFoundException(CarryForward.class, request.get(0).getCarryForwardId());
         }
 
@@ -201,6 +201,8 @@ public class CarryForwardService {
 
     public List<TransactionHeaderDTO> changeStage(Long cid, String uid, ApproveRequest request) {
 
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
         var result = new ArrayList<TransactionHeaderDTO>();
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
@@ -213,9 +215,7 @@ public class CarryForwardService {
 
                 //update accountHistory
 
-                var organizationId = erpMdModuleService.getSalePersonByUid(cid, uid).getOrganizationId();
-
-                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndOrganizationIdAndPeriodIdAndStatus( cid, organizationId, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndOrganizationIdAndPeriodIdAndStatus(cid, carryForward.getOrganizationId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
                 var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 
@@ -224,7 +224,7 @@ public class CarryForwardService {
                     var accountHistory = listAccountHistory.stream().filter(x -> x.getAccountId().equals(item.getAccountId())).findFirst().orElse(new AccountHistory());
 
 
-                    if (!accountHistory.isNew()){
+                    if (!accountHistory.isNew()) {
                         accountHistory.setEndBalance(item.getEndBalance());
                         accountHistory.setUpdateBy(uid);
 
@@ -250,7 +250,7 @@ public class CarryForwardService {
                     header.setReferenceId(carryForward.getId());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                    header.setSaleApproveUid(uid);
+                    header.setSaleApproveId(salePersonDTO.getId());
                     header.setCompanyId(cid);
                     header.setCreateBy(uid);
                     header.setUpdateBy(uid);
@@ -297,21 +297,25 @@ public class CarryForwardService {
                     itemDebit.setUpdateBy(uid);
                     itemDebit.setStatus(Constants.ENTITY_ACTIVE);
 
-                    itemDebit.setLocalAmount(item.getLocalAmount());
-                    itemCredit.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    if (item.getLocalAmount() != null && item.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
 
-                    if (item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
-                        itemCredit.setAccountId(item.getAccountIdSender());
-                        itemDebit.setAccountId(item.getAccountIdReceiver());
+                        itemCredit.setLocalAmount(item.getLocalAmount());
+                        itemDebit.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
 
-                    } else if(item.getLocalAmount().compareTo(BigDecimal.ZERO) < 0) {
-                        itemCredit.setAccountId(item.getAccountIdReceiver());
-                        itemDebit.setAccountId(item.getAccountIdSender());
+                        if (item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
+                            itemCredit.setAccountId(item.getAccountIdSender());
+                            itemDebit.setAccountId(item.getAccountIdReceiver());
+
+                        } else {
+                            itemCredit.setAccountId(item.getAccountIdReceiver());
+                            itemDebit.setAccountId(item.getAccountIdSender());
+                        }
+
                     } else {
                         itemCredit.setAccountId(item.getAccountIdSender());
                         itemDebit.setAccountId(item.getAccountIdReceiver());
-                        itemDebit.setLocalAmount(BigDecimal.ZERO);
                         itemCredit.setLocalAmount(BigDecimal.ZERO);
+                        itemDebit.setLocalAmount(BigDecimal.ZERO);
                     }
 
                     transactionItemRepo.save(itemCredit);
@@ -351,7 +355,7 @@ public class CarryForwardService {
         return result;
     }
 
-    public ResultForwardDTO listItemsById(Long cid, Long id){
+    public ResultForwardDTO listItemsById(Long cid, Long id) {
 
         var result = new ResultForwardDTO();
 

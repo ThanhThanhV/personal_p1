@@ -508,13 +508,15 @@ public class TransactionHeaderService {
 
     public TransactionHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
 
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
 
         if (request.getTransactionHeaderStage() != transactionHeader.getTransactionStage()) {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
-                transactionHeader.setSaleApproveUid(uid);
+                transactionHeader.setSaleApproveId(salePersonDTO.getId());
                 transactionHeader.setApproveDate(new Date());
                 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
