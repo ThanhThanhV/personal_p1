@@ -51,6 +51,12 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @Column
     private String description;
 
+    @Column
+    private String exRateEvaluateNumber;
+
+    @Column
+    private Long sequence;
+
     public static ExRateEvaluate of(Long cid, String uid, ExRateEvaluateDTO request) {
         return ExRateEvaluate.builder()
                 .fiscalYearId(request.getFiscalYearId())

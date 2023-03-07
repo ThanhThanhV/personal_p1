@@ -11,11 +11,20 @@ import com.xdp.erp.md.share.dto.ERERateDTO;
 import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.StringUtil;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @Service
 @Transactional
@@ -54,6 +63,14 @@ public class ExRateEvaluateService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(exRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateDTO.getStatus());
+        obj = repo.save(obj);
+
+        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
+
+        var exRateEvaluateNumber = String.format("%010d", sequence);
+
+        obj.setExRateEvaluateNumber(exRateEvaluateNumber);
+        obj.setSequence(sequence);
         obj = repo.save(obj);
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
@@ -103,6 +120,89 @@ public class ExRateEvaluateService {
      * uid: id of user update
      * request: payload update
      * **/
+
+
+    public CreateExRateEvaluate findByCompanyIdAndId(Long cid, Long id) {
+
+        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid,id).orElse(new ExRateEvaluate());
+
+        if (obj.isNew()){
+            throw new EntityNotFoundException(ExRateEvaluate.class, id);
+        }
+
+        var listEreCurrency = new ArrayList<ERERateDTO>();
+
+        var listEREObject = new ArrayList<EREObjectDTO>();
+
+        var ereCurrencyList = ereCurrencyRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var ereCurrency : ereCurrencyList){
+            listEreCurrency.add(ereCurrency.toDTO());
+        }
+
+        var ereObjectList = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var ereObject : ereObjectList){
+            listEREObject.add(ereObject.toDTO());
+        }
+
+        var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
+
+        result.setExRateDTOList(listEreCurrency);
+        result.setObjectDTOList(listEREObject);
+
+        return result;
+    }
+
+    public Page<List<Map<String, Object>>> search(Long cid, String search, Pageable pageable) {
+
+        var result = repo.search(cid, StringUtils.lowerCase(search), pageable);
+
+        return result;
+    }
+
+    public CreateExRateEvaluate markDelete(Long cid, String uid, Long id) {
+
+        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid,id).orElse(new ExRateEvaluate());
+
+        obj.setStatus(Constants.ENTITY_INACTIVE);
+        obj.setUpdateBy(uid);
+
+        if (obj.isNew()){
+            throw new EntityNotFoundException(ExRateEvaluate.class, id);
+        }
+
+        var listEreCurrency = new ArrayList<ERERateDTO>();
+
+        var listEREObject = new ArrayList<EREObjectDTO>();
+
+        var ereCurrencyList = ereCurrencyRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var ereCurrency : ereCurrencyList){
+
+            ereCurrency.setStatus(Constants.ENTITY_INACTIVE);
+            ereCurrency.setUpdateBy(uid);
+            ereCurrencyRepo.save(ereCurrency);
+            listEreCurrency.add(ereCurrency.toDTO());
+
+        }
+
+        var ereObjectList = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var ereObject : ereObjectList){
+                ereObject.setStatus(Constants.ENTITY_INACTIVE);
+                ereObject.setUpdateBy(uid);
+                ereObjectRepo.save(ereObject);
+                listEREObject.add(ereObject.toDTO());
+        }
+
+        var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
+
+        result.setExRateDTOList(listEreCurrency);
+        result.setObjectDTOList(listEREObject);
+
+        return result;
+    }
 
 //    public CoElementDTO update(Long cid, String uid, Long id, CoElementDTO request) {
 ////        valid(cid, request);
