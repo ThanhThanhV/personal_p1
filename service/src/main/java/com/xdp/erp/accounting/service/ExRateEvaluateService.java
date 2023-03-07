@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.repo.EREObjectRepo;
 import com.xdp.erp.accounting.repo.ExRateEvaluateRepo;
 import com.xdp.erp.md.share.dto.EREObjectDTO;
 import com.xdp.erp.md.share.dto.ERERateDTO;
+import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import com.xdp.erp.md.share.utils.Constants;
 import lombok.extern.log4j.Log4j2;
@@ -41,21 +42,21 @@ public class ExRateEvaluateService {
 
     public CreateExRateEvaluate create(Long cid, String uid, CreateExRateEvaluate request) {
 
-        var result = new CreateExRateEvaluate();
+        var exRateDTO = ExRateEvaluate.toDTOFromCreateExRateEvaluate(request);
 
-        if (request.getExRateEvaluateDTO().getExRateEvaluateStage() == null){
-            request.getExRateEvaluateDTO().setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.draft.v());
+        if (exRateDTO.getExRateEvaluateStage() == null){
+            exRateDTO.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.draft.v());
         }
 
-        ExRateEvaluate obj = ExRateEvaluate.of(cid, uid, request.getExRateEvaluateDTO());
+        ExRateEvaluate obj = ExRateEvaluate.of(cid, uid, exRateDTO);
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
-        obj.setStatus(request.getExRateEvaluateDTO().getStatus() == null ? Constants.ENTITY_ACTIVE : request.getExRateEvaluateDTO().getStatus());
+        obj.setStatus(exRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateDTO.getStatus());
         obj = repo.save(obj);
 
-        result.setExRateEvaluateDTO(obj.toDTO());
+        var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
 
