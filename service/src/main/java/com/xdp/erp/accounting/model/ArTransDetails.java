@@ -48,6 +48,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
 
+                .arTransHeaderId(request.getArTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .localAmount(request.getLocalAmount())
