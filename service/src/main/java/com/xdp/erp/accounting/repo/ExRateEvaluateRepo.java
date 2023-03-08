@@ -27,6 +27,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.docDate as docDate " +
             ", e.description as description " +
             ", e.exRateEvaluateNumber as exRateEvaluateNumber " +
+            ", e.exchangeRateTypeId as exchangeRateTypeId " +
             ", e.createBy as createBy " +
             ", e.createDate as createDate " +
             ", e.updateBy as updateBy " +
