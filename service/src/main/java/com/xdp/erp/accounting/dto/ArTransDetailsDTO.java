@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
@@ -50,6 +52,38 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
     private Long segment09 = 0L;
 
     private Long segment10 = 0L;
+
+    public static ArTransDetailsDTO setSegment(ArTransDetails arTransDetails, CoElement coElement){
+        return ArTransDetailsDTO.builder()
+
+                .id(arTransDetails.getId())
+                .status(arTransDetails.getStatus())
+                .createBy(arTransDetails.getCreateBy())
+                .updateBy(arTransDetails.getUpdateBy())
+                .modifiedDate(arTransDetails.getModifiedDate())
+                .createDate(arTransDetails.getCreateDate())
+
+                .arTransHeaderId(arTransDetails.getArTransHeaderId())
+                .accountId(arTransDetails.getAccountId())
+                .recordType(arTransDetails.getRecordType())
+                .localAmount(arTransDetails.getLocalAmount())
+                .baseAmount(arTransDetails.getBaseAmount())
+                .description(arTransDetails.getDescription())
+
+                .segment01(coElement.getSegment01())
+                .segment02(coElement.getSegment02())
+                .segment03(coElement.getSegment03())
+                .segment04(coElement.getSegment04())
+                .segment05(coElement.getSegment05())
+                .segment06(coElement.getSegment06())
+                .segment07(coElement.getSegment07())
+                .segment08(coElement.getSegment08())
+                .segment09(coElement.getSegment09())
+                .segment10(coElement.getSegment10())
+
+                .build();
+
+    }
 
 }
 
