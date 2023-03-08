@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ArPaymentHeaderDTO;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
+import com.xdp.erp.accounting.request.CreateArPaymentHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
@@ -89,6 +90,12 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
     @Column
     private Date approvedDate;
 
+    @Column
+    private Integer transStage;
+
+    @Column
+    private Integer postingType;
+
 
     public static ArPaymentHeader of(Long cid, String uid, ArPaymentHeaderDTO request){
         return ArPaymentHeader.builder()
@@ -116,6 +123,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .salePersonId(request.getSalePersonId())
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
+                .transStage(request.getTransStage())
 
                 .build();
 
@@ -154,6 +162,46 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .salePersonId(request.getSalePersonId())
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
+                .transStage(request.getTransStage())
+
+
+                .build();
+    }
+
+    public static ArPaymentHeaderDTO toDTOFromCreateArPaymentHeaderDTO(CreateArPaymentHeaderDTO request){
+        return ArPaymentHeaderDTO.builder()
+
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .customerId(request.getCustomerId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .paymentMethod(request.getPaymentMethod())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .periodId(request.getPeriodId())
+                .description(request.getDescription())
+                .termId(request.getTermId())
+                .dueDate(request.getDueDate())
+                .discountAmount(request.getDiscountAmount())
+                .sobId(request.getSobId())
+                .debitAmount(request.getDebitAmount())
+                .creditAmount(request.getCreditAmount())
+                .organizationId(request.getOrganizationId())
+                .paymentType(request.getPaymentType())
+                .salePersonId(request.getSalePersonId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .transStage(request.getTransStage())
 
 
                 .build();
