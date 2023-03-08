@@ -73,7 +73,7 @@ public class AccountHistoryService {
                 exists.setDebitAmount(BigDecimal.ZERO);
             }
 
-            var endBalance = exists.getEndBalance().add(exists.getDebitAmount()).subtract(exists.getDebitAmount());
+            var endBalance = ((exists.getPtdCreditBalance().add(exists.getPtdDebitBalance())).add(exists.getDebitAmount())).subtract(BigDecimal.valueOf(Math.abs(Double.parseDouble(exists.getCreditAmount().toString()))));
             exists.setEndBalance(endBalance);
 
             repo.save(exists);
