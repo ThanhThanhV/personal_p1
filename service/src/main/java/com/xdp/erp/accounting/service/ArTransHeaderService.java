@@ -115,7 +115,6 @@ public class ArTransHeaderService {
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
         obj.setOrganizationId(salePersonDTO.getOrganizationId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);

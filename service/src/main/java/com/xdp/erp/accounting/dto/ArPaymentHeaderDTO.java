@@ -73,5 +73,9 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
 
     private Date approvedDate;
 
+    private Integer transStage;
+
+    private Integer postingType;
+
 }
 
