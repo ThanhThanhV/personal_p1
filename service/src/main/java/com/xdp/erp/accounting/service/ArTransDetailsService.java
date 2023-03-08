@@ -1,13 +1,12 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ArPaymentDetailsDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
-import com.xdp.erp.accounting.model.ArPaymentDetails;
+import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
-import com.xdp.erp.accounting.repo.TransactionItemRepo;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -24,8 +23,11 @@ import java.util.List;
 public class ArTransDetailsService {
     private final ArTransDetailsRepo repo;
 
-    public ArTransDetailsService(ArTransDetailsRepo repo) {
+    private final CoElementRepo coElementRepo;
+
+    public ArTransDetailsService(ArTransDetailsRepo repo, CoElementRepo coElementRepo) {
         this.repo = repo;
+        this.coElementRepo = coElementRepo;
     }
 
     /** create Account
@@ -90,11 +92,23 @@ public class ArTransDetailsService {
 
         List<ArTransDetails> items = repo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
 
-        var result = new ArrayList<ArTransDetailsDTO>();
+        var itemIds = new ArrayList<Long>();
 
         for (var item : items){
-            var dto = ArTransDetails.toDTO(item);
-            result.add(dto);
+            itemIds.add(item.getId());
+        }
+
+        var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+
+        var result = new ArrayList<ArTransDetailsDTO>();
+
+        for (var item : items) {
+
+            var coElement = listCoElements.stream().filter(x -> x.getTransactionItemId().equals(item.getId())).findFirst().orElse(new CoElement());
+            
+            var resultDetails = ArTransDetailsDTO.setSegment(item, coElement);
+
+            result.add(resultDetails);
         }
 
         return result;
