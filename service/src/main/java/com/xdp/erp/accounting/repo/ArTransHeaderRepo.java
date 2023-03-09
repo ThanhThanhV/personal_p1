@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ArPaymentHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.lib.repo.BaseRepo;
@@ -18,6 +19,26 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
+
+    @Query(value = "select ath " +
+            " from ArTransHeader ath " +
+            " where ath.companyId = :companyId " +
+            " and ath.customerId = :customerId " +
+            " and (ath.transStage in :transStage or 0 in :transStage)" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
+            " and (lower(coalesce(ath.documentNumber, ''))" +
+            " like lower((concat('%',:search,'%'))) " +
+            " or coalesce(:search, '#') = '#') " +
+            " and ath.status = 1" )
+    List<ArTransHeader> listByCompanyIdAndCustomerId(
+            @Param("companyId") Long cid
+            , @Param("customerId") Long customerId
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("search") String search
+            , @Param("transStage") List<Integer> transStage
+    );
 
     @Query(value = " select ath.id as id " +
             ", ath.customerId as customerId " +
