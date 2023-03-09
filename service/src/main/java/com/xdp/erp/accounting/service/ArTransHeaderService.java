@@ -35,12 +35,15 @@ public class ArTransHeaderService {
 
     private final InvoiceService invoiceService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService) {
+    private final InvoiceRepo invoiceRepo;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
+        this.invoiceRepo = invoiceRepo;
     }
 
 
@@ -246,6 +249,26 @@ public class ArTransHeaderService {
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
 
+        }
+
+        var invoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
+
+        if (!invoice.isNew()){
+            invoice.setInvoiceFormat(request.getInvoiceFormat());
+            invoice.setInvoiceNumber(request.getInvoiceNo());
+            invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setUpdateBy(uid);
+            invoiceRepo.save(invoice);
+        } else {
+            invoice.setInvoiceFormat(request.getInvoiceFormat());
+            invoice.setInvoiceNumber(request.getInvoiceNo());
+            invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setArTransHeaderId(request.getId());
+            invoice.setCompanyId(cid);
+            invoice.setCreateBy(uid);
+            invoice.setUpdateBy(uid);
+            invoice.setStatus(Constants.ENTITY_ACTIVE);
+            invoiceRepo.save(invoice);
         }
 
         obj.setUpdateBy(uid);
