@@ -110,5 +110,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     public ExRateEvaluateDTO toDTO(){
         return toDTO(this);
     }
+
+
 }
 
