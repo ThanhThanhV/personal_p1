@@ -17,6 +17,27 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
 
     Optional<ArPaymentHeader> findByCompanyIdAndId(long cid, Long id);
 
+
+    @Query(value = "select aph " +
+            " from ArPaymentHeader aph " +
+            " where aph.companyId = :companyId " +
+            " and aph.customerId = :customerId " +
+            " and (aph.transStage in :transStage or 0 in :transStage)" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (aph.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (aph.postingDate < :toDate))" +
+            " and (lower(coalesce(aph.documentNumber, ''))" +
+            " like lower((concat('%',:search,'%'))) " +
+            " or coalesce(:search, '#') = '#') " +
+            " and aph.status = 1" )
+    List<ArPaymentHeader> listByCompanyIdAndCustomerId(
+            @Param("companyId") Long cid
+            , @Param("customerId") Long customerId
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("search") String search
+            , @Param("transStage") List<Integer> transStage
+    );
+
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     @Query(value = " select aph.id as id " +

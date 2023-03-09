@@ -1,14 +1,11 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ArDocument;
 import com.xdp.erp.accounting.dto.ArPaymentHeaderDTO;
-import com.xdp.erp.accounting.dto.InvoiceDTO;
-import com.xdp.erp.accounting.model.ArPaymentDetails;
-import com.xdp.erp.accounting.model.ArPaymentHeader;
-import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.repo.ArPaymentDetailsRepo;
-import com.xdp.erp.accounting.repo.ArPaymentHeaderRepo;
-import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateArPaymentHeaderDTO;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.request.ApproveRequest;
@@ -19,6 +16,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,12 +38,21 @@ public class ArPaymentHeaderService {
 
     private final InvoiceService invoiceService;
 
-    public ArPaymentHeaderService(ArPaymentHeaderRepo repo, ArPaymentDetailsRepo arPaymentDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService) {
+    private final ArTransHeaderRepo arTransHeaderRepo;
+
+    private final ArTransDetailsRepo arTransDetailsRepo;
+
+    private final InvoiceRepo invoiceRepo;
+
+    public ArPaymentHeaderService(ArPaymentHeaderRepo repo, ArPaymentDetailsRepo arPaymentDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceRepo invoiceRepo) {
         this.repo = repo;
         this.arPaymentDetailsRepo = arPaymentDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
+        this.arTransHeaderRepo = arTransHeaderRepo;
+        this.arTransDetailsRepo = arTransDetailsRepo;
+        this.invoiceRepo = invoiceRepo;
     }
 
 
@@ -174,6 +181,101 @@ public class ArPaymentHeaderService {
         }
 
         var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+
+        return result;
+    }
+
+    public Page<List<ArDocument>> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
+
+        var listArDocument = new ArrayList<ArDocument>();
+
+        var listTransStageIds = new ArrayList<Integer>();
+
+        for (String x : transStageIds.split(",")) {
+            listTransStageIds.add(Integer.parseInt(x));
+        }
+
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
+        var listAccountIds = new ArrayList<Long>();
+
+        for (AccountDTO account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
+
+        var listArPayment = repo.listByCompanyIdAndCustomerId(cid, customerId, fromDate, toDate, search, listTransStageIds);
+
+        if (!listArPayment.isEmpty()){
+            for (ArPaymentHeader arPaymentHeader : listArPayment){
+
+                var arDocument = new ArDocument();
+
+                var listDetails = arPaymentDetailsRepo.findAllByCompanyIdAndArPaymentHeaderIdAndAccountIdInAndStatus(cid, arPaymentHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                var amount = BigDecimal.ZERO;
+
+                for (var transDetails : listDetails){
+                    amount = amount.add(transDetails.getLocalAmount());
+                }
+
+                arDocument = ArDocument.toDTOFromArPayment(arPaymentHeader.toDTO());
+                arDocument.setTotalPaymentAmount(amount);
+
+                listArDocument.add(arDocument);
+
+            }
+        }
+
+        var listArTrans = arTransHeaderRepo.listByCompanyIdAndCustomerId(cid, customerId, fromDate, toDate, search, listTransStageIds);
+
+        var listArTransIds = new ArrayList<Long>();
+
+        for (ArTransHeader arTransHeader : listArTrans) {
+            listArTransIds.add(arTransHeader.getId());
+        }
+
+        var listInvoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+
+        if (!listArTrans.isEmpty()) {
+            for (ArTransHeader arTransHeader : listArTrans) {
+
+                var invoice = listInvoice.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+
+                var arDocument = new ArDocument();
+
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                var amount = BigDecimal.ZERO;
+
+                for (var paymentDetails : listDetails) {
+                    amount = amount.add(paymentDetails.getLocalAmount());
+                }
+
+                arDocument = ArDocument.toDTOFromArTrans(arTransHeader.toDTO());
+                arDocument.setPrepaidAmount(amount);
+
+                if (!invoice.isNew()){
+                    arDocument.setInvoiceId(invoice.getId());
+                    arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
+                }
+
+                listArDocument.add(arDocument);
+
+            }
+        }
+
+        if (listArDocument.isEmpty()) {
+            return null;
+        }
+
+        var result = new PageImpl<List<ArDocument>>( Collections.singletonList(listArDocument), pageable, listArDocument.size());
 
         return result;
     }

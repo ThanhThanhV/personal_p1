@@ -19,6 +19,8 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
+    List<Invoice> findByCompanyIdAndArTransHeaderIdInAndStatus(Long cid, List<Long> arTransHeaderId, Integer status);
+
 
 
 //    @Query(value = " select th.id as id " +
