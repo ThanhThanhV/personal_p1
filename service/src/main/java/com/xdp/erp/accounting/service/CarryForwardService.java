@@ -88,6 +88,7 @@ public class CarryForwardService {
 
         var carryForwardNumber = String.format("%010d", sequence);
         obj.setCarryForwardNumber(carryForwardNumber);
+        obj.setSequence(sequence);
 
         obj = repo.save(obj);
 
