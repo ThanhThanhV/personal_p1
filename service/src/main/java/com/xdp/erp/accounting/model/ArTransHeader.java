@@ -38,6 +38,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long exchangeRateId;
     @Column
+    private Long exchangeRate;
+    @Column
     private Integer postingType;
     @Column
     private String documentNumber;
@@ -46,6 +48,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Date docDate;
     private Date postingDate;
+    private Date baseLineDate;
     @Column
     private Long periodId;
 

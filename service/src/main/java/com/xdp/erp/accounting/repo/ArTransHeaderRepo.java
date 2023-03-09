@@ -25,6 +25,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.transactionTypeId as transactionTypeId  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.exchangeRateId as exchangeRateId  " +
+            ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +
             ", ath.referenceDocument as referenceDocument  " +
@@ -33,6 +34,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.periodId as periodId " +
             ", ath.description as description " +
             ", ath.createDate as createDate " +
+            ", ath.baseLineDate as baseLineDate " +
             ", ath.createBy as createBy " +
             ", ath.updateBy as updateBy " +
             ", ath.modifiedDate as modifiedDate " +
