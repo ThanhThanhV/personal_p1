@@ -16,69 +16,73 @@ import java.util.Date;
 @NoArgsConstructor
 public class ArTransHeaderDTO extends XDPBaseDTO {
     private Long id;
-    
+
     private Long customerId;
 
     private Long termId;
 
     private Long transactionTypeId;
-    
+
     private Long documentTypeId;
-    
+
     private Long exchangeRateId;
-    
+
+    private Long exchangeRate;
+
     private Integer postingType;
 
     private Long taxId;
-    
+
     private String documentNumber;
-    
+
     private String referenceDocument;
-    
+
     private Date docDate;
 
     private Date postingDate;
-    
+
+    private Date baseLineDate;
+
     private Long periodId;
 
-    
+
     private String description;
 
-    
+
     private Date dueDate;
 
-    
+
     private Long sobId;
 
-    
+
     private Integer transStage;
 
-    
+
     private BigDecimal debitAmount;
 
-    
+
     private BigDecimal creditAmount;
 
-    
+
     private Long organizationId;
 
-    
+
     private Long moduleId;
 
-    
+
     private Integer taxCal; //tu dong tinh thue
 
-    
+
     private Long salePersonId;
 
-    
+
     private Integer internalTransaction;
 
-    
+
     private Long internalUnit;
-    
+
     private Long approvedBy;
-    
+
     private Date approvedDate;
 
 
