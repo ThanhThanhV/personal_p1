@@ -44,6 +44,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
             ", i.invoiceNumber as invoiceNo " +
+            ", i.invoiceFormat as invoiceFormat " +
+            ", i.invoiceSign as invoiceSign " +
             ", ath.taxCal as taxCal " +
             ", ath.salePersonId as salePersonId " +
             ", ath.internalTransaction as internalTransaction " +
