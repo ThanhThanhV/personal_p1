@@ -28,6 +28,8 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
+    private Long exchangeRate;
+
     private Integer postingType;
 
     private Long taxId;
@@ -39,6 +41,8 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
     private Date docDate;
 
     private Date postingDate;
+
+    private Date baseLineDate;
 
     private Long periodId;
 
