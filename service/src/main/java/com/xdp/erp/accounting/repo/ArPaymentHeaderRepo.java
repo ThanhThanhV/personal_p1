@@ -89,6 +89,48 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             , Pageable pageable
     );
 
+
+    @Query(value = " select aph.id as id " +
+            ", aph.customerId as customerId " +
+            ", aph.transactionTypeId as transactionTypeId  " +
+            ", aph.documentTypeId as documentTypeId  " +
+            ", aph.exchangeRateId as exchangeRateId  " +
+            ", aph.salePersonIdReceive as salePersonIdReceive  " +
+            ", aph.paymentMethod as paymentMethod  " +
+            ", aph.postingType as postingType  " +
+            ", aph.documentNumber as documentNumber  " +
+            ", aph.referenceDocument as referenceDocument  " +
+            ", aph.docDate as docDate  " +
+            ", aph.postingDate as postingDate " +
+            ", aph.periodId as periodId " +
+            ", aph.termId as termId " +
+            ", aph.dueDate as dueDate " +
+            ", aph.discountAmount as discountAmount " +
+            ", aph.sobId as sobId " +
+            ", aph.debitAmount as debitAmount " +
+            ", aph.creditAmount as creditAmount " +
+            ", aph.description as description " +
+            ", aph.createDate as createDate " +
+            ", aph.createBy as createBy " +
+            ", aph.updateBy as updateBy " +
+            ", aph.modifiedDate as modifiedDate " +
+            ", aph.organizationId as organizationId " +
+            ", aph.salePersonId as salePersonId " +
+            ", aph.approvedBy as approvedBy " +
+            ", aph.approvedDate as approvedDate " +
+            ", aph.transStage as transStage " +
+            ", aph.houseBankId as houseBankId " +
+            " from ArPaymentHeader aph " +
+            " where aph.status = 1 " +
+            " and aph.companyId = :companyId" +
+            " and aph.customerId = :customerId"
+
+    )
+    List<Map<String, Object>> list(
+            @Param("companyId" ) Long cid
+            , @Param("customerId" ) Long customerId
+    );
+
 //    @Query(value = " select th.id as id " +
 //            ", th.transactionTypeId as transactionTypeId " +
 //            ", th.postingDate as postingDate  " +

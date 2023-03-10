@@ -77,5 +77,7 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
 
     private Integer postingType;
 
+    private Long houseBankId;
+
 }
 

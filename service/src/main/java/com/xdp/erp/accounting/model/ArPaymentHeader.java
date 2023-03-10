@@ -96,6 +96,9 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer postingType;
 
+    @Column
+    private Long houseBankId;
+
 
     public static ArPaymentHeader of(Long cid, String uid, ArPaymentHeaderDTO request){
         return ArPaymentHeader.builder()
@@ -124,6 +127,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .transStage(request.getTransStage())
+                .houseBankId(request.getHouseBankId())
 
                 .build();
 
@@ -163,6 +167,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .transStage(request.getTransStage())
+                .houseBankId(request.getHouseBankId())
 
 
                 .build();
@@ -202,6 +207,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .transStage(request.getTransStage())
+                .houseBankId(request.getHouseBankId())
 
 
                 .build();

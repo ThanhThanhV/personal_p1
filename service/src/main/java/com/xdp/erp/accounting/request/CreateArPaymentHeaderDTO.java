@@ -80,6 +80,8 @@ public class CreateArPaymentHeaderDTO extends XDPBaseDTO {
 
     private List<ArPaymentDetailsDTO> items;
 
+    private Long houseBankId;
+
 
 
 
