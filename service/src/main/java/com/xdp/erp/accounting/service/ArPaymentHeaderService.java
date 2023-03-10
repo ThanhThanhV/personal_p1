@@ -185,7 +185,7 @@ public class ArPaymentHeaderService {
         return result;
     }
 
-    public Page<List<ArDocument>> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
+    public Page<ArDocument> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
 
         var listArDocument = new ArrayList<ArDocument>();
 
@@ -275,7 +275,7 @@ public class ArPaymentHeaderService {
             return null;
         }
 
-        var result = new PageImpl<List<ArDocument>>( Collections.singletonList(listArDocument), pageable, listArDocument.size());
+        var result = new PageImpl<>( listArDocument, pageable, listArDocument.size());
 
         return result;
     }
