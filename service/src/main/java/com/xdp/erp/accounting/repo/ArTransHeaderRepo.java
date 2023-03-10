@@ -100,6 +100,54 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , Pageable pageable
     );
 
+    @Query(value = " select ath.id as id " +
+            ", ath.customerId as customerId " +
+            ", ath.termId as termId  " +
+            ", ath.transactionTypeId as transactionTypeId  " +
+            ", ath.documentTypeId as documentTypeId  " +
+            ", ath.exchangeRateId as exchangeRateId  " +
+            ", ath.exchangeRate as exchangeRate  " +
+            ", ath.postingType as postingType  " +
+            ", ath.documentNumber as documentNumber  " +
+            ", ath.referenceDocument as referenceDocument  " +
+            ", ath.docDate as docDate  " +
+            ", ath.postingDate as postingDate " +
+            ", ath.periodId as periodId " +
+            ", ath.description as description " +
+            ", ath.createDate as createDate " +
+            ", ath.baseLineDate as baseLineDate " +
+            ", ath.createBy as createBy " +
+            ", ath.updateBy as updateBy " +
+            ", ath.modifiedDate as modifiedDate " +
+            ", ath.dueDate as dueDate " +
+            ", ath.sobId as sobId " +
+            ", ath.transStage as transStage " +
+            ", ath.debitAmount as debitAmount " +
+            ", ath.creditAmount as creditAmount " +
+            ", ath.organizationId as organizationId " +
+            ", ath.moduleId as moduleId " +
+            ", i.invoiceNumber as invoiceNo " +
+            ", i.invoiceFormat as invoiceFormat " +
+            ", i.invoiceSign as invoiceSign " +
+            ", ath.taxCal as taxCal " +
+            ", ath.salePersonId as salePersonId " +
+            ", ath.internalTransaction as internalTransaction " +
+            ", ath.internalUnit as internalUnit " +
+            ", ath.approvedBy as approvedBy " +
+            ", ath.approvedDate as approvedDate " +
+            ", ath.taxId as taxId " +
+            " from ArTransHeader ath " +
+            " left join Invoice i on i.arTransHeaderId = ath.id and i.status = 1 " +
+            " where ath.status = 1 " +
+            " and ath.companyId = :companyId" +
+            " and ath.customerId = :customerId"
+
+    )
+    List<Map<String, Object>> list(
+            @Param("companyId" ) Long cid
+            , @Param("customerId" ) Long customerId
+    );
+
 //    @Query(value = " select th.id as id " +
 //            ", th.transactionTypeId as transactionTypeId " +
 //            ", th.postingDate as postingDate  " +
