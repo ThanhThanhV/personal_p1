@@ -90,6 +90,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .description(request.getDescription())
+                .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .build();
     }
 
@@ -104,6 +105,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .description(request.getDescription())
+                .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .build();
     }
 
