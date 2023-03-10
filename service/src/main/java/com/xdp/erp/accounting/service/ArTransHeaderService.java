@@ -315,6 +315,9 @@ public class ArTransHeaderService {
         return obj.toDTO();
     }
 
+    public List<Map<String, Object>> list(Long cid, String uid, Long customerId) {
+        return repo.list(cid, customerId);
+    }
 
     public ArTransHeaderDTO create(Long cid, String uid, CreateArTransHeaderDTO request) {
 //        validateTransactionSequence(cid, request);
