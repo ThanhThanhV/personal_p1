@@ -41,6 +41,14 @@ public class ArDocument extends XDPBaseDTO {
 
     private Integer docReportType; //1: Payment, 2: Trans
 
+    private Long customerId;
+
+    private Long transactionTypeId;
+
+    private Long approvedBy;
+
+    private Date approvedDate;
+
 
     public static ArDocument toDTOFromArTrans(ArTransHeaderDTO request){
         return ArDocument.builder()
@@ -60,6 +68,11 @@ public class ArDocument extends XDPBaseDTO {
                 .termId(request.getTermId())
                 .dueDate(request.getDueDate())
                 .docReportType(2)
+                .customerId(request.getCustomerId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+
                 .build();
     }
 
@@ -81,6 +94,10 @@ public class ArDocument extends XDPBaseDTO {
                 .termId(request.getTermId())
                 .dueDate(request.getDueDate())
                 .docReportType(1)
+                .customerId(request.getCustomerId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
                 .build();
     }
 
