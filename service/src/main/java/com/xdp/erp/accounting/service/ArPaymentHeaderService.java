@@ -582,5 +582,9 @@ public class ArPaymentHeaderService {
 
         }
 
+    public List<Map<String, Object>> list(Long cid, String uid, Long customerId) {
+        return repo.list(cid, customerId);
+    }
+
     }
 

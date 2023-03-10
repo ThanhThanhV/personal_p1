@@ -279,4 +279,24 @@ public class ArPaymentHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/list")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all Transaction with type"
+            , description = "Search all Transaction "
+            , tags = { "ArPaymentHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity list(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "CustomerId") @RequestParam Long customerId) {
+        try{
+            List<Map<String, Object>> results = service.list(cid, uid, customerId);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
