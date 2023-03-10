@@ -32,6 +32,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.carryForwardStage as carryForwardStage " +
             " , c.sobId as sobId " +
             " , c.salePersonId as salePersonId " +
+            " , c.periodId as periodId " +
             " from CarryForward c " +
             " where c.status = 1 " +
             " and c.companyId = :companyId" +
