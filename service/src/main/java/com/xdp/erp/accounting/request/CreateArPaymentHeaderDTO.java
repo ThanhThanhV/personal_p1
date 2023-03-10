@@ -82,6 +82,8 @@ public class CreateArPaymentHeaderDTO extends XDPBaseDTO {
 
     private Long houseBankId;
 
+    private BigDecimal exchangeRate;
+
 
 
 

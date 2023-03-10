@@ -41,6 +41,9 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
     private Long documentTypeId;
     @Column
     private Long exchangeRateId;
+
+    @Column
+    private BigDecimal exchangeRate;
     @Column
     private Long salePersonIdReceive;
     @Column
@@ -128,6 +131,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .approvedDate(request.getApprovedDate())
                 .transStage(request.getTransStage())
                 .houseBankId(request.getHouseBankId())
+                .exchangeRate(request.getExchangeRate())
 
                 .build();
 
@@ -168,6 +172,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .approvedDate(request.getApprovedDate())
                 .transStage(request.getTransStage())
                 .houseBankId(request.getHouseBankId())
+                .exchangeRate(request.getExchangeRate())
 
 
                 .build();
@@ -208,6 +213,7 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
                 .approvedDate(request.getApprovedDate())
                 .transStage(request.getTransStage())
                 .houseBankId(request.getHouseBankId())
+                .exchangeRate(request.getExchangeRate())
 
 
                 .build();
