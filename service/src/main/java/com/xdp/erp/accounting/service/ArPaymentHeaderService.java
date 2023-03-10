@@ -228,6 +228,14 @@ public class ArPaymentHeaderService {
                 arDocument = ArDocument.toDTOFromArPayment(arPaymentHeader.toDTO());
                 arDocument.setTotalPaymentAmount(amount);
 
+                if (arPaymentHeader.getPaymentType().equals(Constants.AR_PAYMENT_TYPE_DOWN_PAYMENT)) {
+                    arDocument.setDocReportType(Constants.AR_DOC_TYPE.downPayment.v());
+                } else if (arPaymentHeader.getPaymentType().equals(Constants.AR_PAYMENT_TYPE_INCOMING_PAYMENT)) {
+                    arDocument.setDocReportType(Constants.AR_DOC_TYPE.incomingPayment.v());
+                }
+
+
+
                 listArDocument.add(arDocument);
 
             }
@@ -260,6 +268,7 @@ public class ArPaymentHeaderService {
 
                 arDocument = ArDocument.toDTOFromArTrans(arTransHeader.toDTO());
                 arDocument.setPrepaidAmount(amount);
+                arDocument.setDocReportType(Constants.AR_DOC_TYPE.customerInvoice.v());
 
                 if (!invoice.isNew()){
                     arDocument.setInvoiceId(invoice.getId());
