@@ -232,10 +232,10 @@ public class TransactionHeaderService {
 
         if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
-            obj.setDocDate(request.getDocDate());
-            obj.setPostingDate(request.getPostingDate());
-            obj.setReferenceDocument(request.getReferenceDocument());
-            obj.setDocumentHeaderText(request.getDocumentHeaderText());
+            request.setDocumentNumber(obj.getDocumentNumber());
+            request.setTransactionStage(obj.getTransactionStage());
+
+            MapperUtils.copyWithoutAudit(request, obj);
 
             if (listItem.size() > 0) {
                 for (var itemDTO : request.getItems()) {
@@ -266,8 +266,8 @@ public class TransactionHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
-                            item.setLocalAmount(itemDTO.getLocalAmount());
-                            item.setTransactionAmount(itemDTO.getTransactionAmount());
+
+                            MapperUtils.copyWithoutAudit(itemDTO, item);
                             item.setUpdateBy(uid);
 
                             if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
