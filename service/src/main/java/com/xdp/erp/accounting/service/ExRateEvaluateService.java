@@ -276,7 +276,7 @@ public class ExRateEvaluateService {
 
             listObjectReqId.add(exObjectReq.getObjectId());
 
-            if (!listRateCrId.contains(exObjectReq.getObjectId())) {
+            if (!listObjectCrId.contains(exObjectReq.getObjectId())) {
 
                 EREObject ereObject = EREObject.of(cid, uid, exObjectReq);
                 ereObject.setCompanyId(cid);
