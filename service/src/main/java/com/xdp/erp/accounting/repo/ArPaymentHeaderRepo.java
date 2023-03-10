@@ -66,6 +66,7 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             ", aph.approvedBy as approvedBy " +
             ", aph.approvedDate as approvedDate " +
             ", aph.postingType as postingType " +
+            ", aph.exchangeRate as exchangeRate " +
             " from ArPaymentHeader aph " +
             " where aph.status = 1 " +
             " and aph.companyId = :companyId" +
@@ -120,6 +121,7 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             ", aph.approvedDate as approvedDate " +
             ", aph.transStage as transStage " +
             ", aph.houseBankId as houseBankId " +
+            ", aph.exchangeRate as exchangeRate " +
             " from ArPaymentHeader aph " +
             " where aph.status = 1 " +
             " and aph.companyId = :companyId" +
