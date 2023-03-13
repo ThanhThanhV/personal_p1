@@ -453,8 +453,8 @@ public class ArPaymentHeaderService {
 
                     if (PaymentDetail.getLocalAmount() != null) {
                         if (PaymentDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            PaymentDetail.setLocalAmount(PaymentDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            PaymentDetail.setBaseAmount(PaymentDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            PaymentDetail.setLocalAmount(PaymentDetail.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                            PaymentDetail.setBaseAmount(PaymentDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
                 }
