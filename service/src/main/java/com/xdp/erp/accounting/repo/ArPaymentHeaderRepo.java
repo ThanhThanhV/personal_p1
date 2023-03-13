@@ -58,6 +58,7 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             ", aph.termId as termId " +
             ", aph.transStage as transStage " +
             ", aph.discountAmount as discountAmount " +
+            ", aph.paymentAmount as paymentAmount " +
             ", aph.debitAmount as debitAmount " +
             ", aph.creditAmount as creditAmount " +
             ", aph.organizationId as organizationId " +
@@ -107,6 +108,7 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             ", aph.termId as termId " +
             ", aph.dueDate as dueDate " +
             ", aph.discountAmount as discountAmount " +
+            ", aph.paymentAmount as paymentAmount " +
             ", aph.sobId as sobId " +
             ", aph.debitAmount as debitAmount " +
             ", aph.creditAmount as creditAmount " +
