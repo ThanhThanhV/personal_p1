@@ -338,6 +338,12 @@ public class ArPaymentHeaderService {
                             if (itemDTO.getLocalAmount() != null ) {
                                 if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                                     item.setUpdateBy(uid);
+                                    if((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                        item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                    }
+                                    if((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                        item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                                    }
                                     item = arPaymentDetailsRepo.save(item);
                                 }
                             }
