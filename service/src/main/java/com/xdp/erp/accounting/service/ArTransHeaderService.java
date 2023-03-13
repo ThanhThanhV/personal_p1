@@ -221,6 +221,8 @@ public class ArTransHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
+                            MapperUtils.copyWithoutAudit(itemDTO, item);
+
                             if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                                 item.setUpdateBy(uid);
                                 item = arTransDetailsRepo.save(item);
@@ -349,44 +351,6 @@ public class ArTransHeaderService {
             item.setArTransHeaderId(result.getId());
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
-
-            /**
-             * create items from new transaction
-             **/
-
-            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-
-                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-
-                    if (transDetail.getLocalAmount() != null) {
-                        if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            transDetail.setLocalAmount(transDetail.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
-                            transDetail.setBaseAmount(transDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(-1)));
-                        }
-                    }
-                }
-
-            }
-
-            /**
-             * điều chỉnh
-             **/
-
-            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {   //ghi dao
-
-                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                    transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-
-            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
-
-                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-
-            }
 
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);

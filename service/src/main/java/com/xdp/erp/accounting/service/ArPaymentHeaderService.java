@@ -333,11 +333,13 @@ public class ArPaymentHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
-                            MapperUtils.map(itemDTO, item);
+                            MapperUtils.copyWithoutAudit(itemDTO, item);
 
-                            if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                item.setUpdateBy(uid);
-                                item = arPaymentDetailsRepo.save(item);
+                            if (itemDTO.getLocalAmount() != null ) {
+                                if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                                    item.setUpdateBy(uid);
+                                    item = arPaymentDetailsRepo.save(item);
+                                }
                             }
 
                             break;
