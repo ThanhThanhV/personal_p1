@@ -311,6 +311,7 @@ public class ArPaymentHeaderService {
 
             obj.setDocDate(request.getDocDate());
             obj.setPostingDate(request.getPostingDate());
+            obj.setDescription(request.getDescription());
 
             if (listItem.size() > 0) {
                 for (var itemDTO : request.getItems()) {
@@ -326,8 +327,9 @@ public class ArPaymentHeaderService {
                         if (itemDTO.getLocalAmount() != null) {
 
                             if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                item.setBaseAmount(itemDTO.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                                item.setLocalAmount(itemDTO.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                                item.setBaseAmount(itemDTO.getBaseAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                                item.setDescription(itemDTO.getDescription());
                             }
 
                             if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
