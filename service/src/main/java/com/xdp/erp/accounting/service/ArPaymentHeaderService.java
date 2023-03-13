@@ -456,6 +456,12 @@ public class ArPaymentHeaderService {
 
             if (paymentDetail.getLocalAmount() != null) {
                 if (paymentDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                    if((paymentDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && paymentDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                        paymentDetail.setLocalAmount(paymentDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+                    if((paymentDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && paymentDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                        paymentDetail.setBaseAmount(paymentDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
 
                     paymentDetail = arPaymentDetailsRepo.save(paymentDetail);
 
