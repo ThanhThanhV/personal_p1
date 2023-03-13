@@ -251,8 +251,8 @@ public class TransactionHeaderService {
                         if (itemDTO.getLocalAmount() != null) {
 
                             if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                item.setTransactionAmount(itemDTO.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                                item.setLocalAmount(itemDTO.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                                item.setTransactionAmount(itemDTO.getTransactionAmount().abs().multiply(BigDecimal.valueOf(-1)));
                             }
 
                             if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
@@ -266,11 +266,16 @@ public class TransactionHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
-
-                            MapperUtils.copyWithoutAudit(itemDTO, item);
-                            item.setUpdateBy(uid);
+                            item.setDescription(itemDTO.getDescription());
 
                             if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
+
+                                if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                                    item.setLocalAmount(itemDTO.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                                    item.setTransactionAmount(itemDTO.getTransactionAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                                }
+                                
+                                item.setUpdateBy(uid);
                                 item = transactionItemRepo.save(item);
                             }
 
