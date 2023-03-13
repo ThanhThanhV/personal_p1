@@ -371,8 +371,8 @@ public class ArTransHeaderService {
 
                     if (transDetail.getLocalAmount() != null) {
                         if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            transDetail.setLocalAmount(transDetail.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                            transDetail.setBaseAmount(transDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
                 }

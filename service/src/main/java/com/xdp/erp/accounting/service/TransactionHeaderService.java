@@ -402,8 +402,8 @@ public class TransactionHeaderService {
 
                     if (transactionItem.getLocalAmount() != null) {
                         if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                            transactionItem.setLocalAmount(transactionItem.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
+                            transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().abs().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
                 }
