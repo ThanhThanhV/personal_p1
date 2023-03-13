@@ -212,8 +212,8 @@ public class ArPaymentHeaderService {
 
         var listArPayment = repo.listByCompanyIdAndCustomerId(cid, customerId, fromDate, toDate, search, listTransStageIds);
 
-        if (!listArPayment.isEmpty()){
-            for (ArPaymentHeader arPaymentHeader : listArPayment){
+        if (!listArPayment.isEmpty()) {
+            for (ArPaymentHeader arPaymentHeader : listArPayment) {
 
                 var arDocument = new ArDocument();
 
@@ -221,7 +221,7 @@ public class ArPaymentHeaderService {
 
                 var amount = BigDecimal.ZERO;
 
-                for (var transDetails : listDetails){
+                for (var transDetails : listDetails) {
                     amount = amount.add(transDetails.getLocalAmount());
                 }
 
@@ -233,7 +233,6 @@ public class ArPaymentHeaderService {
                 } else if (arPaymentHeader.getPaymentType().equals(Constants.AR_PAYMENT_TYPE_INCOMING_PAYMENT)) {
                     arDocument.setDocReportType(Constants.AR_DOC_TYPE.incomingPayment.v());
                 }
-
 
 
                 listArDocument.add(arDocument);
@@ -270,7 +269,7 @@ public class ArPaymentHeaderService {
                 arDocument.setTotalPaymentAmount(amount);
                 arDocument.setDocReportType(Constants.AR_DOC_TYPE.customerInvoice.v());
 
-                if (!invoice.isNew()){
+                if (!invoice.isNew()) {
                     arDocument.setInvoiceId(invoice.getId());
                     arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
                 }
@@ -284,7 +283,7 @@ public class ArPaymentHeaderService {
             return null;
         }
 
-        var result = new PageImpl<>( listArDocument, pageable, listArDocument.size());
+        var result = new PageImpl<>(listArDocument, pageable, listArDocument.size());
 
         return result;
     }
@@ -324,17 +323,8 @@ public class ArPaymentHeaderService {
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
 
-                        if (itemDTO.getLocalAmount() != null) {
-
-                            if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                                item.setLocalAmount(itemDTO.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
-                                item.setBaseAmount(itemDTO.getBaseAmount().abs().multiply(BigDecimal.valueOf(-1)));
-                                item.setDescription(itemDTO.getDescription());
-                            }
-
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                arPaymentDetailsRepo.save(item);
-                            }
+                        if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            arPaymentDetailsRepo.save(item);
                         }
 
 
@@ -343,11 +333,10 @@ public class ArPaymentHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
-                            item.setLocalAmount(itemDTO.getLocalAmount());
-                            item.setBaseAmount(itemDTO.getBaseAmount());
-                            item.setUpdateBy(uid);
+                            MapperUtils.map(itemDTO, item);
 
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                                item.setUpdateBy(uid);
                                 item = arPaymentDetailsRepo.save(item);
                             }
 
@@ -413,7 +402,7 @@ public class ArPaymentHeaderService {
     public ArPaymentHeaderDTO create(Long cid, String uid, CreateArPaymentHeaderDTO request) {
 //        validateTransactionSequence(cid, request);
 
-        ArPaymentHeaderDTO arPaymentHeaderDTO = ArPaymentHeader.toDTOFromCreateArPaymentHeaderDTO( request);
+        ArPaymentHeaderDTO arPaymentHeaderDTO = ArPaymentHeader.toDTOFromCreateArPaymentHeaderDTO(request);
         var result = createSingleArPaymentHeader(cid, uid, arPaymentHeaderDTO);
 
 
@@ -443,50 +432,16 @@ public class ArPaymentHeaderService {
         for (var item : request.getItems()) {
             item.setArPaymentHeaderId(result.getId());
 
-            ArPaymentDetails PaymentDetail = ArPaymentDetails.of(cid, uid, item);
+            ArPaymentDetails paymentDetail = ArPaymentDetails.of(cid, uid, item);
 
             /**
-             * create items from new Paymentaction
+             * create items from new Transaction
              **/
 
-            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-
-                if (PaymentDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-
-                    if (PaymentDetail.getLocalAmount() != null) {
-                        if (PaymentDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            PaymentDetail.setLocalAmount(PaymentDetail.getLocalAmount().abs().multiply(BigDecimal.valueOf(-1)));
-                            PaymentDetail.setBaseAmount(PaymentDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(-1)));
-                        }
-                    }
-                }
-
-            }
-
-            /**
-             * điều chỉnh
-             **/
-
-//            else if (request.getPostingType().equals(Constants.PaymentACTION_POSTING_TYPE.invert.v())) {   //ghi dao
-//
-//                if (PaymentDetail.getRecordType().equals(Constants.PaymentACTION_RECORD_TYPE_HOLD)) {
-//                    PaymentDetail.setLocalAmount(PaymentDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-//                    PaymentDetail.setBaseAmount(PaymentDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-//                }
-//
-//            } else if (request.getPostingType().equals(Constants.PaymentACTION_POSTING_TYPE.negative.v())) { // ghi am
-//
-//                if (PaymentDetail.getRecordType().equals(Constants.PaymentACTION_RECORD_TYPE_DEBIT)) {
-//                    PaymentDetail.setLocalAmount(PaymentDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-//                    PaymentDetail.setBaseAmount(PaymentDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-//                }
-//
-//            }
-
-            PaymentDetail.setCompanyId(cid);
-            PaymentDetail.setCreateBy(uid);
-            PaymentDetail.setUpdateBy(uid);
-            PaymentDetail.setStatus(Constants.ENTITY_ACTIVE);
+            paymentDetail.setCompanyId(cid);
+            paymentDetail.setCreateBy(uid);
+            paymentDetail.setUpdateBy(uid);
+            paymentDetail.setStatus(Constants.ENTITY_ACTIVE);
 
 
             CoElementDTO coElementDTO = CoElement.toDTOFromArPaymentDetailsDTO(cid, uid, item);
@@ -497,13 +452,13 @@ public class ArPaymentHeaderService {
             coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-            if (PaymentDetail.getLocalAmount() != null) {
-                if (PaymentDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+            if (paymentDetail.getLocalAmount() != null) {
+                if (paymentDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
 
-                    PaymentDetail = arPaymentDetailsRepo.save(PaymentDetail);
+                    paymentDetail = arPaymentDetailsRepo.save(paymentDetail);
 
-                    if (listAccountIdType1.contains(PaymentDetail.getAccountId()) || listAccountIdType3.contains(PaymentDetail.getAccountId())) {
-                        coElement.setTransactionItemId(PaymentDetail.getId());
+                    if (listAccountIdType1.contains(paymentDetail.getAccountId()) || listAccountIdType3.contains(paymentDetail.getAccountId())) {
+                        coElement.setTransactionItemId(paymentDetail.getId());
                         coElementRepo.save(coElement);
                     }
 
@@ -578,24 +533,24 @@ public class ArPaymentHeaderService {
         return arPaymentHeader.toDTO();
     }
 
-        public ArPaymentHeaderDTO updatePaymentHeader (Long cid, String uid, Long id, ArPaymentHeaderDTO request){
+    public ArPaymentHeaderDTO updatePaymentHeader(Long cid, String uid, Long id, ArPaymentHeaderDTO request) {
 
-            var arPaymentHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArPaymentHeader());
+        var arPaymentHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArPaymentHeader());
 
-            if (arPaymentHeader.isNew()) {
-                throw new BusinessException("Transaction-header-not-found");
-            }
-
-            MapperUtils.copyWithoutAudit(request, arPaymentHeader);
-            arPaymentHeader = repo.save(arPaymentHeader);
-
-            return arPaymentHeader.toDTO();
-
+        if (arPaymentHeader.isNew()) {
+            throw new BusinessException("Transaction-header-not-found");
         }
+
+        MapperUtils.copyWithoutAudit(request, arPaymentHeader);
+        arPaymentHeader = repo.save(arPaymentHeader);
+
+        return arPaymentHeader.toDTO();
+
+    }
 
     public List<Map<String, Object>> list(Long cid, String uid, Long customerId) {
         return repo.list(cid, customerId);
     }
 
-    }
+}
 
