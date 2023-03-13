@@ -44,6 +44,8 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
             ", th.postingType as postingType " +
             ", th.saleApproveId as saleApproveId " +
             ", th.approveDate as approveDate " +
+            ", th.periodId as periodId " +
+            ", th.organizationId as organizationId " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             " from TransactionHeader th " +
             " left join TransactionHeader thp on thp.id = th.editFromId and thp.status = 1" +
