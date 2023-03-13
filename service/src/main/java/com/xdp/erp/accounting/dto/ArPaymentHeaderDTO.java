@@ -53,6 +53,8 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
      
     private BigDecimal discountAmount;
 
+    private BigDecimal paymentAmount;
+
      
     private Long sobId;
 

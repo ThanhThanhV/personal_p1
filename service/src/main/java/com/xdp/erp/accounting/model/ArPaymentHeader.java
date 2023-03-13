@@ -73,6 +73,9 @@ public class ArPaymentHeader extends XDPBasePersistModel<Long> {
     private BigDecimal discountAmount;
 
     @Column
+    private BigDecimal paymentAmount;
+
+    @Column
     private Long sobId;
 
     @Column
