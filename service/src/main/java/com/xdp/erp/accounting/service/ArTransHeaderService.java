@@ -212,30 +212,17 @@ public class ArTransHeaderService {
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
 
-                        if (itemDTO.getLocalAmount() != null) {
-
-                            if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                item.setBaseAmount(itemDTO.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                                item.setDescription(itemDTO.getDescription());
-                            }
-
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                arTransDetailsRepo.save(item);
-                            }
+                        if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            arTransDetailsRepo.save(item);
                         }
-
 
                     }
 
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
-                            item.setLocalAmount(itemDTO.getLocalAmount());
-                            item.setBaseAmount(itemDTO.getBaseAmount());
-                            item.setUpdateBy(uid);
-
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                                item.setUpdateBy(uid);
                                 item = arTransDetailsRepo.save(item);
                             }
 

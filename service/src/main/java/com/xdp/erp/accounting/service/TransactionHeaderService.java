@@ -248,16 +248,8 @@ public class TransactionHeaderService {
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
 
-                        if (itemDTO.getLocalAmount() != null) {
-
-                            if (itemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                                item.setLocalAmount(itemDTO.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                item.setTransactionAmount(itemDTO.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                            }
-
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                transactionItemRepo.save(item);
-                            }
+                        if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            transactionItemRepo.save(item);
                         }
 
 
@@ -266,17 +258,15 @@ public class TransactionHeaderService {
                     for (var item : listItem) {
                         if (item.getId().equals(itemDTO.getId())) {
 
-
                             MapperUtils.copyWithoutAudit(itemDTO, item);
+
                             item.setUpdateBy(uid);
-
-                            if (itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
-                                item = transactionItemRepo.save(item);
-                            }
-
-                            break;
+                            item = transactionItemRepo.save(item);
                         }
+
+                        break;
                     }
+
 
                     for (var co : listCo) {
                         if (co.getTransactionItemId().equals(itemDTO.getId())) {
@@ -444,7 +434,7 @@ public class TransactionHeaderService {
             coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-            if (transactionItem.getLocalAmount() != null ) {
+            if (transactionItem.getLocalAmount() != null) {
                 if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
 
                     transactionItem = transactionItemRepo.save(transactionItem);
@@ -453,10 +443,9 @@ public class TransactionHeaderService {
                         coElement.setTransactionItemId(transactionItem.getId());
                         coElementRepo.save(coElement);
                     }
-                    
+
                 }
             }
-
 
 
         }
@@ -518,7 +507,7 @@ public class TransactionHeaderService {
 
                 transactionHeader.setSaleApproveId(salePersonDTO.getId());
                 transactionHeader.setApproveDate(new Date());
-                
+
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 //            var listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
 //
@@ -576,7 +565,7 @@ public class TransactionHeaderService {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionHeader());
 
-        if(transactionHeader.isNew()){
+        if (transactionHeader.isNew()) {
             throw new BusinessException("transaction-header-not-found");
         }
 
@@ -700,7 +689,6 @@ public class TransactionHeaderService {
 //        result.setHeaderDTO(resultHeaderDTO);
 //        return result;
 //    }
-
 
 
 }
