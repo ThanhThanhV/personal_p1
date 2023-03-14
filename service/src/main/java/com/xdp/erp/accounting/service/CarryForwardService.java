@@ -248,6 +248,10 @@ public class CarryForwardService {
 
                     TransactionHeader header = TransactionHeader.of(cid, uid, headerDTO);
 
+                    if (carryForward.getTransactionTypeId() != null) {
+                        header.setTransactionTypeId(carryForward.getTransactionTypeId());
+                    }
+
                     header.setDocDate(carryForward.getDocDate());
                     header.setPostingDate(carryForward.getPostingDate());
                     header.setApproveDate(new Date());

@@ -65,6 +65,9 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     @Column
     private Long organizationId;
 
+    @Column
+    private Long transactionTypeId;
+
 
 
     public static CarryForwardDTO toDTO(CarryForward request){
@@ -86,6 +89,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
                 .organizationId(request.getOrganizationId())
+                .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
     }
@@ -130,6 +134,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .carryForwardStage(request.getCarryForwardStage())
                 .salePersonId(request.getSalePersonId())
                 .organizationId(request.getOrganizationId())
+                .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
 
