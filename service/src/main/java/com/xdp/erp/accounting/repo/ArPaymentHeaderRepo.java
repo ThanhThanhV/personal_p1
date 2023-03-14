@@ -38,6 +38,19 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             , @Param("transStage") List<Integer> transStage
     );
 
+    @Query(value = "select aph " +
+            " from ArPaymentHeader aph " +
+            " where aph.companyId = :companyId " +
+            " and aph.customerId = :customerId " +
+            " and (aph.paymentType = :paymentType)" +
+            " and aph.status = 1" )
+    List<ArPaymentHeader> listDocumentByPaymentType(
+            @Param("companyId") Long cid
+            , @Param("customerId") Long customerId
+            , @Param("paymentType") Integer paymentType
+
+    );
+
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     @Query(value = " select aph.id as id " +

@@ -1,0 +1,119 @@
+package com.xdp.erp.accounting.dto;
+
+
+import com.xdp.erp.accounting.model.ArPaymentHeader;
+import com.xdp.erp.accounting.model.ArTransHeader;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ArDoc {
+
+    private Long arHeaderId;
+
+    private Long documentTypeId;
+
+    private Long invoiceId;
+
+    private String invoiceNumber;
+
+    private Integer transStage;
+
+    private String documentNumber;
+
+    private Date postingDate;
+
+    private Date dueDate;
+
+    private Long customerId;
+
+    private String customerName;
+
+    private Long exchangeRateId;
+
+    private Long termId;
+
+    private Long  accountId;
+
+    private BigDecimal baseAmount;
+
+    private BigDecimal localAmount;
+
+    private String description;
+
+
+    public static ArDoc ofFromPaymentHeader(ArPaymentHeader request){
+        return ArDoc.builder()
+
+                .arHeaderId(request.getId())
+                .documentTypeId(request.getDocumentTypeId())
+
+                .transStage(request.getTransStage())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .termId(request.getTermId())
+                .dueDate(request.getDueDate())
+                .customerId(request.getCustomerId())
+                .exchangeRateId(request.getExchangeRateId())
+                .termId(request.getTermId())
+
+                .build();
+    }
+
+    public static ArDoc ofFromTransHeader(ArTransHeader request){
+        return ArDoc.builder()
+
+                .arHeaderId(request.getId())
+                .documentTypeId(request.getDocumentTypeId())
+
+                .transStage(request.getTransStage())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .termId(request.getTermId())
+                .dueDate(request.getDueDate())
+                .customerId(request.getCustomerId())
+                .exchangeRateId(request.getExchangeRateId())
+                .termId(request.getTermId())
+
+                .build();
+    }
+
+//
+//    public static ArDocHeader toDTOFromArPayment(ArPaymentHeaderDTO request){
+//        return ArDocHeader.builder()
+//
+//                .createBy(request.getCreateBy())
+//                .createDate(request.getCreateDate())
+//                .updateBy(request.getUpdateBy())
+//                .modifiedDate(request.getModifiedDate())
+//                .status(request.getStatus())
+//
+//                .id(request.getId())
+//                .transStage(request.getTransStage())
+//                .documentNumber(request.getDocumentNumber())
+//                .docDate(request.getDocDate())
+//                .postingDate(request.getPostingDate())
+//                .description(request.getDescription())
+//                .termId(request.getTermId())
+//                .dueDate(request.getDueDate())
+//                .docReportType(1)
+//                .customerId(request.getCustomerId())
+//                .transactionTypeId(request.getTransactionTypeId())
+//                .approvedBy(request.getApprovedBy())
+//                .approvedDate(request.getApprovedDate())
+//                .build();
+//    }
+
+
+}
+

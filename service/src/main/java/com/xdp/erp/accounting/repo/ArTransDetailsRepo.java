@@ -12,7 +12,8 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     Optional<ArTransDetails> findByCompanyIdAndId(long cid, Long id);
 
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long arTransHeaderId, Integer status);
-    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(Long cid, Long arTransId, List<Long> arTransHeaderId, Integer status);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
 
 
 }

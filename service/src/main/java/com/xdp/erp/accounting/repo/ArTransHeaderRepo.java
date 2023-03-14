@@ -40,6 +40,16 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("transStage") List<Integer> transStage
     );
 
+    @Query(value = "select ath " +
+            " from ArTransHeader ath " +
+            " where ath.companyId = :companyId " +
+            " and ath.customerId = :customerId " +
+            " and ath.status = 1" )
+    List<ArTransHeader> listByCustomerId(
+            @Param("companyId") Long cid
+            , @Param("customerId") Long customerId
+    );
+
     @Query(value = " select ath.id as id " +
             ", ath.customerId as customerId " +
             ", ath.termId as termId  " +
