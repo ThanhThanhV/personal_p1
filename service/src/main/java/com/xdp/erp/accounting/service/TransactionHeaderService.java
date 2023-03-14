@@ -435,7 +435,7 @@ public class TransactionHeaderService {
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
             if (transactionItem.getLocalAmount() != null) {
-                if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+
 
                     transactionItem = transactionItemRepo.save(transactionItem);
 
@@ -444,9 +444,7 @@ public class TransactionHeaderService {
                         coElementRepo.save(coElement);
                     }
 
-                }
             }
-
 
         }
 
