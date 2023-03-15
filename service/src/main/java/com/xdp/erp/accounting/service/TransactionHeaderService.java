@@ -393,8 +393,11 @@ public class TransactionHeaderService {
                     if (transactionItem.getLocalAmount() != null) {
                         if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                             transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                         }
+                    }
+
+                    if (transactionItem.getTransactionAmount() != null){
+                        transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
 
@@ -411,10 +414,18 @@ public class TransactionHeaderService {
                     transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
+                if (transactionItem.getTransactionAmount() != null){
+                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+
             } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
 
                 if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                     transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+
+                }
+
+                if (transactionItem.getTransactionAmount() != null){
                     transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
