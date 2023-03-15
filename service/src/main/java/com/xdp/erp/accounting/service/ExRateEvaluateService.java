@@ -304,6 +304,11 @@ public class ExRateEvaluateService {
 
                     }
 
+                } else {
+
+                        exObjectCurrent.setUpdateBy(uid);
+                        exObjectCurrent.setStatus(Constants.ENTITY_INACTIVE);
+                        ereObjectRepo.save(exObjectCurrent);
                 }
 
         }
