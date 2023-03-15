@@ -292,19 +292,11 @@ public class ExRateEvaluateService {
 
         for (var exObjectCurrent : listObjectCurrent) {
 
-            if (!listObjectReqId.contains(exObjectCurrent.getObjectId())) {
-
-                exObjectCurrent.setUpdateBy(uid);
-                exObjectCurrent.setStatus(Constants.ENTITY_INACTIVE);
-                ereObjectRepo.save(exObjectCurrent);
-
-            } else {
-
                 var exObjectReq = request.getObjectDTOList().stream().filter(x -> x.getObjectId().equals(exObjectCurrent.getObjectId())).findFirst().orElse(null);
 
                 if (exObjectReq != null){
 
-                    if (exObjectReq.getReconAccountType().equals(exObjectCurrent.getReconAccountType())){
+                    if (!exObjectReq.getReconAccountType().equals(exObjectCurrent.getReconAccountType())){
 
                         exObjectCurrent.setUpdateBy(uid);
                         exObjectCurrent.setStatus(Constants.ENTITY_INACTIVE);
@@ -313,7 +305,7 @@ public class ExRateEvaluateService {
                     }
 
                 }
-            }
+
         }
 
         var listObject = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
