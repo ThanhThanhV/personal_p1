@@ -38,7 +38,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long exchangeRateId;
     @Column
-    private Long exchangeRate;
+    private BigDecimal exchangeRate;
     @Column
     private Integer postingType;
     @Column
