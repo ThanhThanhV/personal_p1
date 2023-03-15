@@ -28,7 +28,7 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
-    private Long exchangeRate;
+    private BigDecimal exchangeRate;
 
     private Integer postingType;
 
