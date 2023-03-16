@@ -12,5 +12,5 @@ public interface TransactionItemRepo extends BaseRepo<TransactionItem, Long> {
 
     List<TransactionItem> findAllByCompanyIdAndTransactionHeaderIdAndStatus(Long cid, Long transactionHeaderId, Integer status);
 
-
+    List<TransactionItem> findAllByCompanyIdAndAccountIdInAndStatus(Long cid, List<Long> items, Integer status);
 }

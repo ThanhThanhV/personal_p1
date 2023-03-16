@@ -19,6 +19,8 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
 
     List<TransactionHeader> findByCompanyIdAndReferenceIdAndTransTypeAndStatus(Long cid, Long referenceId, Integer transType, Integer status);
 
+    List<TransactionHeader> findByCompanyIdAndExchangeRateIdAndIdInAndStatus(Long cid, Long exchangeRateId, List<Long> transHeaderIds, Integer status);
+
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
 

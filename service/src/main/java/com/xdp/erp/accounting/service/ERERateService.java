@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.model.ERERate;
-import com.xdp.erp.accounting.repo.ERERateRepo;
+import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.api.Context;
 import com.xdp.erp.md.share.api.ErpMdShareApi;
 import com.xdp.erp.md.share.base.XDPBaseService;
@@ -34,13 +35,5 @@ public class ERERateService extends XDPBaseService<ERERate, ERERateDTO, Long, ER
     protected String getContext() {
         return Context.ExchangeRate;
     }
-
-
-    /** create Account
-     * cid : id of company update
-     * uid: id of user update
-     * request: payload update
-     * **/
-
-
 }
+

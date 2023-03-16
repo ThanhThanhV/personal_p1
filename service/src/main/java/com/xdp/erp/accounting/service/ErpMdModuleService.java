@@ -135,6 +135,38 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
+
+
+        var accountIdsParam = String.join(",", accountIds.stream().map(String::valueOf).toArray(String[]::new));
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/search-by-ids").queryParam("ids", accountIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public PeriodDTO getPeriodByCurrentDate(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();

@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.service.ERERateService;
 import com.xdp.erp.accounting.service.ExRateEvaluateService;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import com.xdp.lib.annotation.ActionMapping;
@@ -25,7 +26,6 @@ import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 @Tag(name = "Exchange Rate Evaluate", description = "Exchange Rate Evaluate API ")
 public class ExchangeRateEvaluateApi {
     private final ExRateEvaluateService service;
-
 //    @GetMapping("/search")
 //    @ActionMapping(action = Permission.VIEW)
 //    @Operation(summary = "Search all Transaction with type"
@@ -256,6 +256,24 @@ public class ExchangeRateEvaluateApi {
         }
     }
 
+    @GetMapping("/items/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Transaction by Id "
+            , description = "View single Transaction, path param is TransactionId"
+            , tags = { "TransactionHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getItemsById(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.listByExchangeRateEvaluateId(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
