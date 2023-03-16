@@ -439,23 +439,21 @@ public class ExRateEvaluateService {
 
         for (var item : listItemResult) {
 
-            var ereItemDTO = new EREItemDTO();
+            var ereItem = new EREItem();
 
             var header = listTransHeader.stream().filter(h -> h.getId().equals(item.getTransactionHeaderId())).findFirst().get();
             var account = listAccount.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().get();
 
-            ereItemDTO.setExchangeRateEvaluateId(ereRate.getExRateEvaluateId());
-            ereItemDTO.setExRateEvaluate(exchangeRateDTO.getExchangeRate());
-            ereItemDTO.setAccountId(item.getAccountId());
-            ereItemDTO.setAccountCode(account.getAccountCode());
-            ereItemDTO.setTransactionHeaderId(header.getId());
-            ereItemDTO.setDocumentNumber(header.getDocumentNumber());
-            ereItemDTO.setDocumentExRate(header.getExchangeRate());
-            ereItemDTO.setExchangeRateId(ereRate.getExchangeRateId());
-            ereItemDTO.setTransactionTypeId(header.getTransactionTypeId());
-            ereItemDTO.setBaseAmount(item.getTransactionAmount());
-
-            var ereItem = EREItem.of(cid, uid, ereItemDTO);
+            ereItem.setExchangeRateEvaluateId(ereRate.getExRateEvaluateId());
+            ereItem.setExRateEvaluate(exchangeRateDTO.getExchangeRate());
+            ereItem.setAccountId(item.getAccountId());
+            ereItem.setAccountCode(account.getAccountCode());
+            ereItem.setTransactionHeaderId(header.getId());
+            ereItem.setDocumentNumber(header.getDocumentNumber());
+            ereItem.setDocumentExRate(header.getExchangeRate());
+            ereItem.setExchangeRateId(ereRate.getExchangeRateId());
+            ereItem.setDocumentTypeId(header.getDocumentTypeId());
+            ereItem.setBaseAmount(item.getTransactionAmount());
             ereItem.setCompanyId(cid);
             ereItem.setCreateBy(uid);
             ereItem.setUpdateBy(uid);
