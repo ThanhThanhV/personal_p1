@@ -397,11 +397,16 @@ public class ExRateEvaluateService {
 
             //itemByAccount
             var listItemAccounts = creteMultiItem(cid, uid, listAccount, ereRate, exchangeRateDTO, accountIds);
-            result.addAll(listItemAccounts);
 
+            if (listItemAccounts.size() > 0){
+                result.addAll(listItemAccounts);
+            }
+            
             //itemByAccountNormal
             var listItemAccountNormals = creteMultiItem(cid, uid, listAccount, ereRate, exchangeRateDTO, accountNormalIds);
-            result.addAll(listItemAccountNormals);
+            if (listItemAccountNormals.size() > 0){
+                result.addAll(listItemAccountNormals);
+            }
 
         }
 
