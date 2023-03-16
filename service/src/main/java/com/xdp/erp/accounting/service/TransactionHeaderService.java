@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.*;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 @Transactional
 @Log4j2
@@ -505,6 +507,12 @@ public class TransactionHeaderService {
 
 
     public TransactionHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
+
+        try {
+            erpMdModuleService.getSalePersonByUid(cid, uid);
+        } catch (Exception e) {
+            throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
+        }
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
