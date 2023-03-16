@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.ResultForwardDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -130,6 +132,39 @@ public class CarryForwardService {
                 result.add(obj.toDTO());
             }
         }
+
+        //check accountHistory
+
+        var listAccountId = new HashSet<Long>();
+
+        for (var cfDTO : result) {
+            listAccountId.add(cfDTO.getAccountIdSender());
+            listAccountId.add(cfDTO.getAccountIdReceiver());
+        }
+
+        for (Long accountId : listAccountId.stream().collect(Collectors.toList())){
+
+            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(cid, accountId, carryForward.getOrganizationId(), carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+            if (accountHistory.isNew()){
+
+                accountHistory.setAccountId(accountId);
+                accountHistory.setOrganizationId(carryForward.getOrganizationId());
+                accountHistory.setPeriodId(carryForward.getPeriodId());
+
+                accountHistory.setCreditAmount(BigDecimal.ZERO);
+                accountHistory.setDebitAmount(BigDecimal.ZERO);
+                accountHistory.setPtdCreditBalance(BigDecimal.ZERO);
+                accountHistory.setPtdDebitBalance(BigDecimal.ZERO);
+
+                var endBalance = ((accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance())).add(accountHistory.getDebitAmount())).subtract(BigDecimal.valueOf(Math.abs(Double.parseDouble(accountHistory.getCreditAmount().toString()))));
+
+                accountHistory.setEndBalance(endBalance);
+                accountHistoryRepo.save(accountHistory);
+
+            }
+        }
+
 
         return result;
     }
