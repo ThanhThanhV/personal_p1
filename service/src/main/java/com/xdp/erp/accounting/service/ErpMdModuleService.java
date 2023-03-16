@@ -167,6 +167,36 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<ExchangeRateDTO> listExchangeRateByIds(Long cid, String uid, List<Long> exchangeRateIds) {
+
+        var exchangeRateIdsParam = String.join(",", exchangeRateIds.stream().map(String::valueOf).toArray(String[]::new));
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/searchByIds").queryParam("ids", exchangeRateIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
+        };
+
+
+        List<ExchangeRateDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public PeriodDTO getPeriodByCurrentDate(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();

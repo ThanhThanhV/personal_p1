@@ -48,7 +48,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private BigDecimal documentExRate;
 
-    private Long exRateEvaluate;
+    private BigDecimal exRateEvaluate;
 
     public static EREItem of(Long cid, String uid, EREItemDTO request) {
         return EREItem.builder()
