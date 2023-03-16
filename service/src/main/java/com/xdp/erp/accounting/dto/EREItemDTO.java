@@ -38,7 +38,7 @@ public class EREItemDTO extends XDPBaseDTO {
 
     private BigDecimal documentExRate;
 
-    private Long exRateEvaluate;
+    private BigDecimal exRateEvaluate;
 
 
 }

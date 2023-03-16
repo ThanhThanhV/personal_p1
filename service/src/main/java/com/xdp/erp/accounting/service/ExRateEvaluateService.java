@@ -382,9 +382,19 @@ public class ExRateEvaluateService {
 
         var listAccount = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
 
+
         var listEreRate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, exEvaluateId, Constants.ENTITY_ACTIVE);
 
+
+        var listExchangeRate = erpMdModuleService.listExchangeRateByIds(cid, uid, listEreRate.stream().map(ERERate::getExchangeRateId).collect(Collectors.toList()));
+
         for (var ereRate : listEreRate) {
+
+            var exchangeRate = listExchangeRate.stream().filter(x -> x.getId().equals(ereRate.getExchangeRateId())).findFirst().orElse(null);
+
+            if (exchangeRate == null) {
+                new BusinessException(errorMessage("no-exchange-rate-found") , ereRate.getExchangeRateId().toString());
+            }
 
             var listTransItem = transactionItemRepo.findAllByCompanyIdAndAccountIdInAndStatus(cid,  accountIds.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
@@ -414,6 +424,7 @@ public class ExRateEvaluateService {
                 var account = listAccount.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().get();
 
                 ereItemDTO.setExchangeRateEvaluateId(exEvaluateId);
+                ereItemDTO.setExRateEvaluate(exchangeRate.getExchangeRate());
                 ereItemDTO.setAccountId(item.getAccountId());
                 ereItemDTO.setAccountCode(account.getAccountCode());
                 ereItemDTO.setTransactionHeaderId(header.getId());
