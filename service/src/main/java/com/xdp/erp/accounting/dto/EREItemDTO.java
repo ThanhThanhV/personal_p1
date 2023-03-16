@@ -26,11 +26,13 @@ public class EREItemDTO extends XDPBaseDTO {
 
     private String accountCode;
 
+    private Long customerId;
+
     private Long transactionHeaderId;
 
     private String documentNumber;
 
-    private Long transactionTypeId;
+    private Long documentTypeId;
 
     private BigDecimal baseAmount;
 

@@ -32,6 +32,8 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private Long exchangeRateEvaluateId;
 
+    private Long customerId;
+
     private Long accountId;
 
     private String accountCode;
@@ -40,7 +42,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private String documentNumber;
 
-    private Long transactionTypeId;
+    private Long documentTypeId;
 
     private BigDecimal baseAmount;
 
@@ -58,7 +60,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .accountCode(request.getAccountCode())
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .documentNumber(request.getDocumentNumber())
-                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .baseAmount(request.getBaseAmount())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentExRate(request.getDocumentExRate())
@@ -81,11 +83,12 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .accountCode(request.getAccountCode())
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .documentNumber(request.getDocumentNumber())
-                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
                 .baseAmount(request.getBaseAmount())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
+                .customerId(request.getCustomerId())
                 .build();
     }
 
