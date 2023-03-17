@@ -294,11 +294,11 @@ public class ExRateEvaluateService {
 
         for (var objDTORequest : request.getObjectDTOList()){
 
-            var check = request.getObjectDTOList().stream()
+            List<EREObjectDTO> check = request.getObjectDTOList().stream()
                     .filter(x -> x.getObjectId().equals(objDTORequest.getObjectId())
-                            && x.getReconAccountType().equals(objDTORequest.getReconAccountType())).findFirst().isPresent();
+                            && x.getReconAccountType().equals(objDTORequest.getReconAccountType())).collect(Collectors.toList());
 
-            if (check){
+            if (check.size() > 1){
                 throw new BusinessException("duplicate-data-with account" + objDTORequest.getObjectId() + "and type" + objDTORequest.getReconAccountType());
             }
 
