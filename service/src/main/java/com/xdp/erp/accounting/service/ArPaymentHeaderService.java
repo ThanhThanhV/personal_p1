@@ -285,7 +285,13 @@ public class ArPaymentHeaderService {
             return null;
         }
 
-        var result = new PageImpl<>(listArDocument, pageable, listArDocument.size());
+
+        int start = (int)pageable.getOffset();
+
+        final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
+
+        final Page<ArDocument> result = new PageImpl<>(listArDocument.subList(start, end), pageable, listArDocument.size());
+
 
         return result;
     }

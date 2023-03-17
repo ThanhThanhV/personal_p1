@@ -28,7 +28,8 @@ public interface ArPaymentHeaderRepo extends BaseRepo<ArPaymentHeader, Long> {
             " and (lower(coalesce(aph.documentNumber, ''))" +
             " like lower((concat('%',:search,'%'))) " +
             " or coalesce(:search, '#') = '#') " +
-            " and aph.status = 1" )
+            " and aph.status = 1 " +
+            " order by aph.createDate desc " )
     List<ArPaymentHeader> listByCompanyIdAndCustomerId(
             @Param("companyId") Long cid
             , @Param("customerId") Long customerId
