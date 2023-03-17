@@ -292,19 +292,24 @@ public class ExRateEvaluateService {
 
         var listObjectCurrent = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
-        var listObjectCrId = new ArrayList<Long>();
-        var listObjectReqId = new ArrayList<Long>();
+        for (var objDTORequest : request.getObjectDTOList()){
 
-        for (var objectCurrent : listObjectCurrent) {
-            listObjectCrId.add(objectCurrent.getObjectId());
+            var check = request.getObjectDTOList().stream()
+                    .filter(x -> x.getObjectId().equals(objDTORequest.getObjectId())
+                            && x.getReconAccountType().equals(objDTORequest.getReconAccountType())).findFirst().isPresent();
+
+            if (check){
+                throw new BusinessException("duplicate-data-with account" + objDTORequest.getObjectId() + "and type" + objDTORequest.getReconAccountType());
+            }
+
         }
 
         for (var exObjectReq : request.getObjectDTOList()) {
 
-            listObjectReqId.add(exObjectReq.getObjectId());
+            var exObjectCurrent = listObjectCurrent.stream().filter(x -> x.getObjectId().equals(exObjectReq.getObjectId())
+            && x.getReconAccountType().equals(exObjectReq.getReconAccountType())).findFirst().orElse(null);
 
-            if (!listObjectCrId.contains(exObjectReq.getObjectId())) {
-
+            if (exObjectCurrent == null) {
                 EREObject ereObject = EREObject.of(cid, uid, exObjectReq);
                 ereObject.setCompanyId(cid);
                 ereObject.setCreateBy(uid);
@@ -319,20 +324,10 @@ public class ExRateEvaluateService {
 
         for (var exObjectCurrent : listObjectCurrent) {
 
-            var exObjectReq = request.getObjectDTOList().stream().filter(x -> x.getObjectId().equals(exObjectCurrent.getObjectId())).findFirst().orElse(null);
+            var exObjectReq = request.getObjectDTOList().stream().filter( x -> x.getObjectId().equals(exObjectCurrent.getObjectId())
+            && x.getReconAccountType().equals(exObjectCurrent.getReconAccountType())).findFirst().orElse(null);
 
-            if (exObjectReq != null) {
-
-                if (!exObjectReq.getReconAccountType().equals(exObjectCurrent.getReconAccountType())) {
-
-                    exObjectCurrent.setUpdateBy(uid);
-                    exObjectCurrent.setStatus(Constants.ENTITY_INACTIVE);
-                    ereObjectRepo.save(exObjectCurrent);
-
-                }
-
-            } else {
-
+            if (exObjectReq == null) {
                 exObjectCurrent.setUpdateBy(uid);
                 exObjectCurrent.setStatus(Constants.ENTITY_INACTIVE);
                 ereObjectRepo.save(exObjectCurrent);
@@ -341,6 +336,7 @@ public class ExRateEvaluateService {
         }
 
         var listObject = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
         for (var exObject : listObject) {
             listObjectResult.add(exObject.toDTO());
         }
