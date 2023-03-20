@@ -316,9 +316,10 @@ public class ArPaymentHeaderService {
 
         if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
-            obj.setDocDate(request.getDocDate());
-            obj.setPostingDate(request.getPostingDate());
-            obj.setDescription(request.getDescription());
+            request.setDocumentNumber(obj.getDocumentNumber());
+            request.setTransStage(obj.getTransStage());
+
+            MapperUtils.copyWithoutAudit(request, obj);
 
             if (listItem.size() > 0) {
                 for (var itemDTO : request.getItems()) {
