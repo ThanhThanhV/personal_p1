@@ -600,7 +600,6 @@ public class ArTransHeaderService {
 
                 arDocument = ArDocument.toDTOFromArTrans(arTransHeader.toDTO());
                 arDocument.setTotalPaymentAmount(amount);
-                arDocument.setDocReportType(Constants.AR_DOC_TYPE.customerInvoice.v());
 
                 if (!invoice.isNew()) {
                     arDocument.setInvoiceId(invoice.getId());
