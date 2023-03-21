@@ -134,6 +134,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.modifiedDate as modifiedDate " +
             ", ath.dueDate as dueDate " +
             ", ath.sobId as sobId " +
+            ", ath.salePersonIdReceive as salePersonIdReceive " +
+            ", ath.houseBankId as houseBankId " +
+            ", ath.paymentMethod as paymentMethod " +
+            ", ath.discountAmount as discountAmount " +
+            ", ath.paymentAmount as paymentAmount " +
             ", ath.transStage as transStage " +
             ", ath.debitAmount as debitAmount " +
             ", ath.creditAmount as creditAmount " +
