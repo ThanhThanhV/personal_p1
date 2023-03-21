@@ -482,7 +482,7 @@ public class ArTransHeaderService {
 
         var listAccountIds = new ArrayList<Long>();
 
-        var listCustomerIds = new HashSet<Long>();
+
 
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
@@ -497,6 +497,12 @@ public class ArTransHeaderService {
 
         if (listArTrans.isEmpty()) {
             return null;
+        }
+
+        var listCustomerIds = new HashSet<Long>();
+
+        for (ArTransHeader arTransHeader : listArTrans) {
+            listCustomerIds.add(arTransHeader.getCustomerId());
         }
 
         var listCustomer = erpMdModuleService.listCustomerByIds(cid, uid, listCustomerIds);
