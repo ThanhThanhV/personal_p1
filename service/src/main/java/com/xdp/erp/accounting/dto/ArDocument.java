@@ -27,6 +27,7 @@ public class ArDocument extends XDPBaseDTO {
     private Date postingDate;
 
     private Long invoiceId;
+
     private String invoiceNumber;
 
     private String description;
@@ -39,11 +40,11 @@ public class ArDocument extends XDPBaseDTO {
 
     private Date dueDate;
 
-    private Integer docReportType; //1: Payment, 2: Trans
-
     private Long customerId;
 
     private Long transactionTypeId;
+
+    private Integer arDocType;
 
     private Long approvedBy;
 
@@ -67,37 +68,12 @@ public class ArDocument extends XDPBaseDTO {
                 .description(request.getDescription())
                 .termId(request.getTermId())
                 .dueDate(request.getDueDate())
-                .docReportType(2)
                 .customerId(request.getCustomerId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
+                .arDocType(request.getArDocType())
 
-                .build();
-    }
-
-    public static ArDocument toDTOFromArPayment(ArPaymentHeaderDTO request){
-        return ArDocument.builder()
-
-                .createBy(request.getCreateBy())
-                .createDate(request.getCreateDate())
-                .updateBy(request.getUpdateBy())
-                .modifiedDate(request.getModifiedDate())
-                .status(request.getStatus())
-
-                .id(request.getId())
-                .transStage(request.getTransStage())
-                .documentNumber(request.getDocumentNumber())
-                .docDate(request.getDocDate())
-                .postingDate(request.getPostingDate())
-                .description(request.getDescription())
-                .termId(request.getTermId())
-                .dueDate(request.getDueDate())
-                .docReportType(1)
-                .customerId(request.getCustomerId())
-                .transactionTypeId(request.getTransactionTypeId())
-                .approvedBy(request.getApprovedBy())
-                .approvedDate(request.getApprovedDate())
                 .build();
     }
 
