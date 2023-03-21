@@ -611,11 +611,6 @@ public class ArTransHeaderService {
             }
         }
 
-        if (listArDocument.isEmpty()) {
-            return null;
-        }
-
-
         int start = (int)pageable.getOffset();
 
         final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
