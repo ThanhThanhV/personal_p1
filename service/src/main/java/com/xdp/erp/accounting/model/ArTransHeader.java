@@ -47,7 +47,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private String referenceDocument;
     @Column
     private Date docDate;
+
     private Date postingDate;
+
     private Date baseLineDate;
     @Column
     private Long periodId;
@@ -95,6 +97,23 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long taxId;
 
+    @Column
+    private Long salePersonIdReceive;
+    @Column
+    private Integer paymentMethod;
+
+    @Column
+    private BigDecimal discountAmount;
+
+    @Column
+    private BigDecimal paymentAmount;
+
+    @Column
+    private Integer arDocType; //ar doc type 1: công nợ phải thu, 2: khách hàng trả trước, 3: thu tiền khách hàng
+
+    @Column
+    private Long houseBankId;
+
 
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
@@ -125,6 +144,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .taxId(request.getTaxId())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .paymentMethod(request.getPaymentMethod())
+                .discountAmount(request.getDiscountAmount())
+                .paymentAmount(request.getPaymentAmount())
+                .arDocType(request.getArDocType())
 
                 .build();
 
@@ -167,6 +191,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .taxId(request.getTaxId())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .paymentMethod(request.getPaymentMethod())
+                .discountAmount(request.getDiscountAmount())
+                .paymentAmount(request.getPaymentAmount())
+                .arDocType(request.getArDocType())
 
                 .build();
     }
@@ -213,6 +242,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .taxId(request.getTaxId())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .paymentMethod(request.getPaymentMethod())
+                .discountAmount(request.getDiscountAmount())
+                .paymentAmount(request.getPaymentAmount())
+                .arDocType(request.getArDocType())
 
                 .build();
     }

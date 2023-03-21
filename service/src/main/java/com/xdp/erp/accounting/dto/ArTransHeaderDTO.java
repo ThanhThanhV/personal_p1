@@ -85,6 +85,21 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Date approvedDate;
 
+    private Long salePersonIdReceive;
+    
+    private Integer paymentMethod;
+
+    
+    private BigDecimal discountAmount;
+
+    
+    private BigDecimal paymentAmount;
+
+    
+    private Integer arDocType;
+
+    
+    private Long houseBankId;
 
 
 }

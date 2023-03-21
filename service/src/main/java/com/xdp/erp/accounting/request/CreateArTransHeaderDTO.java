@@ -86,6 +86,8 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
 
     private Date approvedDate;
 
+
+
     private List<ArTransDetailsDTO> items;
 
     private String invoiceNo;
@@ -93,6 +95,24 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
     private String invoiceSign;
 
     private String invoiceFormat;
+
+
+    private Long salePersonIdReceive;
+
+
+    private Integer paymentMethod;
+
+
+    private BigDecimal discountAmount;
+
+
+    private BigDecimal paymentAmount;
+
+
+    private Integer arDocType;
+
+
+    private Long houseBankId;
 
 
 }
