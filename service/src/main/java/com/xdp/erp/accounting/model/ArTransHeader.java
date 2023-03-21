@@ -218,6 +218,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
 
                 .customerId(request.getCustomerId())
                 .termId(request.getTermId())
+                .houseBankId(request.getHouseBankId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
