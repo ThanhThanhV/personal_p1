@@ -45,10 +45,12 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " from ArTransHeader ath " +
             " where ath.companyId = :companyId " +
             " and ath.customerId = :customerId " +
+            " and ath.arDocType in :types " +
             " and ath.status = 1" )
     List<ArTransHeader> listByCustomerId(
             @Param("companyId") Long cid
             , @Param("customerId") Long customerId
+            , @Param("types") List<Integer> types
     );
 
     @Query(value = " select ath.id as id " +

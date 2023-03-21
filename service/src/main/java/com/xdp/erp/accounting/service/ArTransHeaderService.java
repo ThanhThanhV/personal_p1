@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ArDoc;
+import com.xdp.erp.accounting.dto.ArDocument;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.InvoiceDTO;
 import com.xdp.erp.accounting.model.*;
@@ -14,6 +16,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -142,8 +145,6 @@ public class ArTransHeaderService {
         var result = obj.toDTO();
 
 
-
-
         return result;
     }
 
@@ -225,10 +226,10 @@ public class ArTransHeaderService {
 
                             if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                                 item.setUpdateBy(uid);
-                                if((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
                                     item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
-                                if((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
                                     item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
                                 item = arTransDetailsRepo.save(item);
@@ -250,7 +251,7 @@ public class ArTransHeaderService {
 
         var invoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
 
-        if (!invoice.isNew()){
+        if (!invoice.isNew()) {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
@@ -374,10 +375,10 @@ public class ArTransHeaderService {
 
             if (transDetail.getLocalAmount() != null) {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                    if((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                    if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
                         transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
-                    if((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                    if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
                         transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                     transDetail = arTransDetailsRepo.save(transDetail);
@@ -458,20 +459,166 @@ public class ArTransHeaderService {
         return arTransHeader.toDTO();
     }
 
-        public ArTransHeaderDTO updateTransHeader (Long cid, String uid, Long id, ArTransHeaderDTO request){
+    public ArTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, ArTransHeaderDTO request) {
 
-            var arTransHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
+        var arTransHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
 
-            if (arTransHeader.isNew()) {
-                throw new BusinessException("transaction-header-not-found");
-            }
-
-            MapperUtils.copyWithoutAudit(request, arTransHeader);
-            arTransHeader = repo.save(arTransHeader);
-
-            return arTransHeader.toDTO();
-
+        if (arTransHeader.isNew()) {
+            throw new BusinessException("transaction-header-not-found");
         }
 
+        MapperUtils.copyWithoutAudit(request, arTransHeader);
+        arTransHeader = repo.save(arTransHeader);
+
+        return arTransHeader.toDTO();
+
     }
+
+    public List<ArDoc> listByCustomerIdAndType(Long cid, String uid, Long customerId) {
+
+        var result = new ArrayList<ArDoc>();
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+        var listAccountIds = new ArrayList<Long>();
+
+        var listCustomerIds = new HashSet<Long>();
+
+        for (var account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
+
+        var types = new ArrayList<Integer>();
+        types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
+        types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
+
+
+        var listArTrans = repo.listByCustomerId(cid, customerId, types); //byType
+
+        if (listArTrans.isEmpty()) {
+            return null;
+        }
+
+        var listCustomer = erpMdModuleService.listCustomerByIds(cid, uid, listCustomerIds);
+
+        var listArTransIds = new ArrayList<Long>();
+
+        for (ArTransHeader arTransHeader : listArTrans) {
+            listArTransIds.add(arTransHeader.getId());
+        }
+
+        var listInvoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+
+        if (!listArTrans.isEmpty()) {
+
+            for (ArTransHeader arTrans : listArTrans) {
+
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                var invoice = listInvoice.stream().filter(x -> x.getArTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
+
+                for (var details : listDetails) {
+
+                    var arDoc = ArDoc.ofFromTransHeader(arTrans);
+
+                    var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
+
+                    arDoc.setCustomerId(customerDTO.getId());
+                    arDoc.setCustomerName(customerDTO.getCustomerName());
+
+                    arDoc.setAccountId(details.getAccountId());
+                    arDoc.setBaseAmount(details.getBaseAmount());
+                    arDoc.setLocalAmount(details.getLocalAmount());
+                    arDoc.setDescription(details.getDescription());
+                    arDoc.setInvoiceId(invoice.getId());
+                    arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+
+                    result.add(arDoc);
+                }
+
+            }
+        }
+
+        return result;
+    }
+
+    public Page<ArDocument> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
+
+        var listArDocument = new ArrayList<ArDocument>();
+
+        var listTransStageIds = new ArrayList<Integer>();
+
+        for (String x : transStageIds.split(",")) {
+            listTransStageIds.add(Integer.parseInt(x));
+        }
+
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
+        var listAccountIds = new ArrayList<Long>();
+
+        for (AccountDTO account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
+
+        var listArTrans = repo.listByCompanyIdAndCustomerId(cid, customerId, fromDate, toDate, search, listTransStageIds);
+
+        var listArTransIds = new ArrayList<Long>();
+
+        for (ArTransHeader arTransHeader : listArTrans) {
+            listArTransIds.add(arTransHeader.getId());
+        }
+
+        var listInvoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+
+        if (!listArTrans.isEmpty()) {
+            for (ArTransHeader arTransHeader : listArTrans) {
+
+                var invoice = listInvoice.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+
+                var arDocument = new ArDocument();
+
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                var amount = BigDecimal.ZERO;
+
+                for (var paymentDetails : listDetails) {
+                    amount = amount.add(paymentDetails.getLocalAmount());
+                }
+
+                arDocument = ArDocument.toDTOFromArTrans(arTransHeader.toDTO());
+                arDocument.setTotalPaymentAmount(amount);
+                arDocument.setDocReportType(Constants.AR_DOC_TYPE.customerInvoice.v());
+
+                if (!invoice.isNew()) {
+                    arDocument.setInvoiceId(invoice.getId());
+                    arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
+                }
+
+                listArDocument.add(arDocument);
+
+            }
+        }
+
+        if (listArDocument.isEmpty()) {
+            return null;
+        }
+
+
+        int start = (int)pageable.getOffset();
+
+        final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
+
+        final Page<ArDocument> result = new PageImpl<>(listArDocument.subList(start, end), pageable, listArDocument.size());
+
+        return result;
+    }
+
+}
 

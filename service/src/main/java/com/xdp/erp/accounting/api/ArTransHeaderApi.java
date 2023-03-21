@@ -176,24 +176,51 @@ public class ArTransHeaderApi {
     }
 
 
-//    @PostMapping("/create-multi-adjust")
-//    @ActionMapping(action = Permission.CREATE_ADJUST)
-//    @Operation(summary = "Create Transaction with mutil Items"
-//            , description = "Create single Transaction"
-//            , tags = { "Transaction" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity createMultiAdjust(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody CreateTransactionAdjustRequest request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.createMultiAdjust(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @GetMapping("/search/all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all ArTrans with customerId"
+            , description = "Search all ArTrans with customerId "
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchAllDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "customerId", defaultValue = "-1") Long customerId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
+            , Pageable pageable) {
+        try{
+
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, customerId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/list/{customerId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by customer Id"
+            , description = "List by customer Id "
+            , tags = { "ArPaymentHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listByCustomerId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "CustomerId") @RequestParam Long customerId) {
+        try{
+             ;
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 
     @PutMapping("/{id}")
