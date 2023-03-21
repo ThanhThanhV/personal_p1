@@ -49,6 +49,8 @@ public class ArDoc {
 
     private String description;
 
+    private Integer arDocType;
+
 
     public static ArDoc ofFromPaymentHeader(ArPaymentHeader request){
         return ArDoc.builder()
@@ -84,6 +86,7 @@ public class ArDoc {
                 .customerId(request.getCustomerId())
                 .exchangeRateId(request.getExchangeRateId())
                 .termId(request.getTermId())
+                .arDocType(request.getArDocType())
 
                 .build();
     }
