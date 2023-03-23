@@ -202,7 +202,7 @@ public class ArTransHeaderApi {
         }
     }
 
-    @GetMapping("/list/{customerId}")
+    @GetMapping("/list-by-type/{customerId}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by customer Id"
             , description = "List by customer Id "
