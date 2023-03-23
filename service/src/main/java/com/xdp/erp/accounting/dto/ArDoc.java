@@ -19,6 +19,10 @@ public class ArDoc {
 
     private Long arHeaderId;
 
+    private Long transactionTypeId;
+
+    private Date baseLineDate;
+
     private Long documentTypeId;
 
     private Long invoiceId;
@@ -54,24 +58,26 @@ public class ArDoc {
     private Long itemId;
 
 
-    public static ArDoc ofFromPaymentHeader(ArPaymentHeader request){
-        return ArDoc.builder()
-
-                .arHeaderId(request.getId())
-                .documentTypeId(request.getDocumentTypeId())
-
-                .transStage(request.getTransStage())
-                .documentNumber(request.getDocumentNumber())
-                .postingDate(request.getPostingDate())
-                .description(request.getDescription())
-                .termId(request.getTermId())
-                .dueDate(request.getDueDate())
-                .customerId(request.getCustomerId())
-                .exchangeRateId(request.getExchangeRateId())
-                .termId(request.getTermId())
-
-                .build();
-    }
+//    public static ArDoc ofFromPaymentHeader(ArPaymentHeader request){
+//        return ArDoc.builder()
+//
+//                .arHeaderId(request.getId())
+//                .documentTypeId(request.getDocumentTypeId())
+//
+//                .transStage(request.getTransStage())
+//                .documentNumber(request.getDocumentNumber())
+//                .postingDate(request.getPostingDate())
+//                .description(request.getDescription())
+//                .termId(request.getTermId())
+//                .dueDate(request.getDueDate())
+//                .customerId(request.getCustomerId())
+//                .exchangeRateId(request.getExchangeRateId())
+//                .termId(request.getTermId())
+//                .baseLineDate(request.getBaseLineDate())
+//                .transactionTypeId(request.getTransactionTypeId())
+//
+//                .build();
+//    }
 
     public static ArDoc ofFromTransHeader(ArTransHeader request){
         return ArDoc.builder()
@@ -89,6 +95,8 @@ public class ArDoc {
                 .exchangeRateId(request.getExchangeRateId())
                 .termId(request.getTermId())
                 .arDocType(request.getArDocType())
+                .baseLineDate(request.getBaseLineDate())
+                .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
     }
