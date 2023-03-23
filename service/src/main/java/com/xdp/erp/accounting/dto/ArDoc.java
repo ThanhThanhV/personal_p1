@@ -55,6 +55,8 @@ public class ArDoc {
 
     private Integer arDocType;
 
+    private Long itemId;
+
 
 //    public static ArDoc ofFromPaymentHeader(ArPaymentHeader request){
 //        return ArDoc.builder()

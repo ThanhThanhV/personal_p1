@@ -533,6 +533,7 @@ public class ArTransHeaderService {
                     arDoc.setCustomerName(customerDTO.getCustomerName());
 
                     arDoc.setAccountId(details.getAccountId());
+                    arDoc.setItemId(details.getId());
                     arDoc.setBaseAmount(details.getBaseAmount());
                     arDoc.setLocalAmount(details.getLocalAmount());
                     arDoc.setDescription(details.getDescription());
