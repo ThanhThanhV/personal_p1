@@ -490,7 +490,7 @@ public class ArTransHeaderService {
 
         var types = new ArrayList<Integer>();
         types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
-        types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
+        types.add(Constants.AR_DOC_TYPE.downPayment.v());
 
 
         var listArTrans = repo.listByCustomerId(cid, customerId, types); //byType
