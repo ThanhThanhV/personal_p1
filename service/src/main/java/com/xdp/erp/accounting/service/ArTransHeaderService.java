@@ -196,6 +196,8 @@ public class ArTransHeaderService {
             listDetailsIds.add(item.getId());
         }
 
+        var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listDetailsIds);
+
         if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
             request.setDocumentNumber(obj.getDocumentNumber());
@@ -232,7 +234,14 @@ public class ArTransHeaderService {
                                 if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
                                     item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
+
                                 item = arTransDetailsRepo.save(item);
+
+                                ArTransDetails finalItem = item;
+                                var co = listCo.stream().filter(x -> x.getTransactionItemId().equals(finalItem.getId())).findFirst().orElse(new CoElement());
+                                MapperUtils.copyWithoutAudit(itemDTO, co);
+                                co.setUpdateBy(uid);
+                                coElementRepo.save(co);
                             }
 
                             break;
