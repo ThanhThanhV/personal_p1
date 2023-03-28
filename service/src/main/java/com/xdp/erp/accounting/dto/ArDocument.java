@@ -30,6 +30,10 @@ public class ArDocument extends XDPBaseDTO {
 
     private String invoiceNumber;
 
+    private Long documentTypeId;
+
+    private Long sobId;
+
     private String description;
 
     private BigDecimal prepaidAmount;
@@ -64,6 +68,8 @@ public class ArDocument extends XDPBaseDTO {
                 .transStage(request.getTransStage())
                 .documentNumber(request.getDocumentNumber())
                 .docDate(request.getDocDate())
+                .documentTypeId(request.getDocumentTypeId())
+                .sobId(request.getSobId())
                 .postingDate(request.getPostingDate())
                 .description(request.getDescription())
                 .termId(request.getTermId())
