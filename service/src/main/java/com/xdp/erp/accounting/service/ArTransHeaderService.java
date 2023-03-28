@@ -144,11 +144,11 @@ public class ArTransHeaderService {
 //        obj.setDocumentNumber(documentNumber);
 //        obj.setSequence(sequence);
 
-        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
-
-        obj.setPeriodId(periodDTO.getId());
-
-        obj = repo.save(obj);
+//        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
+//
+//        obj.setPeriodId(periodDTO.getId());
+//
+//        obj = repo.save(obj);
 
         var result = obj.toDTO();
 
