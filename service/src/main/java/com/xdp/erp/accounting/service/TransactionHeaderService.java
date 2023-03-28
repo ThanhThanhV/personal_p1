@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.erp.accounting.model.TransactionItem;
@@ -353,6 +354,21 @@ public class TransactionHeaderService {
 
         TransactionHeaderDTO transactionHeaderDTO = TransactionHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
+
+        // call api create invoiceFormatLog
+        if ( result.getId() != null ) {
+            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
+            invoiceFormatLogDTO.setHeaderTransId(result.getId());
+            invoiceFormatLogDTO.setModuleId(request.getModuleId());
+            invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
+            var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
+            if ( resultInvoiceFormatLog.getId() == null ) {
+                throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
+            } else {
+                transactionHeaderDTO.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
+                updateTransHeader(cid, uid, result.getId(), transactionHeaderDTO);
+            }
+        }
 
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account

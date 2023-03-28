@@ -114,6 +114,6 @@ public class CreateArTransHeaderDTO extends XDPBaseDTO {
 
     private Long houseBankId;
 
-
+    private Long invoiceFormatId;
 }
 

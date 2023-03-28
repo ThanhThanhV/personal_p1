@@ -10,16 +10,24 @@ import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -331,6 +339,23 @@ public class ArTransHeaderService {
 
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO);
+
+        // call api create invoiceFormatLog
+        if ( result.getId() != null ) {
+            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
+            invoiceFormatLogDTO.setHeaderTransId(result.getId());
+            invoiceFormatLogDTO.setModuleId(request.getModuleId());
+            invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
+            var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
+            if ( resultInvoiceFormatLog.getId() == null ) {
+                throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
+            } else {
+                arTransHeaderDTO.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
+                arTransHeaderDTO.setStatus(Constants.ENTITY_ACTIVE);
+                updateTransHeader(cid, uid, result.getId(), arTransHeaderDTO);
+                result.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
+            }
+        }
 
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setArTransHeaderId(result.getId());
