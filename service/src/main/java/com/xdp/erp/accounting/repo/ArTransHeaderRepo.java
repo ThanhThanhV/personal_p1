@@ -158,7 +158,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " left join Invoice i on i.arTransHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
-            " and ath.customerId = :customerId"
+            " and (ath.customerId = :customerId or 0 = :customerId) "
 
     )
     List<Map<String, Object>> list(
