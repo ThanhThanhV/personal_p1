@@ -70,7 +70,7 @@ public class ArTransHeaderApi {
     protected ResponseEntity list(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "CustomerId") @RequestParam Long customerId) {
+            , @Parameter(description = "CustomerId") @RequestParam(value = "customerId", defaultValue = "0") Long customerId) {
         try{
             List<Map<String, Object>> results = service.list(cid, uid, customerId);
             return ResponseUtils.handlerSuccess(results);
