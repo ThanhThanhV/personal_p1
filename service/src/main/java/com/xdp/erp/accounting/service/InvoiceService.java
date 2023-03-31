@@ -86,6 +86,20 @@ public class InvoiceService {
         return obj.toDTO();
     }
 
+    public List<InvoiceDTO> findByCompanyIdAndStatus(Long cid, Integer status) {
+
+        var result = new ArrayList<InvoiceDTO>();
+
+        var listInvoices = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
+
+        for (var item : listInvoices){
+            var dto = Invoice.toDTO(item);
+            result.add(dto);
+        }
+
+        return result;
+    }
+
 //    public List<TransactionItemDTO> listByTransactionHeaderId(Long cid, Long transactionHeaderId) {
 //
 //        List<TransactionItem> items = repo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, transactionHeaderId, Constants.ENTITY_ACTIVE);

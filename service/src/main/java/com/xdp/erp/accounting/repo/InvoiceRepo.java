@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.repo;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.Invoice;
 import com.xdp.lib.repo.BaseRepo;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +22,13 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     List<Invoice> findByCompanyIdAndArTransHeaderIdInAndStatus(Long cid, List<Long> arTransHeaderId, Integer status);
+    @Query(value = " select v " +
+            " from Invoice v " +
+            " where v.companyId = :companyId " +
+            " and (v.status = :status or -1 = :status) ")
+    List<Invoice> findByCompanyIdAndStatus(
+            @Param("companyId") Long cid
+            ,@Param("status") Integer status);
 
 
 
