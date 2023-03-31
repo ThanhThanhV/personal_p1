@@ -98,22 +98,22 @@ public class InvoiceApi {
         }
     }
 
-//    @GetMapping("/list/{InvoiceId}")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "View List Invoice Item by Id "
-//            , description = "View list Invoice item, path param is Invoice"
-//            , tags = { "InvoiceItem" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity listByInvoiceId(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @Parameter(description = "Path Variable") @PathVariable(value = "InvoiceId") Long InvoiceId){
-//        try {
-//            return ResponseUtils.handlerSuccess(service.listByInvoiceId(cid, InvoiceId));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @GetMapping("/list")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View List Invoice Item by Id "
+            , description = "View list Invoice item, path param is Invoice"
+            , tags = { "InvoiceItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity list(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "status",defaultValue = "-1") Integer status){
+        try {
+            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndStatus(cid, status));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
