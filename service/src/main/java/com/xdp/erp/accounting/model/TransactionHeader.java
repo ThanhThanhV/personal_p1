@@ -223,6 +223,10 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .postingType(request.getPostingType())
                 .organizationId(request.getOrganizationId())
                 .transType(request.getTransType())
+                .periodId(request.getPeriodId() != null ? request.getPeriodId() : null)
+                .saleApproveId(request.getSaleApproveId() != null ? request.getSaleApproveId() : null)
+                .salePersonId(request.getSalePersonId() != null ? request.getSalePersonId() : null)
+                .approveDate(request.getApproveDate() != null ? request.getApproveDate() : null)
 
                 .build();
 

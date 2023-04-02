@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -24,6 +25,7 @@ public class ArPaymentHeaderDTO extends XDPBaseDTO {
     private Long documentTypeId;
      
     private Long exchangeRateId;
+
     private BigDecimal exchangeRate;
 
     private Long salePersonIdReceive;

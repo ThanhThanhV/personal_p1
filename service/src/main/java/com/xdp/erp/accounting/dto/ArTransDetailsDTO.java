@@ -5,6 +5,9 @@ import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
+import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -82,6 +85,18 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .segment10(coElement.getSegment10())
 
                 .build();
+
+    }
+
+    public static TransactionItemDTO toTransactionItemDTO(ArTransDetails request, TransactionHeaderDTO transactionHeaderDTO){
+
+        TransactionItemDTO result = new TransactionItemDTO();
+
+        MapperUtils.copyWithoutAudit(request, result);
+        result.setTransactionAmount(request.getBaseAmount());
+        result.setTransactionHeaderId(transactionHeaderDTO.getId());
+
+        return result;
 
     }
 
