@@ -198,6 +198,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .discountAmount(request.getDiscountAmount())
                 .paymentAmount(request.getPaymentAmount())
                 .arDocType(request.getArDocType())
+                .periodId(request.getPeriodId())
 
                 .build();
     }

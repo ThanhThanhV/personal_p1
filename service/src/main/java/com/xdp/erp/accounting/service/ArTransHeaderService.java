@@ -1,33 +1,22 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ArDoc;
-import com.xdp.erp.accounting.dto.ArDocument;
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
-import com.xdp.erp.accounting.dto.InvoiceDTO;
+import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -48,13 +37,19 @@ public class ArTransHeaderService {
 
     private final InvoiceRepo invoiceRepo;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo) {
+    private final TransactionHeaderService transactionHeaderService;
+
+    private final TransactionItemService transactionItemService;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
         this.invoiceRepo = invoiceRepo;
+        this.transactionHeaderService = transactionHeaderService;
+        this.transactionItemService = transactionItemService;
     }
 
 
@@ -465,7 +460,7 @@ public class ArTransHeaderService {
 
         var arTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ArTransHeader());
 
-        if (request.getStage() != arTransHeader.getTransStage()) {
+        if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
@@ -473,6 +468,19 @@ public class ArTransHeaderService {
                 arTransHeader.setApprovedDate(new Date());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                var transHeaderDTO = ArTransHeaderDTO.toTransactionHeaderDTO(arTransHeader.toDTO());
+
+                var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+
+                var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
+
+                for (var arDetails : listArDetails){
+
+                    var itemDTO =  ArTransDetailsDTO.toTransactionItemDTO(arDetails, glHeaderDTO);
+                    var resultItemDTO = transactionItemService.create(cid, uid, itemDTO);
+
+                }
 //
 
 

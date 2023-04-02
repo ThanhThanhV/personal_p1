@@ -136,14 +136,18 @@ public class TransactionHeaderService {
 
         var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
 
-        var documentNumber = String.format("%010d", sequence);
+        if (request.getDocumentNumber() == null){
+            var documentNumber = String.format("%010d", sequence);
 
-        obj.setDocumentNumber(documentNumber);
-        obj.setSequence(sequence);
+            obj.setDocumentNumber(documentNumber);
+            obj.setSequence(sequence);
+        }
 
         var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
 
-        obj.setPeriodId(periodDTO.getId());
+        if (periodDTO != null) {
+            obj.setPeriodId(periodDTO.getId());
+        }
 
         obj = repo.save(obj);
 
