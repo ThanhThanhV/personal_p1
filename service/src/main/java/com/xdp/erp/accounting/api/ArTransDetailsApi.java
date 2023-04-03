@@ -54,4 +54,23 @@ public class ArTransDetailsApi {
         }
     }
 
+    @GetMapping("/getAll")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Ar Trans Details by headerId "
+            , description = "View Ar Trans Details by headerId, path param is TransactionId"
+            , tags = { "ArTransDetails" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "status", defaultValue = "-1") Integer status){
+        try {
+            return ResponseUtils.handlerSuccess(service.getAll(cid, status));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
