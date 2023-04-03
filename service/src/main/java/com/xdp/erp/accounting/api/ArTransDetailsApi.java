@@ -54,7 +54,7 @@ public class ArTransDetailsApi {
         }
     }
 
-    @GetMapping("/getAll")
+    @GetMapping("/get-all")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Ar Trans Details by headerId "
             , description = "View Ar Trans Details by headerId, path param is TransactionId"
