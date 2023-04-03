@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.md.share.dto.TransactionItemDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -109,6 +110,19 @@ public class ArTransDetailsService {
             var resultDetails = ArTransDetailsDTO.setSegment(item, coElement);
 
             result.add(resultDetails);
+        }
+
+        return result;
+    }
+
+    public List<ArTransDetailsDTO> getAll(Long cid, Integer status) {
+
+        var result = new ArrayList<ArTransDetailsDTO>();
+
+        List<ArTransDetails> items = repo.getAll(cid, status);
+
+        for (var item : items){
+            result.add(item.toDTO());
         }
 
         return result;

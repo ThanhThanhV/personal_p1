@@ -23,6 +23,15 @@ public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long>
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
+    @Query(value = "select th " +
+            " from TransactionHeader th " +
+            " where (th.companyId = :companyId) " +
+            " and (th.status = :status or -1 = :status) "
+    )
+    List<TransactionHeader> getAll(
+            @Param("companyId") Long cid
+            ,@Param("status") Integer status);
+
 
     @Query(value = " select th.id as id " +
             ", th.transactionTypeId as transactionTypeId " +

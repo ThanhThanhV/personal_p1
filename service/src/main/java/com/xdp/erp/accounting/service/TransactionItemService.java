@@ -151,6 +151,19 @@ public class TransactionItemService {
         return result;
     }
 
+    public List<TransactionItemDTO> getAll(Long cid, Integer status) {
+
+        List<TransactionItem> items = repo.getAll(cid, status);
+
+        var result = new ArrayList<TransactionItemDTO>();
+
+        for (var item : items){
+            result.add(item.toDTO());
+        }
+
+        return result;
+    }
+
 
 
 

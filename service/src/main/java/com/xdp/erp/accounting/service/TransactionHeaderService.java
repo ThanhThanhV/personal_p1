@@ -613,6 +613,20 @@ public class TransactionHeaderService {
 
     }
 
+    public List<TransactionHeaderDTO> getAll(Long cid, Integer status){
+
+        var result = new ArrayList<TransactionHeaderDTO>();
+
+        var listTransactionHeader = repo.getAll(cid, status);
+
+        for (var item : listTransactionHeader) {
+            result.add(item.toDTO());
+        }
+
+        return result;
+
+    }
+
 
 //    public CreateTransTypeForward createTransTypeForward(Long cid, String uid, CreateTransTypeForward request) {
 //
