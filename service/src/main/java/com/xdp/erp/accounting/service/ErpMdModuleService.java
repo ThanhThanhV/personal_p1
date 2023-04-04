@@ -225,7 +225,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public SalePersonDTO getSalePersonByUid(Long cid, String uid) {
+    public ExtendSalePersonDTO getSalePersonByUid(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -239,11 +239,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/sale-person/get-by-uid");
-        var responseType = new ParameterizedTypeReference<BaseResponse<SalePersonDTO>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<ExtendSalePersonDTO>>() {
         };
 
 
-        SalePersonDTO result = null;
+        ExtendSalePersonDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
