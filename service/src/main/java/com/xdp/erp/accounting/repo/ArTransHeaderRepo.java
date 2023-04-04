@@ -20,6 +20,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
+    Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
+
     @Query(value = "select ath " +
             " from ArTransHeader ath " +
             " where ath.companyId = :companyId " +
