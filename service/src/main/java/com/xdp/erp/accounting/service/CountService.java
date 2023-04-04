@@ -50,6 +50,31 @@ public class CountService {
         return isUsed;
     }
 
+    public Long countExchangeRate(Long cid, String exchangeRateIds) {
+
+        var exRateIds = new ArrayList<Long>();
+
+        for (String personId : exchangeRateIds.split(",")) {
+            exRateIds.add(Long.parseLong(personId));
+        }
+
+        long isUsed = 0L;
+
+        var countGL = transactionHeaderRepo.countByCompanyIdAndExchangeRateIdInAndStatus(cid, exRateIds, Constants.ENTITY_ACTIVE);
+
+        if (countGL > 0) {
+            isUsed = 1L;
+        }
+
+        var countAr = arTransHeaderRepo.countByCompanyIdAndExchangeRateIdInAndStatus(cid, exRateIds, Constants.ENTITY_ACTIVE);
+
+        if (countAr > 0) {
+            isUsed = 1L;
+        }
+
+        return isUsed;
+    }
+
 
 
 
