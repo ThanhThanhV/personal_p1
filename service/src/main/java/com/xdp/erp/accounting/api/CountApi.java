@@ -44,5 +44,22 @@ public class CountApi {
         }
     }
 
-
+    @GetMapping("/exchange-rate")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Count ExchangeRate in Transaction"
+            , description = "Count ExchangeRate in Transaction"
+            , tags = { "Count" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity countExchangeRate(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds){
+        try {
+            return ResponseUtils.handlerSuccess(service.countExchangeRate(cid, exchangeRateIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
