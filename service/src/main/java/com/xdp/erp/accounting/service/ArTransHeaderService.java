@@ -124,6 +124,11 @@ public class ArTransHeaderService {
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
+
+        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)){
+            throw new BusinessException("company-code-is-inactive");
+        }
+
         obj.setOrganizationId(salePersonDTO.getOrganizationId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
