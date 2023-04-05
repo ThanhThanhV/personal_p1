@@ -158,6 +158,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.approvedBy as approvedBy " +
             ", ath.approvedDate as approvedDate " +
             ", ath.taxId as taxId " +
+            ", ath.arDocType as arDocType " +
+            ", ath.status as status " +
             " from ArTransHeader ath " +
             " left join Invoice i on i.arTransHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
