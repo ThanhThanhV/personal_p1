@@ -79,7 +79,7 @@ public class CarryForwardService {
 
 
         obj.setSalePersonId(salePerson.getId());
-        obj.setOrganizationId(salePerson.getOrganizationId());
+        obj.setCompanyCodeId(salePerson.getCompanyCodeId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -144,12 +144,12 @@ public class CarryForwardService {
 
         for (Long accountId : listAccountId.stream().collect(Collectors.toList())){
 
-            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(cid, accountId, carryForward.getOrganizationId(), carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountId, carryForward.getCompanyCodeId(), carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
             if (accountHistory.isNew()){
 
                 accountHistory.setAccountId(accountId);
-                accountHistory.setOrganizationId(carryForward.getOrganizationId());
+                accountHistory.setCompanyCodeId(carryForward.getCompanyCodeId());
                 accountHistory.setPeriodId(carryForward.getPeriodId());
 
                 accountHistory.setCreditAmount(BigDecimal.ZERO);
@@ -247,7 +247,7 @@ public class CarryForwardService {
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
 
-        if (request.getStage() != carryForward.getCarryForwardStage()) {
+        if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
@@ -255,7 +255,7 @@ public class CarryForwardService {
 
                 //update accountHistory
 
-                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndOrganizationIdAndPeriodIdAndStatus(cid, carryForward.getOrganizationId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, carryForward.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
                 var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 

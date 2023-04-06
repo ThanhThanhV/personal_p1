@@ -41,7 +41,9 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
     @Column
     private BigDecimal  creditAmount;
     @Column
-    private Long organizationId;
+    private Long companyCodeId;
+    @Column
+    private Integer sequence;
 
 
     public static AccountHistory of(Long cid, String uid, AccountHistoryDTO request){
@@ -52,7 +54,8 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
                 .debitAmount(request.getDebitAmount())
                 .accountId(request.getAccountId())
                 .periodId(request.getPeriodId())
-                .organizationId(request.getOrganizationId())
+                .companyCodeId(request.getCompanyCodeId())
+                .sequence(request.getSequence())
                 .build();
 
     }
@@ -73,7 +76,8 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
                 .endBalance(request.getEndBalance())
                 .debitAmount(request.getDebitAmount())
                 .creditAmount(request.getDebitAmount())
-                .organizationId(request.getOrganizationId())
+                .companyCodeId(request.getCompanyCodeId())
+                .sequence(request.getSequence())
                 .build();
     }
 

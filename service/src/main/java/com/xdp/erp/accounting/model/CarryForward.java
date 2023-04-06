@@ -63,7 +63,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private Long salePersonId;
 
     @Column
-    private Long organizationId;
+    private Long companyCodeId;
 
     @Column
     private Long transactionTypeId;
@@ -88,7 +88,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
-                .organizationId(request.getOrganizationId())
+                .companyCodeId(request.getCompanyCodeId())
                 .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
@@ -133,7 +133,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .carryForwardStage(request.getCarryForwardStage())
                 .salePersonId(request.getSalePersonId())
-                .organizationId(request.getOrganizationId())
+                .companyCodeId(request.getCompanyCodeId())
                 .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
