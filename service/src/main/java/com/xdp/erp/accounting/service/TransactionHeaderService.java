@@ -126,7 +126,7 @@ public class TransactionHeaderService {
             obj.setEditFromId(request.getEditFromId());
         }
 
-        obj.setOrganizationId(salePersonDTO.getOrganizationId());
+        obj.setCompanyId(salePersonDTO.getCompanyCodeId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
