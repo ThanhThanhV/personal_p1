@@ -507,22 +507,22 @@ public class ArTransHeaderService {
                     accountHistoryService.create(cid, uid, dto);
                 }
 
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
-//
 
+            arTransHeader.setUpdateBy(uid);
 
-        } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-        } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
-            arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+            var result = repo.save(arTransHeader);
+
+            return result.toDTO();
+
         }
 
-        arTransHeader.setUpdateBy(uid);
-
-        var result = repo.save(arTransHeader);
-
-        return result.toDTO();
-
+        return arTransHeader.toDTO();
+        
     }
 
 
