@@ -121,7 +121,7 @@ public class AccountHistoryService {
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
 
-            var sequence = repo.countByCompanyIdAndAccountIdAndCompanyCodeIdAndStatus(cid, request.getAccountId(), request.getCompanyCodeId(), Constants.ENTITY_ACTIVE);
+            var sequence = repo.countByCompanyIdAndAccountIdAndCompanyCodeIdAndStatusLessThanEqual(cid, request.getAccountId(), request.getCompanyCodeId(), Constants.ENTITY_ACTIVE);
             obj.setSequence(sequence);
             obj = repo.save(obj);
 

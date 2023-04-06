@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     Optional<AccountHistory> findByCompanyIdAndId(long cid, Long id);
 
-    Integer countByCompanyIdAndAccountIdAndCompanyCodeIdAndStatus(Long cid, Long accountId, Long companyCodeId, Integer status);
+    Integer countByCompanyIdAndAccountIdAndCompanyCodeIdAndStatusLessThanEqual(Long cid, Long accountId, Long companyCodeId, Integer status);
 
     Optional<AccountHistory> findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(Long cid, Long accountId, Long companyCodeId, Long periodId, Integer status);
 
