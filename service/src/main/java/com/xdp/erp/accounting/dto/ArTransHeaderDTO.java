@@ -123,7 +123,6 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .sobId(request.getSobId())
                 .postingType(request.getPostingType())
                 .exchangeRate(request.getExchangeRate())
-                .organizationId(request.getOrganizationId())
                 .saleApproveId(request.getApprovedBy())
                 .approveDate(request.getApprovedDate())
                 .build();
