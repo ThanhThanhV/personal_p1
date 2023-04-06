@@ -88,8 +88,6 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     private Integer postingType;
 
     @Column
-    private Long organizationId;
-    @Column
     private Integer transType;
 
     @Column
@@ -128,7 +126,6 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
-                .organizationId(request.getOrganizationId())
                 .transType(request.getTransType())
                 .saleApproveId(request.getSaleApproveId())
 
@@ -162,7 +159,6 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
-                .organizationId(request.getOrganizationId())
                 .transType(request.getTransType())
 
 
@@ -221,7 +217,6 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
-                .organizationId(request.getOrganizationId())
                 .transType(request.getTransType())
                 .periodId(request.getPeriodId() != null ? request.getPeriodId() : null)
                 .saleApproveId(request.getSaleApproveId() != null ? request.getSaleApproveId() : null)
