@@ -325,7 +325,7 @@ public class ErpMdModuleService {
         map.put("periodId", dto.getPeriodId());
         map.put("ptdCreditBalance", dto.getPtdCreditBalance());
         map.put("ptdDebitBalance", dto.getPtdDebitBalance());
-        map.put("organizationId", dto.getOrganizationId());
+        map.put("companyCodeId", dto.getCompanyCodeId());
         map.put("endBalance", dto.getEndBalance());
         map.put("debitBalance", dto.getDebitAmount());
         map.put("creditBalance", dto.getCreditAmount());

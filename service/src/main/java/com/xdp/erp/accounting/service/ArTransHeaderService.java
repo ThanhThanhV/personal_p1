@@ -41,7 +41,9 @@ public class ArTransHeaderService {
 
     private final TransactionItemService transactionItemService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService) {
+    private final AccountHistoryService accountHistoryService;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -50,6 +52,7 @@ public class ArTransHeaderService {
         this.invoiceRepo = invoiceRepo;
         this.transactionHeaderService = transactionHeaderService;
         this.transactionItemService = transactionItemService;
+        this.accountHistoryService = accountHistoryService;
     }
 
 
@@ -125,7 +128,7 @@ public class ArTransHeaderService {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
-        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)){
+        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
             throw new BusinessException("company-code-is-inactive");
         }
 
@@ -341,13 +344,13 @@ public class ArTransHeaderService {
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO);
 
         // call api create invoiceFormatLog
-        if ( result.getId() != null ) {
+        if (result.getId() != null) {
             InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
             invoiceFormatLogDTO.setHeaderTransId(result.getId());
             invoiceFormatLogDTO.setModuleId(request.getModuleId());
             invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
             var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-            if ( resultInvoiceFormatLog.getId() == null ) {
+            if (resultInvoiceFormatLog.getId() == null) {
                 throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
             } else {
                 arTransHeaderDTO.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
@@ -480,31 +483,48 @@ public class ArTransHeaderService {
 
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
-                for (var arDetails : listArDetails){
+                for (var arDetails : listArDetails) {
 
-                    var itemDTO =  ArTransDetailsDTO.toTransactionItemDTO(arDetails, glHeaderDTO);
+                    var itemDTO = ArTransDetailsDTO.toTransactionItemDTO(arDetails, glHeaderDTO);
                     var resultItemDTO = transactionItemService.create(cid, uid, itemDTO);
 
+                    AccountHistoryDTO dto = new AccountHistoryDTO();
+
+                    dto.setAccountId(resultItemDTO.getAccountId());
+                    dto.setPeriodId(glHeaderDTO.getPeriodId());
+                    dto.setCompanyCodeId(salePerson.getCompanyCodeId());
+
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
+                        dto.setCreditAmount(BigDecimal.ZERO);
+                    }
+
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
+                        dto.setDebitAmount(BigDecimal.ZERO);
+                    }
+
+                    accountHistoryService.create(cid, uid, dto);
                 }
+
+            }
 //
 
 
-            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
-                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-            }
-
-            arTransHeader.setUpdateBy(uid);
-
-            var result = repo.save(arTransHeader);
-
-            return result.toDTO();
-
+        } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         }
 
-        return arTransHeader.toDTO();
+        arTransHeader.setUpdateBy(uid);
+
+        var result = repo.save(arTransHeader);
+
+        return result.toDTO();
+
     }
+
 
     public ArTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, ArTransHeaderDTO request) {
 
@@ -528,7 +548,6 @@ public class ArTransHeaderService {
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
         var listAccountIds = new ArrayList<Long>();
-
 
 
         for (var account : listAccount) {
@@ -659,7 +678,7 @@ public class ArTransHeaderService {
             }
         }
 
-        int start = (int)pageable.getOffset();
+        int start = (int) pageable.getOffset();
 
         final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
 

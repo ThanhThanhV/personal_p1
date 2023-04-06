@@ -56,7 +56,7 @@ public class AccountHistoryService {
 
     public AccountHistoryDTO create(Long cid, String uid, AccountHistoryDTO request) {
         valid(request);
-        AccountHistory exists = repo.findByCompanyIdAndAccountIdAndOrganizationIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getOrganizationId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+        AccountHistory exists = repo.findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getCompanyCodeId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
         if (!exists.isNew()) {
 
             var originalCreditAmount = Math.abs(Double.parseDouble(request.getCreditAmount().toString()));
@@ -83,6 +83,8 @@ public class AccountHistoryService {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
+
+
             if (request.getCreditAmount() == null) {
                 obj.setCreditAmount(BigDecimal.ZERO);
             }
@@ -92,7 +94,7 @@ public class AccountHistoryService {
             }
 
 
-            var lastAccountHistory = repo.getAccountHistoryByCreateDate(cid, request.getOrganizationId(), request.getAccountId()).orElse(new AccountHistory());
+            var lastAccountHistory = repo.getAccountHistoryByCreateDate(cid, request.getCompanyCodeId(), request.getAccountId()).orElse(new AccountHistory());
 
             if (!lastAccountHistory.isNew()) {
                 if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
@@ -118,6 +120,11 @@ public class AccountHistoryService {
             obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
+
+            var sequence = repo.countByCompanyIdAndAccountIdAndCompanyCodeIdAndStatus(cid, request.getAccountId(), request.getCompanyCodeId(), Constants.ENTITY_ACTIVE);
+            obj.setSequence(sequence);
+            obj = repo.save(obj);
+
             return obj.toDTO();
         }
     }
@@ -174,7 +181,7 @@ public class AccountHistoryService {
             accountIdsToQuery.add(Long.parseLong(x));
         }
 
-        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndOrganizationIdAndPeriodIdAndStatus(cid, accountIdsToQuery, organizationId, periodId, Constants.ENTITY_ACTIVE);
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountIdsToQuery, organizationId, periodId, Constants.ENTITY_ACTIVE);
 
         for (var accountHistory : listAccHistory){
 
@@ -203,7 +210,7 @@ public class AccountHistoryService {
 
             }
 
-        var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndOrganizationIdAndPeriodIdAndStatus(cid, listAccountIds, salePersonDTO.getOrganizationId(), periodId, Constants.ENTITY_ACTIVE);
+        var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, listAccountIds, salePersonDTO.getOrganizationId(), periodId, Constants.ENTITY_ACTIVE);
 
         for (var accountForward : listAccountForwards){
 
