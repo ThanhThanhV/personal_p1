@@ -388,7 +388,7 @@ public class ExRateEvaluateService {
             var exchangeRateDTO = listExchangeRateDTO.stream().filter(x -> x.getId().equals(ereRate.getExchangeRateId())).findFirst().orElse(null);
 
             if (exchangeRateDTO == null) {
-                new BusinessException(errorMessage("no-exchange-rate-found"), ereRate.getExchangeRateId().toString());
+                throw new BusinessException(errorMessage("no-exchange-rate-found"), ereRate.getExchangeRateId().toString());
             }
 
             //itemByAccount
@@ -413,7 +413,7 @@ public class ExRateEvaluateService {
 
         var result = new ArrayList<EREItemDTO>();
 
-        var listTransItem = transactionItemRepo.findAllByCompanyIdAndAccountIdInAndStatus(cid, accountIds.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+        var listTransItem = transactionItemRepo.findAllByCompanyIdAndAccountIdInAndStatus(cid, new ArrayList<>(accountIds), Constants.ENTITY_ACTIVE);
 
         var listTransHeaderIds = new HashSet<Long>();
 
@@ -426,7 +426,7 @@ public class ExRateEvaluateService {
         var listTransHeader = transactionHeaderRepo.findByCompanyIdAndExchangeRateIdAndIdInAndStatus(cid, ereRate.getExchangeRateId(), listTransHeaderIds.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
         if (listTransHeader.size() == 0) {
-            new BusinessException(errorMessage("no-transactions-using-this-rate"), ereRate.getExchangeRateId().toString());
+            throw new BusinessException(errorMessage("no-transactions-using-this-rate"), ereRate.getExchangeRateId().toString());
         }
 
         for (var header : listTransHeader) {
@@ -437,8 +437,13 @@ public class ExRateEvaluateService {
 
             var ereItem = new EREItem();
 
-            var header = listTransHeader.stream().filter(h -> h.getId().equals(item.getTransactionHeaderId())).findFirst().get();
-            var account = listAccount.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().get();
+            var header = listTransHeader.stream().filter(h -> {
+                assert h.getId() != null;
+                return h.getId().equals(item.getTransactionHeaderId());
+            }).findAny().orElse(null);
+
+
+            var account = listAccount.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().orElse(new AccountDTO());
 
             ereItem.setExchangeRateEvaluateId(ereRate.getExRateEvaluateId());
             ereItem.setExRateEvaluate(exchangeRateDTO.getExchangeRate());

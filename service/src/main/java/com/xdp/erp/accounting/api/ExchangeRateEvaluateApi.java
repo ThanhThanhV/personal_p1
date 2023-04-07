@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.service.ERERateService;
 import com.xdp.erp.accounting.service.ExRateEvaluateService;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import com.xdp.lib.annotation.ActionMapping;
