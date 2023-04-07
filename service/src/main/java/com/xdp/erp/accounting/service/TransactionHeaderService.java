@@ -131,7 +131,7 @@ public class TransactionHeaderService {
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
-        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setStatus(Constants.ENTITY_ACTIVE);
         obj = repo.save(obj);
 
         var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
