@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface EREObjectRepo extends BaseRepo<EREObject, Long> {
     Optional<EREObject> findByCompanyIdAndId(long cid, Long id);
 
-    List<EREObject> findByCompanyIdAndExRateEvaluateIdAndStatus(Long cid, Long exRateEvaluateId, Integer status);
+    List<EREObject>  findByCompanyIdAndExRateEvaluateIdAndStatus(Long cid, Long exRateEvaluateId, Integer status);
 
 }
 
