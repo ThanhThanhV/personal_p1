@@ -270,8 +270,6 @@ public class TransactionHeaderService {
                             item.setUpdateBy(uid);
                             item = transactionItemRepo.save(item);
                         }
-
-                        break;
                     }
 
 
