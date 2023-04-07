@@ -20,7 +20,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
 
     @Query(value = " select e.id as id" +
             ", e.fiscalYearId as fiscalYearId " +
-            ", e.month as month " +
+            ", e.periodId as periodId " +
             ", e.sobId as sobId " +
             ", e.exRateEvaluateStage as exRateEvaluateStage " +
             ", e.postingDate as postingDate " +
