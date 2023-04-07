@@ -528,6 +528,8 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, ArTransHeaderDTO request) {
 
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
         var arTransHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
 
         if (arTransHeader.isNew()) {
@@ -535,6 +537,12 @@ public class ArTransHeaderService {
         }
 
         MapperUtils.copyWithoutAudit(request, arTransHeader);
+
+        arTransHeader.setSalePersonId(salePersonDTO.getId());
+        arTransHeader.setCompanyId(cid);
+        arTransHeader.setCreateBy(uid);
+        arTransHeader.setUpdateBy(uid);
+        arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         arTransHeader = repo.save(arTransHeader);
 
         return arTransHeader.toDTO();
