@@ -122,6 +122,26 @@ public class CoElementApi {
         }
     }
 
+    @GetMapping("/get-all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get all co-element"
+            , description = "Get all co-element"
+            , tags = { "CoElement" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "status", defaultValue = "-1") Integer status
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.getAll(cid, status));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/searchByItem/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View CoElement by Transaction Item Id"
