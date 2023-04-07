@@ -598,6 +598,8 @@ public class TransactionHeaderService {
 
     public TransactionHeaderDTO updateTransHeader(Long cid, String uid, Long id, TransactionHeaderDTO request) {
 
+        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
         var transactionHeader = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionHeader());
 
         if (transactionHeader.isNew()) {
@@ -605,6 +607,12 @@ public class TransactionHeaderService {
         }
 
         MapperUtils.copyWithoutAudit(request, transactionHeader);
+
+        transactionHeader.setSalePersonId(salePersonDTO.getId());
+        transactionHeader.setCompanyId(cid);
+        transactionHeader.setCreateBy(uid);
+        transactionHeader.setUpdateBy(uid);
+        transactionHeader.setStatus(Constants.ENTITY_ACTIVE);
         transactionHeader = repo.save(transactionHeader);
 
         return transactionHeader.toDTO();
