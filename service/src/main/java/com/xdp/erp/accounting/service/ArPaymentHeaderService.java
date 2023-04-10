@@ -145,9 +145,9 @@ public class ArPaymentHeaderService {
 //        obj.setDocumentNumber(documentNumber);
 //        obj.setSequence(sequence);
 
-        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
-
-        obj.setPeriodId(periodDTO.getId());
+//        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
+//
+//        obj.setPeriodId(periodDTO.getId());
 
         obj = repo.save(obj);
 

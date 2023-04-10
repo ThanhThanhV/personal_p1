@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.accounting.service.CarryForwardService;
 import com.xdp.erp.accounting.service.TransactionHeaderService;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
@@ -65,13 +66,14 @@ public class CarryForwardApi {
     protected ResponseEntity createItems(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody List<CarryForwardItemDTO> request) {
+            , @RequestBody CreateCarryForwardDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.createCarryForwardItem(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
+
 
 
 
@@ -194,6 +196,23 @@ public class CarryForwardApi {
         }
     }
 
-
+    @GetMapping("/get-items/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Transaction by Id "
+            , description = "View single Transaction, path param is TransactionId"
+            , tags = { "CarryForward" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getItems(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.getItems(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 }

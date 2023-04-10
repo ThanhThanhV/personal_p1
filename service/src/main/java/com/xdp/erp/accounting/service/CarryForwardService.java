@@ -3,12 +3,11 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.ResultForwardDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
-import com.xdp.erp.md.share.dto.CarryForwardDTO;
-import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
-import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
@@ -77,7 +76,6 @@ public class CarryForwardService {
             obj.setCarryForwardStage(request.getCarryForwardStage());
         }
 
-
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyCodeId(salePerson.getCompanyCodeId());
         obj.setCompanyId(cid);
@@ -92,7 +90,7 @@ public class CarryForwardService {
         obj.setCarryForwardNumber(carryForwardNumber);
         obj.setSequence(sequence);
 
-        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
+        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
 
         obj.setPeriodId(periodDTO.getId());
 
@@ -102,18 +100,20 @@ public class CarryForwardService {
 
     }
 
-    public List<CarryForwardItemDTO> createCarryForwardItem(Long cid, String uid, List<CarryForwardItemDTO> request) {
+    public CreateCarryForwardDTO createCarryForwardItem(Long cid, String uid, CreateCarryForwardDTO request) {
 
-        var result = new ArrayList<CarryForwardItemDTO>();
+        var resultItems = new ArrayList<CarryForwardItemDTO>();
 
-        var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.get(0).getCarryForwardId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+        var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+
+        var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new EntityNotFoundException(CarryForward.class, request.get(0).getCarryForwardId());
+            throw new EntityNotFoundException(CarryForward.class, request.getId());
         }
 
-        if (request.size() > 0) {
-            for (var requestItem : request) {
+        if (request.getItemDTOS().size() > 0) {
+            for (var requestItem : request.getItemDTOS()) {
 
                 var obj = CarryForwardItem.of(cid, uid, requestItem);
 
@@ -129,20 +129,22 @@ public class CarryForwardService {
 //                obj.setLastEndBalanceSender((BigDecimal) historyResult.get("lastEndBalanceSender"));
 
                 obj = carryForwardItemRepo.save(obj);
-                result.add(obj.toDTO());
+                resultItems.add(obj.toDTO());
             }
         }
+
+        result.setItemDTOS(resultItems);
 
         //check accountHistory
 
         var listAccountId = new HashSet<Long>();
 
-        for (var cfDTO : result) {
+        for (var cfDTO : resultItems) {
             listAccountId.add(cfDTO.getAccountIdSender());
             listAccountId.add(cfDTO.getAccountIdReceiver());
         }
 
-        for (Long accountId : listAccountId.stream().collect(Collectors.toList())){
+        for (Long accountId : new ArrayList<>(listAccountId)){
 
             var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountId, carryForward.getCompanyCodeId(), carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
@@ -165,6 +167,58 @@ public class CarryForwardService {
             }
         }
 
+
+        return result;
+    }
+
+    public CreateCarryForwardDTO getItems(Long cid, String uid, Long carryForwardId) {
+
+        var resultItems = new ArrayList<CarryForwardItemDTO>();
+
+        var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+
+        var result = carryForward.toCreateCarryForward();
+
+        if (carryForward.isNew()) {
+            throw new EntityNotFoundException(CarryForward.class, carryForwardId);
+        }
+
+        //get accF theo sob -> coa
+
+        var listAccountRef = erpMdModuleService.getAccountRefBySobId(cid, uid, carryForward.getSobId());
+
+        var accountReceiver = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_RECEIVER)).findAny().orElse(null);
+
+        if (accountReceiver == null){
+            throw new BusinessException("cant find account receiver");
+        }
+
+        var accountSender = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)).collect(Collectors.toList());
+
+//        var accountSender = new ArrayList<AccountForwardRefDTO>();
+//
+//        for (AccountForwardRefDTO accRef : listAccountRef){
+//
+//            if (accRef.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)){
+//                accountSender.add(accRef);
+//            }
+//        }
+
+        if (accountSender.size() == 0){
+            throw new BusinessException("cant find account sender");
+        }
+
+        for (var accSender : accountSender){
+
+                var itemDTO = new CarryForwardItemDTO();
+
+                itemDTO.setAccountIdSender(accSender.getAccountId());
+                itemDTO.setAccountIdReceiver(accountReceiver.getAccountId());
+
+                resultItems.add(itemDTO);
+        }
+
+        result.setItemDTOS(resultItems);
 
         return result;
     }
