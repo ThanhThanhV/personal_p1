@@ -134,13 +134,18 @@ public class TransactionHeaderService {
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj = repo.save(obj);
 
-        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
 
-        if (request.getDocumentNumber() == null){
-            var documentNumber = String.format("%010d", sequence);
+        // call api create invoiceFormatLog
 
-            obj.setDocumentNumber(documentNumber);
-            obj.setSequence(sequence);
+        InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
+        invoiceFormatLogDTO.setHeaderTransId(obj.getId());
+        invoiceFormatLogDTO.setModuleId(request.getModuleId());
+        invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
+        var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
+        if ( resultInvoiceFormatLog.getId() == null ) {
+            throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
+        } else {
+                obj.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
         }
 
         var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
@@ -151,10 +156,7 @@ public class TransactionHeaderService {
 
         obj = repo.save(obj);
 
-        var result = obj.toDTO();
-
-
-        return result;
+        return obj.toDTO();
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
