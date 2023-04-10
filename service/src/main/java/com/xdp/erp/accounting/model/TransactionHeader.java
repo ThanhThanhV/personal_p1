@@ -99,6 +99,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long referenceId;
 
+    @Column
+    private Long moduleId;
+
     public static TransactionHeaderDTO toDTO( TransactionHeader request){
         return TransactionHeaderDTO.builder()
                 .id(request.getId())
@@ -128,6 +131,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .postingType(request.getPostingType())
                 .transType(request.getTransType())
                 .saleApproveId(request.getSaleApproveId())
+                .moduleId(request.getModuleId())
 
                 .build();
     }
@@ -160,6 +164,8 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .transType(request.getTransType())
+                .moduleId(request.getModuleId())
+                .invoiceFormatId(request.getInvoiceFormatId())
 
 
                 .build();
@@ -222,7 +228,7 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
                 .saleApproveId(request.getSaleApproveId() != null ? request.getSaleApproveId() : null)
                 .salePersonId(request.getSalePersonId() != null ? request.getSalePersonId() : null)
                 .approveDate(request.getApproveDate() != null ? request.getApproveDate() : null)
-
+                .moduleId(request.getModuleId())
                 .build();
 
     }

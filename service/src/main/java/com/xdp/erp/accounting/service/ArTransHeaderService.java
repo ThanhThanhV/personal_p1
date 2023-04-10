@@ -43,7 +43,9 @@ public class ArTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService) {
+    private final CreateInvoiceFormatService createInvoiceFormatService;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -53,6 +55,7 @@ public class ArTransHeaderService {
         this.transactionHeaderService = transactionHeaderService;
         this.transactionItemService = transactionItemService;
         this.accountHistoryService = accountHistoryService;
+        this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
 
@@ -140,23 +143,11 @@ public class ArTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-//        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
-//
-//        var documentNumber = String.format("%010d", sequence);
-//
-//        obj.setDocumentNumber(documentNumber);
-//        obj.setSequence(sequence);
-
-//        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
-//
-//        obj.setPeriodId(periodDTO.getId());
-//
-//        obj = repo.save(obj);
-
-        var result = obj.toDTO();
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), obj.getModuleId(), request.getInvoiceFormatId());
+        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
 
-        return result;
+        return obj.toDTO();
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
@@ -343,23 +334,6 @@ public class ArTransHeaderService {
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO);
 
-        // call api create invoiceFormatLog
-        if (result.getId() != null) {
-            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
-            invoiceFormatLogDTO.setHeaderTransId(result.getId());
-            invoiceFormatLogDTO.setModuleId(request.getModuleId());
-            invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
-            var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-            if (resultInvoiceFormatLog.getId() == null) {
-                throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
-            } else {
-                arTransHeaderDTO.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
-                arTransHeaderDTO.setStatus(Constants.ENTITY_ACTIVE);
-                updateTransHeader(cid, uid, result.getId(), arTransHeaderDTO);
-                result.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
-            }
-        }
-
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setArTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
@@ -522,7 +496,7 @@ public class ArTransHeaderService {
         }
 
         return arTransHeader.toDTO();
-        
+
     }
 
 
