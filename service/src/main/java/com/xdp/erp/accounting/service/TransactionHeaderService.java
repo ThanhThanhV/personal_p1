@@ -9,9 +9,7 @@ import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionItemRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
-import com.xdp.erp.md.share.request.CreateTransTypeForward;
 import com.xdp.erp.md.share.request.CreateTransactionHeader;
-import com.xdp.erp.md.share.request.TransItemTypeForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -41,12 +39,15 @@ public class TransactionHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService) {
+    private final CreateInvoiceFormatService createInvoiceFormatService;
+
+    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.transactionItemRepo = transactionItemRepo;
         this.coElementRepo = coElementRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryService = accountHistoryService;
+        this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
 
@@ -137,16 +138,8 @@ public class TransactionHeaderService {
 
         // call api create invoiceFormatLog
 
-        InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
-        invoiceFormatLogDTO.setHeaderTransId(obj.getId());
-        invoiceFormatLogDTO.setModuleId(request.getModuleId());
-        invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
-        var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-        if ( resultInvoiceFormatLog.getId() == null ) {
-            throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
-        } else {
-                obj.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
-        }
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), obj.getModuleId(), request.getInvoiceFormatId());
+        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
         var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
 
@@ -358,21 +351,6 @@ public class TransactionHeaderService {
 
         TransactionHeaderDTO transactionHeaderDTO = TransactionHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
         var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
-
-        // call api create invoiceFormatLog
-        if ( result.getId() != null ) {
-            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
-            invoiceFormatLogDTO.setHeaderTransId(result.getId());
-            invoiceFormatLogDTO.setModuleId(request.getModuleId());
-            invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
-            var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-            if ( resultInvoiceFormatLog.getId() == null ) {
-                throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
-            } else {
-                transactionHeaderDTO.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
-                updateTransHeader(cid, uid, result.getId(), transactionHeaderDTO);
-            }
-        }
 
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account

@@ -43,7 +43,9 @@ public class ArTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService) {
+    private final CreateInvoiceFormatService createInvoiceFormatService;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -53,6 +55,7 @@ public class ArTransHeaderService {
         this.transactionHeaderService = transactionHeaderService;
         this.transactionItemService = transactionItemService;
         this.accountHistoryService = accountHistoryService;
+        this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
 
@@ -140,17 +143,8 @@ public class ArTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
-        invoiceFormatLogDTO.setHeaderTransId(obj.getId());
-        invoiceFormatLogDTO.setModuleId(request.getModuleId());
-        invoiceFormatLogDTO.setInvoiceFormatId(request.getInvoiceFormatId());
-        var resultInvoiceFormatLog = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-        if (resultInvoiceFormatLog.getId() == null) {
-            throw new EntityNotFoundException(ArTransHeader.class, resultInvoiceFormatLog.getId());
-        } else {
-            obj.setDocumentNumber(resultInvoiceFormatLog.getNumberRange());
-
-        }
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), obj.getModuleId(), request.getInvoiceFormatId());
+        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
 
         return obj.toDTO();
