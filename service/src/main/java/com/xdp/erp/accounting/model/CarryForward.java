@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 
 
+import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
@@ -94,6 +95,30 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .build();
     }
 
+    public static CreateCarryForwardDTO toCreateCarryForward(CarryForward request){
+        return CreateCarryForwardDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .description(request.getDescription())
+                .carryForwardNumber(request.getCarryForwardNumber())
+                .postingDate(request.getPostingDate())
+                .docDate(request.getDocDate())
+                .periodId(request.getPeriodId())
+                .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
+                .exchangeRateId(request.getExchangeRateId())
+                .carryForwardStage(request.getCarryForwardStage())
+                .companyCodeId(request.getCompanyCodeId())
+                .transactionTypeId(request.getTransactionTypeId())
+
+                .build();
+    }
+
     ////    public static List<TransactionDTO> toTransactionDTOS(CreateTransactionRequest request){
 ////        List<TransactionDTO> dtos = new ArrayList<>();
 ////        for(TransactionItem item : request.getItems()){
@@ -142,6 +167,9 @@ public class CarryForward extends XDPBasePersistModel<Long> {
 
     public CarryForwardDTO toDTO(){
         return toDTO(this);
+    }
+    public CreateCarryForwardDTO toCreateCarryForward(){
+        return toCreateCarryForward(this);
     }
 }
 

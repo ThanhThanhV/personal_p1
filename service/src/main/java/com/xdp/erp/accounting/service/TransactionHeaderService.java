@@ -141,7 +141,7 @@ public class TransactionHeaderService {
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), obj.getModuleId(), request.getInvoiceFormatId());
         obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
-        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid);
+        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
 
         if (periodDTO != null) {
             obj.setPeriodId(periodDTO.getId());

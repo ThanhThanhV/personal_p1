@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.model;
 
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.dto.AccountForwardRefDTO;
+import com.xdp.erp.md.share.dto.AccountRefDTO;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
 import lombok.AllArgsConstructor;
