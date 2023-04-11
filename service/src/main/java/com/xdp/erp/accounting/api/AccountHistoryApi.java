@@ -96,9 +96,9 @@ public class AccountHistoryApi {
     protected ResponseEntity getByAccountId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "periodId") Long periodId){
+            , @RequestParam(value = "carryForwardId") Long carryForwardId){
         try {
-            return ResponseUtils.handlerSuccess(service.getEndBalance(cid, uid, periodId));
+            return ResponseUtils.handlerSuccess(service.getEndBalance(cid, uid, carryForwardId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
