@@ -1,0 +1,175 @@
+package com.xdp.erp.accounting.repo;
+
+import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.lib.repo.BaseRepo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
+
+    Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
+
+    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
+
+    Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
+
+    Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
+
+    @Query(
+            value = "select ap" +
+                    " from ApTransHeader ap" +
+                    " where (ap.companyId = :companyId) " +
+                    " and (ap.vendorId = :vendorId ) " +
+                    " and (ap.transStage in :transStage or 0 in :transStage) " +
+                    " and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate))" +
+                    " and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate))" +
+                    " and (lower(coalesce(ap.documentNumber, ''))" +
+                    " like lower((concat('%',:search,'%'))) " +
+                    " or coalesce(:search, '#') = '#') " +
+                    " and ap.status = 1 " +
+                    " order by ap.createDate desc "
+    )
+    List<ApTransHeader> listByCompanyIdAndVendorId(
+            @Param("companyId") Long cid
+            , @Param("vendorId") Long vendorId
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("search") String search
+            , @Param("transStage") List<Integer> transStage
+    );
+
+    @Query(value = "select a " +
+            " from ApTransHeader a " +
+            " where (a.companyId = :companyId) " +
+            " and (a.status = 1) " +
+            " and (a.vendorId = :vendorId) " +
+            " and a.apType in :types "
+    )
+    List<ApTransHeader> listByVendorId(
+            @Param("companyId") Long cid
+            , @Param("vendorId") Long vendorId
+            , @Param("types") List<Integer> types
+    );
+
+    @Query(value = "select a.id as id " +
+            " , a.vendorId as vendorId " +
+            ", a.termId as termId  " +
+            ", a.transactionTypeId as transactionTypeId  " +
+            ", a.documentTypeId as documentTypeId  " +
+            ", a.exchangeRateId as exchangeRateId  " +
+            ", a.postingType as postingType  " +
+            ", a.documentNumber as documentNumber  " +
+            ", a.referenceDocument as referenceDocument  " +
+            ", a.docDate as docDate  " +
+            ", a.postingDate as postingDate " +
+            ", a.periodId as periodId " +
+            ", a.description as description " +
+            ", a.createDate as createDate " +
+            ", a.baseLineDate as baseLineDate " +
+            ", a.createBy as createBy " +
+            ", a.updateBy as updateBy " +
+            ", a.modifiedDate as modifiedDate " +
+            ", a.dueDate as dueDate " +
+            ", a.sobId as sobId " +
+            ", a.transStage as transStage " +
+            ", a.debitAmount as debitAmount " +
+            ", a.creditAmount as creditAmount " +
+            ", a.moduleId as moduleId " +
+            ", i.invoiceNumber as invoiceNo " +
+            ", i.invoiceFormat as invoiceFormat " +
+            ", i.invoiceSign as invoiceSign " +
+            ", a.taxCal as taxCal " +
+            ", a.salePersonId as salePersonId " +
+            ", a.internalTransaction as internalTransaction " +
+            ", a.internalUnit as internalUnit " +
+            ", a.approveBy as approveBy " +
+            ", a.approveDate as approveDate " +
+            ", a.taxCal as taxCal " +
+            ", a.citTaxId as citTaxId " +
+            ", a.moduleId as moduleId " +
+            ", a.companyId as companyId " +
+            " from ApTransHeader a " +
+            " left join Invoice i on i.apTransHeaderId = a.id and i.status = 1 " +
+            " where a.status = 1 " +
+            " and a.companyId = :companyId" +
+            " and (a.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
+            " and (a.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
+            " and (a.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))" +
+            " and (lower(coalesce(a.documentNumber, ''))" +
+            " like lower((concat('%',:search,'%'))) " +
+            " or coalesce(:search, '#') = '#') "
+    )
+    Page<Map<String, Object>> search(
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDate" ) Date fromDate
+            , @Param("toDate" ) Date toDate
+            , Pageable pageable
+    );
+
+    @Query(value = " select a.id as id " +
+            ", a.vendorId as vendorId " +
+            ", a.termId as termId  " +
+            ", a.transactionTypeId as transactionTypeId  " +
+            ", a.documentTypeId as documentTypeId  " +
+            ", a.exchangeRateId as exchangeRateId  " +
+            ", a.postingType as postingType  " +
+            ", a.documentNumber as documentNumber  " +
+            ", a.referenceDocument as referenceDocument  " +
+            ", a.docDate as docDate  " +
+            ", a.postingDate as postingDate " +
+            ", a.periodId as periodId " +
+            ", a.description as description " +
+            ", a.createDate as createDate " +
+            ", a.baseLineDate as baseLineDate " +
+            ", a.createBy as createBy " +
+            ", a.updateBy as updateBy " +
+            ", a.modifiedDate as modifiedDate " +
+            ", a.dueDate as dueDate " +
+            ", a.sobId as sobId " +
+            ", a.salePersonIdReceive as salePersonIdReceive " +
+            ", a.houseBankId as houseBankId " +
+            ", a.paymentMethod as paymentMethod " +
+            ", a.discountAmount as discountAmount " +
+            ", a.paymentAmount as paymentAmount " +
+            ", a.transStage as transStage " +
+            ", a.debitAmount as debitAmount " +
+            ", a.creditAmount as creditAmount " +
+            ", a.moduleId as moduleId " +
+            ", i.invoiceNumber as invoiceNo " +
+            ", i.invoiceFormat as invoiceFormat " +
+            ", i.invoiceSign as invoiceSign " +
+            ", a.taxCal as taxCal " +
+            ", a.salePersonId as salePersonId " +
+            ", a.internalTransaction as internalTransaction " +
+            ", a.internalUnit as internalUnit " +
+            ", a.approveBy as approveBy " +
+            ", a.approveDate as approveDate " +
+            ", a.apType as apType " +
+            ", a.vatTaxId as vatTaxId " +
+            ", a.citTaxId as citTaxId " +
+            ", a.status as status " +
+            " from ApTransHeader a " +
+            " left join Invoice i on i.arTransHeaderId = a.id and i.status = 1 " +
+            " where a.status = 1 " +
+            " and a.companyId = :companyId" +
+            " and (a.vendorId = :vendorId or 0 = :vendorId) "
+
+    )
+    List<Map<String, Object>> list(
+            @Param("companyId" ) Long cid
+            , @Param("vendorId" ) Long vendorId
+    );
+}

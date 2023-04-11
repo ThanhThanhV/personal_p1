@@ -1,0 +1,79 @@
+package com.xdp.erp.accounting.dto;
+
+import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.erp.accounting.model.ArTransHeader;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ApDoc {
+    private Long apHeaderId;
+
+    private Long transactionTypeId;
+
+    private Date baseLineDate;
+
+    private Long documentTypeId;
+
+    private Long invoiceId;
+
+    private String invoiceNumber;
+
+    private Integer transStage;
+
+    private String documentNumber;
+
+    private Date postingDate;
+
+    private Date dueDate;
+
+    private Long vendorId;
+
+    private String customerName;
+
+    private Long exchangeRateId;
+
+    private Long termId;
+
+    private Long  accountId;
+
+    private BigDecimal baseAmount;
+
+    private BigDecimal localAmount;
+
+    private String description;
+
+    private Integer apDocType;
+
+    private Long itemId;
+
+    public static ApDoc ofFromTransHeader(ApTransHeader request){
+        return ApDoc.builder()
+
+                .apHeaderId(request.getId())
+                .documentTypeId(request.getDocumentTypeId())
+
+                .transStage(request.getTransStage())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .termId(request.getTermId())
+                .dueDate(request.getDueDate())
+                .vendorId(request.getVendorId())
+                .exchangeRateId(request.getExchangeRateId())
+                .termId(request.getTermId())
+                .apDocType(request.getApType())
+                .baseLineDate(request.getBaseLineDate())
+                .transactionTypeId(request.getTransactionTypeId())
+
+                .build();
+    }
+}

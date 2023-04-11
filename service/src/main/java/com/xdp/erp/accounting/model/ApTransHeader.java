@@ -1,0 +1,271 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.SuperBuilder;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import org.hibernate.annotations.GenericGenerator;
+
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ApTransHeader extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+
+    @Column
+    private Long vendorId;
+
+    @Column
+    private Long termId;
+
+    @Column
+    private Long transactionTypeId;
+
+    @Column
+    private Long documentTypeId;
+
+    @Column
+    private Integer apType; // 1: Thanh toán, 2: Giao dịch
+
+    @Column
+    private Long exchangeRateId;
+
+    @Column
+    private Integer postingType; // 1 - thông thường | 2 - ghi âm | 3 - ghi đảo
+
+    @Column
+    private Long vatTaxId; // tax.tax_id với tax_type = 1 , 2
+
+    @Column
+    private Long citTaxId; // tax.tax_id với tax_type = 3
+
+    @Column
+    private String documentNumber;
+
+    @Column
+    private String referenceDocument;
+
+    @Column
+    private Date docDate;
+
+    @Column
+    private Date postingDate;
+
+    @Column
+    private Long periodId;
+
+    @Column
+    private String description;
+
+    @Column
+    private Date dueDate;
+
+    @Column
+    private Long sobId;
+
+    @Column
+    private Integer transStage;
+
+    @Column
+    private BigDecimal creditAmount;
+
+    @Column
+    private BigDecimal debitAmount;
+
+    @Column
+    private BigDecimal discountAmount;
+
+    @Column
+    private Long moduleId;
+
+    @Column
+    private Boolean taxCal;
+
+    @Column
+    private Long salePersonId;
+
+    @Column
+    private Boolean internalTransaction;
+
+    @Column
+    private Integer internalUnit;
+
+    @Column
+    private Long houseBankId;
+
+    @Column
+    private BigDecimal paymentAmount;
+
+    @Column
+    private Integer paymentMethod;
+
+    @Column
+    private Long salePersonIdReceive; // 1 - Tiền mặt | 2 - Chuyển khoản
+
+    @Column
+    private Date baseLineDate;
+
+    @Column
+    private Long approveBy;
+
+    @Column
+    private Date approveDate;
+
+    @Column
+    private Long invoiceId;
+
+    public ApTransHeader() {
+
+    }
+
+
+    public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
+        return ApTransHeader.builder()
+                .vendorId(request.getVendorId())
+                .termId(request.getTermId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .apType(request.getApType())
+                .exchangeRateId(request.getExchangeRateId())
+                .postingType(request.getPostingType())
+                .vatTaxId(request.getVatTaxId())
+                .citTaxId(request.getCitTaxId())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .periodId(request.getPeriodId())
+                .description(request.getDescription())
+                .dueDate(request.getDueDate())
+                .sobId(request.getSobId())
+                .transStage(request.getTransStage())
+                .creditAmount(request.getCreditAmount())
+                .debitAmount(request.getDebitAmount())
+                .discountAmount(request.getDiscountAmount())
+                .moduleId(request.getModuleId())
+                .taxCal(request.getTaxCal())
+                .salePersonId(request.getSalePersonId())
+                .internalTransaction(request.getInternalTransaction())
+                .internalUnit(request.getInternalUnit())
+                .houseBankId(request.getHouseBankId())
+                .paymentAmount(request.getPaymentAmount())
+                .paymentMethod(request.getPaymentMethod())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .baseLineDate(request.getBaseLineDate())
+                .approveBy(request.getApproveBy())
+                .approveDate(request.getApproveDate())
+                .invoiceId(request.getInvoiceId())
+                .build();
+    }
+
+    public static ApTransHeaderDTO toDTO(ApTransHeader request) {
+        return ApTransHeaderDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+
+                .vendorId(request.getVendorId())
+                .termId(request.getTermId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .apType(request.getApType())
+                .exchangeRateId(request.getExchangeRateId())
+                .postingType(request.getPostingType())
+                .vatTaxId(request.getVatTaxId())
+                .citTaxId(request.getCitTaxId())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .periodId(request.getPeriodId())
+                .description(request.getDescription())
+                .dueDate(request.getDueDate())
+                .sobId(request.getSobId())
+                .transStage(request.getTransStage())
+                .creditAmount(request.getCreditAmount())
+                .debitAmount(request.getDebitAmount())
+                .discountAmount(request.getDiscountAmount())
+                .moduleId(request.getModuleId())
+                .taxCal(request.getTaxCal())
+                .salePersonId(request.getSalePersonId())
+                .internalTransaction(request.getInternalTransaction())
+                .internalUnit(request.getInternalUnit())
+                .houseBankId(request.getHouseBankId())
+                .paymentAmount(request.getPaymentAmount())
+                .paymentMethod(request.getPaymentMethod())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .baseLineDate(request.getBaseLineDate())
+                .approveBy(request.getApproveBy())
+                .approveDate(request.getApproveDate())
+                .invoiceId(request.getInvoiceId())
+                .build();
+    }
+
+    public ApTransHeaderDTO toDTO() {return toDTO(this);}
+
+    public static ApTransHeaderDTO toDTOFromApTransHeader(Long cid, String uid, CreateApTransHeaderDTO request){
+        return ApTransHeaderDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .vendorId(request.getVendorId())
+                .termId(request.getTermId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .apType(request.getApType())
+                .exchangeRateId(request.getExchangeRateId())
+                .postingType(request.getPostingType())
+                .vatTaxId(request.getVatTaxId())
+                .citTaxId(request.getCitTaxId())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .periodId(request.getPeriodId())
+                .description(request.getDescription())
+                .dueDate(request.getDueDate())
+                .sobId(request.getSobId())
+                .transStage(request.getTransStage())
+                .creditAmount(request.getCreditAmount())
+                .debitAmount(request.getDebitAmount())
+                .discountAmount(request.getDiscountAmount())
+                .moduleId(request.getModuleId())
+                .taxCal(request.getTaxCal())
+                .salePersonId(request.getSalePersonId())
+                .internalTransaction(request.getInternalTransaction())
+                .internalUnit(request.getInternalUnit())
+                .houseBankId(request.getHouseBankId())
+                .paymentAmount(request.getPaymentAmount())
+                .paymentMethod(request.getPaymentMethod())
+                .salePersonIdReceive(request.getSalePersonIdReceive())
+                .baseLineDate(request.getBaseLineDate())
+                .approveBy(request.getApproveBy())
+                .approveDate(request.getApproveDate())
+                .invoiceId(request.getInvoiceId())
+                .build();
+    }
+}
