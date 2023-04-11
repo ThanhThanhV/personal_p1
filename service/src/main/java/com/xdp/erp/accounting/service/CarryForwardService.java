@@ -185,37 +185,35 @@ public class CarryForwardService {
 
         //get accF theo sob -> coa
 
-        var listAccountRef = erpMdModuleService.getAccountRefBySobId(cid, uid, carryForward.getSobId());
+        var listCreateAccountForward = erpMdModuleService.getAccountRefBySobId(cid, uid, carryForward.getSobId());
 
-        var accountReceiver = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_RECEIVER)).findAny().orElse(null);
+        for (var createAccountForward : listCreateAccountForward){
 
-        if (accountReceiver == null){
-            throw new BusinessException("cant find account receiver");
-        }
+            var listAccountRef = createAccountForward.getItems();
 
-        var accountSender = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)).collect(Collectors.toList());
+            var accountReceiver = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_RECEIVER)).findAny().orElse(null);
 
-//        var accountSender = new ArrayList<AccountForwardRefDTO>();
-//
-//        for (AccountForwardRefDTO accRef : listAccountRef){
-//
-//            if (accRef.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)){
-//                accountSender.add(accRef);
-//            }
-//        }
+            if (accountReceiver == null){
+                throw new BusinessException("cant find account receiver");
+            }
 
-        if (accountSender.size() == 0){
-            throw new BusinessException("cant find account sender");
-        }
+            var accountSender = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)).collect(Collectors.toList());
 
-        for (var accSender : accountSender){
+            if (accountSender.size() == 0){
+                throw new BusinessException("cant find account sender");
+            }
+
+            for (var accSender : accountSender){
 
                 var itemDTO = new CarryForwardItemDTO();
 
                 itemDTO.setAccountIdSender(accSender.getAccountId());
                 itemDTO.setAccountIdReceiver(accountReceiver.getAccountId());
+                itemDTO.setAccountForwardType(createAccountForward.getAccountForwardType());
+                itemDTO.setSequence(createAccountForward.getSequence());
 
                 resultItems.add(itemDTO);
+            }
         }
 
         result.setItemDTOS(resultItems);

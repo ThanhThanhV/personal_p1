@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
@@ -225,7 +227,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountForwardRefDTO> getAccountRefBySobId(Long cid, String uid, Long sobId) {
+    public List<CreateAccountForward> getAccountRefBySobId(Long cid, String uid, Long sobId) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -239,11 +241,11 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-forward/account-forward-ref/" + sobId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountForwardRefDTO>>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CreateAccountForward>>>() {
         };
 
 
-        List<AccountForwardRefDTO> result = null;
+        List<CreateAccountForward> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
