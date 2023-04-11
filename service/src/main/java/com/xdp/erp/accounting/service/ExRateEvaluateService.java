@@ -78,6 +78,7 @@ public class ExRateEvaluateService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(exRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateDTO.getStatus());
+        obj = repo.save(obj);
 
         // call api create invoiceFormatLog
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
