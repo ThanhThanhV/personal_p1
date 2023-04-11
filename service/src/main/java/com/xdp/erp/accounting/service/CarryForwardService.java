@@ -117,6 +117,7 @@ public class CarryForwardService {
 
                 var obj = CarryForwardItem.of(cid, uid, requestItem);
 
+                obj.setCarryForwardId(carryForward.getId());
                 obj.setCompanyId(cid);
                 obj.setCreateBy(uid);
                 obj.setUpdateBy(uid);
@@ -150,9 +151,13 @@ public class CarryForwardService {
 
             if (accountHistory.isNew()){
 
+                accountHistory.setCreateBy(uid);
+                accountHistory.setUpdateBy(uid);
+                accountHistory.setCompanyId(cid);
                 accountHistory.setAccountId(accountId);
                 accountHistory.setCompanyCodeId(carryForward.getCompanyCodeId());
                 accountHistory.setPeriodId(carryForward.getPeriodId());
+
 
                 accountHistory.setCreditAmount(BigDecimal.ZERO);
                 accountHistory.setDebitAmount(BigDecimal.ZERO);

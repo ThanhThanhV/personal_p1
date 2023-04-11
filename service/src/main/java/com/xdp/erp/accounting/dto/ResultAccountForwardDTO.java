@@ -14,7 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ResultAccountForwardDTO {
-    private Long id;
+    private Long carryForwardItemId;
 
     private Long accountIdReceiver;
     private Long accountIdSender;
