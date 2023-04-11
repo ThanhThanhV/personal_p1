@@ -429,7 +429,7 @@ public class ExRateEvaluateService {
         var listTransHeader = transactionHeaderRepo.findByCompanyIdAndExchangeRateIdAndIdInAndStatus(cid, ereRate.getExchangeRateId(), listTransHeaderIds.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
         if (listTransHeader.size() == 0) {
-            throw new BusinessException(errorMessage("no-transactions-using-this-rate"), ereRate.getExchangeRateId().toString());
+            throw new BusinessException(errorMessage("no-transactions-using-this-rate"));
         }
 
         for (var header : listTransHeader) {
