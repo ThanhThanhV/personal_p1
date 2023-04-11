@@ -29,23 +29,29 @@ public class Invoice extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
     @Column
-    private Long arTransHeaderId;
+    private Long transHeaderId;
     @Column
     private String invoiceNumber;
     @Column
     private String invoiceSign;
     @Column
     private String invoiceFormat;
+    private Long partnerIssueId;
+    private Integer taxCategory;
+    private String type;
 
 
 
     public static Invoice of(Long cid, String uid, InvoiceDTO request){
         return Invoice.builder()
 
-                .arTransHeaderId(request.getArTransHeaderId())
+                .transHeaderId(request.getTransHeaderId())
                 .invoiceNumber(request.getInvoiceNumber())
                 .invoiceSign(request.getInvoiceSign())
                 .invoiceFormat(request.getInvoiceFormat())
+                .partnerIssueId(request.getPartnerIssueId())
+                .taxCategory(request.getTaxCategory())
+                .type(request.getType())
 
 
                 .build();
@@ -62,10 +68,13 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
-                .arTransHeaderId(request.getArTransHeaderId())
+                .transHeaderId(request.getTransHeaderId())
                 .invoiceNumber(request.getInvoiceNumber())
                 .invoiceSign(request.getInvoiceSign())
                 .invoiceFormat(request.getInvoiceFormat())
+                .partnerIssueId(request.getPartnerIssueId())
+                .taxCategory(request.getTaxCategory())
+                .type(request.getType())
 
                 .build();
     }

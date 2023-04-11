@@ -260,7 +260,7 @@ public class ArTransHeaderService {
 
         }
 
-        var invoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
+        var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
 
         if (!invoice.isNew()) {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
@@ -272,7 +272,7 @@ public class ArTransHeaderService {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
-            invoice.setArTransHeaderId(request.getId());
+            invoice.setTransHeaderId(request.getId());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
             invoice.setUpdateBy(uid);
@@ -335,7 +335,7 @@ public class ArTransHeaderService {
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO);
 
         var invoiceDTO = new InvoiceDTO();
-        invoiceDTO.setArTransHeaderId(result.getId());
+        invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
@@ -561,7 +561,7 @@ public class ArTransHeaderService {
             listArTransIds.add(arTransHeader.getId());
         }
 
-        var listInvoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
 
         if (!listArTrans.isEmpty()) {
 
@@ -569,7 +569,7 @@ public class ArTransHeaderService {
 
                 var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
 
-                var invoice = listInvoice.stream().filter(x -> x.getArTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
+                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
 
                 for (var details : listDetails) {
 
@@ -630,12 +630,12 @@ public class ArTransHeaderService {
             listArTransIds.add(arTransHeader.getId());
         }
 
-        var listInvoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
 
         if (!listArTrans.isEmpty()) {
             for (ArTransHeader arTransHeader : listArTrans) {
 
-                var invoice = listInvoice.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
 
                 var arDocument = new ArDocument();
 

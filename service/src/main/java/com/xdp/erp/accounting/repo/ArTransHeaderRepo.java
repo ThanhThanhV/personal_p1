@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.ArPaymentHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
-import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -94,7 +92,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.approvedDate as approvedDate " +
             ", ath.taxId as taxId " +
             " from ArTransHeader ath " +
-            " left join Invoice i on i.arTransHeaderId = ath.id and i.status = 1 " +
+            " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
@@ -161,7 +159,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.arDocType as arDocType " +
             ", ath.status as status " +
             " from ArTransHeader ath " +
-            " left join Invoice i on i.arTransHeaderId = ath.id and i.status = 1 " +
+            " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.customerId = :customerId or 0 = :customerId) "

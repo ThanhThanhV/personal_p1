@@ -15,10 +15,13 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class InvoiceDTO extends XDPBaseDTO {
     private Long id;
-    private Long arTransHeaderId;
+    private Long transHeaderId;
     private String invoiceNumber;
     private String invoiceSign;
     private String invoiceFormat;
+    private Long partnerIssueId;
+    private Integer taxCategory;
+    private String type;
 
 }
 
