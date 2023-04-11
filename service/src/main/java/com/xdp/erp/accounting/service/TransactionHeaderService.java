@@ -524,16 +524,6 @@ public class TransactionHeaderService {
                 transactionHeader.setApproveDate(new Date());
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-//            var listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, request.getTransactionHeaderId(), Constants.ENTITY_INACTIVE);
-//
-//            if (listCoElement.size() != 0) {
-//
-//                for (CoElement coElement : listCoElement) {
-//                    coElement.setStatus(Constants.ENTITY_ACTIVE);
-//                    coElement.setUpdateBy(uid);
-//                    coElementRepo.save(coElement);
-//                }
-//            }
 
                 //update AccountHistory
 

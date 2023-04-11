@@ -27,15 +27,12 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
-
     @Column
     private Long fiscalYearId;
     @Column
     private Long periodId;
-
     @Column
     private Long sobId;
-
     @Column
     private Integer exRateEvaluateStage;
 
@@ -54,8 +51,6 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @Column
     private String exRateEvaluateNumber;
 
-    @Column
-    private Long sequence;
 
     public static ExRateEvaluate of(Long cid, String uid, ExRateEvaluateDTO request) {
         return ExRateEvaluate.builder()
