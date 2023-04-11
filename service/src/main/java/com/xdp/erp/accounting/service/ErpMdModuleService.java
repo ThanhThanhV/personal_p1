@@ -390,7 +390,6 @@ public class ErpMdModuleService {
 
         map.put("headerTransId", dto.getHeaderTransId());
         map.put("invoiceFormatId", dto.getInvoiceFormatId());
-        map.put("moduleId", dto.getModuleId());
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 

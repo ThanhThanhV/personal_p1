@@ -81,52 +81,49 @@ public class ExRateEvaluateService {
         obj = repo.save(obj);
 
         // call api create invoiceFormatLog
-//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getModuleId(), request.getInvoiceFormatId());
-//        obj.setExRateEvaluateNumber(invoiceFormatLog.getNumberRange());
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+        obj.setExRateEvaluateNumber(invoiceFormatLog.getNumberRange());
 
         obj = repo.save(obj);
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
 
-//        var listEreCurrency = new ArrayList<ERERateDTO>();
-//
-//        for (var ereCurrencyDTO : request.getExRateDTOList()) {
-//
-//            ERERate ereRate = ERERate.of(cid, uid, ereCurrencyDTO);
-//            ereRate.setCompanyId(cid);
-//            ereRate.setCreateBy(uid);
-//            ereRate.setUpdateBy(uid);
-//            ereRate.setStatus(ereCurrencyDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereCurrencyDTO.getStatus());
-//            ereRate.setExRateEvaluateId(obj.getId());
-//
-//            ereRate = ereRateRepo.save(ereRate);
-//
-//            listEreCurrency.add(ereRate.toDTO());
-//            result.setExRateDTOList(listEreCurrency);
-//
-//        }
-//
-//
-//        var listEREObject = new ArrayList<EREObjectDTO>();
-//
-//        for (var ereObjectDTO : request.getObjectDTOList()) {
-//
-//            EREObject ereObject = EREObject.of(cid, uid, ereObjectDTO);
-//            ereObject.setCompanyId(cid);
-//            ereObject.setCreateBy(uid);
-//            ereObject.setUpdateBy(uid);
-//            ereObject.setStatus(ereObjectDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereObjectDTO.getStatus());
-//            ereObject.setExRateEvaluateId(obj.getId());
-//
-//            ereObject = ereObjectRepo.save(ereObject);
-//
-//            listEREObject.add(ereObject.toDTO());
-//            result.setObjectDTOList(listEREObject);
-//
-//        }
-//
-//        createItem(cid, uid, obj.getId());
-//
+        var listEreCurrency = new ArrayList<ERERateDTO>();
+
+        for (var ereCurrencyDTO : request.getExRateDTOList()) {
+            ERERate ereRate = ERERate.of(cid, uid, ereCurrencyDTO);
+            ereRate.setCompanyId(cid);
+            ereRate.setCreateBy(uid);
+            ereRate.setUpdateBy(uid);
+            ereRate.setStatus(ereCurrencyDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereCurrencyDTO.getStatus());
+            ereRate.setExRateEvaluateId(obj.getId());
+
+            ereRate = ereRateRepo.save(ereRate);
+
+            listEreCurrency.add(ereRate.toDTO());
+            result.setExRateDTOList(listEreCurrency);
+        }
+
+        var listEREObject = new ArrayList<EREObjectDTO>();
+
+        for (var ereObjectDTO : request.getObjectDTOList()) {
+
+            EREObject ereObject = EREObject.of(cid, uid, ereObjectDTO);
+            ereObject.setCompanyId(cid);
+            ereObject.setCreateBy(uid);
+            ereObject.setUpdateBy(uid);
+            ereObject.setStatus(ereObjectDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereObjectDTO.getStatus());
+            ereObject.setExRateEvaluateId(obj.getId());
+
+            ereObject = ereObjectRepo.save(ereObject);
+
+            listEREObject.add(ereObject.toDTO());
+            result.setObjectDTOList(listEREObject);
+
+        }
+
+        createItem(cid, uid, obj.getId());
+
         return result;
     }
 
@@ -270,7 +267,7 @@ public class ExRateEvaluateService {
                 ereRate.setStatus(exRateReq.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateReq.getStatus());
                 ereRate.setExRateEvaluateId(obj.getId());
 
-                ereRate = ereRateRepo.save(ereRate);
+//                ereRate = ereRateRepo.save(ereRate);
 
             }
         }
@@ -358,17 +355,22 @@ public class ExRateEvaluateService {
 
         var listEREObject = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, exEvaluateId, Constants.ENTITY_ACTIVE);
 
-        var customerIds = new HashSet<Long>();
+//        var customerIds = new HashSet<Long>();
+//        var vendorIds = new HashSet<Long>();
         var accountNormalIds = new HashSet<Long>();
         var accountIds = new HashSet<Long>();
 
         for (var object : listEREObject) {
 
-            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-                customerIds.add(object.getObjectId());
-            }
+//            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+//                customerIds.add(object.getObjectId());
+//            }
+//
+//            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
+//                vendorIds.add(object.getObjectId());
+//            }
 
-            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.normal.v())) {
+            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.normalAccount.v())) {
                 accountNormalIds.add(object.getObjectId());
             }
 
