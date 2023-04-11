@@ -32,6 +32,8 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @Column
     private Long periodId;
     @Column
+    private Long documentTypeId;
+    @Column
     private Long sobId;
     @Column
     private Integer exRateEvaluateStage;
