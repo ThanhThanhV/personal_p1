@@ -439,6 +439,9 @@ public class ApTransHeaderService {
             var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
             apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
+            var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
+            apTransHeader.setFiscalYearId(period.getFiscalYearId());
+
             var result = repo.save(apTransHeader);
 
             return result.toDTO();
