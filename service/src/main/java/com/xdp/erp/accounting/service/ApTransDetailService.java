@@ -1,0 +1,124 @@
+package com.xdp.erp.accounting.service;
+
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
+import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.stereotype.Service;
+
+import javax.transaction.Transactional;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@Transactional
+@Log4j2
+public class ApTransDetailService {
+
+    private final ApTransDetailsRepo repo;
+
+    private final CoElementRepo coElementRepo;
+
+    public ApTransDetailService(ApTransDetailsRepo repo, CoElementRepo coElementRepo) {
+        this.repo = repo;
+        this.coElementRepo = coElementRepo;
+    }
+
+    /** create
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     * **/
+    public ApTransDetailDTO create(Long cid, String uid, ApTransDetailDTO request) {
+        ApTransDetails obj = ApTransDetails.of(cid, uid, request);
+
+        obj.setCreateBy(uid);
+        obj.setCompanyId(cid);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+
+
+        return obj.toDTO();
+    }
+
+    /** update
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     * **/
+    public ApTransDetailDTO update(Long cid, String uid,  Long id,ApTransDetailDTO request) {
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        MapperUtils.copyWithoutAudit(request, obj);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+
+        return obj.toDTO();
+
+    }
+
+    /** delete
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     * **/
+    public ApTransDetails markDelete(Long cid, String uid, Long id) {
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        obj.setUpdateBy(uid);
+        obj.setStatus(Constants.ENTITY_INACTIVE);
+        obj = repo.save(obj);
+
+        return obj;
+    }
+
+
+    public List<ApTransDetailDTO> listByApTransHeaderId(Long cid, Long apTransHeaderId) {
+        List<ApTransDetails> items = repo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderId,
+                Constants.ENTITY_ACTIVE);
+
+        var itemIds = new ArrayList<Long>();
+
+        for (var item : items){
+            itemIds.add(item.getId());
+        }
+
+        var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
+
+        var result = new ArrayList<ApTransDetailDTO>();
+
+        for (var item : items) {
+
+            var coElement = listCoElements.stream().filter(x -> x.getTransactionItemId().equals(item.getId())).findFirst().orElse(new CoElement());
+
+            var resultDetails = ApTransDetailDTO.setSegment(item, coElement);
+
+            result.add(resultDetails);
+        }
+
+        return result;
+
+    }
+
+    public List<ApTransDetailDTO> getAll(Long cid, Integer status) {
+
+        var result = new ArrayList<ApTransDetailDTO>();
+
+        List<ApTransDetails> items = repo.getAll(cid, status);
+
+        for (var item : items){
+            result.add(item.toDTO());
+        }
+
+        return result;
+    }
+
+}

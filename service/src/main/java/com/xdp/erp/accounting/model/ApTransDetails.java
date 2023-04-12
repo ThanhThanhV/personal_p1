@@ -1,0 +1,92 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+
+@Data
+@Entity
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ApTransDetails extends XDPBasePersistModel<Long> {
+
+    @Id
+    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+
+    @Column
+    private Long apTransHeaderId;
+
+    @Column
+    private Long accountId;
+
+    @Column
+    private Integer recordType;
+
+    @Column
+    private BigDecimal localAmount;
+
+    @Column
+    private BigDecimal baseAmount;
+
+    @Column
+    private String description;
+
+    @Column
+    private String itemName;
+
+    public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
+        return ApTransDetails.builder()
+
+                .apTransHeaderId(request.getApTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .itemName(request.getItemName())
+
+                .build();
+
+    }
+
+    public static ApTransDetailDTO toDTO(ApTransDetails request) {
+        return ApTransDetailDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .apTransHeaderId(request.getApTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .itemName(request.getItemName())
+
+                .build();
+
+    }
+
+    public ApTransDetailDTO toDTO() {
+        return toDTO(this);
+    }
+}
