@@ -442,6 +442,8 @@ public class ArTransHeaderService {
 
         var arTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ArTransHeader());
 
+        var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, arTransHeader.getDocumentTypeId()).getInvoiceFormatId();
+
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -452,6 +454,7 @@ public class ArTransHeaderService {
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var transHeaderDTO = ArTransHeaderDTO.toTransactionHeaderDTO(arTransHeader.toDTO());
+                transHeaderDTO.setInvoiceFormatId(invoiceFormatId);
 
                 var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
