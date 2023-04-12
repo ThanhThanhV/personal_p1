@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
 import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
 import com.xdp.erp.md.share.utils.Constants;
@@ -8,7 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -19,9 +21,15 @@ public class CountService {
 
     private final ArTransHeaderRepo arTransHeaderRepo;
 
-    public CountService(TransactionHeaderRepo transactionHeaderRepo, ArTransHeaderRepo arTransHeaderRepo) {
+    private final ApTransHeaderRepo apTransHeaderRepo;
+
+    private final ErpMdModuleService  erpMdModuleService;
+
+    public CountService(TransactionHeaderRepo transactionHeaderRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, ErpMdModuleService erpMdModuleService) {
         this.transactionHeaderRepo = transactionHeaderRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
+        this.apTransHeaderRepo = apTransHeaderRepo;
+        this.erpMdModuleService = erpMdModuleService;
     }
 
 
@@ -76,6 +84,68 @@ public class CountService {
     }
 
 
+    public String currency(Long cid, String uid) {
+
+        var ar = arTransHeaderRepo.findByTransStage(3);
+
+        var ap = apTransHeaderRepo.findByTransStage(3);
+
+        var gl = transactionHeaderRepo.findByTransactionStage(3);
+
+        var exchangeRate = new HashSet<Long>();
+
+        for (var item : ar ) {
+            exchangeRate.add(item.getExchangeRateId());
+        }
+
+        for (var item : ap ) {
+            exchangeRate.add(item.getExchangeRateId());
+        }
+
+        for (var item : gl ) {
+            exchangeRate.add(item.getExchangeRateId());
+        }
+
+        var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, new ArrayList<>(exchangeRate));
+
+        for (var item : ar ) {
+            var c = exchangeRateDTO.stream().filter(x -> x.getId().equals(item.getExchangeRateId())).findAny().orElse(null);
+
+            if (c != null) {
+
+              item.setFromCurrencyId(c.getFromCurrency());
+              arTransHeaderRepo.save(item);
+            }
+        }
+
+
+        if (ap.size() != 0) {
+
+            for (var item : ap) {
+                var c = exchangeRateDTO.stream().filter(x -> x.getId().equals(item.getExchangeRateId())).findAny().orElse(null);
+
+                if (c != null) {
+
+                    item.setFromCurrencyId(c.getFromCurrency());
+                    apTransHeaderRepo.save(item);
+                }
+            }
+        }
+
+        for (var item : gl ) {
+            var c = exchangeRateDTO.stream().filter(x -> x.getId().equals(item.getExchangeRateId())).findAny().orElse(null);
+
+            if (c != null) {
+
+                item.setFromCurrencyId(c.getFromCurrency());
+                transactionHeaderRepo.save(item);
+            }
+        }
+
+
+        return "DONE";
+
+    }
 
 
 }

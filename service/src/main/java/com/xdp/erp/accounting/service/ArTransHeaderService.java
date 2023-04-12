@@ -492,6 +492,9 @@ public class ArTransHeaderService {
 
             arTransHeader.setUpdateBy(uid);
 
+            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
+            arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
             var result = repo.save(arTransHeader);
 
             return result.toDTO();

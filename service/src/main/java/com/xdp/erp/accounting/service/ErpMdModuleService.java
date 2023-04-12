@@ -311,6 +311,34 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public ExchangeRateDTO getExchangeRate(Long cid, String uid, Long exchangeRateId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/" + exchangeRateId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<ExchangeRateDTO>>() {
+        };
+
+
+        ExchangeRateDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public List<AccountDTO> listByAccountCode(Long cid, String uid, String accountCode) {
 
         RestTemplate restTemplate = new RestTemplate();
