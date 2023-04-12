@@ -3,10 +3,8 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.EREObjectDTO;
 import com.xdp.erp.md.share.dto.ERERateDTO;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -19,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -88,20 +87,21 @@ public class ExRateEvaluateService {
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
 
-        var listEreCurrency = new ArrayList<ERERateDTO>();
 
-        for (var ereCurrencyDTO : request.getExRateDTOList()) {
-            ERERate ereRate = ERERate.of(cid, uid, ereCurrencyDTO);
+        var listERERate = new ArrayList<ERERateDTO>();
+
+        for (var ereRateDTO : request.getExRateDTOList()) {
+            ERERate ereRate = ERERate.of(cid, uid, ereRateDTO);
             ereRate.setCompanyId(cid);
             ereRate.setCreateBy(uid);
             ereRate.setUpdateBy(uid);
-            ereRate.setStatus(ereCurrencyDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereCurrencyDTO.getStatus());
+            ereRate.setStatus(ereRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereRateDTO.getStatus());
             ereRate.setExRateEvaluateId(obj.getId());
 
             ereRate = ereRateRepo.save(ereRate);
 
-            listEreCurrency.add(ereRate.toDTO());
-            result.setExRateDTOList(listEreCurrency);
+            listERERate.add(ereRate.toDTO());
+            result.setExRateDTOList(listERERate);
         }
 
         var listEREObject = new ArrayList<EREObjectDTO>();
@@ -122,9 +122,71 @@ public class ExRateEvaluateService {
 
         }
 
-        createItem(cid, uid, obj.getId());
+        createItem(cid, uid, result, listERERate, listEREObject);
 
         return result;
+    }
+
+    public List<EREItemDTO> createItem(Long cid, String uid, CreateExRateEvaluate EREHearder, List<ERERateDTO> listERERate, List<EREObjectDTO> listEREObject) {
+
+        var result = new ArrayList<EREItemDTO>();
+
+        var accountsId = new HashSet<Long>();
+
+        for (var object : listEREObject) {
+
+//            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+//                accountsId.add(object.getObjectId());
+//            }
+//
+//            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
+//                accountsId.add(object.getObjectId());
+//            }
+
+            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.normalAccount.v())) {
+                accountsId.add(object.getObjectId());
+            }
+
+            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v())) {
+                accountsId.add(object.getObjectId());
+            }
+        }
+
+        var exchangeRateIds = new HashSet<Long>();
+
+        for (var ereRate : listERERate) {
+            exchangeRateIds.add(ereRate.getExchangeRateId());
+        }
+
+        var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
+
+        var fromCurrencyIds = new HashSet<Long>();
+        for (var exchangeRate : exchangeRateDTO){
+            fromCurrencyIds.add(exchangeRate.getFromCurrency());
+        }
+
+        var itemsData = repo.getEREItems(cid, EREHearder.getSobId(), accountsId);
+
+        for (var item : itemsData) {
+
+            var ereItem = new EREItem();
+
+            ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
+            // +Partner
+            ereItem.setDocumentNumber(item.get("documentNumber").toString());
+            ereItem.setDocumentTypeId(Long.parseLong(item.get("documentTypeId").toString()));
+            ereItem.setTransactionAmount(new BigDecimal(item.get("transactionAmount").toString()));
+            ereItem.setExchangeRateId(Long.parseLong(item.get("exchangeRateId").toString()));
+            ereItem.setDocumentExRate(new BigDecimal(item.get("exchangeRate").toString()));
+            ereItem.setExRateEvaluate(BigDecimal.ZERO);
+            ereItem.setDiffExRate(BigDecimal.ZERO);
+            ereItem.setTransactionItemId(Long.parseLong(item.get("transactionItemId").toString()));
+            ereItem.setTransactionHeaderId(Long.parseLong(item.get("transactionHeaderId").toString()));
+
+            ereItemRepo.save(ereItem);
+        }
+        return result;
+
     }
 
     /**
@@ -267,8 +329,6 @@ public class ExRateEvaluateService {
                 ereRate.setStatus(exRateReq.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateReq.getStatus());
                 ereRate.setExRateEvaluateId(obj.getId());
 
-//                ereRate = ereRateRepo.save(ereRate);
-
             }
         }
 
@@ -349,125 +409,4 @@ public class ExRateEvaluateService {
         return result;
     }
 
-    public List<EREItemDTO> createItem(Long cid, String uid, Long exEvaluateId) {
-
-        var result = new ArrayList<EREItemDTO>();
-
-        var listEREObject = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, exEvaluateId, Constants.ENTITY_ACTIVE);
-
-//        var customerIds = new HashSet<Long>();
-//        var vendorIds = new HashSet<Long>();
-        var accountNormalIds = new HashSet<Long>();
-        var accountIds = new HashSet<Long>();
-
-        for (var object : listEREObject) {
-
-//            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-//                customerIds.add(object.getObjectId());
-//            }
-//
-//            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
-//                vendorIds.add(object.getObjectId());
-//            }
-
-            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.normalAccount.v())) {
-                accountNormalIds.add(object.getObjectId());
-            }
-
-            if (object.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v())) {
-                accountIds.add(object.getObjectId());
-            }
-
-        }
-
-        var listAccount = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-
-        var listEreRate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, exEvaluateId, Constants.ENTITY_ACTIVE);
-
-        var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, listEreRate.stream().map(ERERate::getExchangeRateId).collect(Collectors.toList()));
-
-        for (var ereRate : listEreRate) {
-
-            var exchangeRateDTO = listExchangeRateDTO.stream().filter(x -> x.getId().equals(ereRate.getExchangeRateId())).findFirst().orElse(null);
-
-            if (exchangeRateDTO == null) {
-                throw new BusinessException(errorMessage("no-exchange-rate-found"), ereRate.getExchangeRateId().toString());
-            }
-
-            //itemByAccount
-            var listItemAccounts = creteMultiItem(cid, uid, listAccount, ereRate, exchangeRateDTO, accountIds);
-
-            if (listItemAccounts.size() > 0){
-                result.addAll(listItemAccounts);
-            }
-            //itemByAccountNormal
-            var listItemAccountNormals = creteMultiItem(cid, uid, listAccount, ereRate, exchangeRateDTO, accountNormalIds);
-            if (listItemAccountNormals.size() > 0){
-                result.addAll(listItemAccountNormals);
-            }
-
-        }
-
-        return result;
-
-    }
-
-    public List<EREItemDTO> creteMultiItem(Long cid, String uid, List<AccountDTO> listAccount, ERERate ereRate, ExchangeRateDTO exchangeRateDTO, Set<Long> accountIds) {
-
-        var result = new ArrayList<EREItemDTO>();
-
-        var listTransItem = transactionItemRepo.findAllByCompanyIdAndAccountIdInAndStatus(cid, new ArrayList<>(accountIds), Constants.ENTITY_ACTIVE);
-
-        var listTransHeaderIds = new HashSet<Long>();
-
-        for (var item : listTransItem) {
-            listTransHeaderIds.add(item.getTransactionHeaderId());
-        }
-
-        var listItemResult = new ArrayList<TransactionItem>();
-
-        var listTransHeader = transactionHeaderRepo.findByCompanyIdAndExchangeRateIdAndIdInAndStatus(cid, ereRate.getExchangeRateId(), listTransHeaderIds.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-
-        if (listTransHeader.size() == 0) {
-            throw new BusinessException(errorMessage("no-transactions-using-this-rate"));
-        }
-
-        for (var header : listTransHeader) {
-            listItemResult.addAll(listTransItem.stream().filter(item -> item.getTransactionHeaderId().equals(header.getId())).collect(Collectors.toList()));
-        }
-
-        for (var item : listItemResult) {
-
-            var ereItem = new EREItem();
-
-            var header = listTransHeader.stream().filter(h -> {
-                assert h.getId() != null;
-                return h.getId().equals(item.getTransactionHeaderId());
-            }).findAny().orElse(null);
-
-
-            var account = listAccount.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().orElse(new AccountDTO());
-
-            ereItem.setExchangeRateEvaluateId(ereRate.getExRateEvaluateId());
-            ereItem.setExRateEvaluate(exchangeRateDTO.getExchangeRate());
-            ereItem.setAccountId(item.getAccountId());
-            ereItem.setAccountCode(account.getAccountCode());
-            ereItem.setTransactionHeaderId(header.getId());
-            ereItem.setDocumentNumber(header.getDocumentNumber());
-            ereItem.setDocumentExRate(header.getExchangeRate());
-            ereItem.setExchangeRateId(ereRate.getExchangeRateId());
-            ereItem.setDocumentTypeId(header.getDocumentTypeId());
-            ereItem.setBaseAmount(item.getTransactionAmount());
-            ereItem.setCompanyId(cid);
-            ereItem.setCreateBy(uid);
-            ereItem.setUpdateBy(uid);
-            ereItem.setStatus(Constants.ENTITY_ACTIVE);
-
-            ereItem = ereItemRepo.save(ereItem);
-
-            result.add(ereItem.toDTO());
-        }
-
-        return result;
-    }
 }

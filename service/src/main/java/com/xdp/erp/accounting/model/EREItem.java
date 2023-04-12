@@ -32,19 +32,15 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private Long exchangeRateEvaluateId;
 
-    private Long customerId;
-
     private Long accountId;
 
-    private String accountCode;
-
-    private Long transactionHeaderId;
+    private Long partnerId;
 
     private String documentNumber;
 
     private Long documentTypeId;
 
-    private BigDecimal baseAmount;
+    private BigDecimal transactionAmount;
 
     private Long exchangeRateId;
 
@@ -52,19 +48,26 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private BigDecimal exRateEvaluate;
 
+    private BigDecimal diffExRate;
+
+    private Long transactionHeaderId;
+
+    private Long transactionItemId;
+
     public static EREItem of(Long cid, String uid, EREItemDTO request) {
         return EREItem.builder()
 
                 .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .accountId(request.getAccountId())
-                .accountCode(request.getAccountCode())
-                .transactionHeaderId(request.getTransactionHeaderId())
+                .partnerId(request.getPartnerId())
                 .documentNumber(request.getDocumentNumber())
                 .documentTypeId(request.getDocumentTypeId())
-                .baseAmount(request.getBaseAmount())
+                .transactionAmount(request.getTransactionAmount())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
+                .transactionHeaderId(request.getTransactionHeaderId())
+                .transactionItemId(request.getTransactionItemId())
 
                 .build();
     }
@@ -77,18 +80,18 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
                 .id(request.getId())
                 .status(request.getStatus())
-
                 .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .accountId(request.getAccountId())
-                .accountCode(request.getAccountCode())
-                .transactionHeaderId(request.getTransactionHeaderId())
+                .partnerId(request.getPartnerId())
                 .documentNumber(request.getDocumentNumber())
                 .documentTypeId(request.getDocumentTypeId())
-                .baseAmount(request.getBaseAmount())
+                .transactionAmount(request.getTransactionAmount())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
-                .customerId(request.getCustomerId())
+                .transactionHeaderId(request.getTransactionHeaderId())
+                .transactionItemId(request.getTransactionItemId())
+
                 .build();
     }
 
@@ -96,7 +99,6 @@ public class EREItem extends XDPBasePersistModel<Long> {
         var result = new ArrayList<EREItemDTO>();
 
         for (EREItem ereItem : request) {
-
             result.add(ereItem.toDTO());
         }
 
