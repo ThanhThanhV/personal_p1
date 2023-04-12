@@ -17,11 +17,11 @@ import java.util.Optional;
 public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
 
     Optional<Invoice> findByCompanyIdAndId(long cid, Long id);
-    Optional<Invoice> findByCompanyIdAndArTransHeaderIdAndStatus(long cid, Long id, Integer status);
+    Optional<Invoice> findByCompanyIdAndTransHeaderIdAndStatus(long cid, Long id, Integer status);
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
-    List<Invoice> findByCompanyIdAndArTransHeaderIdInAndStatus(Long cid, List<Long> arTransHeaderId, Integer status);
+    List<Invoice> findByCompanyIdAndTransHeaderIdInAndStatus(Long cid, List<Long> arTransHeaderId, Integer status);
     @Query(value = " select v " +
             " from Invoice v " +
             " where v.companyId = :companyId " +

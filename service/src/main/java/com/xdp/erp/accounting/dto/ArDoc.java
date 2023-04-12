@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
 
-import com.xdp.erp.accounting.model.ArPaymentHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
