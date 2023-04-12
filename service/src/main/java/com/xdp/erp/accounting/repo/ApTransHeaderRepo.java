@@ -81,11 +81,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.transStage as transStage " +
             ", a.debitAmount as debitAmount " +
             ", a.creditAmount as creditAmount " +
-            ", a.moduleId as moduleId " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
-            ", a.taxCal as taxCal " +
             ", a.salePersonId as salePersonId " +
             ", a.internalTransaction as internalTransaction " +
             ", a.internalUnit as internalUnit " +
@@ -96,7 +94,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.moduleId as moduleId " +
             ", a.companyId as companyId " +
             " from ApTransHeader a " +
-            " left join Invoice i on i.apTransHeaderId = a.id and i.status = 1 " +
+            " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
             " and a.companyId = :companyId" +
             " and (a.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
@@ -162,7 +160,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.citTaxId as citTaxId " +
             ", a.status as status " +
             " from ApTransHeader a " +
-            " left join Invoice i on i.arTransHeaderId = a.id and i.status = 1 " +
+            " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
             " and a.companyId = :companyId" +
             " and (a.vendorId = :vendorId or 0 = :vendorId) "

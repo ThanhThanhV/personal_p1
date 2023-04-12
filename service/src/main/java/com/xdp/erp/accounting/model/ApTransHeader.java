@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import org.hibernate.annotations.GenericGenerator;
@@ -21,6 +22,7 @@ import java.util.Date;
 @Data
 @SuperBuilder
 @AllArgsConstructor
+@NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Id
@@ -129,10 +131,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
 
     @Column
     private Long invoiceId;
-
-    public ApTransHeader() {
-
-    }
 
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {

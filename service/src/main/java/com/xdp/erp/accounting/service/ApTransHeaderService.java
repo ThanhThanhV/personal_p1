@@ -11,14 +11,20 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
+import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
 
+@Service
+@Transactional
+@Log4j2
 public class ApTransHeaderService {
 
     private final ApTransHeaderRepo repo;
@@ -78,7 +84,7 @@ public class ApTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), obj.getModuleId(), request.getInvoiceId());
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
         obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
 
@@ -110,9 +116,7 @@ public class ApTransHeaderService {
             toDate = c.getTime();
         }
 
-        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
-
-        return result;
+        return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
     }
 
     /**
@@ -197,7 +201,7 @@ public class ApTransHeaderService {
 
         }
 
-        var invoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
+        var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
 
         if (!invoice.isNew()) {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
@@ -209,7 +213,7 @@ public class ApTransHeaderService {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
-            invoice.setArTransHeaderId(request.getId());
+            invoice.setTransHeaderId(request.getId());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
             invoice.setUpdateBy(uid);
@@ -273,7 +277,7 @@ public class ApTransHeaderService {
         var result = createSingleArTransHeader(cid, uid, apTransHeaderDTO);
 
         var invoiceDTO = new InvoiceDTO();
-        invoiceDTO.setArTransHeaderId(result.getId());
+        invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
