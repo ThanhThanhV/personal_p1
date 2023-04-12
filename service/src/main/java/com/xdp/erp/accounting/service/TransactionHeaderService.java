@@ -557,6 +557,9 @@ public class TransactionHeaderService {
             }
 
             transactionHeader.setUpdateBy(uid);
+            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, transactionHeader.getExchangeRateId());
+            transactionHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
             var result = repo.save(transactionHeader);
 
             return result.toDTO();

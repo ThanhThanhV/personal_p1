@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.TransactionHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.camunda.feel.syntaxtree.In;
@@ -14,6 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 
 public interface TransactionHeaderRepo extends BaseRepo<TransactionHeader, Long> {
+
+    List<TransactionHeader> findByTransactionStage(Integer stage);
 
     Optional<TransactionHeader> findByCompanyIdAndId(long cid, Long id);
 

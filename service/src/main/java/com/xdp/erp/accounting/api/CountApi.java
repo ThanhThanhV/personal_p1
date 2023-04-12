@@ -62,4 +62,23 @@ public class CountApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/import-currency")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Count ExchangeRate in Transaction"
+            , description = "Count ExchangeRate in Transaction"
+            , tags = { "Count" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity currency(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.currency(cid, uid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

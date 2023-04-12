@@ -102,6 +102,9 @@ public class TransactionHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long moduleId;
 
+    @Column
+    private Long fromCurrencyId;
+
     public static TransactionHeaderDTO toDTO( TransactionHeader request){
         return TransactionHeaderDTO.builder()
                 .id(request.getId())

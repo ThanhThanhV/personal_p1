@@ -114,6 +114,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long houseBankId;
 
+    @Column
+    private Long fromCurrencyId;
+
 
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
