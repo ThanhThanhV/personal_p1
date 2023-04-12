@@ -560,6 +560,9 @@ public class TransactionHeaderService {
             var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, transactionHeader.getExchangeRateId());
             transactionHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
+            var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
+            transactionHeader.setFiscalYearId(period.getFiscalYearId());
+
             var result = repo.save(transactionHeader);
 
             return result.toDTO();

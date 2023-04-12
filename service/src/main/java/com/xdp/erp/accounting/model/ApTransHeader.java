@@ -135,6 +135,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long fromCurrencyId;
 
+    @Column
+    private Long fiscalYearId;
+
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
