@@ -207,8 +207,15 @@ public class ExRateEvaluateService {
 
             ereItem.setDiffExRate(diffExRate);
 
+            //exchangeRateEvaluateId
+            ereItem.setExchangeRateEvaluateId(EREHearder.getId());
             ereItem.setTransactionItemId(Long.parseLong(item.get("transactionItemId").toString()));
             ereItem.setTransactionHeaderId(Long.parseLong(item.get("transactionHeaderId").toString()));
+
+            ereItem.setCompanyId(cid);
+            ereItem.setCreateBy(uid);
+            ereItem.setUpdateBy(uid);
+            ereItem.setStatus(Constants.ENTITY_ACTIVE);
 
             ereItemRepo.save(ereItem);
         }
