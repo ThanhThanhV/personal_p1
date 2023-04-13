@@ -51,25 +51,25 @@ public class CoElement extends XDPBasePersistModel<Long> {
     @Column
     private String description;
     
-    private Long segment01 = 0l;
+    private Long segment01;
     
-    private Long segment02 = 0l;
+    private Long segment02;
     
-    private Long segment03 = 0l;
+    private Long segment03;
     
-    private Long segment04 = 0l;
+    private Long segment04;
     
-    private Long segment05 = 0l;
+    private Long segment05;
     
-    private Long segment06 = 0l;
+    private Long segment06;
     
-    private Long segment07 = 0l;
+    private Long segment07;
     
-    private Long segment08 = 0l;
+    private Long segment08;
     
-    private Long segment09 = 0l;
+    private Long segment09;
     
-    private Long segment10 = 0l;
+    private Long segment10;
 
 
 
