@@ -99,7 +99,6 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .documentHeaderText(request.getDescription())
-                .documentNumber(request.getDocumentNumber())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
