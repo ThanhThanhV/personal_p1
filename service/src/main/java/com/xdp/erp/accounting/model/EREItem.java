@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.EREObjectDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
