@@ -525,6 +525,12 @@ public class TransactionHeaderService {
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
+                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, transactionHeader.getExchangeRateId());
+                transactionHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
+                transactionHeader.setFiscalYearId(period.getFiscalYearId());
+
                 //update AccountHistory
 
                 var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
@@ -557,18 +563,14 @@ public class TransactionHeaderService {
             }
 
             transactionHeader.setUpdateBy(uid);
-            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, transactionHeader.getExchangeRateId());
-            transactionHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
-            var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
-            transactionHeader.setFiscalYearId(period.getFiscalYearId());
 
             var result = repo.save(transactionHeader);
 
             return result.toDTO();
         }
 
-        return null;
+        return transactionHeader.toDTO();
 
     }
 
