@@ -54,17 +54,20 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", t1.transactionAmount as transactionAmount " +
             ", t2.exchangeRateId as exchangeRateId " +
             ", t2.exchangeRate as exchangeRate " +
+            ", t2.fromCurrencyId as fromCurrencyId " +
             " from TransactionItem t1 " +
             " left join TransactionHeader t2 on t1.transactionHeaderId = t2.id " +
             " where t1.companyId = :companyId"
+            + " and t2.fiscalYearId = :fiscalYearId"
             + " and t2.sobId = :sobId"
             + " and t1.accountId in :accountsId"
-//            + " and t2.fromCurrencyId in :fromCurrencyIds"
+            + " and t2.fromCurrencyId in :fromCurrencyIds"
              )
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
+            @Param("fiscalYearId") Long fiscalYearId,
             @Param("sobId") Long sobId,
-//            @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
+            @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
             @Param("accountsId") HashSet<Long> accountsId
 
     );
