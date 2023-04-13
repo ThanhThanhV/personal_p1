@@ -476,79 +476,66 @@ public class ApTransHeaderService {
 
     }
 
-//    public List<ApDoc> listByVendorIdAndType(Long cid, String uid, Long vendorId) {
-//
-//        var result = new ArrayList<ApDoc>();
-//
-//        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
-//
-//        var listAccountIds = new ArrayList<Long>();
-//
-//
-//        for (var account : listAccount) {
-//            listAccountIds.add(account.getId());
-//        }
-//
-//        var types = new ArrayList<Integer>();
-//        types.add(1);
-//        types.add(2);
-//
-//
-//        var listApTrans = repo.listByVendorId(cid, vendorId, types); //byType
-//
-//        if (listApTrans.isEmpty()) {
-//            return null;
-//        }
-//
-//        var listVendorIds = new HashSet<Long>();
-//
-//        for (ApTransHeader apTransHeader : listApTrans) {
-//            listVendorIds.add(apTransHeader.getVendorId());
-//        }
-//
-//        var listCustomer = erpMdModuleService.listCustomerByIds(cid, uid, listCustomerIds);
-//
-//        var listArTransIds = new ArrayList<Long>();
-//
-//        for (ArTransHeader arTransHeader : listArTrans) {
-//            listArTransIds.add(arTransHeader.getId());
-//        }
-//
-//        var listInvoice = invoiceRepo.findByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
-//
-//        if (!listArTrans.isEmpty()) {
-//
-//            for (ArTransHeader arTrans : listArTrans) {
-//
-//                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
-//
-//                var invoice = listInvoice.stream().filter(x -> x.getArTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
-//
-//                for (var details : listDetails) {
-//
-//                    var arDoc = ArDoc.ofFromTransHeader(arTrans);
-//
-//                    var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
-//
-//                    arDoc.setCustomerId(customerDTO.getId());
-//                    arDoc.setCustomerName(customerDTO.getCustomerName());
-//
-//                    arDoc.setAccountId(details.getAccountId());
-//                    arDoc.setItemId(details.getId());
-//                    arDoc.setBaseAmount(details.getBaseAmount());
-//                    arDoc.setLocalAmount(details.getLocalAmount());
-//                    arDoc.setDescription(details.getDescription());
-//                    arDoc.setInvoiceId(invoice.getId());
-//                    arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-//
-//                    result.add(arDoc);
-//                }
-//
-//            }
-//        }
-//
-//        return result;
-//    }
+    public List<ApDoc> listByVendorIdAndType(Long cid, String uid, Long vendorId) {
+
+        var result = new ArrayList<ApDoc>();
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
+        var listAccountIds = new ArrayList<Long>();
+
+
+        for (var account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
+
+        var types = new ArrayList<Integer>();
+        types.add(Constants.AP_DOC_TYPE.vendorInvoice.v());
+        types.add(Constants.AP_DOC_TYPE.downPayment.v());
+
+        var listApTrans = repo.listByVendorId(cid, vendorId, types); //byType
+
+        var vendor = erpMdModuleService.findByVendorId(cid, uid, vendorId);
+
+        var listApTransIds = new ArrayList<Long>();
+
+        for (ApTransHeader apTransHeader : listApTrans) {
+            listApTransIds.add(apTransHeader.getId());
+        }
+
+        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
+
+        if (!listApTrans.isEmpty()) {
+
+            for (ApTransHeader apTrans : listApTrans) {
+
+                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
+
+                for (var details : listDetails) {
+
+                    var apDoc = ApDoc.ofFromTransHeader(apTrans);
+
+                    apDoc.setVendorId(vendor.getId());
+                    apDoc.setVendorName(vendor.getVendorName());
+
+                    apDoc.setAccountId(details.getAccountId());
+                    apDoc.setItemId(details.getId());
+                    apDoc.setBaseAmount(details.getBaseAmount());
+                    apDoc.setLocalAmount(details.getLocalAmount());
+                    apDoc.setDescription(details.getDescription());
+                    apDoc.setInvoiceId(invoice.getId());
+                    apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+
+                    result.add(apDoc);
+                }
+
+            }
+        }
+
+        return result;
+    }
 //
 //    public Page<ArDocument> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
 //

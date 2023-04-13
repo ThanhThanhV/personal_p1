@@ -138,6 +138,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long fiscalYearId;
 
+    @Column
+    private Integer apDocType; //ar doc type 1: công nợ phải thu, 2: khách hàng trả trước, 3: thu tiền khách hàng
+
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
@@ -175,6 +178,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .approveBy(request.getApproveBy())
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
+                .apDocType(request.getApDocType())
                 .build();
     }
 
@@ -222,6 +226,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .approveBy(request.getApproveBy())
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
+                .apDocType(request.getApDocType())
                 .build();
     }
 
@@ -270,6 +275,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .approveBy(request.getApproveBy())
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
+                .apDocType(request.getApDocType())
                 .build();
     }
 }

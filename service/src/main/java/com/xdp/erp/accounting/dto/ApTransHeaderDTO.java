@@ -89,6 +89,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long invoiceFormatId;
 
+    private Integer apDocType;
+
 
     public static TransactionHeaderDTO toTransactionHeaderDTO(ApTransHeaderDTO request) {
         return TransactionHeaderDTO.builder()
