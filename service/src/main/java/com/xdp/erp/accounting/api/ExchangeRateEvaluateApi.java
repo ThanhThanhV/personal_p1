@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.ExRateEvaluateService;
+import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -136,6 +137,25 @@ public class ExchangeRateEvaluateApi {
             , Pageable pageable){
         try {
             return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage ExchangeRateEvaluate"
+            , description = "Change Stage ExchangeRateEvaluate"
+            , tags = { "ExchangeRateEvaluate" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity approve(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ApproveRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

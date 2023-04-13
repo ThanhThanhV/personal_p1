@@ -53,6 +53,11 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @Column
     private String exRateEvaluateNumber;
 
+    @Column
+    private Long approvedBy;
+    @Column
+    private Date approvedDate;
+
 
     public static ExRateEvaluate of(Long cid, String uid, ExRateEvaluateDTO request) {
         return ExRateEvaluate.builder()
@@ -79,7 +84,6 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
                 .id(request.getId())
                 .status(request.getStatus())
-
                 .fiscalYearId(request.getFiscalYearId())
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
@@ -90,6 +94,8 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .documentTypeId(request.getDocumentTypeId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
                 .build();
     }
 
@@ -107,6 +113,8 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .invoiceFormatId(request.getInvoiceFormatId())
                 .documentTypeId(request.getDocumentTypeId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
                 .build();
     }
 
