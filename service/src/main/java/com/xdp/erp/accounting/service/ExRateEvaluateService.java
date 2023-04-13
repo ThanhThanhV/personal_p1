@@ -165,28 +165,55 @@ public class ExRateEvaluateService {
             fromCurrencyIds.add(exchangeRate.getFromCurrency());
         }
 
-        var itemsData = repo.getEREItems(cid, EREHearder.getSobId(), accountsId);
+        var itemsData = repo.getEREItems(cid, EREHearder.getFiscalYearId(), EREHearder.getSobId(), fromCurrencyIds, accountsId);
 
         for (var item : itemsData) {
 
             var ereItem = new EREItem();
 
+            //accountId
             ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
             // +Partner
+
+            //documentNumber
             ereItem.setDocumentNumber(item.get("documentNumber").toString());
+
+            //documentTypeId
             ereItem.setDocumentTypeId(Long.parseLong(item.get("documentTypeId").toString()));
-            ereItem.setTransactionAmount(new BigDecimal(item.get("transactionAmount").toString()));
+
+            //transactionAmount
+            if (item.get("transactionAmount") != null) {
+                ereItem.setTransactionAmount(new BigDecimal(item.get("transactionAmount").toString()));
+            }else {
+                ereItem.setTransactionAmount(null);
+            }
+
+            //exchangeRateId
             ereItem.setExchangeRateId(Long.parseLong(item.get("exchangeRateId").toString()));
+
+            //exchangeRate
             ereItem.setDocumentExRate(new BigDecimal(item.get("exchangeRate").toString()));
-            ereItem.setExRateEvaluate(BigDecimal.ZERO);
-            ereItem.setDiffExRate(BigDecimal.ZERO);
+
+            var exRateEvaluate = exchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(item.get("fromCurrencyId"))).findAny().orElse(null);
+
+            if(exRateEvaluate != null){
+                ereItem.setExRateEvaluate(exRateEvaluate.getExchangeRate());
+            }else {
+                ereItem.setExRateEvaluate(null);
+            }
+
+            //diffExRate
+            var diffExRate = ereItem.getExRateEvaluate().multiply(ereItem.getTransactionAmount());
+
+            ereItem.setDiffExRate(diffExRate);
+
             ereItem.setTransactionItemId(Long.parseLong(item.get("transactionItemId").toString()));
             ereItem.setTransactionHeaderId(Long.parseLong(item.get("transactionHeaderId").toString()));
 
             ereItemRepo.save(ereItem);
         }
-        return result;
 
+        return result;
     }
 
     /**
