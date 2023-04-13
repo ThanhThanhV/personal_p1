@@ -37,7 +37,7 @@ public class ApDoc {
 
     private Long vendorId;
 
-    private String customerName;
+    private String vendorName;
 
     private Long exchangeRateId;
 

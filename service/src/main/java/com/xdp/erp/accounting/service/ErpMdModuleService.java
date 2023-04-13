@@ -137,6 +137,32 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public VendorDTO findByVendorId(Long cid, String uid, Long vendorId) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/" + vendorId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        };
+
+        VendorDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public List<AccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
 
 
