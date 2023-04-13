@@ -385,9 +385,9 @@ public class ApTransHeaderService {
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
 
-        var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, apTransHeader.getDocumentTypeId()).getInvoiceFormatId();
-
         if (!request.getStage().equals(apTransHeader.getTransStage())) {
+
+            var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, apTransHeader.getDocumentTypeId()).getInvoiceFormatId();
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
@@ -403,6 +403,12 @@ public class ApTransHeaderService {
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+
+                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
+                apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
+                apTransHeader.setFiscalYearId(period.getFiscalYearId());
 
                 for (var apDetails : listApDetails) {
 
@@ -436,11 +442,7 @@ public class ApTransHeaderService {
 
             apTransHeader.setUpdateBy(uid);
 
-            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
-            apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
-            var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
-            apTransHeader.setFiscalYearId(period.getFiscalYearId());
 
             var result = repo.save(apTransHeader);
 

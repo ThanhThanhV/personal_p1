@@ -442,11 +442,11 @@ public class ArTransHeaderService {
 
         var arTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ArTransHeader());
 
-        var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, arTransHeader.getDocumentTypeId()).getInvoiceFormatId();
-
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, arTransHeader.getDocumentTypeId()).getInvoiceFormatId();
 
                 arTransHeader.setApprovedBy(salePerson.getId());
                 arTransHeader.setApprovedDate(new Date());
@@ -459,6 +459,12 @@ public class ArTransHeaderService {
                 var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
+
+                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
+                arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
+                arTransHeader.setFiscalYearId(period.getFiscalYearId());
 
                 for (var arDetails : listArDetails) {
 
@@ -491,12 +497,6 @@ public class ArTransHeaderService {
             }
 
             arTransHeader.setUpdateBy(uid);
-
-            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
-            arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-
-            var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
-            arTransHeader.setFiscalYearId(period.getFiscalYearId());
 
             var result = repo.save(arTransHeader);
 
