@@ -66,6 +66,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
+                .diffExRate(request.getDiffExRate())
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .transactionItemId(request.getTransactionItemId())
 
@@ -89,6 +90,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
+                .diffExRate(request.getDiffExRate())
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .transactionItemId(request.getTransactionItemId())
 
