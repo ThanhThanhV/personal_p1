@@ -258,6 +258,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .dueDate(request.getDueDate())
                 .sobId(request.getSobId())
+                .invoiceFormatId(request.getInvoiceFormatId())
                 .transStage(request.getTransStage())
                 .creditAmount(request.getCreditAmount())
                 .debitAmount(request.getDebitAmount())
