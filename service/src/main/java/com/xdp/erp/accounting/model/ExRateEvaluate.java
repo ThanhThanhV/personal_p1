@@ -34,6 +34,8 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @Column
     private Long documentTypeId;
     @Column
+    private Long transactionTypeId;
+    @Column
     private Long sobId;
     @Column
     private Integer exRateEvaluateStage;
@@ -70,6 +72,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .docDate(request.getDocDate())
                 .description(request.getDescription())
                 .documentTypeId(request.getDocumentTypeId())
+                .transactionTypeId(request.getTransactionTypeId())
                 .build();
 
     }

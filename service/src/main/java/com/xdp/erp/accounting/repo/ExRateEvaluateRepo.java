@@ -22,6 +22,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.fiscalYearId as fiscalYearId " +
             ", e.periodId as periodId " +
             ", e.documentTypeId as documentTypeId " +
+            ", e.transactionTypeId as transactionTypeId " +
             ", e.sobId as sobId " +
             ", e.exRateEvaluateStage as exRateEvaluateStage " +
             ", e.postingDate as postingDate " +
