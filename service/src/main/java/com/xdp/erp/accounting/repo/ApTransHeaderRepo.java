@@ -76,6 +76,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.description as description " +
             ", a.createDate as createDate " +
             ", a.baseLineDate as baseLineDate " +
+            ", a.apDocType as apDocType " +
             ", a.createBy as createBy " +
             ", a.updateBy as updateBy " +
             ", a.modifiedDate as modifiedDate " +
