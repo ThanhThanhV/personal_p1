@@ -209,13 +209,13 @@ public class AccountHistoryService {
 
         var result = new ArrayList<ResultAccountForwardDTO>();
 
-        var listCarryForwardItem = carryForwardService.getItems(cid, uid, carryForwardId).getItemDTOS();
+        var listCarryForwardItemDTO = carryForwardService.getItems(cid, uid, carryForwardId).getItemDTOS();
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var listAccountIds = new HashSet<Long>();
 
-        for (var carryForwardItem : listCarryForwardItem) {
+        for (var carryForwardItem : listCarryForwardItemDTO) {
 
             listAccountIds.add(carryForwardItem.getAccountIdSender());
             listAccountIds.add(carryForwardItem.getAccountIdReceiver());
@@ -224,7 +224,7 @@ public class AccountHistoryService {
 
         var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, new ArrayList<>(listAccountIds), salePersonDTO.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
-        for (var carryForwardItem : listCarryForwardItem) {
+        for (var carryForwardItem : listCarryForwardItemDTO) {
 
             var resultAccountForwardDTO = new ResultAccountForwardDTO();
 
