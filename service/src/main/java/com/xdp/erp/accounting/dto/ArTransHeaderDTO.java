@@ -126,6 +126,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .exchangeRate(request.getExchangeRate())
                 .saleApproveId(request.getApprovedBy())
                 .approveDate(request.getApprovedDate())
+                .documentNumber(request.getDocumentNumber())
                 .build();
     }
 
