@@ -97,6 +97,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .documentTypeId(request.getDocumentTypeId())
+                .transactionTypeId(request.getTransactionTypeId())
                 .build();
     }
 
@@ -114,6 +115,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .invoiceFormatId(request.getInvoiceFormatId())
                 .documentTypeId(request.getDocumentTypeId())
+                .transactionTypeId(request.getTransactionTypeId())
                 .build();
     }
 
