@@ -49,6 +49,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long exchangeRateId;
 
     @Column
+    private BigDecimal exchangeRate;
+
+    @Column
     private Integer postingType; // 1 - thông thường | 2 - ghi âm | 3 - ghi đảo
 
     @Column
@@ -150,6 +153,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .documentTypeId(request.getDocumentTypeId())
                 .apType(request.getApType())
                 .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
@@ -198,6 +202,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .documentTypeId(request.getDocumentTypeId())
                 .apType(request.getApType())
                 .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
@@ -247,6 +252,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .documentTypeId(request.getDocumentTypeId())
                 .apType(request.getApType())
                 .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
