@@ -37,18 +37,15 @@ public class CarryForwardService {
 
     private final AccountHistoryRepo accountHistoryRepo;
 
-    private final AccountHistoryService accountHistoryService;
-
     private final CFEndBalanceRepo cfEndBalanceRepo;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, AccountHistoryService accountHistoryService, CFEndBalanceRepo cfEndBalanceRepo) {
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, CFEndBalanceRepo cfEndBalanceRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.transactionHeaderRepo = transactionHeaderRepo;
         this.transactionItemRepo = transactionItemRepo;
         this.carryForwardItemRepo = carryForwardItemRepo;
         this.accountHistoryRepo = accountHistoryRepo;
-        this.accountHistoryService = accountHistoryService;
         this.cfEndBalanceRepo = cfEndBalanceRepo;
     }
 
