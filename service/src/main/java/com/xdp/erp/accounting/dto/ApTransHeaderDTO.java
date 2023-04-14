@@ -29,6 +29,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
+    private BigDecimal exchangeRate;
+
     private Integer apType;
 
     private Integer postingType;

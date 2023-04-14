@@ -41,6 +41,8 @@ public class ApDoc {
 
     private Long exchangeRateId;
 
+    private BigDecimal exchangeRate;
+
     private Long termId;
 
     private Long  accountId;
@@ -69,6 +71,7 @@ public class ApDoc {
                 .dueDate(request.getDueDate())
                 .vendorId(request.getVendorId())
                 .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
                 .termId(request.getTermId())
                 .apDocType(request.getApType())
                 .baseLineDate(request.getBaseLineDate())
