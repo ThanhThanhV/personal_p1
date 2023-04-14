@@ -111,6 +111,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .saleApproveId(request.getApproveBy())
                 .approveDate(request.getApproveDate())
                 .documentNumber(request.getDocumentNumber())
+                .moduleId(request.getModuleId())
                 .build();
     }
 }
