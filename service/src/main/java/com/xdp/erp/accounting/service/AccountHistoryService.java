@@ -34,17 +34,17 @@ public class AccountHistoryService {
 
     private final CFEndBalanceRepo cfEndBalanceRepo;
 
-    private final CarryForwardItemRepo carryForwardItemRepo;
-
     private final CarryForwardRepo  carryForwardRepo;
 
+    private final CarryForwardService carryForwardService;
 
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardItemRepo carryForwardItemRepo, CarryForwardRepo carryForwardRepo) {
+
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardRepo carryForwardRepo, CarryForwardService carryForwardService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.cfEndBalanceRepo = cfEndBalanceRepo;
-        this.carryForwardItemRepo = carryForwardItemRepo;
         this.carryForwardRepo = carryForwardRepo;
+        this.carryForwardService = carryForwardService;
     }
 
 
@@ -209,22 +209,22 @@ public class AccountHistoryService {
 
         var result = new ArrayList<ResultAccountForwardDTO>();
 
-        var listCarryForwardItem = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+        var listCarryForwardItemDTO = carryForwardService.getItems(cid, uid, carryForwardId).getItemDTOS();
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var listAccountIds = new HashSet<Long>();
 
-        for (var carryForwardItem : listCarryForwardItem) {
+        for (var carryForwardItem : listCarryForwardItemDTO) {
 
             listAccountIds.add(carryForwardItem.getAccountIdSender());
             listAccountIds.add(carryForwardItem.getAccountIdReceiver());
 
         }
 
-        var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, listAccountIds.stream().collect(Collectors.toList()), salePersonDTO.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+        var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, new ArrayList<>(listAccountIds), salePersonDTO.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
-        for (var carryForwardItem : listCarryForwardItem) {
+        for (var carryForwardItem : listCarryForwardItemDTO) {
 
             var resultAccountForwardDTO = new ResultAccountForwardDTO();
 

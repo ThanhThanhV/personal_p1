@@ -446,15 +446,12 @@ public class ArTransHeaderService {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
-                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, arTransHeader.getDocumentTypeId()).getInvoiceFormatId();
-
                 arTransHeader.setApprovedBy(salePerson.getId());
                 arTransHeader.setApprovedDate(new Date());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var transHeaderDTO = ArTransHeaderDTO.toTransactionHeaderDTO(arTransHeader.toDTO());
-                transHeaderDTO.setInvoiceFormatId(invoiceFormatId);
 
                 var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
@@ -462,9 +459,7 @@ public class ArTransHeaderService {
 
                 var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
                 arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-
-                var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
-                arTransHeader.setFiscalYearId(period.getFiscalYearId());
+                arTransHeader.setFiscalYearId(glHeaderDTO.getFiscalYearId());
 
                 for (var arDetails : listArDetails) {
 

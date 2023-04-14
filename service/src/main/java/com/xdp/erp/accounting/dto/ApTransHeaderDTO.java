@@ -99,7 +99,6 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .documentHeaderText(request.getDescription())
-                .documentNumber(request.getDocumentNumber())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
@@ -111,6 +110,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .postingType(request.getPostingType())
                 .saleApproveId(request.getApproveBy())
                 .approveDate(request.getApproveDate())
+                .documentNumber(request.getDocumentNumber())
+                .moduleId(request.getModuleId())
                 .build();
     }
 }

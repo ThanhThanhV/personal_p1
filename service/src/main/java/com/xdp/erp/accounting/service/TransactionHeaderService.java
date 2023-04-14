@@ -138,13 +138,18 @@ public class TransactionHeaderService {
 
         // call api create invoiceFormatLog
 
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        if (request.getDocumentNumber() == null) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        }
 
         var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
 
         if (periodDTO != null) {
             obj.setPeriodId(periodDTO.getId());
+            if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                obj.setFiscalYearId(periodDTO.getFiscalYearId());
+            }
         }
 
         obj = repo.save(obj);

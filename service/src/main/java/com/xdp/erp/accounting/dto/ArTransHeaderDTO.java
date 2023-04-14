@@ -114,7 +114,6 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .documentHeaderText(request.getDescription())
-                .documentNumber(request.getDocumentNumber())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
@@ -127,6 +126,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .exchangeRate(request.getExchangeRate())
                 .saleApproveId(request.getApprovedBy())
                 .approveDate(request.getApprovedDate())
+                .documentNumber(request.getDocumentNumber())
+                .moduleId(request.getModuleId())
                 .build();
     }
 
