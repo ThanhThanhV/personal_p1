@@ -459,9 +459,7 @@ public class ArTransHeaderService {
 
                 var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
                 arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-
-                var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
-                arTransHeader.setFiscalYearId(period.getFiscalYearId());
+                arTransHeader.setFiscalYearId(glHeaderDTO.getFiscalYearId());
 
                 for (var arDetails : listArDetails) {
 

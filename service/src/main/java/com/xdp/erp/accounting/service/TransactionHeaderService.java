@@ -147,6 +147,9 @@ public class TransactionHeaderService {
 
         if (periodDTO != null) {
             obj.setPeriodId(periodDTO.getId());
+            if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                obj.setFiscalYearId(periodDTO.getFiscalYearId());
+            }
         }
 
         obj = repo.save(obj);
