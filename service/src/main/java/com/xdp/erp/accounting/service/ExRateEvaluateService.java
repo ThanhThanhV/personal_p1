@@ -467,39 +467,21 @@ public class ExRateEvaluateService {
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.rejected.v())) {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
-                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
-
-                var EREItems = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
-
-                if (EREItems != null) {
-                    for (var item : EREItems) {
+//                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
 //
-//                        EREHeader.setApprovedBy(salePerson.getId());
-//                        EREHeader.setApprovedDate(new Date());
-//                        EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
-
-//                                       .transactionTypeId(request.getTransactionTypeId())
-//                                .exchangeRateId(request.getExchangeRateId())
-//                                .documentTypeId(request.getDocumentTypeId())
-//                                .referenceDocument(request.getReferenceDocument())
-//                                .documentHeaderText(request.getDescription())
-//                                .documentNumber(request.getDocumentNumber())
-//                                .docDate(request.getDocDate())
-//                                .postingDate(request.getPostingDate())
-//                                .periodId(request.getPeriodId())
-//                                .transactionStage(request.getTransStage())
-//                                .transactionCreditAmount(request.getCreditAmount())
-//                                .transactionDebitAmount(request.getDebitAmount())
-//                                .salePersonId(request.getSalePersonId())
-//                                .sobId(request.getSobId())
-//                                .postingType(request.getPostingType())
-//                                .exchangeRate(request.getExchangeRate())
-//                                .saleApproveId(request.getApprovedBy())
-//                                .approveDate(request.getApprovedDate())
-
-                    }
-
-                }
+//                var EREItems = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
+//
+//                if (EREItems != null) {
+//                    for (var item : EREItems) {
+//
+////                        EREHeader.setApprovedBy(salePerson.getId());
+////                        EREHeader.setApprovedDate(new Date());
+////                        EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
+//
+//
+//                    }
+//
+//                }
 
 
 
