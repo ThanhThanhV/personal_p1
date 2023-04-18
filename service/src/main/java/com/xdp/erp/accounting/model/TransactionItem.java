@@ -46,12 +46,6 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
     @Column
     private String description;
 
-    @Column
-    private Integer sequence;
-
-    @Column
-    private Integer accountForwardType;
-
 
     public static TransactionItemDTO toDTO(TransactionItem request){
         return TransactionItemDTO.builder()
@@ -84,25 +78,10 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .build();
+
         object.setStatus(request.getStatus());
         return object;
     }
-
-//    public static TransactionItem ofFromTransItemTypeForward (TransItemTypeForward request){
-//        return TransactionItem.builder()
-//                .transactionHeaderId(request.getTransactionHeaderId())
-//                .accountId(request.getAccountId())
-//                .recordType(request.getRecordType())
-//                .originalAmount(request.getOriginalAmount())
-//                .localAmount(request.getLocalAmount())
-//                .description(request.getDescription())
-//                .itemUuid(request.getItemUuid())
-//                .build();
-//
-//    }
-
-
-
 
     public TransactionItemDTO toDTO(){
         return toDTO(this);

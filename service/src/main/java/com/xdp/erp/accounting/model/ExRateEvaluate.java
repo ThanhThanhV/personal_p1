@@ -57,6 +57,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
 
     @Column
     private Long approvedBy;
+
     @Column
     private Date approvedDate;
 

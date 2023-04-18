@@ -31,6 +31,8 @@ public class EREItemDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
+    private Long fromCurrencyId;
+
     private BigDecimal documentExRate;
 
     private BigDecimal exRateEvaluate;

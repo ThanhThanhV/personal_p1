@@ -368,17 +368,10 @@ public class CarryForwardService {
 
 
                     // create transaction item
-
-//                    var accountIds = new ArrayList<Long>();
-//                    accountIds.add(item.getAccountIdReceiver());
-//                    accountIds.add(item.getAccountIdSender());
-
-
                     TransactionItem itemCredit = new TransactionItem(); //Cos
                     itemCredit.setTransactionHeaderId(header.getId());
                     itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
                     itemCredit.setDescription(item.getDescription());
-                    itemCredit.setAccountForwardType(item.getAccountForwardType());
                     itemCredit.setCompanyId(cid);
                     itemCredit.setCreateBy(uid);
                     itemCredit.setUpdateBy(uid);
@@ -389,7 +382,6 @@ public class CarryForwardService {
                     itemDebit.setTransactionHeaderId(header.getId());
                     itemDebit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                     itemDebit.setDescription(item.getDescription());
-                    itemDebit.setAccountForwardType(item.getAccountForwardType());
                     itemDebit.setCompanyId(cid);
                     itemDebit.setCreateBy(uid);
                     itemDebit.setUpdateBy(uid);

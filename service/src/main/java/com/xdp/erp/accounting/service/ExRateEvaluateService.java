@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.EREItemDTO;
+import com.xdp.erp.accounting.dto.EREPostingDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.EREObjectDTO;
@@ -125,7 +125,12 @@ public class ExRateEvaluateService {
 
         }
 
-        createItem(cid, uid, result, listERERate, listEREObject);
+        var EREItems = createItem(cid, uid, result, listERERate, listEREObject);
+
+        if (EREItems != null) {
+            createPosting(cid, uid, result , EREItems);
+        }
+
 
         return result;
     }
@@ -196,6 +201,9 @@ public class ExRateEvaluateService {
                 //exchangeRateId
                 ereItem.setExchangeRateId(Long.parseLong(item.get("exchangeRateId").toString()));
 
+                //fromCurrencyId
+                ereItem.setFromCurrencyId(Long.parseLong(item.get("fromCurrencyId").toString()));
+
                 //exchangeRate
                 ereItem.setDocumentExRate(new BigDecimal(item.get("exchangeRate").toString()));
 
@@ -223,10 +231,51 @@ public class ExRateEvaluateService {
                 ereItem.setStatus(Constants.ENTITY_ACTIVE);
 
                 ereItemRepo.save(ereItem);
+
+                result.add(ereItem.toDTO());
             }
             return result;
         }
     }
+
+    public List<EREPostingDTO> createPosting(Long cid, String uid, CreateExRateEvaluate EREHeader, List<EREItemDTO> EREItems) {
+        var result = new ArrayList<EREPostingDTO>();
+
+        Map<String, BigDecimal> sumDiffExRate = new HashMap<>();
+
+        for (var item : EREItems){
+            String key = item.getAccountId() + "-" + item.getExchangeRateId();
+            BigDecimal sum = sumDiffExRate.getOrDefault(key, BigDecimal.ZERO);
+            sumDiffExRate.put(key, sum.add(item.getDiffExRate()));
+        }
+
+        for (Map.Entry<String, BigDecimal> entry : sumDiffExRate.entrySet()) {
+            var posting = new EREPostingDTO();
+
+            var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, EREHeader.getSobId());
+
+            String[] parts = entry.getKey().split("-");
+
+            posting.setExchangeRateEvaluateId(EREHeader.getId());
+            posting.setAccountId(Long.parseLong(parts[0]));
+            posting.setExchangeRateId(Long.parseLong(parts[1]));
+
+            //partnerId
+            if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+                posting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            } else if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
+                posting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
+            }
+            posting.setTransactionAmount(BigDecimal.ZERO);
+            posting.setLocalAmount(entry.getValue());
+            posting.setDescription(null);
+            posting.setContraAccountId(null);
+        }
+
+        return result;
+    }
+
+
 
     /**
      * update Account
