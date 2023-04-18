@@ -152,7 +152,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/search-by-ids" + vendorIdsParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/search-by-ids").queryParam("ids", vendorIdsParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
         };
 
