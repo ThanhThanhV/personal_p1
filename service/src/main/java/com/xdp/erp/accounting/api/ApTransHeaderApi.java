@@ -206,7 +206,7 @@ public class ApTransHeaderApi {
 //        }
 //    }
 
-    @GetMapping("/list-by-type/{vendorId}")
+    @GetMapping("/list-by-type")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by vendor Id"
             , description = "List by vendor Id "
