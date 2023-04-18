@@ -213,10 +213,10 @@ public class ArTransHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "CustomerId") @RequestParam Long customerId) {
+            , @Parameter(description = "CustomerId") @RequestParam String customerIds) {
         try{
              ;
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerId));
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

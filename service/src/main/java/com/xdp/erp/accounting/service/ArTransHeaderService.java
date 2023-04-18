@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -211,6 +212,7 @@ public class ArTransHeaderService {
 
                     if (itemDTO.getId() == null) {
                         ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
+                        item.setCustomerId(obj.getCustomerId());
                         item.setArTransHeaderId(obj.getId());
                         item.setCompanyId(cid);
                         item.setCreateBy(uid);
@@ -370,6 +372,7 @@ public class ArTransHeaderService {
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
+            transDetail.setCustomerId(request.getCustomerId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
@@ -527,7 +530,7 @@ public class ArTransHeaderService {
 
     }
 
-    public List<ArDoc> listByCustomerIdAndType(Long cid, String uid, Long customerId) {
+    public List<ArDoc> listByCustomerIdAndType(Long cid, String uid, String customerIds) {
 
         var result = new ArrayList<ArDoc>();
 
@@ -544,20 +547,22 @@ public class ArTransHeaderService {
         types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
         types.add(Constants.AR_DOC_TYPE.downPayment.v());
 
+        var customerIdsQuery = new ArrayList<Long>();
 
-        var listArTrans = repo.listByCustomerId(cid, customerId, types); //byType
+            for (var customerId : customerIds.split(",")) {
+                customerIdsQuery.add(Long.parseLong(customerId));
+            }
+
+
+
+        var listArTrans = repo.listByCustomerId(cid, customerIdsQuery, types); //byType
 
         if (listArTrans.isEmpty()) {
-            return null;
+            return result;
         }
 
-        var listCustomerIds = new HashSet<Long>();
 
-        for (ArTransHeader arTransHeader : listArTrans) {
-            listCustomerIds.add(arTransHeader.getCustomerId());
-        }
-
-        var listCustomer = erpMdModuleService.listCustomerByIds(cid, uid, listCustomerIds);
+        var listCustomer = erpMdModuleService.listCustomerByIds(cid, uid, new HashSet<>(customerIdsQuery));
 
         var listArTransIds = new ArrayList<Long>();
 
@@ -581,9 +586,10 @@ public class ArTransHeaderService {
 
                     var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
 
-                    arDoc.setCustomerId(customerDTO.getId());
-                    arDoc.setCustomerName(customerDTO.getCustomerName());
-
+                    arDoc.setCustomerId(arTrans.getCustomerId());
+                    if (customerDTO.getCustomerName() != null) {
+                        arDoc.setCustomerName(customerDTO.getCustomerName());
+                    }
                     arDoc.setAccountId(details.getAccountId());
                     arDoc.setItemId(details.getId());
                     arDoc.setBaseAmount(details.getBaseAmount());

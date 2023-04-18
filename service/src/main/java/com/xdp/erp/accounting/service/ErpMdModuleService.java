@@ -137,7 +137,10 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public VendorDTO findByVendorId(Long cid, String uid, Long vendorId) {
+    public List<VendorDTO> findByVendorIds(Long cid, String uid, Set<Long> vendorIds) {
+
+        var vendorIdsParam = String.join(",", vendorIds.stream().map(String::valueOf).toArray(String[]::new));
+
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();
@@ -149,11 +152,11 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/" + vendorId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/search-by-ids" + vendorIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
         };
 
-        VendorDTO result = null;
+        List<VendorDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
