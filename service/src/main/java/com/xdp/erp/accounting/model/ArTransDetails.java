@@ -44,6 +44,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private BigDecimal baseAmount;
     @Column
     private String description;
+
+    @Column
+    private Integer contraStatus;
     
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
@@ -54,6 +57,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .baseAmount(request.getBaseAmount())
                 .description(request.getDescription())
+                .contraStatus(request.getContraStatus())
 
                 .build();
 
@@ -76,6 +80,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .baseAmount(request.getBaseAmount())
                 .description(request.getDescription())
+                .contraStatus(request.getContraStatus())
                 .build();
     }
 

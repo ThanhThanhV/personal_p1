@@ -217,10 +217,10 @@ public class ApTransHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Vendor Id") @RequestParam Long vendorId) {
+            , @Parameter(description = "Vendor Id") @RequestParam String vendorIds) {
         try{
              ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorId));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

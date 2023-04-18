@@ -36,6 +36,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private String description;
 
+    private Integer contraStatus;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;

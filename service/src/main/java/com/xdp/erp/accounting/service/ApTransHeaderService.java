@@ -475,7 +475,7 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApDoc> listByVendorIdAndType(Long cid, String uid, Long vendorId) {
+    public List<ApDoc> listByVendorIdAndType(Long cid, String uid, String vendorIds) {
 
         var result = new ArrayList<ApDoc>();
 
@@ -492,9 +492,15 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.vendorInvoice.v());
         types.add(Constants.AP_DOC_TYPE.downPayment.v());
 
-        var listApTrans = repo.listByVendorId(cid, vendorId, types); //byType
+        var vendorIdQuery = new ArrayList<Long>();
 
-        var vendor = erpMdModuleService.findByVendorId(cid, uid, vendorId);
+        for (var vendorId : vendorIds.split(",")) {
+            vendorIdQuery.add(Long.parseLong(vendorId));
+        }
+
+        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types); //byType
+
+        var vendors = erpMdModuleService.findByVendorIds(cid, uid, new HashSet<>(vendorIdQuery));
 
         var listApTransIds = new ArrayList<Long>();
 
@@ -508,6 +514,8 @@ public class ApTransHeaderService {
 
             for (ApTransHeader apTrans : listApTrans) {
 
+                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
+
                 var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
@@ -516,8 +524,11 @@ public class ApTransHeaderService {
 
                     var apDoc = ApDoc.ofFromTransHeader(apTrans);
 
-                    apDoc.setVendorId(vendor.getId());
-                    apDoc.setVendorName(vendor.getVendorName());
+                    apDoc.setVendorId(apTrans.getVendorId());
+
+                    if (vendorDTO.getVendorName() != null) {
+                        apDoc.setVendorName(vendorDTO.getVendorName());
+                    }
 
                     apDoc.setAccountId(details.getAccountId());
                     apDoc.setItemId(details.getId());
