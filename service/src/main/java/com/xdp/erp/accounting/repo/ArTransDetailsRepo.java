@@ -27,4 +27,13 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("companyId") Long cid
             ,@Param("status") Integer status);
 
+    @Query(value = "select a " +
+            " from ArTransDetails a " +
+            " where (a.companyId = :companyId) " +
+            " and (a.contraStatus = :contraStatus or -1 = :contraStatus) "
+    )
+    List<ArTransDetails> listByContraStatus(
+            @Param("companyId") Long cid
+            ,@Param("contraStatus") Integer contraStatus);
+
 }

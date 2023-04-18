@@ -122,4 +122,17 @@ public class ApTransDetailService {
         return result;
     }
 
+    public List<ApTransDetailDTO> listByContraStatus(Long cid, Integer contraStatus) {
+
+        var result = new ArrayList<ApTransDetailDTO>();
+
+        List<ApTransDetails> items = repo.listByContraStatus(cid, contraStatus);
+
+        for (var item : items){
+            result.add(item.toDTO());
+        }
+
+        return result;
+    }
+
 }

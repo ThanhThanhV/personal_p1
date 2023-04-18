@@ -129,6 +129,19 @@ public class ArTransDetailsService {
         return result;
     }
 
+    public List<ArTransDetailsDTO> listByContraStatus(Long cid, Integer contraStatus) {
+
+        var result = new ArrayList<ArTransDetailsDTO>();
+
+        List<ArTransDetails> items = repo.listByContraStatus(cid, contraStatus);
+
+        for (var item : items){
+            result.add(item.toDTO());
+        }
+
+        return result;
+    }
+
 
 
 
