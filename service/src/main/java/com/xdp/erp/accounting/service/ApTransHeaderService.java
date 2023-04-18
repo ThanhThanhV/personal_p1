@@ -91,7 +91,7 @@ public class ApTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Long vendorId, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var exchangeRateIdsToQuery = new ArrayList<Long>();
@@ -116,7 +116,7 @@ public class ApTransHeaderService {
             toDate = c.getTime();
         }
 
-        return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, vendorId, pageable);
     }
 
     /**

@@ -54,9 +54,10 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, vendorId, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
