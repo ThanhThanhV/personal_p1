@@ -1,12 +1,12 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
-import com.xdp.erp.accounting.dto.ContraDetailsDTO;
+import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.model.ContraDetails;
+import com.xdp.erp.accounting.model.ClearingDetails;
 import com.xdp.erp.accounting.model.TransactionItem;
-import com.xdp.erp.accounting.repo.ContraDetailsRepo;
+import com.xdp.erp.accounting.repo.ClearingDetailsRepo;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -20,10 +20,10 @@ import java.util.List;
 @Service
 @Transactional
 @Log4j2
-public class ContraDetailsService {
-    private final ContraDetailsRepo repo;
+public class ClearingDetailsService {
+    private final ClearingDetailsRepo repo;
 
-    public ContraDetailsService(ContraDetailsRepo repo) {
+    public ClearingDetailsService(ClearingDetailsRepo repo) {
         this.repo = repo;
     }
 
@@ -34,10 +34,10 @@ public class ContraDetailsService {
      * request: payload update
      * **/
 
-    public ContraDetailsDTO create(Long cid, String uid, ContraDetailsDTO request) {
+    public ClearingDetailsDTO create(Long cid, String uid, ClearingDetailsDTO request) {
 //        valid(cid, request);
 
-        ContraDetails obj = ContraDetails.of(cid, uid, request);
+        ClearingDetails obj = ClearingDetails.of(cid, uid, request);
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -55,9 +55,9 @@ public class ContraDetailsService {
      * request: payload update
      * **/
 
-    public ContraDetailsDTO update(Long cid, String uid, Long id, ContraDetailsDTO request) {
+    public ClearingDetailsDTO update(Long cid, String uid, Long id, ClearingDetailsDTO request) {
 //        valid(cid, request);
-        ContraDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(ContraDetails.class, id));
+        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(ClearingDetails.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -72,8 +72,8 @@ public class ContraDetailsService {
      * id: id of record
      * **/
 
-    public ContraDetailsDTO markDelete(Long cid, String uid, Long id) {
-        ContraDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+    public ClearingDetailsDTO markDelete(Long cid, String uid, Long id) {
+        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -81,20 +81,20 @@ public class ContraDetailsService {
         return obj.toDTO();
     }
 
-    public ContraDetailsDTO findByCompanyIdAndId(Long cid, Long id) {
-        ContraDetails obj = repo.findByCompanyIdAndId(cid, id).orElse(new ContraDetails());
+    public ClearingDetailsDTO findByCompanyIdAndId(Long cid, Long id) {
+        ClearingDetails obj = repo.findByCompanyIdAndId(cid, id).orElse(new ClearingDetails());
         return obj.toDTO();
     }
 
-    public List<ContraDetailsDTO> listByArTransHeaderId(Long cid, Long arTransHeaderId) {
+    public List<ClearingDetailsDTO> listByClearingHeaderId(Long cid, Long arTransHeaderId) {
 
-        List<ContraDetails> items = repo.findAllByCompanyIdAndContraHeaderIdAndStatus(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
+        List<ClearingDetails> items = repo.findAllByCompanyIdAndClearingHeaderIdAndStatus(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
 
-        var result = new ArrayList<ContraDetailsDTO>();
+        var result = new ArrayList<ClearingDetailsDTO>();
 
         for (var item : items) {
 
-            var resultDetails = ContraDetails.toDTO(item);
+            var resultDetails = ClearingDetails.toDTO(item);
 
             result.add(resultDetails);
         }
@@ -102,11 +102,11 @@ public class ContraDetailsService {
         return result;
     }
 
-    public List<ContraDetailsDTO> getAll(Long cid, Integer status) {
+    public List<ClearingDetailsDTO> getAll(Long cid, Integer status) {
 
-        var result = new ArrayList<ContraDetailsDTO>();
+        var result = new ArrayList<ClearingDetailsDTO>();
 
-        List<ContraDetails> items = repo.getAll(cid, status);
+        List<ClearingDetails> items = repo.getAll(cid, status);
 
         for (var item : items){
             result.add(item.toDTO());

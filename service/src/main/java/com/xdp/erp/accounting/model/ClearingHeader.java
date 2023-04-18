@@ -1,8 +1,7 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.ContraHeaderDTO;
-import com.xdp.erp.accounting.dto.InvoiceDTO;
-import com.xdp.erp.accounting.request.CreateContraHeaderDTO;
+import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
+import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,7 +23,7 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class ContraHeader extends XDPBasePersistModel<Long> {
+public class ClearingHeader extends XDPBasePersistModel<Long> {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
@@ -68,8 +67,8 @@ public class ContraHeader extends XDPBasePersistModel<Long> {
 
 
 
-    public static ContraHeader of( ContraHeaderDTO request){
-        return ContraHeader.builder()
+    public static ClearingHeader of( ClearingHeaderDTO request){
+        return ClearingHeader.builder()
 
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
@@ -85,8 +84,8 @@ public class ContraHeader extends XDPBasePersistModel<Long> {
 
     }
 
-    public static ContraHeaderDTO toDTO(ContraHeader request){
-        return ContraHeaderDTO.builder()
+    public static ClearingHeaderDTO toDTO(ClearingHeader request){
+        return ClearingHeaderDTO.builder()
 
                 .id(request.getId())
                 .status(request.getStatus())
@@ -108,8 +107,8 @@ public class ContraHeader extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public static CreateContraHeaderDTO toCreateContraHeaderDTO(ContraHeader request){
-        return CreateContraHeaderDTO.builder()
+    public static CreateClearingHeaderDTO toCreateClearingHeaderDTO(ClearingHeader request){
+        return CreateClearingHeaderDTO.builder()
 
                 .id(request.getId())
                 .status(request.getStatus())
@@ -131,11 +130,11 @@ public class ContraHeader extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public ContraHeaderDTO toDTO(){
+    public ClearingHeaderDTO toDTO(){
         return toDTO(this);
     }
-    public CreateContraHeaderDTO toCreateContraHeaderDTO(){
-        return toCreateContraHeaderDTO(this);
+    public CreateClearingHeaderDTO toCreateClearingHeaderDTO(){
+        return toCreateClearingHeaderDTO(this);
     }
 
 }
