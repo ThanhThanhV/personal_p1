@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ContraHeaderDTO;
 import com.xdp.erp.accounting.dto.InvoiceDTO;
+import com.xdp.erp.accounting.request.CreateContraHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -28,28 +29,57 @@ public class ContraHeader extends XDPBasePersistModel<Long> {
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
-    @Column
-    private Date clearingDate;
-    @Column
-    private BigDecimal payAmountTotal;
 
     @Column
-    private BigDecimal transAmountTotal;
+    private Long transactionTypeId;
+    @Column
+    private Long documentTypeId;
 
     @Column
-    private BigDecimal balanceAmountTotal;
+    private Long exchangeRateId;
+
+    @Column
+    private String documentNumber;
+
+    @Column
+    private Date postingDate;
+
+    @Column
+    private Date docDate;
+
+    @Column
+    private Long periodId;
+
+    @Column
+    private Long sobId;
+
+    @Column
+    private Integer transactionStage;
+
+    @Column
+    private BigDecimal creditAmount;
+
+    @Column
+    private BigDecimal debitAmount;
+
+    @Column
+    private Long salePersonId;
 
 
 
 
-    public static ContraHeader of(Long cid, String uid, ContraHeaderDTO request){
+    public static ContraHeader of( ContraHeaderDTO request){
         return ContraHeader.builder()
 
-                .clearingDate(request.getClearingDate())
-                .payAmountTotal(request.getPayAmountTotal())
-                .transAmountTotal(request.getTransAmountTotal())
-                .balanceAmountTotal(request.getBalanceAmountTotal())
-
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .docDate(request.getDocDate())
+                .periodId(request.getPeriodId())
+                .sobId(request.getSobId())
+                .transactionStage(request.getTransactionStage())
 
                 .build();
 
@@ -65,16 +95,47 @@ public class ContraHeader extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
-                .clearingDate(request.getClearingDate())
-                .payAmountTotal(request.getPayAmountTotal())
-                .transAmountTotal(request.getTransAmountTotal())
-                .balanceAmountTotal(request.getBalanceAmountTotal())
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .docDate(request.getDocDate())
+                .periodId(request.getPeriodId())
+                .sobId(request.getSobId())
+                .transactionStage(request.getTransactionStage())
+
+                .build();
+    }
+
+    public static CreateContraHeaderDTO toCreateContraHeaderDTO(ContraHeader request){
+        return CreateContraHeaderDTO.builder()
+
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .docDate(request.getDocDate())
+                .periodId(request.getPeriodId())
+                .sobId(request.getSobId())
+                .transactionStage(request.getTransactionStage())
 
                 .build();
     }
 
     public ContraHeaderDTO toDTO(){
         return toDTO(this);
+    }
+    public CreateContraHeaderDTO toCreateContraHeaderDTO(){
+        return toCreateContraHeaderDTO(this);
     }
 
 }

@@ -15,15 +15,32 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ContraHeaderDTO extends XDPBaseDTO {
+
     private Long id;
 
-    private Date clearingDate;
+    private Long transactionTypeId;
+    
+    private Long documentTypeId;
+    
+    private Long exchangeRateId;
+    
+    private String documentNumber;
 
-    private BigDecimal payAmountTotal;
+    private Date postingDate;
+    
+    private Date docDate;
+    
+    private Long periodId;
+    
+    private Long sobId;
 
-    private BigDecimal transAmountTotal;
+    private Integer transactionStage;
+    
+    private BigDecimal creditAmount;
+    
+    private BigDecimal debitAmount;
 
-    private BigDecimal balanceAmountTotal;
+    private Long salePersonId;
 
 }
 

@@ -47,10 +47,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
     @Column
     private Integer contraStatus;
-
     @Column
     private Long customerId;
-    
+
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
 
@@ -62,7 +61,6 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .contraStatus(request.getContraStatus())
                 .customerId(request.getCustomerId())
-
                 .build();
 
     }

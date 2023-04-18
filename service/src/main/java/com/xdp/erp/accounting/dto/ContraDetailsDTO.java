@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.dto;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
@@ -14,32 +15,26 @@ import java.util.Date;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 public class ContraDetailsDTO extends XDPBaseDTO {
+
     private Long id;
 
-     
     private Long contraHeaderId;
 
-     
-    private Long apPaymentItemId;
+    private Long accountId;
 
-     
-    private Long apTransItemId;
+    private Integer recordType;
 
-     
-    private Long arPaymentItemId;
+    private BigDecimal baseAmount;
 
-     
-    private Long arTransItemId;
+    private BigDecimal localAmount;
 
-     
-    private BigDecimal payAmount;
+    private String description;
 
-     
-    private BigDecimal transAmount;
+    private Long referenceItemId;
 
-     
-    private BigDecimal balanceAmount;
+    private Integer type;
 
 }
 

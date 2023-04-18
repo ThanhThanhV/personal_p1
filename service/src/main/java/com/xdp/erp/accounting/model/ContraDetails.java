@@ -29,29 +29,23 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
 
-    @Column
     private Long contraHeaderId;
 
-    @Column
-    private Long apPaymentItemId;
+    private Long accountId;
 
-    @Column
-    private Long apTransItemId;
+    private Integer recordType;
 
-    @Column
-    private Long arPaymentItemId;
+    private BigDecimal baseAmount;
 
-    @Column
-    private Long arTransItemId;
+    private BigDecimal localAmount;
 
-    @Column
-    private BigDecimal payAmount;
+    private String description;
 
-    @Column
-    private BigDecimal transAmount;
+    private Long referenceItemId;
 
-    @Column
-    private BigDecimal balanceAmount;
+    private Integer type;
+
+    private Long objectId;
 
 
 
@@ -60,14 +54,11 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
         return ContraDetails.builder()
 
                 .contraHeaderId(request.getContraHeaderId())
-                .apPaymentItemId(request.getApPaymentItemId())
-                .apTransItemId(request.getApTransItemId())
-                .arPaymentItemId(request.getArPaymentItemId())
-                .arTransItemId(request.getArTransItemId())
-                .payAmount(request.getPayAmount())
-                .transAmount(request.getTransAmount())
-                .balanceAmount(request.getBalanceAmount())
-
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .baseAmount(request.getBaseAmount())
+                .localAmount(request.getLocalAmount())
+                .description(request.getDescription())
 
 
                 .build();
@@ -85,13 +76,14 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .contraHeaderId(request.getContraHeaderId())
-                .apPaymentItemId(request.getApPaymentItemId())
-                .apTransItemId(request.getApTransItemId())
-                .arPaymentItemId(request.getArPaymentItemId())
-                .arTransItemId(request.getArTransItemId())
-                .payAmount(request.getPayAmount())
-                .transAmount(request.getTransAmount())
-                .balanceAmount(request.getBalanceAmount())
+                .contraHeaderId(request.getContraHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .baseAmount(request.getBaseAmount())
+                .localAmount(request.getLocalAmount())
+                .description(request.getDescription())
+                .referenceItemId(request.getReferenceItemId())
+                .type(request.getType())
 
                 .build();
     }

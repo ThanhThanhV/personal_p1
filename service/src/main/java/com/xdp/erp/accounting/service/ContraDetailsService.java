@@ -1,0 +1,121 @@
+package com.xdp.erp.accounting.service;
+
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
+import com.xdp.erp.accounting.dto.ContraDetailsDTO;
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.ContraDetails;
+import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.repo.ContraDetailsRepo;
+import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@Transactional
+@Log4j2
+public class ContraDetailsService {
+    private final ContraDetailsRepo repo;
+
+    public ContraDetailsService(ContraDetailsRepo repo) {
+        this.repo = repo;
+    }
+
+
+    /** create Account
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     * **/
+
+    public ContraDetailsDTO create(Long cid, String uid, ContraDetailsDTO request) {
+//        valid(cid, request);
+
+        ContraDetails obj = ContraDetails.of(cid, uid, request);
+
+        obj.setCompanyId(cid);
+        obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+
+
+        return obj.toDTO();
+    }
+
+    /** update Account
+     * cid : id of company update
+     * uid: id of user update
+     * request: payload update
+     * **/
+
+    public ContraDetailsDTO update(Long cid, String uid, Long id, ContraDetailsDTO request) {
+//        valid(cid, request);
+        ContraDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(ContraDetails.class, id));
+        MapperUtils.copyWithoutAudit(request, obj);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj = repo.save(obj);
+
+        return obj.toDTO();
+    }
+
+    /** delete Account
+     * cid : id of company update
+     * uid: id of user update
+     * id: id of record
+     * **/
+
+    public ContraDetailsDTO markDelete(Long cid, String uid, Long id) {
+        ContraDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        obj.setStatus(Constants.ENTITY_INACTIVE);
+        obj.setUpdateBy(uid);
+        obj = repo.save(obj);
+
+        return obj.toDTO();
+    }
+
+    public ContraDetailsDTO findByCompanyIdAndId(Long cid, Long id) {
+        ContraDetails obj = repo.findByCompanyIdAndId(cid, id).orElse(new ContraDetails());
+        return obj.toDTO();
+    }
+
+    public List<ContraDetailsDTO> listByArTransHeaderId(Long cid, Long arTransHeaderId) {
+
+        List<ContraDetails> items = repo.findAllByCompanyIdAndContraHeaderIdAndStatus(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
+
+        var result = new ArrayList<ContraDetailsDTO>();
+
+        for (var item : items) {
+
+            var resultDetails = ContraDetails.toDTO(item);
+
+            result.add(resultDetails);
+        }
+
+        return result;
+    }
+
+    public List<ContraDetailsDTO> getAll(Long cid, Integer status) {
+
+        var result = new ArrayList<ContraDetailsDTO>();
+
+        List<ContraDetails> items = repo.getAll(cid, status);
+
+        for (var item : items){
+            result.add(item.toDTO());
+        }
+
+        return result;
+    }
+
+
+
+
+}
