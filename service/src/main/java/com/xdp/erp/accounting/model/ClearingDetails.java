@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.ContraDetailsDTO;
-import com.xdp.erp.accounting.dto.ContraHeaderDTO;
+import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -10,12 +9,10 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
-import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.math.BigDecimal;
-import java.util.Date;
 
 @Entity
 @Data
@@ -23,13 +20,13 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class ContraDetails extends XDPBasePersistModel<Long> {
+public class ClearingDetails extends XDPBasePersistModel<Long> {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
 
-    private Long contraHeaderId;
+    private Long clearingHeaderId;
 
     private Long accountId;
 
@@ -50,10 +47,10 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
 
 
 
-    public static ContraDetails of(Long cid, String uid, ContraDetailsDTO request){
-        return ContraDetails.builder()
+    public static ClearingDetails of(Long cid, String uid, ClearingDetailsDTO request){
+        return ClearingDetails.builder()
 
-                .contraHeaderId(request.getContraHeaderId())
+                .clearingHeaderId(request.getClearingHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .baseAmount(request.getBaseAmount())
@@ -65,8 +62,8 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
 
     }
 
-    public static ContraDetailsDTO toDTO(ContraDetails request){
-        return ContraDetailsDTO.builder()
+    public static ClearingDetailsDTO toDTO(ClearingDetails request){
+        return ClearingDetailsDTO.builder()
 
                 .id(request.getId())
                 .status(request.getStatus())
@@ -75,8 +72,8 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
-                .contraHeaderId(request.getContraHeaderId())
-                .contraHeaderId(request.getContraHeaderId())
+                .ClearingHeaderId(request.getClearingHeaderId())
+                .ClearingHeaderId(request.getClearingHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .baseAmount(request.getBaseAmount())
@@ -88,7 +85,7 @@ public class ContraDetails extends XDPBasePersistModel<Long> {
                 .build();
     }
 
-    public ContraDetailsDTO toDTO(){
+    public ClearingDetailsDTO toDTO(){
         return toDTO(this);
     }
 

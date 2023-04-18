@@ -16,11 +16,11 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-public class ContraDetailsDTO extends XDPBaseDTO {
+public class ClearingDetailsDTO extends XDPBaseDTO {
 
     private Long id;
 
-    private Long contraHeaderId;
+    private Long ClearingHeaderId;
 
     private Long accountId;
 

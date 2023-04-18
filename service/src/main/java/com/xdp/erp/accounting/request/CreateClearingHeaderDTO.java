@@ -1,9 +1,7 @@
 package com.xdp.erp.accounting.request;
 
-import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
-import com.xdp.erp.accounting.dto.ContraDetailsDTO;
-import com.xdp.erp.accounting.dto.ContraHeaderDTO;
+import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
+import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -17,9 +15,9 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-public class CreateContraHeaderDTO extends ContraHeaderDTO {
+public class CreateClearingHeaderDTO extends ClearingHeaderDTO {
 
-    private List<ContraDetailsDTO> items;
+    private List<ClearingDetailsDTO> items;
 
 
 

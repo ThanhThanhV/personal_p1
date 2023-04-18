@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ArTransHeader;
-import com.xdp.erp.accounting.model.ContraHeader;
+import com.xdp.erp.accounting.model.ClearingHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,11 +13,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public interface ContraHeaderRepo extends BaseRepo<ContraHeader, Long> {
+public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
 
-    Optional<ContraHeader> findByCompanyIdAndId(long cid, Long id);
+    Optional<ClearingHeader> findByCompanyIdAndId(long cid, Long id);
 
-//    List<ContraHeader> findByTransStage(Integer stage);
+//    List<ClearingHeader> findByTransStage(Integer stage);
 
 //    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 //

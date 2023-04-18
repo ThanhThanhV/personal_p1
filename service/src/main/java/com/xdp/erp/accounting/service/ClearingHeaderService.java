@@ -3,39 +3,31 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateContraHeaderDTO;
+import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang.StringUtils;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.*;
 
 @Service
 @Transactional
 @Log4j2
-public class ContraHeaderService {
-    private final ContraHeaderRepo repo;
+public class ClearingHeaderService {
+    private final ClearingHeaderRepo repo;
 
-    private final ContraDetailsRepo contraDetailsRepo;
+    private final ClearingDetailsRepo clearingDetailsRepo;
 
     private final ErpMdModuleService erpMdModuleService;
 
-
-    public ContraHeaderService(ContraHeaderRepo repo, ContraDetailsRepo contraDetailsRepo, ErpMdModuleService erpMdModuleService) {
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService) {
         this.repo = repo;
-        this.contraDetailsRepo = contraDetailsRepo;
+        this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
     }
 
@@ -47,14 +39,14 @@ public class ContraHeaderService {
      * request: payload update
      **/
 
-    public CreateContraHeaderDTO create(Long cid, String uid, CreateContraHeaderDTO request) {
+    public CreateClearingHeaderDTO create(Long cid, String uid, CreateClearingHeaderDTO request) {
 //        valid(cid, request);
 
-        var result = new CreateContraHeaderDTO();
+        var result = new CreateClearingHeaderDTO();
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        ContraHeader obj = ContraHeader.of(request);
+        ClearingHeader obj = ClearingHeader.of(request);
 
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
@@ -71,20 +63,20 @@ public class ContraHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        result = obj.toCreateContraHeaderDTO();
+        result = obj.toCreateClearingHeaderDTO();
 
-        var resultItemDTO = new ArrayList<ContraDetailsDTO>();
+        var resultItemDTO = new ArrayList<ClearingDetailsDTO>();
 
         for (var itemDTO : request.getItems()) {
 
-            itemDTO.setContraHeaderId(obj.getId());
+            itemDTO.setClearingHeaderId(obj.getId());
 
-            var details = ContraDetails.of(cid, uid, itemDTO);
+            var details = ClearingDetails.of(cid, uid, itemDTO);
             details.setCompanyId(cid);
             details.setCreateBy(uid);
             details.setUpdateBy(uid);
             details.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-            details = contraDetailsRepo.save(details);
+            details = clearingDetailsRepo.save(details);
 
             resultItemDTO.add(details.toDTO());
         }
@@ -132,8 +124,8 @@ public class ContraHeaderService {
      * id: id of record
      **/
 
-    public ContraHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ContraHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ContraHeader.class, id));
+    public ClearingHeaderDTO markDelete(Long cid, String uid, Long id) {
+        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ClearingHeader.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -157,17 +149,17 @@ public class ContraHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public ContraHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
-        ContraHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ContraHeader());
+    public ClearingHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ClearingHeader());
         return obj.toDTO();
     }
 
-    public List<CreateContraHeaderDTO> createMulti(Long cid, String uid, List<CreateContraHeaderDTO> requestDTOs) {
+    public List<CreateClearingHeaderDTO> createMulti(Long cid, String uid, List<CreateClearingHeaderDTO> requestDTOs) {
 //        validateTransactionSequence(cid, request);
 
-        var result = new ArrayList<CreateContraHeaderDTO>();
+        var result = new ArrayList<CreateClearingHeaderDTO>();
 
-        for (CreateContraHeaderDTO request : requestDTOs) {
+        for (CreateClearingHeaderDTO request : requestDTOs) {
 
             var arTransHeaderDTO = create(cid, uid, request);
 
@@ -178,44 +170,43 @@ public class ContraHeaderService {
     }
 
 
-    public List<ContraHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) {
-        var result = new ArrayList<ContraHeaderDTO>();
+    public List<ClearingHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) {
+        var result = new ArrayList<ClearingHeaderDTO>();
 
         for (ApproveRequest item : items) {
-            var contraHeaderDTO = changeStage(cid, uid, item);
-            result.add(contraHeaderDTO);
+            var clearingHeaderDTO = changeStage(cid, uid, item);
+            result.add(clearingHeaderDTO);
         }
 
         return result;
     }
 
 
-    public ContraHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) {
+    public ClearingHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) {
 
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        var contraHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ContraHeader());
+        var clearingHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ClearingHeader());
 
-        if (!request.getStage().equals(contraHeader.getTransactionStage())) {
+        if (!request.getStage().equals(clearingHeader.getTransactionStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
-//                contraHeader.setApprovedBy(salePerson.getId());
-//                contraHeader.setApprovedDate(new Date());
+//                clearingHeader.setApprovedBy(salePerson.getId());
+//                clearingHeader.setApprovedDate(new Date());
 
-                contraHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                clearingHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
             }
 
         } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            contraHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+            clearingHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
         } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
-            contraHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+            clearingHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         }
 
+        clearingHeader.setUpdateBy(uid);
 
-        contraHeader.setUpdateBy(uid);
-
-        var result = repo.save(contraHeader);
+        var result = repo.save(clearingHeader);
 
         return result.toDTO();
 
