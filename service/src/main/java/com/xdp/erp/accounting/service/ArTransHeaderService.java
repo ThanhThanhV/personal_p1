@@ -212,6 +212,7 @@ public class ArTransHeaderService {
 
                     if (itemDTO.getId() == null) {
                         ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
+                        item.setCustomerId(obj.getCustomerId());
                         item.setArTransHeaderId(obj.getId());
                         item.setCompanyId(cid);
                         item.setCreateBy(uid);
@@ -371,6 +372,7 @@ public class ArTransHeaderService {
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
+            transDetail.setCustomerId(request.getCustomerId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);

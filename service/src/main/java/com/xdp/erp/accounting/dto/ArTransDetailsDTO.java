@@ -38,6 +38,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Integer contraStatus;
 
+    private Long customerId;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;

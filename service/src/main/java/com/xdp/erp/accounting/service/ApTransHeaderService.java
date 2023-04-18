@@ -152,6 +152,7 @@ public class ApTransHeaderService {
 
                     if (itemDTO.getId() == null) {
                         ApTransDetails item = ApTransDetails.of(cid, uid, itemDTO);
+                        item.setVendorId(obj.getVendorId());
                         item.setApTransHeaderId(obj.getId());
                         item.setCompanyId(cid);
                         item.setCreateBy(uid);
@@ -312,6 +313,7 @@ public class ApTransHeaderService {
 
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
+            transDetail.setVendorId(request.getVendorId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
