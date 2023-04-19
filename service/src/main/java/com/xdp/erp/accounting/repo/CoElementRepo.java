@@ -17,7 +17,7 @@ public interface CoElementRepo extends BaseRepo<CoElement, Long> {
 
     List<CoElement> findByCompanyIdAndTransactionItemIdIn(Long cid, List<Long> transactionItemIds);
 
-    CoElement findByCompanyIdAndTransactionItemId(Long cid, Long transactionItemId);
+    Optional<CoElement> findByCompanyIdAndTransactionItemId(Long cid, Long transactionItemId);
 
     @Query(value = " select co " +
             " from CoElement co" +
