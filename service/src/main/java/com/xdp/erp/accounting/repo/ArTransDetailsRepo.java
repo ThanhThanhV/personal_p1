@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ArTransDetails;
-import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

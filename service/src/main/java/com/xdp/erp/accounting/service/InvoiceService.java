@@ -2,10 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.InvoiceDTO;
 import com.xdp.erp.accounting.model.Invoice;
-import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.erp.accounting.repo.InvoiceRepo;
-import com.xdp.erp.accounting.repo.TransactionItemRepo;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;

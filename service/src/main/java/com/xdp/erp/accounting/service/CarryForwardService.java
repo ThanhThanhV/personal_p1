@@ -29,9 +29,9 @@ public class CarryForwardService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    private final TransactionHeaderRepo transactionHeaderRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
 
-    private final TransactionItemRepo transactionItemRepo;
+    private final GlTransDetailsRepo glTransDetailsRepo;
 
     private final CarryForwardItemRepo carryForwardItemRepo;
 
@@ -39,11 +39,11 @@ public class CarryForwardService {
 
     private final CFEndBalanceRepo cfEndBalanceRepo;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, CFEndBalanceRepo cfEndBalanceRepo) {
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, CFEndBalanceRepo cfEndBalanceRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
-        this.transactionHeaderRepo = transactionHeaderRepo;
-        this.transactionItemRepo = transactionItemRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
         this.carryForwardItemRepo = carryForwardItemRepo;
         this.accountHistoryRepo = accountHistoryRepo;
         this.cfEndBalanceRepo = cfEndBalanceRepo;
@@ -293,11 +293,11 @@ public class CarryForwardService {
     }
 
 
-    public List<TransactionHeaderDTO> changeStage(Long cid, String uid, ApproveRequest request) {
+    public List<GlTransHeaderDTO> changeStage(Long cid, String uid, ApproveRequest request) {
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        var result = new ArrayList<TransactionHeaderDTO>();
+        var result = new ArrayList<GlTransHeaderDTO>();
 
         CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
 
@@ -332,10 +332,10 @@ public class CarryForwardService {
 
                 for (var item : listItems) {
 
-                    var headerDTO = new TransactionHeaderDTO();
+                    var headerDTO = new GlTransHeaderDTO();
                     MapperUtils.copyWithoutAudit(carryForward.toDTO(), headerDTO);
 
-                    TransactionHeader header = TransactionHeader.of(cid, uid, headerDTO);
+                    GlTransHeader header = GlTransHeader.of(cid, uid, headerDTO);
 
                     if (carryForward.getTransactionTypeId() != null) {
                         header.setTransactionTypeId(carryForward.getTransactionTypeId());
@@ -343,27 +343,27 @@ public class CarryForwardService {
 
                     header.setDocDate(carryForward.getDocDate());
                     header.setPostingDate(carryForward.getPostingDate());
-                    header.setApproveDate(new Date());
-                    header.setTransType(Constants.TRANS_TYPE_CARRY_FORWARD);
-                    header.setReferenceId(carryForward.getId());
+                    header.setApprovedDate(new Date());
+                    header.setFuncType(Constants.TRANS_TYPE_CARRY_FORWARD);
+                    header.setFuncId(carryForward.getId());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                    header.setSaleApproveId(salePersonDTO.getId());
+                    header.setApprovedBy(salePersonDTO.getId());
                     header.setCompanyId(cid);
                     header.setCreateBy(uid);
                     header.setUpdateBy(uid);
                     header.setStatus(Constants.ENTITY_ACTIVE);
 
-                    header = transactionHeaderRepo.save(header);
+                    header = glTransHeaderRepo.save(header);
 
-                    var sequence = transactionHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, header.getId());
+                    var sequence = glTransHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, header.getId());
 
                     var documentNumber = String.format("%010d", sequence);
 
                     header.setDocumentNumber(documentNumber);
                     header.setSequence(sequence);
 
-                    header = transactionHeaderRepo.save(header);
+                    header = glTransHeaderRepo.save(header);
                     result.add(header.toDTO());
 
 
@@ -374,8 +374,8 @@ public class CarryForwardService {
 //                    accountIds.add(item.getAccountIdSender());
 
 
-                    TransactionItem itemCredit = new TransactionItem(); //Cos
-                    itemCredit.setTransactionHeaderId(header.getId());
+                    GlTransDetails itemCredit = new GlTransDetails(); //Cos
+                    itemCredit.setGlTransHeaderId(header.getId());
                     itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
                     itemCredit.setDescription(item.getDescription());
                     itemCredit.setAccountForwardType(item.getAccountForwardType());
@@ -385,8 +385,8 @@ public class CarryForwardService {
                     itemCredit.setStatus(Constants.ENTITY_ACTIVE);
 
 
-                    TransactionItem itemDebit = new TransactionItem(); //nowj
-                    itemDebit.setTransactionHeaderId(header.getId());
+                    GlTransDetails itemDebit = new GlTransDetails(); //nowj
+                    itemDebit.setGlTransHeaderId(header.getId());
                     itemDebit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                     itemDebit.setDescription(item.getDescription());
                     itemDebit.setAccountForwardType(item.getAccountForwardType());
@@ -416,8 +416,8 @@ public class CarryForwardService {
                         itemDebit.setLocalAmount(BigDecimal.ZERO);
                     }
 
-                    transactionItemRepo.save(itemCredit);
-                    transactionItemRepo.save(itemDebit);
+                    glTransDetailsRepo.save(itemCredit);
+                    glTransDetailsRepo.save(itemDebit);
 
 
                 }

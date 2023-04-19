@@ -4,7 +4,6 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
@@ -14,7 +13,6 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,9 +37,9 @@ public class ApTransHeaderService {
 
     private final InvoiceRepo invoiceRepo;
 
-    private final TransactionHeaderService transactionHeaderService;
+    private final GlTransHeaderService glTransHeaderService;
 
-    private final TransactionItemService transactionItemService;
+    private final GlTransDetailsService glTransDetailsService;
 
     private final AccountHistoryService accountHistoryService;
 
@@ -49,15 +47,15 @@ public class ApTransHeaderService {
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
         this.invoiceRepo = invoiceRepo;
-        this.transactionHeaderService = transactionHeaderService;
-        this.transactionItemService = transactionItemService;
+        this.glTransHeaderService = glTransHeaderService;
+        this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
@@ -238,7 +236,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
-                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -396,9 +394,9 @@ public class ApTransHeaderService {
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-                var transHeaderDTO = ApTransHeaderDTO.toTransactionHeaderDTO(apTransHeader.toDTO());
+                var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
 
-                var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
@@ -411,8 +409,8 @@ public class ApTransHeaderService {
 
                 for (var apDetails : listApDetails) {
 
-                    var itemDTO = ApTransDetailDTO.toTransactionItemDTO(apDetails, glHeaderDTO);
-                    var resultItemDTO = transactionItemService.create(cid, uid, itemDTO);
+                    var itemDTO = ApTransDetailDTO.toGlTransDetailsDTO(apDetails, glHeaderDTO);
+                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
 
                     AccountHistoryDTO dto = new AccountHistoryDTO();
 

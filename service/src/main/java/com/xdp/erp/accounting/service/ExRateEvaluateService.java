@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -39,21 +38,21 @@ public class ExRateEvaluateService {
 
     private final EREObjectRepo ereObjectRepo;
 
-    private final TransactionHeaderRepo transactionHeaderRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
 
-    private final TransactionItemRepo transactionItemRepo;
+    private final GlTransDetailsRepo glTransDetailsRepo;
 
     private final ErpMdModuleService erpMdModuleService;
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
 
-    public ExRateEvaluateService(ExRateEvaluateRepo repo, ERERateRepo ereRateRepo, EREObjectRepo ereObjectRepo, TransactionHeaderRepo transactionHeaderRepo, TransactionItemRepo transactionItemRepo, ErpMdModuleService erpMdModuleService, EREItemRepo ereItemRepo, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ExRateEvaluateService(ExRateEvaluateRepo repo, ERERateRepo ereRateRepo, EREObjectRepo ereObjectRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, ErpMdModuleService erpMdModuleService, EREItemRepo ereItemRepo, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.ereRateRepo = ereRateRepo;
         this.ereObjectRepo = ereObjectRepo;
-        this.transactionHeaderRepo = transactionHeaderRepo;
-        this.transactionItemRepo = transactionItemRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.ereItemRepo = ereItemRepo;
         this.createInvoiceFormatService = createInvoiceFormatService;

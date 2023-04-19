@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -38,23 +37,23 @@ public class ArTransHeaderService {
 
     private final InvoiceRepo invoiceRepo;
 
-    private final TransactionHeaderService transactionHeaderService;
+    private final GlTransHeaderService glTransHeaderService;
 
-    private final TransactionItemService transactionItemService;
+    private final GlTransDetailsService glTransDetailsService;
 
     private final AccountHistoryService accountHistoryService;
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
         this.invoiceRepo = invoiceRepo;
-        this.transactionHeaderService = transactionHeaderService;
-        this.transactionItemService = transactionItemService;
+        this.glTransHeaderService = glTransHeaderService;
+        this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
@@ -297,7 +296,7 @@ public class ArTransHeaderService {
      **/
 
     public ArTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -454,9 +453,9 @@ public class ArTransHeaderService {
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-                var transHeaderDTO = ArTransHeaderDTO.toTransactionHeaderDTO(arTransHeader.toDTO());
+                var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
 
-                var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
@@ -466,8 +465,8 @@ public class ArTransHeaderService {
 
                 for (var arDetails : listArDetails) {
 
-                    var itemDTO = ArTransDetailsDTO.toTransactionItemDTO(arDetails, glHeaderDTO);
-                    var resultItemDTO = transactionItemService.create(cid, uid, itemDTO);
+                    var itemDTO = ArTransDetailsDTO.toGlTransDetailsDTO(arDetails, glHeaderDTO);
+                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
 
                     AccountHistoryDTO dto = new AccountHistoryDTO();
 

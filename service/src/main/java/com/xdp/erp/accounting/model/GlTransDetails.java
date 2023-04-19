@@ -1,8 +1,7 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
-import com.xdp.erp.md.share.request.TransItemTypeForward;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,14 +21,14 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class TransactionItem extends XDPBasePersistModel<Long> {
+public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
 
     @Column
-    private Long transactionHeaderId;
+    private Long glTransHeaderId;
 
     @Column
     private Long accountId;
@@ -53,8 +52,8 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
     private Integer accountForwardType;
 
 
-    public static TransactionItemDTO toDTO(TransactionItem request){
-        return TransactionItemDTO.builder()
+    public static GlTransDetailsDTO toDTO(GlTransDetails request){
+        return GlTransDetailsDTO.builder()
                 .id(request.getId())
                 .status(request.getStatus())
                 .createBy(request.getCreateBy())
@@ -62,7 +61,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
-                .transactionHeaderId(request.getTransactionHeaderId())
+                .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
@@ -73,11 +72,11 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
 
 
 
-    public static TransactionItem of(Long cid, String uid, TransactionItemDTO request){
-        TransactionItem object = TransactionItem.builder()
+    public static GlTransDetails of(Long cid, String uid, GlTransDetailsDTO request){
+        GlTransDetails object = GlTransDetails.builder()
                 .id(request.getId())
 
-                .transactionHeaderId(request.getTransactionHeaderId())
+                .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
@@ -90,7 +89,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
 
 //    public static TransactionItem ofFromTransItemTypeForward (TransItemTypeForward request){
 //        return TransactionItem.builder()
-//                .transactionHeaderId(request.getTransactionHeaderId())
+//                .glTransHeaderId(request.getglTransHeaderId())
 //                .accountId(request.getAccountId())
 //                .recordType(request.getRecordType())
 //                .originalAmount(request.getOriginalAmount())
@@ -104,7 +103,7 @@ public class TransactionItem extends XDPBasePersistModel<Long> {
 
 
 
-    public TransactionItemDTO toDTO(){
+    public GlTransDetailsDTO toDTO(){
         return toDTO(this);
     }
 }

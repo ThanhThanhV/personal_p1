@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
-import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.md.share.utils.Constants;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
@@ -10,14 +10,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
 @Log4j2
 public class CountService {
 
-    private final TransactionHeaderRepo transactionHeaderRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
 
     private final ArTransHeaderRepo arTransHeaderRepo;
 
@@ -25,8 +24,8 @@ public class CountService {
 
     private final ErpMdModuleService  erpMdModuleService;
 
-    public CountService(TransactionHeaderRepo transactionHeaderRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, ErpMdModuleService erpMdModuleService) {
-        this.transactionHeaderRepo = transactionHeaderRepo;
+    public CountService(GlTransHeaderRepo glTransHeaderRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, ErpMdModuleService erpMdModuleService) {
+        this.glTransHeaderRepo = glTransHeaderRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -43,7 +42,7 @@ public class CountService {
 
         long isUsed = 0L;
 
-        var countGL = transactionHeaderRepo.countByCompanyIdAndSalePersonIdInAndStatus(cid, salePersonIds, Constants.ENTITY_ACTIVE);
+        var countGL = glTransHeaderRepo.countByCompanyIdAndSalePersonIdInAndStatus(cid, salePersonIds, Constants.ENTITY_ACTIVE);
 
         if (countGL > 0) {
             isUsed = 1L;
@@ -68,7 +67,7 @@ public class CountService {
 
         long isUsed = 0L;
 
-        var countGL = transactionHeaderRepo.countByCompanyIdAndExchangeRateIdInAndStatus(cid, exRateIds, Constants.ENTITY_ACTIVE);
+        var countGL = glTransHeaderRepo.countByCompanyIdAndExchangeRateIdInAndStatus(cid, exRateIds, Constants.ENTITY_ACTIVE);
 
         if (countGL > 0) {
             isUsed = 1L;
@@ -90,7 +89,7 @@ public class CountService {
 
         var ap = apTransHeaderRepo.findByTransStage(3);
 
-        var gl = transactionHeaderRepo.findByTransactionStage(3);
+        var gl = glTransHeaderRepo.findByTransactionStage(3);
 
         var exchangeRate = new HashSet<Long>();
 
@@ -138,7 +137,7 @@ public class CountService {
             if (c != null) {
 
                 item.setFromCurrencyId(c.getFromCurrency());
-                transactionHeaderRepo.save(item);
+                glTransHeaderRepo.save(item);
             }
         }
 
