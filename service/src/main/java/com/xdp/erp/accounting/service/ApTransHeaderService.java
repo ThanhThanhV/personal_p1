@@ -170,10 +170,10 @@ public class ApTransHeaderService {
 
                             if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                                 item.setUpdateBy(uid);
-                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                                     item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
-                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                                     item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
 
@@ -328,10 +328,10 @@ public class ApTransHeaderService {
 
             if (transDetail.getLocalAmount() != null) {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                    if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                    if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                         transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
-                    if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                    if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                         transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                     transDetail = apTransDetailsRepo.save(transDetail);
@@ -423,7 +423,7 @@ public class ApTransHeaderService {
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                         dto.setCreditAmount(resultItemDTO.getTransactionAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }

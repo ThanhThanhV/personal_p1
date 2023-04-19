@@ -376,7 +376,7 @@ public class CarryForwardService {
 
                     GlTransDetails itemCredit = new GlTransDetails(); //Cos
                     itemCredit.setGlTransHeaderId(header.getId());
-                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
+                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                     itemCredit.setDescription(item.getDescription());
                     itemCredit.setAccountForwardType(item.getAccountForwardType());
                     itemCredit.setCompanyId(cid);
