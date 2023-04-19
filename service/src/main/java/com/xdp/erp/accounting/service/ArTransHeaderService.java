@@ -529,9 +529,9 @@ public class ArTransHeaderService {
 
     }
 
-    public List<ArDoc> listByCustomerIdAndType(Long cid, String uid, String customerIds) {
+    public List<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds) {
 
-        var result = new ArrayList<ArDoc>();
+        var result = new ArrayList<ArDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
@@ -581,7 +581,7 @@ public class ArTransHeaderService {
 
                 for (var details : listDetails) {
 
-                    var arDoc = ArDoc.ofFromTransHeader(arTrans);
+                    var arDoc = ArDocDTO.ofFromTransHeader(arTrans);
 
                     var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
 

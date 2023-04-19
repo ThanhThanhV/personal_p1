@@ -475,9 +475,9 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApDoc> listByVendorIdAndType(Long cid, String uid, String vendorIds) {
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds) {
 
-        var result = new ArrayList<ApDoc>();
+        var result = new ArrayList<ApDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
@@ -522,7 +522,7 @@ public class ApTransHeaderService {
 
                 for (var details : listDetails) {
 
-                    var apDoc = ApDoc.ofFromTransHeader(apTrans);
+                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
 
                     apDoc.setVendorId(apTrans.getVendorId());
 
