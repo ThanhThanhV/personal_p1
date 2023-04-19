@@ -73,4 +73,23 @@ public class ArTransDetailsApi {
         }
     }
 
+    @GetMapping("/list-by-contra-status")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Ar Trans Details by contra status "
+            , description = "View Ar Trans Details by contra status, path param is contra status"
+            , tags = { "ArTransDetails" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listByContraStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "contraStatus", defaultValue = "-1") Integer contraStatus){
+        try {
+            return ResponseUtils.handlerSuccess(service.listByContraStatus(cid, contraStatus));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

@@ -1,15 +1,14 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.model.TransactionHeader;
-import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.CoElementRepo;
-import com.xdp.erp.accounting.repo.TransactionHeaderRepo;
-import com.xdp.erp.accounting.repo.TransactionItemRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
+import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveTransactionRequest;
-import com.xdp.erp.md.share.request.CreateTransactionHeader;
+import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -28,10 +27,10 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 @Service
 @Transactional
 @Log4j2
-public class TransactionHeaderService {
-    private final TransactionHeaderRepo repo;
+public class GlTransHeaderService {
+    private final GlTransHeaderRepo repo;
 
-    private final TransactionItemRepo transactionItemRepo;
+    private final GlTransDetailsRepo glTransDetailsRepo;
 
     private final CoElementRepo coElementRepo;
 
@@ -41,9 +40,9 @@ public class TransactionHeaderService {
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public TransactionHeaderService(TransactionHeaderRepo repo, TransactionItemRepo transactionItemRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
-        this.transactionItemRepo = transactionItemRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryService = accountHistoryService;
@@ -112,12 +111,12 @@ public class TransactionHeaderService {
      * request: payload update
      **/
 
-    public TransactionHeaderDTO createSingleTransactionHeader(Long cid, String uid, TransactionHeaderDTO request) {
+    public GlTransHeaderDTO createSingleTransactionHeader(Long cid, String uid, GlTransHeaderDTO request) {
 //        valid(cid, request);
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        TransactionHeader obj = TransactionHeader.of(cid, uid, request);
+        GlTransHeader obj = GlTransHeader.of(cid, uid, request);
 
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
@@ -187,7 +186,7 @@ public class TransactionHeaderService {
         return result;
     }
 
-    public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer transType, Pageable pageable) {
+    public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer funcType, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var exchangeRateIdsToQuery = new ArrayList<Long>();
@@ -212,7 +211,7 @@ public class TransactionHeaderService {
             toDate = c.getTime();
         }
 
-        var result = repo.searchByType(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, transType, pageable);
+        var result = repo.searchByType(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, funcType, pageable);
 
         return result;
     }
@@ -224,10 +223,10 @@ public class TransactionHeaderService {
      * request: payload update
      **/
 
-    public TransactionHeaderDTO update(Long cid, String uid, Long id, CreateTransactionHeader request) {
+    public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
 //        valid(cid, request);
-        TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
-        var listItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 
         var listItemIds = new ArrayList<Long>();
 
@@ -248,15 +247,15 @@ public class TransactionHeaderService {
                 for (var itemDTO : request.getItems()) {
 
                     if (itemDTO.getId() == null) {
-                        TransactionItem item = TransactionItem.of(cid, uid, itemDTO);
-                        item.setTransactionHeaderId(obj.getId());
+                        GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
+                        item.setGlTransHeaderId(obj.getId());
                         item.setCompanyId(cid);
                         item.setCreateBy(uid);
                         item.setUpdateBy(uid);
                         item.setStatus(Constants.ENTITY_ACTIVE);
 
                         if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            transactionItemRepo.save(item);
+                            glTransDetailsRepo.save(item);
                         }
 
 
@@ -268,7 +267,7 @@ public class TransactionHeaderService {
                             MapperUtils.copyWithoutAudit(itemDTO, item);
 
                             item.setUpdateBy(uid);
-                            item = transactionItemRepo.save(item);
+                            item = glTransDetailsRepo.save(item);
                         }
                     }
 
@@ -289,7 +288,7 @@ public class TransactionHeaderService {
         } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
             obj.setReferenceDocument(request.getReferenceDocument());
-            obj.setDocumentHeaderText(request.getDocumentHeaderText());
+            obj.setDescription(request.getDescription());
 
         }
 
@@ -307,8 +306,8 @@ public class TransactionHeaderService {
      * id: id of record
      **/
 
-    public TransactionHeaderDTO markDelete(Long cid, String uid, Long id) {
-        TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+    public GlTransHeaderDTO markDelete(Long cid, String uid, Long id) {
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -332,16 +331,16 @@ public class TransactionHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public TransactionHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
-        TransactionHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionHeader());
+    public GlTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new GlTransHeader());
         return obj.toDTO();
     }
 
-    public List<TransactionHeaderDTO> listByReferenceId(Long cid, Long referenceId, Integer transType) {
+    public List<GlTransHeaderDTO> listByReferenceId(Long cid, Long funcId, Integer funcType) {
 
-        var result = new ArrayList<TransactionHeaderDTO>();
+        var result = new ArrayList<GlTransHeaderDTO>();
 
-        List<TransactionHeader> listTran = repo.findByCompanyIdAndReferenceIdAndTransTypeAndStatus(cid, referenceId, transType, Constants.ENTITY_ACTIVE);
+        List<GlTransHeader> listTran = repo.findByCompanyIdAndFuncIdAndFuncTypeAndStatus(cid, funcId, funcType, Constants.ENTITY_ACTIVE);
 
         for (var tran : listTran) {
             result.add(tran.toDTO());
@@ -351,11 +350,11 @@ public class TransactionHeaderService {
     }
 
 
-    public TransactionHeaderDTO create(Long cid, String uid, CreateTransactionHeader request) {
+    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
 //        validateTransactionSequence(cid, request);
 
-        TransactionHeaderDTO transactionHeaderDTO = TransactionHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
-        var result = createSingleTransactionHeader(cid, uid, transactionHeaderDTO);
+        GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
+        var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
 
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
@@ -381,10 +380,10 @@ public class TransactionHeaderService {
         }
 
 
-        for (TransactionItemDTO item : request.getItems()) {
-            item.setTransactionHeaderId(result.getId());
+        for (GlTransDetailsDTO item : request.getItems()) {
+            item.setGlTransHeaderId(result.getId());
 
-            TransactionItem transactionItem = TransactionItem.of(cid, uid, item);
+            GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
 
             /**
@@ -393,16 +392,16 @@ public class TransactionHeaderService {
 
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
 
-                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
 
-                    if (transactionItem.getLocalAmount() != null) {
-                        if (transactionItem.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    if (glTransDetails.getLocalAmount() != null) {
+                        if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
 
-                    if (transactionItem.getTransactionAmount() != null){
-                        transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    if (glTransDetails.getTransactionAmount() != null){
+                        glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
 
@@ -414,35 +413,35 @@ public class TransactionHeaderService {
 
             else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {   //ghi dao
 
-                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
-                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
-                if (transactionItem.getTransactionAmount() != null){
-                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                if (glTransDetails.getTransactionAmount() != null){
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
             } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
 
-                if (transactionItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    transactionItem.setLocalAmount(transactionItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
 
                 }
 
-                if (transactionItem.getTransactionAmount() != null){
-                    transactionItem.setTransactionAmount(transactionItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                if (glTransDetails.getTransactionAmount() != null){
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
 
             }
 
-            transactionItem.setCompanyId(cid);
-            transactionItem.setCreateBy(uid);
-            transactionItem.setUpdateBy(uid);
-            transactionItem.setStatus(Constants.ENTITY_ACTIVE);
+            glTransDetails.setCompanyId(cid);
+            glTransDetails.setCreateBy(uid);
+            glTransDetails.setUpdateBy(uid);
+            glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
 
 
-            CoElementDTO coElementDTO = CoElement.toDTOFromTransactionItem(cid, uid, item);
+            CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
             CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
             coElement.setCompanyId(cid);
@@ -450,13 +449,13 @@ public class TransactionHeaderService {
             coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-            if (transactionItem.getLocalAmount() != null) {
+            if (glTransDetails.getLocalAmount() != null) {
 
 
-                    transactionItem = transactionItemRepo.save(transactionItem);
+                    glTransDetails = glTransDetailsRepo.save(glTransDetails);
 
-                    if (listAccountIdType1.contains(transactionItem.getAccountId()) || listAccountIdType3.contains(transactionItem.getAccountId())) {
-                        coElement.setTransactionItemId(transactionItem.getId());
+                    if (listAccountIdType1.contains(glTransDetails.getAccountId()) || listAccountIdType3.contains(glTransDetails.getAccountId())) {
+                        coElement.setTransactionItemId(glTransDetails.getId());
                         coElementRepo.save(coElement);
                     }
 
@@ -467,12 +466,12 @@ public class TransactionHeaderService {
         return result;
     }
 
-    public List<TransactionHeaderDTO> createMulti(Long cid, String uid, List<CreateTransactionHeader> requestDTOs) {
+    public List<GlTransHeaderDTO> createMulti(Long cid, String uid, List<CreateGlTransHeader> requestDTOs) {
 //        validateTransactionSequence(cid, request);
 
-        var result = new ArrayList<TransactionHeaderDTO>();
+        var result = new ArrayList<GlTransHeaderDTO>();
 
-        for (CreateTransactionHeader request : requestDTOs) {
+        for (CreateGlTransHeader request : requestDTOs) {
 
             var transactionHeader = create(cid, uid, request);
 
@@ -482,10 +481,10 @@ public class TransactionHeaderService {
         return result;
     }
 
-    public TransactionHeaderDTO editFrom(Long cid, String uid, CreateTransactionHeader request) {
+    public GlTransHeaderDTO editFrom(Long cid, String uid, CreateGlTransHeader request) {
 //        validateTransactionSequence(cid, request);
 
-        var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new TransactionHeader());
+        var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new GlTransHeader());
 
         if (transactionHeader.getEditFromId() != null) {
             throw new BusinessException("cant-edit-from-this-transaction");
@@ -497,8 +496,8 @@ public class TransactionHeaderService {
         return result;
     }
 
-    public List<TransactionHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) {
-        var result = new ArrayList<TransactionHeaderDTO>();
+    public List<GlTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) {
+        var result = new ArrayList<GlTransHeaderDTO>();
 
         for (ApproveTransactionRequest item : items) {
             var transactionHeader = changeStage(cid, uid, item);
@@ -509,7 +508,7 @@ public class TransactionHeaderService {
     }
 
 
-    public TransactionHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
+    public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
 
         try {
             erpMdModuleService.getSalePersonByUid(cid, uid);
@@ -519,14 +518,14 @@ public class TransactionHeaderService {
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new TransactionHeader());
+        var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new GlTransHeader());
 
         if (request.getTransactionHeaderStage() != transactionHeader.getTransactionStage()) {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
-                transactionHeader.setSaleApproveId(salePersonDTO.getId());
-                transactionHeader.setApproveDate(new Date());
+                transactionHeader.setApprovedBy(salePersonDTO.getId());
+                transactionHeader.setApprovedDate(new Date());
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
@@ -538,7 +537,7 @@ public class TransactionHeaderService {
 
                 //update AccountHistory
 
-                var listTransactionItem = transactionItemRepo.findAllByCompanyIdAndTransactionHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
 
                 for (var item : listTransactionItem) {
 
@@ -552,7 +551,7 @@ public class TransactionHeaderService {
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
-                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                         dto.setCreditAmount(item.getTransactionAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
@@ -579,11 +578,11 @@ public class TransactionHeaderService {
 
     }
 
-    public TransactionHeaderDTO updateTransHeader(Long cid, String uid, Long id, TransactionHeaderDTO request) {
+    public GlTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, GlTransHeaderDTO request) {
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        var transactionHeader = repo.findByCompanyIdAndId(cid, id).orElse(new TransactionHeader());
+        var transactionHeader = repo.findByCompanyIdAndId(cid, id).orElse(new GlTransHeader());
 
         if (transactionHeader.isNew()) {
             throw new BusinessException("transaction-header-not-found");
@@ -602,9 +601,9 @@ public class TransactionHeaderService {
 
     }
 
-    public List<TransactionHeaderDTO> getAll(Long cid, Integer status){
+    public List<GlTransHeaderDTO> getAll(Long cid, Integer status){
 
-        var result = new ArrayList<TransactionHeaderDTO>();
+        var result = new ArrayList<GlTransHeaderDTO>();
 
         var listTransactionHeader = repo.getAll(cid, status);
 

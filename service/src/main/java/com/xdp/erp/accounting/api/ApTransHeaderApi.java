@@ -54,9 +54,10 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, vendorId, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -206,7 +207,7 @@ public class ApTransHeaderApi {
 //        }
 //    }
 
-    @GetMapping("/list-by-type/{vendorId}")
+    @GetMapping("/list-by-type")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by vendor Id"
             , description = "List by vendor Id "
@@ -217,10 +218,10 @@ public class ApTransHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Vendor Id") @RequestParam Long vendorId) {
+            , @Parameter(description = "Vendor Id") @RequestParam String vendorIds) {
         try{
              ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorId));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

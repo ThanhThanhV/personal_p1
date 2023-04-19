@@ -3,10 +3,8 @@ package com.xdp.erp.accounting.dto;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.CarryForwardDTO;
-import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
-import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -35,6 +33,10 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
     private BigDecimal baseAmount;
 
     private String description;
+
+    private Integer contraStatus;
+
+    private Long customerId;
 
     private Long segment01 = 0L;
 
@@ -88,13 +90,13 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     }
 
-    public static TransactionItemDTO toTransactionItemDTO(ArTransDetails request, TransactionHeaderDTO transactionHeaderDTO){
+    public static GlTransDetailsDTO toGlTransDetailsDTO(ArTransDetails request, GlTransHeaderDTO GlTransHeaderDTO){
 
-        TransactionItemDTO result = new TransactionItemDTO();
+        GlTransDetailsDTO result = new GlTransDetailsDTO();
 
         MapperUtils.copyWithoutAudit(request, result);
         result.setTransactionAmount(request.getBaseAmount());
-        result.setTransactionHeaderId(transactionHeaderDTO.getId());
+        result.setGlTransHeaderId(GlTransHeaderDTO.getId());
 
         return result;
 

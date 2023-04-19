@@ -1,11 +1,9 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
-import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.md.share.utils.Constants;
@@ -43,6 +41,7 @@ public class ApTransDetailService {
         obj.setCreateBy(uid);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
+        obj.setContraStatus(Constants.CONTRA_STATUS_OPEN);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -56,7 +55,7 @@ public class ApTransDetailService {
      * request: payload update
      * **/
     public ApTransDetailDTO update(Long cid, String uid,  Long id,ApTransDetailDTO request) {
-        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -72,7 +71,7 @@ public class ApTransDetailService {
      * request: payload update
      * **/
     public ApTransDetails markDelete(Long cid, String uid, Long id) {
-        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         obj.setUpdateBy(uid);
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj = repo.save(obj);
@@ -113,6 +112,19 @@ public class ApTransDetailService {
         var result = new ArrayList<ApTransDetailDTO>();
 
         List<ApTransDetails> items = repo.getAll(cid, status);
+
+        for (var item : items){
+            result.add(item.toDTO());
+        }
+
+        return result;
+    }
+
+    public List<ApTransDetailDTO> listByContraStatus(Long cid, Integer contraStatus) {
+
+        var result = new ArrayList<ApTransDetailDTO>();
+
+        List<ApTransDetails> items = repo.listByContraStatus(cid, contraStatus);
 
         for (var item : items){
             result.add(item.toDTO());

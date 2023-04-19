@@ -4,7 +4,6 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
@@ -14,7 +13,6 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,9 +37,9 @@ public class ApTransHeaderService {
 
     private final InvoiceRepo invoiceRepo;
 
-    private final TransactionHeaderService transactionHeaderService;
+    private final GlTransHeaderService glTransHeaderService;
 
-    private final TransactionItemService transactionItemService;
+    private final GlTransDetailsService glTransDetailsService;
 
     private final AccountHistoryService accountHistoryService;
 
@@ -49,15 +47,15 @@ public class ApTransHeaderService {
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, TransactionHeaderService transactionHeaderService, TransactionItemService transactionItemService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
         this.invoiceRepo = invoiceRepo;
-        this.transactionHeaderService = transactionHeaderService;
-        this.transactionItemService = transactionItemService;
+        this.glTransHeaderService = glTransHeaderService;
+        this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
@@ -91,7 +89,7 @@ public class ApTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Long vendorId, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var exchangeRateIdsToQuery = new ArrayList<Long>();
@@ -116,7 +114,7 @@ public class ApTransHeaderService {
             toDate = c.getTime();
         }
 
-        return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, vendorId, pageable);
     }
 
     /**
@@ -152,6 +150,7 @@ public class ApTransHeaderService {
 
                     if (itemDTO.getId() == null) {
                         ApTransDetails item = ApTransDetails.of(cid, uid, itemDTO);
+                        item.setVendorId(obj.getVendorId());
                         item.setApTransHeaderId(obj.getId());
                         item.setCompanyId(cid);
                         item.setCreateBy(uid);
@@ -171,10 +170,10 @@ public class ApTransHeaderService {
 
                             if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                                 item.setUpdateBy(uid);
-                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                                     item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
-                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                                     item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                                 }
 
@@ -237,7 +236,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
-                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionHeader.class, id));
+                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -312,6 +311,7 @@ public class ApTransHeaderService {
 
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
+            transDetail.setVendorId(request.getVendorId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
@@ -328,10 +328,10 @@ public class ApTransHeaderService {
 
             if (transDetail.getLocalAmount() != null) {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                    if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                    if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                         transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
-                    if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_HOLD) {
+                    if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                         transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                     transDetail = apTransDetailsRepo.save(transDetail);
@@ -394,9 +394,9 @@ public class ApTransHeaderService {
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-                var transHeaderDTO = ApTransHeaderDTO.toTransactionHeaderDTO(apTransHeader.toDTO());
+                var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
 
-                var glHeaderDTO = transactionHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
@@ -409,8 +409,8 @@ public class ApTransHeaderService {
 
                 for (var apDetails : listApDetails) {
 
-                    var itemDTO = ApTransDetailDTO.toTransactionItemDTO(apDetails, glHeaderDTO);
-                    var resultItemDTO = transactionItemService.create(cid, uid, itemDTO);
+                    var itemDTO = ApTransDetailDTO.toGlTransDetailsDTO(apDetails, glHeaderDTO);
+                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
 
                     AccountHistoryDTO dto = new AccountHistoryDTO();
 
@@ -423,7 +423,7 @@ public class ApTransHeaderService {
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_HOLD)) {
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                         dto.setCreditAmount(resultItemDTO.getTransactionAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
@@ -475,9 +475,9 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApDoc> listByVendorIdAndType(Long cid, String uid, Long vendorId) {
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds) {
 
-        var result = new ArrayList<ApDoc>();
+        var result = new ArrayList<ApDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
@@ -492,9 +492,15 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.vendorInvoice.v());
         types.add(Constants.AP_DOC_TYPE.downPayment.v());
 
-        var listApTrans = repo.listByVendorId(cid, vendorId, types); //byType
+        var vendorIdQuery = new ArrayList<Long>();
 
-        var vendor = erpMdModuleService.findByVendorId(cid, uid, vendorId);
+        for (var vendorId : vendorIds.split(",")) {
+            vendorIdQuery.add(Long.parseLong(vendorId));
+        }
+
+        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types); //byType
+
+        var vendors = erpMdModuleService.findByVendorIds(cid, uid, new HashSet<>(vendorIdQuery));
 
         var listApTransIds = new ArrayList<Long>();
 
@@ -508,16 +514,21 @@ public class ApTransHeaderService {
 
             for (ApTransHeader apTrans : listApTrans) {
 
+                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
+
                 var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
 
                 for (var details : listDetails) {
 
-                    var apDoc = ApDoc.ofFromTransHeader(apTrans);
+                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
 
-                    apDoc.setVendorId(vendor.getId());
-                    apDoc.setVendorName(vendor.getVendorName());
+                    apDoc.setVendorId(apTrans.getVendorId());
+
+                    if (vendorDTO.getVendorName() != null) {
+                        apDoc.setVendorName(vendorDTO.getVendorName());
+                    }
 
                     apDoc.setAccountId(details.getAccountId());
                     apDoc.setItemId(details.getId());

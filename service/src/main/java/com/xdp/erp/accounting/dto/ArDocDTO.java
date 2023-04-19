@@ -14,7 +14,7 @@ import java.util.Date;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ArDoc {
+public class ArDocDTO {
 
     private Long arHeaderId;
 
@@ -78,8 +78,8 @@ public class ArDoc {
 //                .build();
 //    }
 
-    public static ArDoc ofFromTransHeader(ArTransHeader request){
-        return ArDoc.builder()
+    public static ArDocDTO ofFromTransHeader(ArTransHeader request){
+        return ArDocDTO.builder()
 
                 .arHeaderId(request.getId())
                 .documentTypeId(request.getDocumentTypeId())

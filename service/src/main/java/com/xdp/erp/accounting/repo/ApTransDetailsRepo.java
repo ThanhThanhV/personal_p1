@@ -30,4 +30,13 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("companyId") Long cid
             , @Param("status") Integer status
     );
+
+    @Query(value = "select a " +
+            " from ApTransDetails a " +
+            " where (a.companyId = :companyId) " +
+            " and (a.contraStatus = :contraStatus or -1 = :contraStatus) "
+    )
+    List<ApTransDetails> listByContraStatus(
+            @Param("companyId") Long cid
+            ,@Param("contraStatus") Integer contraStatus);
 }

@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ArTransDetails;
-import com.xdp.erp.accounting.model.TransactionItem;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,5 +25,14 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> getAll(
             @Param("companyId") Long cid
             ,@Param("status") Integer status);
+
+    @Query(value = "select a " +
+            " from ArTransDetails a " +
+            " where (a.companyId = :companyId) " +
+            " and (a.contraStatus = :contraStatus or -1 = :contraStatus) "
+    )
+    List<ArTransDetails> listByContraStatus(
+            @Param("companyId") Long cid
+            ,@Param("contraStatus") Integer contraStatus);
 
 }

@@ -52,12 +52,12 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " from ApTransHeader a " +
             " where (a.companyId = :companyId) " +
             " and (a.status = 1) " +
-            " and (a.vendorId = :vendorId) " +
+            " and (a.vendorId in :vendorIds or 0 in :vendorIds) " +
             " and a.apType in :types "
     )
     List<ApTransHeader> listByVendorId(
             @Param("companyId") Long cid
-            , @Param("vendorId") Long vendorId
+            , @Param("vendorIds") List<Long> vendorId
             , @Param("types") List<Integer> types
     );
 
@@ -105,6 +105,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (a.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (a.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
             " and (a.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and (a.vendorId = :vendorId or 0 = :vendorId) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))" +
             " and (lower(coalesce(a.documentNumber, ''))" +
@@ -119,6 +120,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
             , @Param("fromDate" ) Date fromDate
             , @Param("toDate" ) Date toDate
+            , @Param("vendorId" ) Long vendorId
             , Pageable pageable
     );
 

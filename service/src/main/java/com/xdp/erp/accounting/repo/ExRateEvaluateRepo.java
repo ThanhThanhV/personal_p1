@@ -56,8 +56,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", t2.exchangeRateId as exchangeRateId " +
             ", t2.exchangeRate as exchangeRate " +
             ", t2.fromCurrencyId as fromCurrencyId " +
-            " from TransactionItem t1 " +
-            " left join TransactionHeader t2 on t1.transactionHeaderId = t2.id " +
+            " from GlTransDetails t1 " +
+            " left join GlTransHeader t2 on t1.glTransHeaderId = t2.id " +
             " where t1.companyId = :companyId"
             + " and t2.fiscalYearId = :fiscalYearId"
             + " and t2.sobId = :sobId"
