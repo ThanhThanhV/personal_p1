@@ -2,9 +2,9 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -90,14 +90,14 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .build();
     }
 
-    public static TransactionItemDTO toTransactionItemDTO(ApTransDetails request,
-                                                          TransactionHeaderDTO transactionHeaderDTO) {
+    public static GlTransDetailsDTO toGlTransDetailsDTO(ApTransDetails request,
+                                                          GlTransHeaderDTO glTransHeaderDTO) {
 
-        TransactionItemDTO result = new TransactionItemDTO();
+        GlTransDetailsDTO result = new GlTransDetailsDTO();
 
         MapperUtils.copyWithoutAudit(request, result);
         result.setTransactionAmount(request.getBaseAmount());
-        result.setTransactionHeaderId(transactionHeaderDTO.getId());
+        result.setGlTransHeaderId(glTransHeaderDTO.getId());
 
         return result;
 

@@ -4,7 +4,7 @@ import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CoElementDTO;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -130,7 +130,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
         return toDTO(this);
     }
 
-    public static CoElementDTO toDTOFromTransactionItem(Long cid, String uid, TransactionItemDTO item){
+    public static CoElementDTO toDTOFromTransDetailsDTO(Long cid, String uid, GlTransDetailsDTO item){
         return CoElementDTO.builder()
 
                 .accountId(item.getAccountId())

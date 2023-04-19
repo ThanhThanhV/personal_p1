@@ -1,11 +1,8 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
-import com.xdp.erp.accounting.model.ArTransDetails;
-import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.ClearingDetails;
-import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.ClearingDetailsRepo;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -73,7 +70,7 @@ public class ClearingDetailsService {
      * **/
 
     public ClearingDetailsDTO markDelete(Long cid, String uid, Long id) {
-        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ClearingDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

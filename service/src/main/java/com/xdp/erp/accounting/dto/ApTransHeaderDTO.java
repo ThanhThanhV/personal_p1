@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.TransactionHeaderDTO;
+import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -94,24 +94,22 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
     private Integer apDocType;
 
 
-    public static TransactionHeaderDTO toTransactionHeaderDTO(ApTransHeaderDTO request) {
-        return TransactionHeaderDTO.builder()
+    public static GlTransHeaderDTO toGlTransHeaderDTO(ApTransHeaderDTO request) {
+        return GlTransHeaderDTO.builder()
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
-                .documentHeaderText(request.getDescription())
+                .description(request.getDescription())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .periodId(request.getPeriodId())
                 .transactionStage(request.getTransStage())
-                .transactionCreditAmount(request.getCreditAmount())
-                .transactionDebitAmount(request.getDebitAmount())
                 .salePersonId(request.getSalePersonId())
                 .sobId(request.getSobId())
                 .postingType(request.getPostingType())
-                .saleApproveId(request.getApproveBy())
-                .approveDate(request.getApproveDate())
+                .approvedBy(request.getApproveBy())
+                .approvedDate(request.getApproveDate())
                 .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())
                 .build();

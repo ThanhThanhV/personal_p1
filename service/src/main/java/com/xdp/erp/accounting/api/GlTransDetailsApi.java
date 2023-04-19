@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.service.TransactionItemService;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
+import com.xdp.erp.accounting.service.GlTransDetailsService;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -15,15 +15,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("transaction-item")
+@RequestMapping("gl-trans-details")
 @RequiredArgsConstructor
-@Tag(name = "Transaction Item", description = "Transaction Item API ")
-public class TransactionItemApi {
-    private final TransactionItemService service;
+@Tag(name = "Gl Trans Detail", description = "Gl Trans Detail API ")
+public class GlTransDetailsApi {
+    private final GlTransDetailsService service;
 
     @PutMapping("/{id}")
     @ActionMapping(action = Permission.UPDATE)
-    @Operation(summary = "Update TransactionHeader by Id "
+    @Operation(summary = "Update Gl Trans Detail by Id "
             , description = "Update single Transaction, path param is TransactionId"
             , tags = { "TransactionItem" }
     )
@@ -33,7 +33,7 @@ public class TransactionItemApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-            , @RequestBody TransactionItemDTO dto) {
+            , @RequestBody GlTransDetailsDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
         } catch (Exception ex) {
@@ -62,8 +62,8 @@ public class TransactionItemApi {
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transaction Item by Id "
-            , description = "View single Transaction item, path param is TransactionItemId"
+    @Operation(summary = "View Gl Trans Detail by Id "
+            , description = "View single Gl Trans Detail, path param is TransactionItemId"
             , tags = { "TransactionItem" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -79,20 +79,20 @@ public class TransactionItemApi {
         }
     }
 
-    @GetMapping("/list/{transactionHeaderId}")
+    @GetMapping("/list/{glTransHeaderId}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View List Transaction Item by Id "
-            , description = "View list Transaction item, path param is TransactionHeader"
+    @Operation(summary = "View List Gl Trans Detail by Id "
+            , description = "View list Gl Trans Detail, path param is Gl Trans Detail"
             , tags = { "TransactionItem" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity listByTransactionHeaderId(
+    protected ResponseEntity listByGlTransHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "transactionHeaderId") Long transactionHeaderId){
+            , @Parameter(description = "Path Variable") @PathVariable(value = "glTransHeaderId") Long glTransHeaderId){
         try {
-            return ResponseUtils.handlerSuccess(service.listByTransactionHeaderId(cid, transactionHeaderId));
+            return ResponseUtils.handlerSuccess(service.listByGlTransHeaderId(cid, glTransHeaderId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -101,7 +101,7 @@ public class TransactionItemApi {
     @GetMapping("/get-all")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View All Transaction "
-            , description = "View All Transaction item"
+            , description = "View All Gl Trans Detail"
             , tags = { "TransactionItem" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"

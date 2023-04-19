@@ -1,11 +1,9 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
-import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.ApTransDetailsRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.md.share.utils.Constants;
@@ -15,7 +13,6 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
 import javax.transaction.Transactional;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,7 +55,7 @@ public class ApTransDetailService {
      * request: payload update
      * **/
     public ApTransDetailDTO update(Long cid, String uid,  Long id,ApTransDetailDTO request) {
-        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -74,7 +71,7 @@ public class ApTransDetailService {
      * request: payload update
      * **/
     public ApTransDetails markDelete(Long cid, String uid, Long id) {
-        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         obj.setUpdateBy(uid);
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj = repo.save(obj);

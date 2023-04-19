@@ -1,13 +1,11 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
-import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.model.TransactionItem;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -61,7 +59,7 @@ public class ArTransDetailsService {
 
     public ArTransDetailsDTO update(Long cid, String uid, Long id, ArTransDetailsDTO request) {
 //        valid(cid, request);
-        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -77,7 +75,7 @@ public class ArTransDetailsService {
      * **/
 
     public ArTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(TransactionItem.class, id));
+        ArTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
