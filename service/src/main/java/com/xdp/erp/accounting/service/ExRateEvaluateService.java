@@ -241,7 +241,6 @@ public class ExRateEvaluateService {
 
     public List<EREPostingDTO> createPosting(Long cid, String uid, CreateExRateEvaluate EREHeader, List<EREItemDTO> EREItems) {
         var result = new ArrayList<EREPostingDTO>();
-        var link = 0;
 
         Map<String, BigDecimal> sumDiffExRate = new HashMap<>();
 
@@ -254,8 +253,6 @@ public class ExRateEvaluateService {
         }
 
         for (Map.Entry<String, BigDecimal> entry : sumDiffExRate.entrySet()) {
-
-            link = link + 1;
 
             var posting = new EREPosting();
             var cancelPosting = new EREPosting();
@@ -287,7 +284,7 @@ public class ExRateEvaluateService {
             posting.setCreateBy(uid);
             posting.setUpdateBy(uid);
             posting.setStatus(Constants.ENTITY_ACTIVE);
-            posting.setLink(link);
+//            posting.setDocumentNumber();
             posting.setIsReverse(0);
 
             erePostingRepo.save(posting);
@@ -322,7 +319,7 @@ public class ExRateEvaluateService {
             cancelPosting.setCreateBy(uid);
             cancelPosting.setUpdateBy(uid);
             cancelPosting.setStatus(Constants.ENTITY_ACTIVE);
-            cancelPosting.setLink(link);
+//            cancelPosting.setDocumentNumber();
             cancelPosting.setIsReverse(1);
 
             erePostingRepo.save(cancelPosting);
@@ -343,7 +340,7 @@ public class ExRateEvaluateService {
                 offSetPosting.setPostingDate(EREHeader.getPostingDate());
                 offSetPosting.setDescription("Exchange rate evaluation");
                 offSetPosting.setOffSetAccountId(null);
-                offSetPosting.setLink(link);
+//                offSetPosting.setDocumentNumber();
                 offSetPosting.setCompanyId(cid);
                 offSetPosting.setCreateBy(uid);
                 offSetPosting.setUpdateBy(uid);
@@ -381,7 +378,7 @@ public class ExRateEvaluateService {
             cancelOffSetPosting.setCreateBy(uid);
             cancelOffSetPosting.setUpdateBy(uid);
             cancelOffSetPosting.setStatus(Constants.ENTITY_ACTIVE);
-            cancelOffSetPosting.setLink(link);
+//            cancelOffSetPosting.setDocumentNumber();
             cancelOffSetPosting.setIsReverse(1);
 
             erePostingRepo.save(cancelOffSetPosting);
@@ -667,47 +664,47 @@ public class ExRateEvaluateService {
 ////                        EREHeader.setApprovedBy(salePerson.getId());
 ////                        EREHeader.setApprovedDate(new Date());
 ////                        EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
-//
-//
-//                    }
-//
-//                }
-//                var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
-//
-//                var exchangeRateIds = new HashSet<Long>();
-//
-//                for (var ereRate : listERERate) {
-//                    exchangeRateIds.add(ereRate.getExchangeRateId());
-//                }
-//
-//                var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
-//
-//                var fromCurrencyIds = new HashSet<Long>();
-//                for (var exchangeRate : exchangeRateDTO){
-//                    fromCurrencyIds.add(exchangeRate.getFromCurrency());
-//                }
-//
-//                for (var currencyId : fromCurrencyIds) {
-//                    var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId());
-//
-//                    for (var accountPosting : listAccountPosting){
-//                        var transactionHeader = new TransactionHeader();
-//
-//                        transactionHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
-//                        transactionHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-////                        transactionHeader.setExchangeRateId();
-////                        transactionHeader.setExchangeRate();
-////                        transactionHeader.setDocumentHeaderText();
-////                        transactionHeader.setDocumentNumber();
-////                        transactionHeader.setReferenceDocument();
-////                        transactionHeader.setDocDate();
-////                        transactionHeader.setPostingDate();
-////                        transactionHeader.setFiscalPeriod();
-//                        transactionHeader.setSobId(EREHeader.getSobId());
-//                        transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-//
 //                    }
 //                }
+
+                var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
+
+                var exchangeRateIds = new HashSet<Long>();
+
+                for (var ereRate : listERERate) {
+                    exchangeRateIds.add(ereRate.getExchangeRateId());
+                }
+
+                var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
+
+                var fromCurrencyIds = new HashSet<Long>();
+                for (var exchangeRate : exchangeRateDTO){
+                    fromCurrencyIds.add(exchangeRate.getFromCurrency());
+                }
+
+                for (var currencyId : fromCurrencyIds) {
+                    var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId());
+
+                    for (var accountPosting : listAccountPosting){
+                        var transHeader = new GlTransHeader();
+                        transHeader.setApprovedBy(salePerson.getId());
+                        transHeader.setApprovedDate(new Date());
+
+                        transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
+                        transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
+//                        transHeader.setExchangeRateId();
+//                        transHeader.setExchangeRate();
+                        transHeader.setDescription("Exchange rate evaluate");
+//                        transHeader.setDocumentNumber();
+//                        transHeader.setReferenceDocument();
+//                        transHeader.setDocDate();
+//                        transHeader.setPostingDate();
+//                        transHeader.setFiscalPeriod();
+                        transHeader.setSobId(EREHeader.getSobId());
+                        transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                    }
+                }
 
             }
             var result = repo.save(EREHeader);

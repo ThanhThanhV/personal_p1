@@ -50,7 +50,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private Long offSetAccountId;
 
-    private Integer link;
+    private Long documentNumber;
 
     private Integer isReverse;
 
@@ -65,7 +65,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .offSetAccountId(request.getOffSetAccountId())
-                .link(request.getLink())
+                .documentNumber(request.getDocumentNumber())
                 .isReverse(request.getIsReverse())
                 .build();
     }
@@ -81,7 +81,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .offSetAccountId(request.getOffSetAccountId())
-                .link(request.getLink())
+                .documentNumber(request.getDocumentNumber())
                 .isReverse(request.getIsReverse())
                 .build();
     }
