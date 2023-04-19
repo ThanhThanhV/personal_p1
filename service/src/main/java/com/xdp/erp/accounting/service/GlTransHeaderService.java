@@ -351,7 +351,6 @@ public class GlTransHeaderService {
 
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-//        validateTransactionSequence(cid, request);
 
         GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
         var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
