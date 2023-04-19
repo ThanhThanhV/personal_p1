@@ -378,7 +378,6 @@ public class CarryForwardService {
                     itemCredit.setGlTransHeaderId(header.getId());
                     itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                     itemCredit.setDescription(item.getDescription());
-                    itemCredit.setAccountForwardType(item.getAccountForwardType());
                     itemCredit.setCompanyId(cid);
                     itemCredit.setCreateBy(uid);
                     itemCredit.setUpdateBy(uid);
@@ -389,7 +388,6 @@ public class CarryForwardService {
                     itemDebit.setGlTransHeaderId(header.getId());
                     itemDebit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                     itemDebit.setDescription(item.getDescription());
-                    itemDebit.setAccountForwardType(item.getAccountForwardType());
                     itemDebit.setCompanyId(cid);
                     itemDebit.setCreateBy(uid);
                     itemDebit.setUpdateBy(uid);
