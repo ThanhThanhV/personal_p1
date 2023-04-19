@@ -36,15 +36,12 @@ public class AccountHistoryService {
 
     private final CarryForwardRepo  carryForwardRepo;
 
-    private final CarryForwardService carryForwardService;
 
-
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardRepo carryForwardRepo, CarryForwardService carryForwardService) {
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardRepo carryForwardRepo ) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.cfEndBalanceRepo = cfEndBalanceRepo;
         this.carryForwardRepo = carryForwardRepo;
-        this.carryForwardService = carryForwardService;
     }
 
 
@@ -203,59 +200,27 @@ public class AccountHistoryService {
 
     }
 
-    public List<ResultAccountForwardDTO> getEndBalance(Long cid, String uid, Long carryForwardId) {
+    public List<AccountHistoryDTO> getEndBalance(Long cid, String accountIds, Long carryForwardId) {
 
         var carryForward = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, carryForwardId));
 
-        var result = new ArrayList<ResultAccountForwardDTO>();
+        var result = new ArrayList<AccountHistoryDTO>();
 
-        var listCarryForwardItemDTO = carryForwardService.getItems(cid, uid, carryForwardId).getItemDTOS();
-
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-
-        var listAccountIds = new HashSet<Long>();
-
-        for (var carryForwardItem : listCarryForwardItemDTO) {
-
-            listAccountIds.add(carryForwardItem.getAccountIdSender());
-            listAccountIds.add(carryForwardItem.getAccountIdReceiver());
-
+        var accountIdsToQuery = new ArrayList<Long>();
+        for (String x : accountIds.split(",")) {
+            accountIdsToQuery.add(Long.parseLong(x));
         }
 
-        var listAccountHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, new ArrayList<>(listAccountIds), salePersonDTO.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
-        for (var carryForwardItem : listCarryForwardItemDTO) {
+        for (var accountHistory : listAccHistory) {
 
-            var resultAccountForwardDTO = new ResultAccountForwardDTO();
-
-            resultAccountForwardDTO.setCarryForwardItemId(carryForwardItem.getId());
-            resultAccountForwardDTO.setSequence(carryForwardItem.getSequence());
-            resultAccountForwardDTO.setAccountForwardType(carryForwardItem.getAccountForwardType());
-
-            for (var accountHistory : listAccountHistory) {
-
-                if (accountHistory.getAccountId().equals(carryForwardItem.getAccountIdSender())) {
-
-                    resultAccountForwardDTO.setEndBalanceSender(accountHistory.getEndBalance());
-                    resultAccountForwardDTO.setAccountIdSender(accountHistory.getAccountId());
-                    resultAccountForwardDTO.setLocalAmount(accountHistory.getEndBalance());
-
-                }
-
-                if (accountHistory.getAccountId().equals(carryForwardItem.getAccountIdReceiver())) {
-
-                    resultAccountForwardDTO.setEndBalanceReceiver(accountHistory.getEndBalance());
-                    resultAccountForwardDTO.setAccountIdReceiver(accountHistory.getAccountId());
-
-                }
-
-            }
-
-            result.add(resultAccountForwardDTO);
+            result.add(accountHistory.toDTO());
 
         }
 
         return result;
+
 
     }
 
