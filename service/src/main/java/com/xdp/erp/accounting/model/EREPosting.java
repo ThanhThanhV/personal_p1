@@ -9,12 +9,10 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
-import javax.persistence.Table;
+import javax.persistence.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 @Entity
@@ -34,7 +32,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private Long accountId;
 
-    private Long exchangeRateId;
+    private Long fromCurrencyId;
 
     private Long partnerId;
 
@@ -44,21 +42,31 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private BigDecimal localAmount;
 
+    private Date docDate;
+
+    private Date postingDate;
+
     private String description;
 
-    private Long contraAccountId;
+    private Long offSetAccountId;
+
+    private Integer link;
+
+    private Integer isReverse;
 
     public static EREPosting of(Long cid, String uid, EREPostingDTO request) {
         return EREPosting.builder()
                 .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .accountId(request.getAccountId())
-                .exchangeRateId(request.getExchangeRateId())
+                .fromCurrencyId(request.getFromCurrencyId())
                 .partnerId(request.getPartnerId())
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
-                .contraAccountId(request.getContraAccountId())
+                .offSetAccountId(request.getOffSetAccountId())
+                .link(request.getLink())
+                .isReverse(request.getIsReverse())
                 .build();
     }
 
@@ -66,14 +74,15 @@ public class EREPosting extends XDPBasePersistModel<Long> {
         return EREPostingDTO.builder()
                 .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .accountId(request.getAccountId())
-                .exchangeRateId(request.getExchangeRateId())
+                .fromCurrencyId(request.getFromCurrencyId())
                 .partnerId(request.getPartnerId())
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
-                .contraAccountId(request.getContraAccountId())
-
+                .offSetAccountId(request.getOffSetAccountId())
+                .link(request.getLink())
+                .isReverse(request.getIsReverse())
                 .build();
     }
 

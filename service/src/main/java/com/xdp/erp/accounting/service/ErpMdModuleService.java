@@ -381,7 +381,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/set-of-book").queryParam("sobId", sobId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/set-of-book").queryParam("sobId", sobId);
 
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };

@@ -68,9 +68,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private Long editFromId;
 
     @Column
-    private Long sequence;
-
-    @Column
     private Long salePersonId;
 
     @Column

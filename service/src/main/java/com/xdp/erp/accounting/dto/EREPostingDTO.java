@@ -7,7 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Data
 @SuperBuilder
@@ -21,7 +23,7 @@ public class EREPostingDTO extends XDPBaseDTO {
 
     private Long accountId;
 
-    private Long exchangeRateId;
+    private Long fromCurrencyId;
 
     private Long partnerId;
 
@@ -31,9 +33,17 @@ public class EREPostingDTO extends XDPBaseDTO {
 
     private BigDecimal localAmount;
 
+    private Date docDate;
+
+    private Date postingDate;
+
     private String description;
 
-    private Long contraAccountId;
+    private Long offSetAccountId;
+
+    private Integer link;
+
+    private Integer isReverse;
 
 }
 
