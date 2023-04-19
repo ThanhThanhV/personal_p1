@@ -1,8 +1,9 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -20,8 +21,11 @@ import java.util.List;
 public class GlTransDetailsService {
     private final GlTransDetailsRepo repo;
 
-    public GlTransDetailsService(GlTransDetailsRepo repo) {
+    private final CoElementRepo coElementRepo;
+
+    public GlTransDetailsService(GlTransDetailsRepo repo, CoElementRepo coElementRepo) {
         this.repo = repo;
+        this.coElementRepo = coElementRepo;
     }
 
 
@@ -143,7 +147,17 @@ public class GlTransDetailsService {
         var result = new ArrayList<GlTransDetailsDTO>();
 
         for (var item : items){
-            var dto = GlTransDetails.toDTO(item);
+
+            var dto = new GlTransDetailsDTO();
+
+            var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, item.getId()).orElse(new CoElement());
+
+            if (!co.isNew()){
+                dto = GlTransDetails.setSegment(item, co);
+            } else {
+                dto = item.toDTO();
+            }
+
             result.add(dto);
         }
 

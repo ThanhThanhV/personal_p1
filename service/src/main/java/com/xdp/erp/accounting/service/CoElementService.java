@@ -203,6 +203,6 @@ public class CoElementService {
     }
 
     public CoElement findByTransactionItemId(Long cid, Long id) {
-        return repo.findByCompanyIdAndTransactionItemId(cid, id);
+        return repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
     }
 }
