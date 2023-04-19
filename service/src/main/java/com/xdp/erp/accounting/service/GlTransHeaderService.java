@@ -224,7 +224,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
-//        valid(cid, request);
+
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 

@@ -54,7 +54,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -69,7 +68,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     public static GlTransDetails of(Long cid, String uid, GlTransDetailsDTO request){
         GlTransDetails object = GlTransDetails.builder()
                 .id(request.getId())
-
                 .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -81,21 +79,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
         object.setStatus(request.getStatus());
         return object;
     }
-
-
-//    public static TransactionItem ofFromTransItemTypeForward (TransItemTypeForward request){
-//        return TransactionItem.builder()
-//                .glTransHeaderId(request.getglTransHeaderId())
-//                .accountId(request.getAccountId())
-//                .recordType(request.getRecordType())
-//                .originalAmount(request.getOriginalAmount())
-//                .localAmount(request.getLocalAmount())
-//                .description(request.getDescription())
-//                .itemUuid(request.getItemUuid())
-//                .build();
-//
-//    }
-
 
     public GlTransDetailsDTO toDTO(){
         return toDTO(this);

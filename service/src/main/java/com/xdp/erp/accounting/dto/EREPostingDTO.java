@@ -41,7 +41,7 @@ public class EREPostingDTO extends XDPBaseDTO {
 
     private Long offSetAccountId;
 
-    private Integer link;
+    private Long documentNumber;
 
     private Integer isReverse;
 
