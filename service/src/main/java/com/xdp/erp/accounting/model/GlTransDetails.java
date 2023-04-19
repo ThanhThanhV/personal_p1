@@ -48,8 +48,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Integer sequence;
 
-    @Column
-    private Integer accountForwardType;
 
 
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
