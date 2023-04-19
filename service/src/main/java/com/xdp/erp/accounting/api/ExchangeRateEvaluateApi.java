@@ -87,9 +87,9 @@ public class ExchangeRateEvaluateApi {
 
     @GetMapping("/items/{id}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transaction by Id "
-            , description = "View single Transaction, path param is TransactionId"
-            , tags = { "TransactionHeader" }
+    @Operation(summary = "View EREItems by Id "
+            , description = "View EREItems, path param is ExchangeRateEvaluateId"
+            , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -156,6 +156,24 @@ public class ExchangeRateEvaluateApi {
             , @RequestBody ApproveRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+    @GetMapping("/posting/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View EREPosting by Id "
+            , description = "View EREPosting, path param is ExchangeRateEvaluateId"
+            , tags = { "ExchangeRateEvaluate" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getPostingById(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.listEREPostingById(cid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -368,6 +368,35 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountDTO> listAccountBySobId(Long cid, String uid, Long sobId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/set-of-book").queryParam("sobId", sobId);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public ExchangeRateDTO getExchangeRate(Long cid, String uid, Long exchangeRateId) {
 
         RestTemplate restTemplate = new RestTemplate();

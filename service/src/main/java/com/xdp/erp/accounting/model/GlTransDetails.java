@@ -45,10 +45,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private String description;
 
-    @Column
-    private Integer sequence;
-
-
 
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
         return GlTransDetailsDTO.builder()
@@ -81,9 +77,11 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .build();
+
         object.setStatus(request.getStatus());
         return object;
     }
+
 
 //    public static TransactionItem ofFromTransItemTypeForward (TransItemTypeForward request){
 //        return TransactionItem.builder()
@@ -97,8 +95,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
 //                .build();
 //
 //    }
-
-
 
 
     public GlTransDetailsDTO toDTO(){

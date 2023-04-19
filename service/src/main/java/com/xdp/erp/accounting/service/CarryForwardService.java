@@ -361,7 +361,6 @@ public class CarryForwardService {
                     var documentNumber = String.format("%010d", sequence);
 
                     header.setDocumentNumber(documentNumber);
-                    header.setSequence(sequence);
 
                     header = glTransHeaderRepo.save(header);
                     result.add(header.toDTO());
