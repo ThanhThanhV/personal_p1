@@ -132,7 +132,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
@@ -153,7 +152,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .invoiceFormatId(request.getInvoiceFormatId())
 
-
                 .build();
     }
 
@@ -165,7 +163,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
+                .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
