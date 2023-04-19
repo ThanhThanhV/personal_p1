@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.model.ApTransHeader;
-import com.xdp.erp.accounting.model.ArTransHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,7 +13,7 @@ import java.util.Date;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ApDoc {
+public class ApDocDTO {
     private Long apHeaderId;
 
     private Long transactionTypeId;
@@ -57,8 +56,8 @@ public class ApDoc {
 
     private Long itemId;
 
-    public static ApDoc ofFromTransHeader(ApTransHeader request){
-        return ApDoc.builder()
+    public static ApDocDTO ofFromTransHeader(ApTransHeader request){
+        return ApDocDTO.builder()
 
                 .apHeaderId(request.getId())
                 .documentTypeId(request.getDocumentTypeId())
