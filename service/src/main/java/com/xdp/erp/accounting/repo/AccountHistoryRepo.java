@@ -21,11 +21,13 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
 
     List<AccountHistory> findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(Long cid, List<Long> accountIds, Long companyCodeId, Long periodId, Integer status);
 
-    @Query(value = "select max(ah.sequence) " +
+    @Query(value = "select ah " +
             "from AccountHistory ah " +
             "where ah.companyId =:companyId " +
             "and ah.companyCodeId = :companyCodeId " +
             "and ah.accountId = :accountId " +
+            "and ah.sequence = " +
+            "(select max(t1.sequence) from AccountHistory t1 where t1.companyId = : companyCodeId and t1.accountId = : accountId ) " +
             "and ah.status = 1")
     Optional<AccountHistory> getAccountHistoryBySequence(@Param("companyId") Long cid,
                                                            @Param("companyCodeId") Long companyCodeId,
