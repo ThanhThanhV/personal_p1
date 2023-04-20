@@ -509,6 +509,9 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
 
+        if (request.getTransactionHeaderStage() == null) {
+            throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
+        }
         try {
             erpMdModuleService.getSalePersonByUid(cid, uid);
         } catch (Exception e) {

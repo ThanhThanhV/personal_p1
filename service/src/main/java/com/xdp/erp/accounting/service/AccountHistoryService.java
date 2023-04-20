@@ -1,13 +1,11 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ResultAccountForwardDTO;
 import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.CFEndBalance;
 import com.xdp.erp.accounting.model.CarryForward;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.CFEndBalanceRepo;
-import com.xdp.erp.accounting.repo.CarryForwardItemRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -69,7 +67,7 @@ public class AccountHistoryService {
         if (exists.isNew()) {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
-
+//            
             var lastAccountHistory = repo.getAccountHistoryBySequence(cid, request.getCompanyCodeId(), request.getAccountId()).orElse(new AccountHistory());
 
             if (request.getCreditAmount() == null) {
