@@ -395,8 +395,7 @@ public class ApTransHeaderService {
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
-                var documentType = erpMdModuleService.getDocumentType(cid, uid, apTransHeader.getDocumentTypeId());
-                transHeaderDTO.setInvoiceFormatId(documentType.getInvoiceFormatId());
+
                 var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
