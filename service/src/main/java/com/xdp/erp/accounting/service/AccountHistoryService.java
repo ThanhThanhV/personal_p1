@@ -65,32 +65,12 @@ public class AccountHistoryService {
     public AccountHistoryDTO create(Long cid, String uid, AccountHistoryDTO request) {
         valid(request);
         AccountHistory exists = repo.findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getCompanyCodeId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
-        if (!exists.isNew()) {
 
-            var originalCreditAmount = Math.abs(Double.parseDouble(request.getCreditAmount().toString()));
-            var originalDebitAmount = Math.abs(Double.parseDouble(request.getDebitAmount().toString()));
-
-            if (exists.getCreditAmount() != null) {
-                exists.setCreditAmount(exists.getCreditAmount().add(BigDecimal.valueOf(originalCreditAmount).multiply(BigDecimal.valueOf(-1))));
-            } else {
-                exists.setCreditAmount(BigDecimal.ZERO);
-            }
-            if (exists.getDebitAmount() != null) {
-                exists.setDebitAmount(exists.getDebitAmount().add(BigDecimal.valueOf(originalDebitAmount)));
-            } else {
-                exists.setDebitAmount(BigDecimal.ZERO);
-            }
-
-            var endBalance = ((exists.getPtdCreditBalance().add(exists.getPtdDebitBalance())).add(exists.getDebitAmount())).subtract(BigDecimal.valueOf(Math.abs(Double.parseDouble(exists.getCreditAmount().toString()))));
-            exists.setEndBalance(endBalance);
-
-            repo.save(exists);
-
-            return exists.toDTO();
-        } else {
+        if (exists.isNew()) {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
+            var lastAccountHistory = repo.getAccountHistoryBySequence(cid, request.getCompanyCodeId(), request.getAccountId()).orElse(new AccountHistory());
 
             if (request.getCreditAmount() == null) {
                 obj.setCreditAmount(BigDecimal.ZERO);
@@ -100,10 +80,14 @@ public class AccountHistoryService {
                 obj.setDebitAmount(BigDecimal.ZERO);
             }
 
-
-            var lastAccountHistory = repo.getAccountHistoryByCreateDate(cid, request.getCompanyCodeId(), request.getAccountId()).orElse(new AccountHistory());
-
-            if (!lastAccountHistory.isNew()) {
+            if (lastAccountHistory.isNew()) {
+                obj.setPtdCreditBalance(BigDecimal.ZERO);
+                obj.setPtdDebitBalance(BigDecimal.ZERO);
+                obj.setCreditAmount(request.getCreditAmount());
+                obj.setDebitAmount(request.getDebitAmount());
+                obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
+                obj.setSequence(1);
+            } else {
                 if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
                     obj.setPtdDebitBalance(lastAccountHistory.getEndBalance());
                     obj.setPtdCreditBalance(BigDecimal.ZERO);
@@ -114,13 +98,11 @@ public class AccountHistoryService {
                     obj.setPtdCreditBalance(BigDecimal.ZERO);
                     obj.setPtdDebitBalance(BigDecimal.ZERO);
                 }
-            } else {
-                obj.setPtdCreditBalance(BigDecimal.ZERO);
-                obj.setPtdDebitBalance(BigDecimal.ZERO);
+                obj.setCreditAmount(request.getCreditAmount());
+                obj.setDebitAmount(request.getDebitAmount());
+                obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                obj.setSequence(lastAccountHistory.getSequence() + 1);
             }
-
-            var endBalance = ((obj.getPtdCreditBalance().add(obj.getPtdDebitBalance())).add(obj.getDebitAmount())).subtract(BigDecimal.valueOf(Math.abs(Double.parseDouble(obj.getCreditAmount().toString()))));
-            obj.setEndBalance(endBalance);
 
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
@@ -128,11 +110,19 @@ public class AccountHistoryService {
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
 
-            var sequence = repo.countByCompanyIdAndAccountIdAndCompanyCodeIdAndStatusLessThanEqual(cid, request.getAccountId(), request.getCompanyCodeId(), Constants.ENTITY_ACTIVE);
-            obj.setSequence(sequence);
-            obj = repo.save(obj);
-
             return obj.toDTO();
+
+        } else {
+            exists.setPtdCreditBalance(exists.getPtdCreditBalance());
+            exists.setPtdDebitBalance(exists.getPtdDebitBalance());
+            exists.setCreditAmount(exists.getCreditAmount());
+            exists.setDebitAmount(exists.getDebitAmount());
+            exists.setEndBalance(exists.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+            exists.setSequence(exists.getSequence());
+            repo.save(exists);
+
+            return exists.toDTO();
+
         }
     }
 
