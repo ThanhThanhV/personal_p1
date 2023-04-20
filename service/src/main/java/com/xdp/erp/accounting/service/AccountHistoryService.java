@@ -67,7 +67,7 @@ public class AccountHistoryService {
         if (exists.isNew()) {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
-
+//            
             var lastAccountHistory = repo.getAccountHistoryBySequence(cid, request.getCompanyCodeId(), request.getAccountId()).orElse(new AccountHistory());
 
             if (request.getCreditAmount() == null) {
