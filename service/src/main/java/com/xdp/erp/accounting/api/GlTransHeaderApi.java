@@ -289,7 +289,7 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "referenceId") Long referenceId
-            , @RequestParam(value = "transType") Integer transType){
+            , @RequestParam(value = "transType") Integer transType ){
         try {
             return ResponseUtils.handlerSuccess(service.listByReferenceId(cid, referenceId, transType));
         } catch (Exception ex) {
