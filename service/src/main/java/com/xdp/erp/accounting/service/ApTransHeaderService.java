@@ -82,8 +82,16 @@ public class ApTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
+        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
+
+        if (periodDTO != null) {
+            obj.setPeriodId(periodDTO.getId());
+        }
+
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
         obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+        obj = repo.save(obj);
 
 
         return obj.toDTO();
@@ -384,6 +392,9 @@ public class ApTransHeaderService {
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
+        if (apTransHeader.isNew()){
+            throw new BusinessException("cant find ap trans header");
+        }
 
         if (!request.getStage().equals(apTransHeader.getTransStage())) {
 
