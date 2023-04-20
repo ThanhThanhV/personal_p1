@@ -86,6 +86,8 @@ public class ApTransHeaderService {
 
         if (periodDTO != null) {
             obj.setPeriodId(periodDTO.getId());
+        } else {
+            throw new BusinessException("period-not-found");
         }
 
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
