@@ -37,9 +37,9 @@ public class AccountBalanceApi {
             , @Parameter(description = "from Date") @RequestParam Date fromDate
             , @Parameter(description = "to Date") @RequestParam Date toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
-            , @Parameter(description = "fiscal PeriodId") @RequestParam(required = false) Long fiscalPeriodId) {
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long moduleId){
         try {
-            return ResponseUtils.handlerSuccess(service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId,fiscalPeriodId));
+            return ResponseUtils.handlerSuccess(service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, moduleId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -18,6 +18,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 @Service
@@ -242,6 +243,38 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("moduleId", moduleId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
+        };
+
+
+        PeriodDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public PeriodDTO getPeriodByDate(Long cid, String uid, Date date, Long moduleId) {
+
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+
+        String dateParam = simpleDateFormat.format(date);
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("date", dateParam).queryParam("moduleId", moduleId);
         var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
         };
 

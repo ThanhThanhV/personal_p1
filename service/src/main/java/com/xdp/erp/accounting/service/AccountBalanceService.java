@@ -29,20 +29,23 @@ public class AccountBalanceService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, Long fiscalPeriodId) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, Long moduleId) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
+        // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
         }
-        var listHeaderId = repo.listHeaderId(cid, fromDate, toDate);
-        // no phat sinh
-        var transactionAmount = repo.transactionAmount(cid, listHeaderId, listAccountIds);
-        // du dau ky
-        var beginningBalance = repo.beginningBalance(cid, fiscalPeriodId, listAccountIds);
+        // lay ky ke toan theo ngay fromDate
+        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate, moduleId);
+
+        // lay so du cuoi ky
+        var transactionAmount = repo.transactionAmount(cid, listAccountIds, sobId, fromDate, toDate);
+        // lay so du dau ky
+        var beginningBalance = repo.beginningBalance(cid, periodDTO.getId(), listAccountIds);
 
         for (var account : listAccount) {
 
