@@ -54,7 +54,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -69,7 +68,6 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     public static GlTransDetails of(Long cid, String uid, GlTransDetailsDTO request){
         GlTransDetails object = GlTransDetails.builder()
                 .id(request.getId())
-
                 .glTransHeaderId(request.getGlTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -82,20 +80,35 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
         return object;
     }
 
+    public static GlTransDetailsDTO setSegment( GlTransDetails glTransDetails, CoElement coElement) {
+        return GlTransDetailsDTO.builder()
+                .id(glTransDetails.getId())
+                .status(glTransDetails.getStatus())
+                .createBy(glTransDetails.getCreateBy())
+                .updateBy(glTransDetails.getUpdateBy())
+                .createDate(glTransDetails.getCreateDate())
+                .modifiedDate(glTransDetails.getModifiedDate())
 
-//    public static TransactionItem ofFromTransItemTypeForward (TransItemTypeForward request){
-//        return TransactionItem.builder()
-//                .glTransHeaderId(request.getglTransHeaderId())
-//                .accountId(request.getAccountId())
-//                .recordType(request.getRecordType())
-//                .originalAmount(request.getOriginalAmount())
-//                .localAmount(request.getLocalAmount())
-//                .description(request.getDescription())
-//                .itemUuid(request.getItemUuid())
-//                .build();
-//
-//    }
+                .glTransHeaderId(glTransDetails.getGlTransHeaderId())
+                .accountId(glTransDetails.getAccountId())
+                .recordType(glTransDetails.getRecordType())
+                .transactionAmount(glTransDetails.getTransactionAmount())
+                .localAmount(glTransDetails.getLocalAmount())
+                .description(glTransDetails.getDescription())
 
+
+                .segment01(coElement.getSegment01())
+                .segment02(coElement.getSegment02())
+                .segment03(coElement.getSegment03())
+                .segment04(coElement.getSegment04())
+                .segment05(coElement.getSegment05())
+                .segment06(coElement.getSegment06())
+                .segment07(coElement.getSegment07())
+                .segment08(coElement.getSegment08())
+                .segment09(coElement.getSegment09())
+                .segment10(coElement.getSegment10())
+                .build();
+    }
 
     public GlTransDetailsDTO toDTO(){
         return toDTO(this);

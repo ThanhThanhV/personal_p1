@@ -137,7 +137,7 @@ public class GlTransHeaderService {
 
         // call api create invoiceFormatLog
 
-        if (request.getDocumentNumber() == null) {
+        if (request.getDocumentNumber() == null && request.getId() == null) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
@@ -224,7 +224,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
-//        valid(cid, request);
+
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 
@@ -351,7 +351,6 @@ public class GlTransHeaderService {
 
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-//        validateTransactionSequence(cid, request);
 
         GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
         var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
@@ -510,6 +509,9 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
 
+        if (request.getTransactionHeaderStage() == null) {
+            throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
+        }
         try {
             erpMdModuleService.getSalePersonByUid(cid, uid);
         } catch (Exception e) {
@@ -614,121 +616,5 @@ public class GlTransHeaderService {
         return result;
 
     }
-
-
-//    public CreateTransTypeForward createTransTypeForward(Long cid, String uid, CreateTransTypeForward request) {
-//
-//        CreateTransTypeForward result = new CreateTransTypeForward();
-//        var resultHeaderDTO = updateTransHeader(cid, uid, request.getHeaderDTO().getId(), request.getHeaderDTO());
-//
-////        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-////
-////        var listAccountIdType1 = new ArrayList<Long>();
-////        var listAccountIdType2 = new ArrayList<Long>();
-////        var listAccountIdType3 = new ArrayList<Long>();
-////
-////        for (var accountDTO : listAccountByType) {
-////
-////            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-////                listAccountIdType1.add(accountDTO.getId());
-////            }
-////
-////            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-////                listAccountIdType2.add(accountDTO.getId());
-////            }
-////
-////            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-////                listAccountIdType3.add(accountDTO.getId());
-////            }
-////
-////        }
-//
-//        if (request.getItems().size() > 0) {
-//
-//            for (var requestItem : request.getItems()) {
-//
-//                TransactionItem itemReceive = new TransactionItem();
-//
-//                itemReceive.setRecordType(Constants.TRANSACTION_RECORD_TYPE_HOLD);
-//                itemReceive.setAccountId(requestItem.getAccountIdReceiver());
-//                itemReceive.setDescription(requestItem.getDescription());
-//                itemReceive.setAccountForwardType(requestItem.getAccountForwardType());
-//                itemReceive.setCompanyId(cid);
-//                itemReceive.setCreateBy(uid);
-//                itemReceive.setUpdateBy(uid);
-//                itemReceive.setStatus(Constants.ENTITY_ACTIVE);
-//
-//                var itemReceiveDTO = itemReceive.toDTO();
-//
-//                CoElementDTO coElementReceiveDTO = CoElement.toDTOFromTransactionItem(cid, uid, itemReceiveDTO);
-//                CoElement coElementReceive = CoElement.of(cid, uid, coElementReceiveDTO);
-//
-//                coElementReceive.setCompanyId(cid);
-//                coElementReceive.setCreateBy(uid);
-//                coElementReceive.setUpdateBy(uid);
-//                coElementReceive.setStatus(Constants.ENTITY_INACTIVE);
-//
-////                if (listAccountIdType1.contains(itemReceiveDTO.getAccountId())) {
-////                    itemReceive = transactionItemRepo.save(itemReceive);
-////                    coElementReceive.setTransactionItemId(itemReceive.getId());
-////                    coElementRepo.save(coElementReceive);
-////                } else if (listAccountIdType3.contains(itemReceiveDTO.getAccountId())) {
-////                    coElementReceive.setTransactionHeaderId(resultHeaderDTO.getId());
-////                    coElementRepo.save(coElementReceive);
-////                } else if (listAccountIdType2.contains(itemReceiveDTO.getAccountId())) {
-////                    transactionItemRepo.save(itemReceive);
-////                }
-//
-//                itemReceive = transactionItemRepo.save(itemReceive);
-//                coElementReceive.setTransactionItemId(itemReceive.getId());
-//                coElementRepo.save(coElementReceive);
-//
-//                TransactionItem itemSender = new TransactionItem();
-//
-//                itemSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-//                itemSender.setAccountId(requestItem.getAccountIdSender());
-//                itemSender.setDescription(requestItem.getDescription());
-//                itemSender.setAccountForwardType(requestItem.getAccountForwardType());
-//                itemSender.setCompanyId(cid);
-//                itemSender.setCreateBy(uid);
-//                itemSender.setUpdateBy(uid);
-//                itemSender.setStatus(Constants.ENTITY_ACTIVE);
-//
-//                var itemSenderDTO = itemSender.toDTO();
-//                CoElementDTO coElementSenderDTO = CoElement.toDTOFromTransactionItem(cid, uid, itemSenderDTO);
-//                CoElement coElementSender = CoElement.of(cid, uid, coElementSenderDTO);
-//
-//                coElementSender.setCompanyId(cid);
-//                coElementSender.setCreateBy(uid);
-//                coElementSender.setUpdateBy(uid);
-//                coElementSender.setStatus(Constants.ENTITY_INACTIVE);
-//
-////                if (listAccountIdType1.contains(itemSenderDTO.getAccountId())) {
-////                    itemSender = transactionItemRepo.save(itemSender);
-////                    coElementSender.setTransactionItemId(itemSender.getId());
-////                    coElementRepo.save(coElementSender);
-////                } else if (listAccountIdType3.contains(itemSenderDTO.getAccountId())) {
-////                    coElementSender.setTransactionHeaderId(resultHeaderDTO.getId());
-////                    coElementRepo.save(coElementReceive);
-////                } else if (listAccountIdType2.contains(itemReceiveDTO.getAccountId())) {
-////                    transactionItemRepo.save(itemReceive);
-////                }
-//
-//                itemSender = transactionItemRepo.save(itemSender);
-//                coElementSender.setTransactionItemId(itemSender.getId());
-//                coElementRepo.save(coElementSender);
-//
-//            }
-//
-//            result.setItems(request.getItems());
-//
-//            return result;
-//        }
-//
-//        result.setHeaderDTO(resultHeaderDTO);
-//        return result;
-//    }
-
-
 }
 

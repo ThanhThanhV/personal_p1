@@ -200,27 +200,6 @@ public class GlTransHeaderApi {
         }
     }
 
-
-//    @PostMapping("/create-multi-adjust")
-//    @ActionMapping(action = Permission.CREATE_ADJUST)
-//    @Operation(summary = "Create Transaction with mutil Items"
-//            , description = "Create single Transaction"
-//            , tags = { "Transaction" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity createMultiAdjust(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody CreateTransactionAdjustRequest request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.createMultiAdjust(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
-
-
     @PutMapping("/{id}")
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Update TransactionHeader by Id "
@@ -310,7 +289,7 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "referenceId") Long referenceId
-            , @RequestParam(value = "transType") Integer transType){
+            , @RequestParam(value = "transType") Integer transType ){
         try {
             return ResponseUtils.handlerSuccess(service.listByReferenceId(cid, referenceId, transType));
         } catch (Exception ex) {

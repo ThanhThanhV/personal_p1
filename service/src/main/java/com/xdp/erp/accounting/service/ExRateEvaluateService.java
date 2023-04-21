@@ -20,6 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -255,12 +256,11 @@ public class ExRateEvaluateService {
 
         for (Map.Entry<String, BigDecimal> entry : sumDiffExRate.entrySet()) {
 
-            link = link + 1;
-
             var posting = new EREPosting();
             var cancelPosting = new EREPosting();
             var offSetPosting = new EREPosting();
             var cancelOffSetPosting = new EREPosting();
+            link = link + 1;
 
             String[] parts = entry.getKey().split("-");
 
@@ -343,11 +343,11 @@ public class ExRateEvaluateService {
                 offSetPosting.setPostingDate(EREHeader.getPostingDate());
                 offSetPosting.setDescription("Exchange rate evaluation");
                 offSetPosting.setOffSetAccountId(null);
-                offSetPosting.setLink(link);
                 offSetPosting.setCompanyId(cid);
                 offSetPosting.setCreateBy(uid);
                 offSetPosting.setUpdateBy(uid);
                 offSetPosting.setStatus(Constants.ENTITY_ACTIVE);
+                offSetPosting.setLink(link);
                 offSetPosting.setIsReverse(0);
 
                 erePostingRepo.save(offSetPosting);
@@ -657,57 +657,75 @@ public class ExRateEvaluateService {
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.rejected.v())) {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
-//                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
-//
-//                var EREItems = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
-//
-//                if (EREItems != null) {
-//                    for (var item : EREItems) {
-//
-////                        EREHeader.setApprovedBy(salePerson.getId());
-////                        EREHeader.setApprovedDate(new Date());
-////                        EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
-//
-//
-//                    }
-//
-//                }
-//                var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
-//
-//                var exchangeRateIds = new HashSet<Long>();
-//
-//                for (var ereRate : listERERate) {
-//                    exchangeRateIds.add(ereRate.getExchangeRateId());
-//                }
-//
-//                var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
-//
-//                var fromCurrencyIds = new HashSet<Long>();
-//                for (var exchangeRate : exchangeRateDTO){
-//                    fromCurrencyIds.add(exchangeRate.getFromCurrency());
-//                }
-//
-//                for (var currencyId : fromCurrencyIds) {
-//                    var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId());
-//
-//                    for (var accountPosting : listAccountPosting){
-//                        var transactionHeader = new TransactionHeader();
-//
-//                        transactionHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
-//                        transactionHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-////                        transactionHeader.setExchangeRateId();
-////                        transactionHeader.setExchangeRate();
-////                        transactionHeader.setDocumentHeaderText();
-////                        transactionHeader.setDocumentNumber();
-////                        transactionHeader.setReferenceDocument();
-////                        transactionHeader.setDocDate();
-////                        transactionHeader.setPostingDate();
-////                        transactionHeader.setFiscalPeriod();
-//                        transactionHeader.setSobId(EREHeader.getSobId());
-//                        transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-//
-//                    }
-//                }
+                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
+
+
+                var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
+
+                var exchangeRateIds = new HashSet<Long>();
+
+                for (var ereRate : listERERate) {
+                    exchangeRateIds.add(ereRate.getExchangeRateId());
+                }
+
+                var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
+
+                var fromCurrencyIds = new HashSet<Long>();
+                for (var exchangeRate : exchangeRateDTO){
+                    fromCurrencyIds.add(exchangeRate.getFromCurrency());
+                }
+
+                for (var currencyId : fromCurrencyIds) {
+                    var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId());
+
+                    //GLHeader
+                    for (var accountPosting : listAccountPosting){
+                        var transHeader = new GlTransHeader();
+
+                        transHeader.setApprovedBy(salePerson.getId());
+                        transHeader.setApprovedDate(new Date());
+                        transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                        transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
+                        transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
+//                        transHeader.setExchangeRateId();
+//                        transHeader.setExchangeRate();
+                        transHeader.setDescription("Exchange rate evaluate");
+
+                        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, EREHeader.getId(), EREHeader.getInvoiceFormatId());
+                        transHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+                        transHeader.setReferenceDocument("VAL");
+                        transHeader.setDocDate(EREHeader.getDocDate());
+                        transHeader.setPostingDate(EREHeader.getPostingDate());
+                        if (EREHeader != null) {
+                            transHeader.setPeriodId(EREHeader.getPeriodId());
+                        }
+                        transHeader.setSobId(EREHeader.getSobId());
+//                        transHeader.setSalePersonId();
+
+//                        transHeader.setFuncType();
+//                        transHeader.setFuncId();
+//                        transHeader.setApprovedBy();
+//                        transHeader.setApprovedDate();
+//                        transHeader.setModuleId();
+//                        transHeader.setFromCurrencyId();
+//                        transHeader.getFiscalYearId();
+
+
+                        //GLDetails
+
+                        var transDetail = new GlTransDetails();
+//                        transDetail.setGlTransHeaderId();
+//                        transDetail.setAccountId();
+//                        transDetail.setRecordType();
+//                        transDetail.setTransactionAmount();
+//                        transDetail.setLocalAmount();
+//                        transDetail.setDescription();
+
+//                        var listOffSetAccount = erePostingRepo.getOffSetAccounts(cid, EREHeader.getId());
+                    }
+                }
 
             }
             var result = repo.save(EREHeader);

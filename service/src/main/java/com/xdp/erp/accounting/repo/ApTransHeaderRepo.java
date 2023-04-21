@@ -53,7 +53,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where (a.companyId = :companyId) " +
             " and (a.status = 1) " +
             " and (a.vendorId in :vendorIds or 0 in :vendorIds) " +
-            " and a.apType in :types "
+            " and a.apDocType in :types "
     )
     List<ApTransHeader> listByVendorId(
             @Param("companyId") Long cid

@@ -32,6 +32,8 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     @Column
     private Long periodId;
     @Column
+    private Long invoiceFormatId;
+    @Column
     private Long documentTypeId;
     @Column
     private Long transactionTypeId;
@@ -66,6 +68,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
         return ExRateEvaluate.builder()
                 .fiscalYearId(request.getFiscalYearId())
                 .periodId(request.getPeriodId())
+                .invoiceFormatId(request.getInvoiceFormatId())
                 .sobId(request.getSobId())
                 .exRateEvaluateStage(request.getExRateEvaluateStage())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
@@ -90,6 +93,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .status(request.getStatus())
                 .fiscalYearId(request.getFiscalYearId())
                 .periodId(request.getPeriodId())
+                .invoiceFormatId(request.getInvoiceFormatId())
                 .sobId(request.getSobId())
                 .exRateEvaluateStage(request.getExRateEvaluateStage())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
@@ -107,6 +111,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
 
                 .fiscalYearId(request.getFiscalYearId())
                 .periodId(request.getPeriodId())
+                .invoiceFormatId(request.getInvoiceFormatId())
                 .sobId(request.getSobId())
                 .exRateEvaluateStage(request.getExRateEvaluateStage())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())

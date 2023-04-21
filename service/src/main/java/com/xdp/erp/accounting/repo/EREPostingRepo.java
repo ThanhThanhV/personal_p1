@@ -27,5 +27,15 @@ public interface EREPostingRepo extends XDPBaseRepo<EREPosting, Long> {
             @Param("companyId") Long cid,
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
+    @Query(value = " select t1" +
+            " from EREPosting t1 " +
+            " where t1.companyId = :companyId"
+            + " and t1.exchangeRateEvaluateId = :exchangeRateEvaluateId"
+            + " and t1.offSetAccountId is null"
+    )
+    List<Map<String, Object>> getOffSetAccounts(
+            @Param("companyId") Long cid,
+            @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
+    );
 }
 
