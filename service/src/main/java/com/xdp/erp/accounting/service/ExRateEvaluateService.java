@@ -191,6 +191,7 @@ public class ExRateEvaluateService {
                 ereItem.setDocumentNumber(item.get("documentNumber").toString());
 
                 //documentTypeId
+
                 ereItem.setDocumentTypeId(Long.parseLong(item.get("documentTypeId").toString()));
 
                 //transactionAmount
@@ -263,12 +264,17 @@ public class ExRateEvaluateService {
             link = link + 1;
 
             String[] parts = entry.getKey().split("-");
-
-           var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
-
-            posting.setExchangeRateEvaluateId(EREHeader.getId());
             posting.setAccountId(Long.parseLong(parts[0]));
             posting.setFromCurrencyId(Long.parseLong(parts[1]));
+
+            if (entry.getValue().compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+
+            var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
+
+            posting.setExchangeRateEvaluateId(EREHeader.getId());
+
             //partnerId
             if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
                 posting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
@@ -714,7 +720,6 @@ public class ExRateEvaluateService {
 
 
                         //GLDetails
-
                         var transDetail = new GlTransDetails();
 //                        transDetail.setGlTransHeaderId();
 //                        transDetail.setAccountId();
