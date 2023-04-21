@@ -23,7 +23,7 @@ public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
             " and ah.periodId = :periodId" +
             " and ah.accountId in :listAccountId")
     List<Map<String, Object>> beginningBalance(@Param("companyId") Long cid,
-                                               @Param("fiscalPeriodId") Long periodId,
+                                               @Param("periodId") Long periodId,
                                                @Param("listAccountId") List<Long> listAccountId);
 
     @Query(value =
