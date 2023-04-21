@@ -1,4 +1,5 @@
 package com.xdp.erp.accounting.repo;
+
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -10,17 +11,6 @@ import java.util.Map;
 import java.util.Optional;
 
 public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
-    @Query(value = "select th.id" +
-            " from GlTransHeader th" +
-            " where th.companyId = :companyId " +
-            " and th.status = 1" +
-            " and th.transactionStage = 3" +
-            " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))"
-    )
-    List<Long> listHeaderId(@Param("companyId") Long cid,
-                            @Param("fromDate") Date fromDate,
-                            @Param("toDate") Date toDate);
 
     @Query(value = " select case when (ah.ptdDebitBalance = 0 and ah.ptdCreditBalance = 0) then 0 " +
             " when (ah.debitAmount > 0) then ah.ptdDebitBalance " +
@@ -30,10 +20,10 @@ public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
             " ELSE 2 END as obType" +
             " from AccountHistory ah " +
             " where ah.companyId = :companyId " +
-            " and ah.periodId = :fiscalPeriodId"+
+            " and ah.periodId = :periodId" +
             " and ah.accountId in :listAccountId")
     List<Map<String, Object>> beginningBalance(@Param("companyId") Long cid,
-                                               @Param("fiscalPeriodId") Long fiscalPeriodId,
+                                               @Param("fiscalPeriodId") Long periodId,
                                                @Param("listAccountId") List<Long> listAccountId);
 
     @Query(value =
@@ -41,17 +31,23 @@ public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
                     " SUM(CASE WHEN gtd.recordType = 1 THEN gtd.localAmount ELSE 0 END) as transactionDrAmount" +
                     " ,SUM(CASE WHEN gtd.recordType = 2 THEN gtd.localAmount ELSE 0 END) as transactionCrAmount" +
                     " from GlTransDetails gtd" +
-                    " where gtd.status = 1" +
-                    " and gtd.glTransHeaderId in :headerIds " +
-                    " and gtd.companyId = :companyId" +
+                    " where exists (select th.id from GlTransHeader th " +
+                    " where th.id = gtd.glTransHeaderId " +
+                    " and th.transactionStage = 3 " +
+                    " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
+                    " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
+                    " and th.companyId = :companyId" +
+                    " and th.sobId = :sobId)" +
+                    " and gtd.status = 1" +
                     " and gtd.accountId in :listAccountId" +
                     " group by gtd.accountId"
     )
     List<Map<String, Object>> transactionAmount(
             @Param("companyId") Long cid,
-            @Param("headerIds") List<Long> headerIds,
-            @Param("listAccountId") List<Long> listAccountId
+            @Param("listAccountId") List<Long> listAccountId,
+            @Param("sobId") Long sobId,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate
     );
-
 }
 
