@@ -656,6 +656,7 @@ public class ExRateEvaluateService {
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var EREHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ExRateEvaluate());
+        var baseCurrency = erpMdModuleService.getBaseExchangeRate(cid, uid, EREHeader.getPostingDate());
 
         if (!request.getStage().equals(EREHeader.getExRateEvaluateStage())) {
             if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.reviewed.v())) {
@@ -664,7 +665,6 @@ public class ExRateEvaluateService {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
                 var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
-
 
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
@@ -691,11 +691,10 @@ public class ExRateEvaluateService {
                         transHeader.setApprovedBy(salePerson.getId());
                         transHeader.setApprovedDate(new Date());
                         transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-//                        transHeader.setExchangeRateId();
-//                        transHeader.setExchangeRate();
+                        transHeader.setExchangeRateId(baseCurrency.get(0).getId());
+                        transHeader.setExchangeRate(baseCurrency.get(0).getExchangeRate());
                         transHeader.setDescription("Exchange rate evaluate");
 
                         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, EREHeader.getId(), EREHeader.getInvoiceFormatId());
@@ -709,7 +708,6 @@ public class ExRateEvaluateService {
                         }
                         transHeader.setSobId(EREHeader.getSobId());
 //                        transHeader.setSalePersonId();
-
 //                        transHeader.setFuncType();
 //                        transHeader.setFuncId();
 //                        transHeader.setApprovedBy();
