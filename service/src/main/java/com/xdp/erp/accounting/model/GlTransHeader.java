@@ -170,7 +170,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .referenceDocument(request.getReferenceDocument())
                 .documentNumber(request.getDocumentNumber())
                 .postingDate(request.getPostingDate())
-                .periodId(request.getPeriodId())
                 .docDate(request.getDocDate())
                 .transactionStage(request.getTransactionStage())
                 .sobId(request.getSobId())
