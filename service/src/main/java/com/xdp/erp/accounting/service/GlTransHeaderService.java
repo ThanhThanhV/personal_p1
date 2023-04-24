@@ -82,7 +82,7 @@ public class GlTransHeaderService {
 
         // call api create invoiceFormatLog
 
-        if (request.getDocumentNumber() == null && request.getId() == null) {
+        if (!request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
