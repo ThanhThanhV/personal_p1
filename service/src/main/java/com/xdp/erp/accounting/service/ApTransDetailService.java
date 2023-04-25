@@ -41,7 +41,7 @@ public class ApTransDetailService {
         obj.setCreateBy(uid);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
-        obj.setContraStatus(Constants.CONTRA_STATUS_OPEN);
+        obj.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -120,11 +120,11 @@ public class ApTransDetailService {
         return result;
     }
 
-    public List<ApTransDetailDTO> listByContraStatus(Long cid, Integer contraStatus) {
+    public List<ApTransDetailDTO> listByClearingStatus(Long cid, Integer clearingStatus) {
 
         var result = new ArrayList<ApTransDetailDTO>();
 
-        List<ApTransDetails> items = repo.listByContraStatus(cid, contraStatus);
+        List<ApTransDetails> items = repo.listByClearingStatus(cid, clearingStatus);
 
         for (var item : items){
             result.add(item.toDTO());

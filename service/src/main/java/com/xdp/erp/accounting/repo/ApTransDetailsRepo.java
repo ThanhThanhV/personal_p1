@@ -18,8 +18,8 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdNotInAndStatus(Long cid, Long arTransId,
                                                                                         List<Long> accountIds, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId,
-                                                                                     List<Long> accountIds, Integer status);
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAAndClearingStatus(Long cid, Long arTransId,
+                                                                                     List<Long> accountIds, Integer status, Integer clearingStatus);
 
     @Query(value = "select a " +
             " from ApTransDetails a " +
@@ -34,9 +34,9 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     @Query(value = "select a " +
             " from ApTransDetails a " +
             " where (a.companyId = :companyId) " +
-            " and (a.contraStatus = :contraStatus or -1 = :contraStatus) "
+            " and (a.clearingStatus = :clearingStatus or -1 = :clearingStatus) "
     )
-    List<ApTransDetails> listByContraStatus(
+    List<ApTransDetails> listByClearingStatus(
             @Param("companyId") Long cid
-            ,@Param("contraStatus") Integer contraStatus);
+            ,@Param("clearingStatus") Integer clearingStatus);
 }

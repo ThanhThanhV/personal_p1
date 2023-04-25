@@ -56,6 +56,8 @@ public class ArDocDTO {
 
     private Integer arDocType;
 
+    private Integer clearingStatus;
+
     private Long itemId;
 
 

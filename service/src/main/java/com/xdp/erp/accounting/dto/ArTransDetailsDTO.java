@@ -35,7 +35,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private String description;
 
-    private Integer contraStatus;
+    private Integer clearingStatus;
 
     private Long customerId;
 

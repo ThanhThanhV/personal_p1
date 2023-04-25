@@ -529,7 +529,7 @@ public class ApTransHeaderService {
 
                 var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
 
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAAndClearingStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
 
@@ -546,6 +546,7 @@ public class ApTransHeaderService {
 
                     apDoc.setAccountId(details.getAccountId());
                     apDoc.setItemId(details.getId());
+                    apDoc.setClearingStatus(details.getClearingStatus());
                     apDoc.setBaseAmount(details.getBaseAmount());
                     apDoc.setLocalAmount(details.getLocalAmount());
                     apDoc.setDescription(details.getDescription());
