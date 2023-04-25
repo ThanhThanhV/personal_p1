@@ -112,8 +112,8 @@ public class ClearingHeaderService {
             resultItemDTO.add(details.toDTO());
 
             //Update item AR
-            var resultItemAR = updateItemAR(cid, uid, itemDTO.getItemId(), itemDTO);
-            var resultItemAP = updateItemAP(cid, uid, itemDTO.getItemId(), itemDTO);
+            var resultItemAR = updateItemAR(cid, uid, itemDTO.getReferenceItemId(), itemDTO);
+            var resultItemAP = updateItemAP(cid, uid, itemDTO.getReferenceItemId(), itemDTO);
 
         }
 
@@ -155,7 +155,7 @@ public class ClearingHeaderService {
             result.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
             result.setVendorId(apTransDetail.get().getVendorId());
 
-            var updateItemAP = apTransDetailService.update(cid, uid, request.getItemId(), result);
+            var updateItemAP = apTransDetailService.update(cid, uid, request.getReferenceItemId(), result);
         }
         return result;
     }
