@@ -56,6 +56,8 @@ public class ApDocDTO {
 
     private Integer apDocType;
 
+    private Integer clearingStatus;
+
     private Long itemId;
 
     public static ApDocDTO ofFromTransHeader(ApTransHeader request){

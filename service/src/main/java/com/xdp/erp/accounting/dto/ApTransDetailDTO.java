@@ -34,7 +34,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private String itemName;
 
-    private Integer contraStatus;
+    private Integer clearingStatus;
 
     private Long vendorId;
 

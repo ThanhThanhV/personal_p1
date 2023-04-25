@@ -575,7 +575,7 @@ public class ArTransHeaderService {
 
             for (ArTransHeader arTrans : listArTrans) {
 
-                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
 
@@ -592,6 +592,7 @@ public class ArTransHeaderService {
                     }
                     arDoc.setAccountId(details.getAccountId());
                     arDoc.setItemId(details.getId());
+                    arDoc.setClearingStatus(details.getClearingStatus());
                     arDoc.setBaseAmount(details.getBaseAmount());
                     arDoc.setLocalAmount(details.getLocalAmount());
                     arDoc.setDescription(details.getDescription());

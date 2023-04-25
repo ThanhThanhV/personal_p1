@@ -14,7 +14,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
 
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long arTransHeaderId, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
-    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status, Integer clearingStatus);
 
 
     @Query(value = "select a " +
@@ -29,10 +29,10 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     @Query(value = "select a " +
             " from ArTransDetails a " +
             " where (a.companyId = :companyId) " +
-            " and (a.contraStatus = :contraStatus or -1 = :contraStatus) "
+            " and (a.clearingStatus = :clearingStatus or -1 = :clearingStatus) "
     )
-    List<ArTransDetails> listByContraStatus(
+    List<ArTransDetails> listByClearingStatus(
             @Param("companyId") Long cid
-            ,@Param("contraStatus") Integer contraStatus);
+            ,@Param("clearingStatus") Integer clearingStatus);
 
 }
