@@ -40,17 +40,13 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
 
     private Long referenceItemId;
 
-    private Long customerId;
-
-    private Long vendorId;
-
     private Integer clearingStatus;
 
     private String documentNumberHeader;
 
-    private Integer type;
+    private Long customerId;
 
-    private Long objectId;
+    private Long vendorId;
 
 
 
@@ -61,9 +57,9 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
+                .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())
-                .clearingStatus(request.getClearingStatus())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .baseAmount(request.getBaseAmount())
                 .localAmount(request.getLocalAmount())
@@ -90,13 +86,12 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .recordType(request.getRecordType())
                 .baseAmount(request.getBaseAmount())
                 .localAmount(request.getLocalAmount())
+                .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())
-                .clearingStatus(request.getClearingStatus())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .description(request.getDescription())
                 .referenceItemId(request.getReferenceItemId())
-                .type(request.getType())
 
                 .build();
     }
