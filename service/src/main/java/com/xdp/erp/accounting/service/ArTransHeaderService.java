@@ -372,6 +372,7 @@ public class ArTransHeaderService {
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
             transDetail.setCustomerId(request.getCustomerId());
+            transDetail.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
