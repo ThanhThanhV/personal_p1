@@ -322,6 +322,7 @@ public class ApTransHeaderService {
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             transDetail.setVendorId(request.getVendorId());
+            transDetail.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
