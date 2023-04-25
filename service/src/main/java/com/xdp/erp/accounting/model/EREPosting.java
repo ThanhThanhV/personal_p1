@@ -89,7 +89,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
                 .isReverse(request.getIsReverse())
                 .build();
     }
-
+//
     public static List<EREPostingDTO> toDTOs(List<EREPosting> request) {
         var result = new ArrayList<EREPostingDTO>();
 
