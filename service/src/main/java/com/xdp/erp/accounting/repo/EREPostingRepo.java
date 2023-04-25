@@ -23,7 +23,7 @@ public interface EREPostingRepo extends XDPBaseRepo<EREPosting, Long> {
             + " and t1.exchangeRateEvaluateId = :exchangeRateEvaluateId"
             + " and t1.offSetAccountId is not null"
     )
-    List<Map<String, Object>> getAccountPosting(
+    List<EREPosting> getAccountPosting(
             @Param("companyId") Long cid,
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
@@ -31,11 +31,15 @@ public interface EREPostingRepo extends XDPBaseRepo<EREPosting, Long> {
             " from EREPosting t1 " +
             " where t1.companyId = :companyId"
             + " and t1.exchangeRateEvaluateId = :exchangeRateEvaluateId"
-            + " and t1.offSetAccountId is null"
+            + " and t1.offSetAccountId is null "
+            + " and t1.link = :link "
+            + " and t1.isReverse = :isReverse "
     )
-    List<Map<String, Object>> getOffSetAccounts(
+    Optional<EREPosting> getOffSetAccounts(
             @Param("companyId") Long cid,
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
+            ,@Param("link") Integer link
+            ,@Param("isReverse") Integer isReverse
     );
 }
 
