@@ -38,6 +38,8 @@ public class ArDocDTO {
 
     private Long customerId;
 
+    private String customerCode;
+
     private String customerName;
 
     private Long exchangeRateId;
