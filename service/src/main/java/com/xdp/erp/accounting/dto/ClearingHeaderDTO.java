@@ -39,6 +39,8 @@ public class ClearingHeaderDTO extends XDPBaseDTO {
     
     private BigDecimal debitAmount;
 
+    private Long invoiceFormatId;
+
     private Long salePersonId;
 
 }

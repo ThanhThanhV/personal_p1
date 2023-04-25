@@ -146,6 +146,7 @@ public class ArTransHeaderService {
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
         obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
+        obj = repo.save(obj);
 
         return obj.toDTO();
     }
@@ -372,7 +373,6 @@ public class ArTransHeaderService {
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
             transDetail.setCustomerId(request.getCustomerId());
-            transDetail.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
