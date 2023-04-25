@@ -124,7 +124,7 @@ public class ClearingHeaderService {
 
     public ArTransDetailsDTO updateItemAR(Long cid, String uid, Long id, ClearingDetailsDTO request) {
         var result = new ArTransDetailsDTO();
-        var arTransDetail = arTransDetailsRepo.findByCompanyIdAndId(cid, request.getItemId());
+        var arTransDetail = arTransDetailsRepo.findByCompanyIdAndId(cid, request.getReferenceItemId());
         if (arTransDetail.isPresent()) {
             result.setId(arTransDetail.get().getId());
             result.setArTransHeaderId(arTransDetail.get().getArTransHeaderId());
@@ -136,14 +136,14 @@ public class ClearingHeaderService {
             result.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
             result.setCustomerId(arTransDetail.get().getCustomerId());
 
-            var updateItemAR = arTransDetailService.update(cid, uid, request.getItemId(), result);
+            var updateItemAR = arTransDetailService.update(cid, uid, request.getReferenceItemId(), result);
         }
     	return result;
     }
 
     public ApTransDetailDTO updateItemAP(Long cid, String uid, Long id, ClearingDetailsDTO request) {
         var result = new ApTransDetailDTO();
-        var apTransDetail = apTransDetailsRepo.findByCompanyIdAndId(cid, request.getItemId());
+        var apTransDetail = apTransDetailsRepo.findByCompanyIdAndId(cid, request.getReferenceItemId());
         if(apTransDetail.isPresent()) {
             result.setId(apTransDetail.get().getId());
             result.setApTransHeaderId(apTransDetail.get().getApTransHeaderId());
