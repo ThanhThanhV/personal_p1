@@ -18,7 +18,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdNotInAndStatus(Long cid, Long arTransId,
                                                                                         List<Long> accountIds, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAAndClearingStatus(Long cid, Long arTransId,
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long arTransId,
                                                                                      List<Long> accountIds, Integer status, Integer clearingStatus);
 
     @Query(value = "select a " +
