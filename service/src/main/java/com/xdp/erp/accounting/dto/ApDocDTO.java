@@ -36,6 +36,8 @@ public class ApDocDTO {
 
     private Long vendorId;
 
+    private String vendorCode;
+
     private String vendorName;
 
     private Long exchangeRateId;

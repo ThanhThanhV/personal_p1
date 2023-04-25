@@ -588,6 +588,7 @@ public class ArTransHeaderService {
                     arDoc.setCustomerId(arTrans.getCustomerId());
                     if (customerDTO.getCustomerName() != null) {
                         arDoc.setCustomerName(customerDTO.getCustomerName());
+                        arDoc.setCustomerCode(customerDTO.getCustomerCode());
                     }
                     arDoc.setAccountId(details.getAccountId());
                     arDoc.setItemId(details.getId());

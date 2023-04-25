@@ -541,6 +541,7 @@ public class ApTransHeaderService {
 
                     if (vendorDTO.getVendorName() != null) {
                         apDoc.setVendorName(vendorDTO.getVendorName());
+                        apDoc.setVendorCode(vendorDTO.getVendorCode());
                     }
 
                     apDoc.setAccountId(details.getAccountId());
