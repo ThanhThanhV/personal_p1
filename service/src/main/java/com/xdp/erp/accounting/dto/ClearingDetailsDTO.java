@@ -42,6 +42,8 @@ public class ClearingDetailsDTO extends XDPBaseDTO {
 
     private String documentNumberHeader;
 
+    private Long itemId;
+
     private Integer type;
 
 }

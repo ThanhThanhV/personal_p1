@@ -25,10 +25,25 @@ public class ClearingHeaderService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService) {
+    private final CreateInvoiceFormatService createInvoiceFormatService;
+
+    private final ApTransDetailService apTransDetailService;
+
+    private final ApTransDetailsRepo apTransDetailsRepo;
+
+    private final ArTransDetailsService arTransDetailService;
+
+    private final ArTransDetailsRepo arTransDetailsRepo;
+
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo) {
         this.repo = repo;
         this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
+        this.createInvoiceFormatService = createInvoiceFormatService;
+        this.apTransDetailService = apTransDetailService;
+        this.apTransDetailsRepo = apTransDetailsRepo;
+        this.arTransDetailService = arTransDetailService;
+        this.arTransDetailsRepo = arTransDetailsRepo;
     }
 
 
@@ -63,6 +78,11 @@ public class ClearingHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+        obj = repo.save(obj);
+
         result = obj.toCreateClearingHeaderDTO();
 
         var resultItemDTO = new ArrayList<ClearingDetailsDTO>();
@@ -79,11 +99,53 @@ public class ClearingHeaderService {
             details = clearingDetailsRepo.save(details);
 
             resultItemDTO.add(details.toDTO());
+
+            //Update item AR
+            var resultItemAR = updateItemAR(cid, uid, itemDTO.getItemId(), itemDTO);
+            var resultItemAP = updateItemAP(cid, uid, itemDTO.getItemId(), itemDTO);
+
         }
 
         result.setItems(resultItemDTO);
 
+        return result;
+    }
 
+    public ArTransDetailsDTO updateItemAR(Long cid, String uid, Long id, ClearingDetailsDTO request) {
+        var result = new ArTransDetailsDTO();
+        var arTransDetail = arTransDetailsRepo.findByCompanyIdAndId(cid, request.getItemId());
+        if (arTransDetail.isPresent()) {
+            result.setId(arTransDetail.get().getId());
+            result.setArTransHeaderId(arTransDetail.get().getArTransHeaderId());
+            result.setAccountId(arTransDetail.get().getAccountId());
+            result.setRecordType(arTransDetail.get().getRecordType());
+            result.setLocalAmount(arTransDetail.get().getLocalAmount());
+            result.setBaseAmount(arTransDetail.get().getBaseAmount());
+            result.setDescription(arTransDetail.get().getDescription());
+            result.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+            result.setCustomerId(arTransDetail.get().getCustomerId());
+
+            var updateItemAR = arTransDetailService.update(cid, uid, request.getItemId(), result);
+        }
+    	return result;
+    }
+
+    public ApTransDetailDTO updateItemAP(Long cid, String uid, Long id, ClearingDetailsDTO request) {
+        var result = new ApTransDetailDTO();
+        var apTransDetail = apTransDetailsRepo.findByCompanyIdAndId(cid, request.getItemId());
+        if(apTransDetail.isPresent()) {
+            result.setId(apTransDetail.get().getId());
+            result.setApTransHeaderId(apTransDetail.get().getApTransHeaderId());
+            result.setAccountId(apTransDetail.get().getAccountId());
+            result.setRecordType(apTransDetail.get().getRecordType());
+            result.setLocalAmount(apTransDetail.get().getLocalAmount());
+            result.setBaseAmount(apTransDetail.get().getBaseAmount());
+            result.setDescription(apTransDetail.get().getDescription());
+            result.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+            result.setVendorId(apTransDetail.get().getVendorId());
+
+            var updateItemAP = apTransDetailService.update(cid, uid, request.getItemId(), result);
+        }
         return result;
     }
 
