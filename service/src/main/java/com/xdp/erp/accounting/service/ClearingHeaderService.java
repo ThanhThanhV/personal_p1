@@ -13,6 +13,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -96,6 +97,16 @@ public class ClearingHeaderService {
             details.setCreateBy(uid);
             details.setUpdateBy(uid);
             details.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+            if (details.getLocalAmount() != null) {
+                if (details.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                    if ((details.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && details.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+                    if ((details.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && details.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+                }
+            }
             details = clearingDetailsRepo.save(details);
 
             resultItemDTO.add(details.toDTO());

@@ -143,8 +143,10 @@ public class ArTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        if(request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        }
 
         obj = repo.save(obj);
 
