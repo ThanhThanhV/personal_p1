@@ -7,6 +7,7 @@ import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -168,7 +169,6 @@ public class ErpMdModuleService {
     }
 
     public List<AccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
-
 
         var accountIdsParam = String.join(",", accountIds.stream().map(String::valueOf).toArray(String[]::new));
 
@@ -430,6 +430,7 @@ public class ErpMdModuleService {
         return result;
     }
 
+
     public ExchangeRateDTO getExchangeRate(Long cid, String uid, Long exchangeRateId) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -514,6 +515,36 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<ExchangeRateDTO> getBaseExchangeRate(Long cid, String uid, Date postingDate) {
+
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy/MM/dd");
+
+        String postingDateParam = sdf.format(postingDate);
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-base-currency").queryParam("postingDate", postingDateParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
+        };
+
+        List<ExchangeRateDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
     public AccountHistoryDTO createAccountHistory(Long cid, String uid, AccountHistoryDTO dto) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -584,69 +615,6 @@ public class ErpMdModuleService {
         return result;
 
     }
-
-
-
-
-//    public OpportunityMobileDTO getInfoForOpp(String uid, Long cid, OpportunityMobileDTO request) {
-//
-//        RestTemplate restTemplate = new RestTemplate();
-//        Map<String, Object> map = new HashMap<>();
-//
-//
-//        final HttpHeaders headers = new HttpHeaders();
-//        headers.set("uid", uid);
-//        headers.set("cid", String.valueOf(cid));
-//        headers.set("key", UserServiceKey);
-//
-//        map.put("id", request.getId());
-//        map.put("employeeId", request.getEmployeeId());
-//        map.put("opportunityCode", request.getOpportunityCode());
-//        map.put("opportunityName", request.getOpportunityName());
-//        map.put("accountId", request.getAccountId());
-//        map.put("accountName", request.getAccountName());
-//        map.put("opportunityStageId", request.getOpportunityStageId());
-//        map.put("opportunityTypeId", request.getOpportunityTypeId());
-//        map.put("opportunityTypeName", request.getOpportunityTypeName());
-//        map.put("opportunityStageReasonName", request.getOpportunityStageReasonName());
-//        map.put("probability", request.getProbability());
-//        map.put("amount", request.getAmount());
-//        map.put("currencyExchangeRateId", request.getCurrencyExchangeRateId());
-//        map.put("description", request.getDescription());
-//        map.put("opportunityUUID", request.getOpportunityUUID());
-//        map.put("leadSourceId", request.getLeadSourceId());
-//        map.put("leadSourceName", request.getLeadSourceName());
-//        map.put("startDate", request.getStartDate());
-//        map.put("closeDate", request.getCloseDate());
-//        map.put("createBy", request.getCreateBy());
-//        map.put("updateBy", request.getUpdateBy());
-//        map.put("status", request.getStatus());
-//        map.put("createDate", request.getCreateDate());
-//        map.put("modifiedDate", request.getModifiedDate());
-//        map.put("priceId", request.getPriceId());
-//
-//        HttpEntity requestHttp = new HttpEntity<>(map, headers);
-//
-//        var responseType = new ParameterizedTypeReference<BaseResponse<OpportunityMobileDTO>>() {
-//        };
-//
-//
-//        OpportunityMobileDTO result = null;
-//
-//        try {
-//            var response = restTemplate.exchange(new URI(UserServiceURL + "/sale-module-service/get-info-for-opp"), HttpMethod.POST, requestHttp, responseType).getBody();
-//            result = response.getData();
-//
-//
-//        } catch (URISyntaxException e) {
-//            throw new RuntimeException(e);
-//        }
-//
-//        return result;
-//
-//    }
-
-
 
 
 }

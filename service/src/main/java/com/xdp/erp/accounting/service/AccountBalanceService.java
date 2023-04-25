@@ -4,15 +4,20 @@ import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.AccountBalanceRepo;
 
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.catalina.mapper.Mapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -29,7 +34,7 @@ public class AccountBalanceService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, Long moduleId) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, Long moduleId ) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
@@ -89,7 +94,7 @@ public class AccountBalanceService {
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
-
         return result;
+
     }
 }
