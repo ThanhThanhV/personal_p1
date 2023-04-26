@@ -206,7 +206,7 @@ public class ArTransHeaderService {
         if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
             request.setDocumentNumber(obj.getDocumentNumber());
-            request.setTransStage(obj.getTransStage());
+//            request.setTransStage(obj.getTransStage());
 
             MapperUtils.copyWithoutAudit(request, obj);
             if (listItem.size() > 0) {
