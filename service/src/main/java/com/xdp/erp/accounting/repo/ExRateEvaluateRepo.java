@@ -62,6 +62,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t2.fiscalYearId = :fiscalYearId"
             + " and t2.sobId = :sobId"
             + " and t1.accountId in :accountsId"
+            + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
             + " and t2.status = 1 "
              )
@@ -70,7 +71,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("fiscalYearId") Long fiscalYearId,
             @Param("sobId") Long sobId,
             @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
-            @Param("accountsId") HashSet<Long> accountsId
+            @Param("accountsId") HashSet<Long> accountsId,
+            @Param("periodIds") HashSet<Long> periodIdsQuery
 
     );
 

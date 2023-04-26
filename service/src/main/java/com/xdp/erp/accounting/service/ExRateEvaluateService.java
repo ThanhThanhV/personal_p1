@@ -176,7 +176,30 @@ ExRateEvaluateService {
             fromCurrencyIds.add(exchangeRate.getFromCurrency());
         }
 
-        var itemsData = repo.getEREItems(cid, EREHeader.getFiscalYearId(), EREHeader.getSobId(), fromCurrencyIds, accountsId);
+        var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, EREHeader.getFiscalYearId());
+
+        var periodIdsQuery = new HashSet<Long>();
+
+        if (EREHeader.getPeriodId() != null) {
+
+            var requestPeriod = listPeriod.stream().filter(x -> x.getId() != null
+                    && x.getId().equals(EREHeader.getPeriodId())).findAny().orElse(null);
+
+            if (requestPeriod != null) {
+
+                var listExtendPeriodDTO = listPeriod.stream().filter(x -> x.getId() != null
+                        && ( ( x.getEndDate()).compareTo( requestPeriod.getEndDate()) == 0 || ( x.getEndDate()).compareTo( requestPeriod.getEndDate()) < 0)).collect(Collectors.toList());
+
+                periodIdsQuery.addAll(listExtendPeriodDTO.stream().map(ExtendPeriodDTO::getId).collect(Collectors.toSet())) ;
+
+            }
+
+        } else {
+            periodIdsQuery.addAll(listPeriod.stream().map(ExtendPeriodDTO::getId).collect(Collectors.toSet())) ;
+        }
+
+
+        var itemsData = repo.getEREItems(cid, EREHeader.getFiscalYearId(), EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
 
         if (itemsData == null || itemsData.isEmpty()) {
             throw new BusinessException("no-transactions-found");
