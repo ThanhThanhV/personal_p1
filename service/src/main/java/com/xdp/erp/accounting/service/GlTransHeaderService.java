@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.model.GlTransDetails;
@@ -276,9 +277,21 @@ public class GlTransHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public GlTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+    public ExtendGlTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new GlTransHeader());
-        return obj.toDTO();
+        var result = obj.toExtendGlTransHeaderDTO();
+
+
+        if (obj.getEditFromId() != null) {
+
+            GlTransHeader editFrom = repo.findByCompanyIdAndId(cid, obj.getEditFromId()).orElse(null);
+
+            if (editFrom != null) {
+                result.setEditFromDocumentNumber(editFrom.getDocumentNumber());
+            }
+        }
+
+        return result;
     }
 
     public List<GlTransHeaderDTO> listByReferenceId(Long cid, Long funcId, Integer funcType) {
