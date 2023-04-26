@@ -98,6 +98,8 @@ public class ArDocDTO {
                 .description(request.getDescription())
                 .termId(request.getTermId())
                 .dueDate(request.getDueDate())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
                 .customerId(request.getCustomerId())
                 .exchangeRateId(request.getExchangeRateId())
                 .termId(request.getTermId())

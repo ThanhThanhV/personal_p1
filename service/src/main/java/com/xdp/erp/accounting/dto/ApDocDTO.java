@@ -77,6 +77,8 @@ public class ApDocDTO {
                 .termId(request.getTermId())
                 .dueDate(request.getDueDate())
                 .vendorId(request.getVendorId())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
                 .exchangeRateId(request.getExchangeRateId())
                 .exchangeRate(request.getExchangeRate())
                 .termId(request.getTermId())
