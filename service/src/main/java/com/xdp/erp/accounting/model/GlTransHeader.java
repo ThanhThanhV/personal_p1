@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 
 
+import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.request.CreateGlTransHeader;
@@ -188,6 +189,41 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
 
     public GlTransHeaderDTO toDTO(){
         return toDTO(this);
+    }
+
+
+    public static ExtendGlTransHeaderDTO toExtendGlTransHeaderDTO(GlTransHeader request){
+        return ExtendGlTransHeaderDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+                .description(request.getDescription())
+                .transactionTypeId(request.getTransactionTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .documentTypeId(request.getDocumentTypeId())
+                .referenceDocument(request.getReferenceDocument())
+                .documentNumber(request.getDocumentNumber())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .periodId(request.getPeriodId())
+                .transactionStage(request.getTransactionStage())
+                .salePersonId(request.getSalePersonId())
+                .editFromId(request.getEditFromId())
+                .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
+                .postingType(request.getPostingType())
+                .funcId(request.getFuncId())
+                .funcType(request.getFuncType())
+                .moduleId(request.getModuleId())
+
+                .build();
+    }
+
+    public ExtendGlTransHeaderDTO toExtendGlTransHeaderDTO(){
+        return toExtendGlTransHeaderDTO(this);
     }
 }
 
