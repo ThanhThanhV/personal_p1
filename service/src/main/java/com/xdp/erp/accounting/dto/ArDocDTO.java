@@ -20,6 +20,10 @@ public class ArDocDTO {
 
     private Long transactionTypeId;
 
+    private String referenceDocument;
+
+    private Date docDate;
+
     private Date baseLineDate;
 
     private Long documentTypeId;
