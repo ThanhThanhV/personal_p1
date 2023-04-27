@@ -53,12 +53,16 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where (a.companyId = :companyId) " +
             " and (a.status = 1) " +
             " and (a.vendorId in :vendorIds or 0 in :vendorIds) " +
-            " and a.apDocType in :types "
+            " and a.apDocType in :types "+
+            " and (a.fromCurrencyId = :currencyId or 0 = :currencyId) " +
+            " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))"
     )
     List<ApTransHeader> listByVendorId(
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorId
             , @Param("types") List<Integer> types
+            , @Param("currencyId") Long currencyId
+            , @Param("toDate") Date toDate
     );
 
     @Query(value = "select a.id as id " +

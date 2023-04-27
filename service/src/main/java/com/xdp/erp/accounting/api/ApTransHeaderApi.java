@@ -218,10 +218,14 @@ public class ApTransHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Vendor Id") @RequestParam String vendorIds) {
+            , @Parameter(description = "Vendor Id") @RequestParam String vendorIds
+            , @RequestParam(value = "Account Id", required = false) String accountIds
+            , @RequestParam(value = "CurrencyId", defaultValue = "0") Long currencyId
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
         try{
              ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, currencyId, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
