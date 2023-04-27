@@ -45,7 +45,7 @@ public class AccountBalanceService {
             listAccountIds.add(account.getId());
         }
         // lay ky ke toan theo ngay fromDate
-        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate, moduleId);
+        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate, 1L);
 
         // lay so du cuoi ky
         var transactionAmount = repo.transactionAmount(cid, listAccountIds, sobId, fromDate, toDate);
