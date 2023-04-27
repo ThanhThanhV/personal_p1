@@ -34,7 +34,7 @@ public class AccountBalanceService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, Long moduleId ) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId ) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
@@ -45,7 +45,7 @@ public class AccountBalanceService {
             listAccountIds.add(account.getId());
         }
         // lay ky ke toan theo ngay fromDate
-        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate, 1L);
+        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
         // lay so du cuoi ky
         var transactionAmount = repo.transactionAmount(cid, listAccountIds, sobId, fromDate, toDate);
@@ -95,6 +95,5 @@ public class AccountBalanceService {
             result.add(accountBalanceDTO);
         }
         return result;
-
     }
 }

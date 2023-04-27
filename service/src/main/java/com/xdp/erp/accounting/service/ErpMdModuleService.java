@@ -286,7 +286,7 @@ public class ErpMdModuleService {
     }
 
 
-    public PeriodDTO getPeriodByDate(Long cid, String uid, Date date, Long moduleId) {
+    public PeriodDTO getPeriodByDate(Long cid, String uid, Date date) {
 
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
@@ -303,7 +303,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("date", dateParam).queryParam("moduleId", moduleId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("date", dateParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
         };
 
