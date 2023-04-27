@@ -214,8 +214,8 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "CustomerId") @RequestParam String customerIds
-            , @RequestParam(value = "Account Id", required = false) String accountIds
-            , @RequestParam(value = "CurrencyId", defaultValue = "0") Long currencyId
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
