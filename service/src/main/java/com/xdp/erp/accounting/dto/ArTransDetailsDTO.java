@@ -39,6 +39,10 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Long customerId;
 
+    private String documentNumberHeader;
+
+    private Long vendorId;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;
@@ -75,6 +79,10 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .localAmount(arTransDetails.getLocalAmount())
                 .baseAmount(arTransDetails.getBaseAmount())
                 .description(arTransDetails.getDescription())
+                .clearingStatus(arTransDetails.getClearingStatus())
+                .customerId(arTransDetails.getCustomerId())
+                .documentNumberHeader(arTransDetails.getDocumentNumberHeader())
+                .vendorId(arTransDetails.getVendorId())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())

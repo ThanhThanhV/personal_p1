@@ -55,6 +55,12 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
 
     @Column
     private Long vendorId;
+
+    @Column
+    private String documentNumberHeader;
+
+    @Column
+    private Long customerId;
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
 
@@ -67,6 +73,8 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .itemName(request.getItemName())
                 .clearingStatus(request.getClearingStatus())
                 .vendorId(request.getVendorId())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
                 .build();
 
     }
@@ -89,6 +97,8 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .itemName(request.getItemName())
                 .clearingStatus(request.getClearingStatus())
                 .vendorId(request.getVendorId())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
                 .build();
 
     }
