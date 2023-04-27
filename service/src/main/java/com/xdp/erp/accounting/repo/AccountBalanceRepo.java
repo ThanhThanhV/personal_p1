@@ -12,7 +12,8 @@ import java.util.Optional;
 
 public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
 
-    @Query(value = " select case when (ah.ptdDebitBalance = 0 and ah.ptdCreditBalance = 0) then 0 " +
+    @Query(value = " select ah.accountId as accountId" +
+            ", case when (ah.ptdDebitBalance = 0 and ah.ptdCreditBalance = 0) then 0 " +
             " when (ah.debitAmount > 0) then ah.ptdDebitBalance " +
             " ELSE ah.ptdCreditBalance END as OpeningBalance" +
             ", case when (ah.ptdDebitBalance = 0 and ah.ptdCreditBalance = 0) then 0 " +

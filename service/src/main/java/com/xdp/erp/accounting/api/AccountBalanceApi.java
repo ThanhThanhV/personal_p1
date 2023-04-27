@@ -39,10 +39,9 @@ public class AccountBalanceApi {
             ,@Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "from Date") @RequestParam Date fromDate
             , @Parameter(description = "to Date") @RequestParam Date toDate
-            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
-            , @Parameter(description = "Module") @RequestParam(required = false) Long moduleId){
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId){
         try {
-            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, moduleId);
+            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
