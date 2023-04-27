@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 
 @Data
@@ -32,11 +33,13 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private String description;
 
-    private String itemName;
-
     private Integer clearingStatus;
 
     private Long vendorId;
+
+    private String documentNumberHeader;
+
+    private Long customerId;
 
     private Long segment01 = 0L;
 
@@ -74,8 +77,10 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .localAmount(apTransDetails.getLocalAmount())
                 .baseAmount(apTransDetails.getBaseAmount())
                 .description(apTransDetails.getDescription())
-                .itemName(apTransDetails.getItemName())
-
+                .clearingStatus(apTransDetails.getClearingStatus())
+                .vendorId(apTransDetails.getVendorId())
+                .documentNumberHeader(apTransDetails.getDocumentNumberHeader())
+                .customerId(apTransDetails.getCustomerId())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())

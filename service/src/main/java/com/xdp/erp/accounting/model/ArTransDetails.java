@@ -50,6 +50,12 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Long customerId;
 
+    @Column
+    private String documentNumberHeader;
+
+    @Column
+    private Long vendorId;
+
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
 
@@ -61,6 +67,8 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .vendorId(request.getVendorId())
                 .build();
 
     }
@@ -84,6 +92,8 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .vendorId(request.getVendorId())
                 .build();
     }
 
