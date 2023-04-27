@@ -490,17 +490,29 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds) {
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Date toDate) {
 
         var result = new ArrayList<ApDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
         var listAccountIds = new ArrayList<Long>();
 
-
-        for (var account : listAccount) {
-            listAccountIds.add(account.getId());
+        if(accountIds != null && !accountIds.isEmpty()){
+            for (var accountId : accountIds.split(",")) {
+                listAccountIds.add(Long.parseLong(accountId));
+            }
+        } else {
+            for (var account : listAccount) {
+                listAccountIds.add(account.getId());
+            }
         }
 
         var types = new ArrayList<Integer>();
@@ -513,7 +525,7 @@ public class ApTransHeaderService {
             vendorIdQuery.add(Long.parseLong(vendorId));
         }
 
-        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types); //byType
+        var listApTrans = repo.listByVendorId(cid, vendorIdQuery, types, currencyId, toDate); //byType
 
         var vendors = erpMdModuleService.findByVendorIds(cid, uid, new HashSet<>(vendorIdQuery));
 

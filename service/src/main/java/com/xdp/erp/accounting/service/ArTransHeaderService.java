@@ -532,17 +532,29 @@ public class ArTransHeaderService {
 
     }
 
-    public List<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds) {
+    public List<ArDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Long currencyId, Date toDate) {
 
         var result = new ArrayList<ArDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
         var listAccountIds = new ArrayList<Long>();
 
-
-        for (var account : listAccount) {
-            listAccountIds.add(account.getId());
+        if(accountIds != null && !accountIds.isEmpty()){
+            for (var accountId : accountIds.split(",")) {
+                listAccountIds.add(Long.parseLong(accountId));
+            }
+        } else {
+            for (var account : listAccount) {
+                listAccountIds.add(account.getId());
+            }
         }
 
         var types = new ArrayList<Integer>();
@@ -551,13 +563,11 @@ public class ArTransHeaderService {
 
         var customerIdsQuery = new ArrayList<Long>();
 
-            for (var customerId : customerIds.split(",")) {
-                customerIdsQuery.add(Long.parseLong(customerId));
-            }
+        for (var customerId : customerIds.split(",")) {
+            customerIdsQuery.add(Long.parseLong(customerId));
+        }
 
-
-
-        var listArTrans = repo.listByCustomerId(cid, customerIdsQuery, types); //byType
+        var listArTrans = repo.listByCustomerId(cid, customerIdsQuery, types, currencyId, toDate); //byType
 
         if (listArTrans.isEmpty()) {
             return result;
