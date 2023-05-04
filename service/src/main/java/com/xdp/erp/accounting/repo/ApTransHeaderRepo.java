@@ -54,6 +54,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (a.status = 1) " +
             " and (a.vendorId in :vendorIds or 0 in :vendorIds) " +
             " and a.apDocType in :types "+
+            " and a.transStage = 3" +
             " and (a.fromCurrencyId = :currencyId or 0 = :currencyId) " +
             " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))"
     )
