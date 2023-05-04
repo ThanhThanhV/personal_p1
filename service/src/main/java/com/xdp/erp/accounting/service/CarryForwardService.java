@@ -87,10 +87,6 @@ public class CarryForwardService {
         obj.setCarryForwardNumber(carryForwardNumber);
         obj.setSequence(sequence);
 
-//        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
-//
-//        obj.setPeriodId(periodDTO.getId());
-
         obj = repo.save(obj);
 
         return obj.toDTO();
