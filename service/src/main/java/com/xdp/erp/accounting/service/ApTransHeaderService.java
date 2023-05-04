@@ -82,13 +82,6 @@ public class ApTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        var periodDTO = erpMdModuleService.getPeriodByCurrentDate(cid, uid, request.getModuleId());
-
-        if (periodDTO != null) {
-            obj.setPeriodId(periodDTO.getId());
-        } else {
-            throw new BusinessException("period-not-found");
-        }
 
         if(request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
