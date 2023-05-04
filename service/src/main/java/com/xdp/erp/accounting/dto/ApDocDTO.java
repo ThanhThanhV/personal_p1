@@ -50,6 +50,8 @@ public class ApDocDTO {
 
     private Long termId;
 
+    private Long sobId;
+
     private Long  accountId;
 
     private String accountCode;
@@ -79,13 +81,13 @@ public class ApDocDTO {
                 .postingDate(request.getPostingDate())
                 .description(request.getDescription())
                 .termId(request.getTermId())
+                .sobId(request.getSobId())
                 .dueDate(request.getDueDate())
                 .vendorId(request.getVendorId())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .exchangeRateId(request.getExchangeRateId())
                 .exchangeRate(request.getExchangeRate())
-                .termId(request.getTermId())
                 .apDocType(request.getApType())
                 .baseLineDate(request.getBaseLineDate())
                 .transactionTypeId(request.getTransactionTypeId())
