@@ -558,7 +558,11 @@ public class ApTransHeaderService {
                         apDoc.setVendorCode(vendorDTO.getVendorCode());
                     }
 
+                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
+
                     apDoc.setAccountId(details.getAccountId());
+                    apDoc.setAccountCode(detailAccountCode.getAccountCode());
+                    apDoc.setAccountName(detailAccountCode.getAccountName());
                     apDoc.setItemId(details.getId());
                     apDoc.setClearingStatus(details.getClearingStatus());
                     apDoc.setBaseAmount(details.getBaseAmount());

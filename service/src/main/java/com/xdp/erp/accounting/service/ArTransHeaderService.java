@@ -603,7 +603,11 @@ public class ArTransHeaderService {
                         arDoc.setCustomerName(customerDTO.getCustomerName());
                         arDoc.setCustomerCode(customerDTO.getCustomerCode());
                     }
+                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
+
                     arDoc.setAccountId(details.getAccountId());
+                    arDoc.setAccountCode(detailAccountCode.getAccountCode());
+                    arDoc.setAccountName(detailAccountCode.getAccountName());
                     arDoc.setItemId(details.getId());
                     arDoc.setClearingStatus(details.getClearingStatus());
                     arDoc.setBaseAmount(details.getBaseAmount());
