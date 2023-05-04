@@ -52,6 +52,10 @@ public class ArDocDTO {
 
     private Long  accountId;
 
+    private String accountCode;
+
+    private String accountName;
+
     private BigDecimal baseAmount;
 
     private BigDecimal localAmount;
