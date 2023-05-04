@@ -50,6 +50,8 @@ public class ArDocDTO {
 
     private Long termId;
 
+    private Long sobId;
+
     private Long  accountId;
 
     private String accountCode;
@@ -106,7 +108,7 @@ public class ArDocDTO {
                 .docDate(request.getDocDate())
                 .customerId(request.getCustomerId())
                 .exchangeRateId(request.getExchangeRateId())
-                .termId(request.getTermId())
+                .sobId(request.getSobId())
                 .arDocType(request.getArDocType())
                 .baseLineDate(request.getBaseLineDate())
                 .transactionTypeId(request.getTransactionTypeId())
