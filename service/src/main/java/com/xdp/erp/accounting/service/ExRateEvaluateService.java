@@ -297,6 +297,10 @@ ExRateEvaluateService {
 
             var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
 
+            if (ereAccount == null) {
+                throw new BusinessException("no-offset-account-found");
+            }
+
             posting.setExchangeRateEvaluateId(EREHeader.getId());
 
             //partnerId
