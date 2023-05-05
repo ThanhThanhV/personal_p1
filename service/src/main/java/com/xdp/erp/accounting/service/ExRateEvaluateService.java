@@ -22,6 +22,8 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 @Transactional
 @Log4j2
@@ -202,7 +204,7 @@ ExRateEvaluateService {
         var itemsData = repo.getEREItems(cid, EREHeader.getFiscalYearId(), EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
 
         if (itemsData == null || itemsData.isEmpty()) {
-            throw new BusinessException("no-transactions-found");
+            throw new BusinessException(errorMessage("no-transactions-found"));
         }else {
             for (var item : itemsData) {
                 var ereItem = new EREItem();
@@ -298,7 +300,7 @@ ExRateEvaluateService {
             var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
 
             if (ereAccount == null) {
-                throw new BusinessException("no-offset-account-found");
+                throw new BusinessException(errorMessage("no-offset-account-found"));
             }
 
             posting.setExchangeRateEvaluateId(EREHeader.getId());
@@ -606,7 +608,7 @@ ExRateEvaluateService {
                             && x.getReconAccountType().equals(objDTORequest.getReconAccountType())).collect(Collectors.toList());
 
             if (check.size() > 1){
-                throw new BusinessException("duplicate-data-with account" + objDTORequest.getObjectId() + "and type" + objDTORequest.getReconAccountType());
+                throw new BusinessException(errorMessage("duplicate-data-with account" + objDTORequest.getObjectId() + "and type" + objDTORequest.getReconAccountType()));
             }
 
         }
@@ -814,7 +816,7 @@ ExRateEvaluateService {
                             accountHistoryService.create(cid, uid, offSetDTO);
 
                         } else {
-                            throw new BusinessException("Can not find offset account");
+                            throw new BusinessException(errorMessage("Can not find offset account"));
                         }
 
                     }
