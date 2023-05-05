@@ -439,7 +439,6 @@ public class ApTransHeaderService {
 
                     dto.setAccountId(resultItemDTO.getAccountId());
                     dto.setPeriodId(glHeaderDTO.getPeriodId());
-                    dto.setCompanyCodeId(salePerson.getCompanyCodeId());
 
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         dto.setDebitAmount(resultItemDTO.getTransactionAmount());

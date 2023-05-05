@@ -53,18 +53,19 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private Integer carryForwardStage;
 
     @Column
-    private Long sequence;
-    @Column
     private BigDecimal exchangeRate;
 
     @Column
     private Long salePersonId;
 
     @Column
-    private Long companyCodeId;
+    private Long transactionTypeId;
 
     @Column
-    private Long transactionTypeId;
+    private Long documentTypeId;
+
+    @Column
+    private Long moduleId;
 
 
 
@@ -77,15 +78,17 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
+                .sobId(request.getSobId())
+                .exchangeRateId(request.getExchangeRateId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
-                .sobId(request.getSobId())
-                .exchangeRate(request.getExchangeRate())
-                .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
+                .exchangeRate(request.getExchangeRate())
                 .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .moduleId(request.getModuleId())
 
                 .build();
     }
@@ -99,58 +102,36 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
+                .sobId(request.getSobId())
+                .exchangeRateId(request.getExchangeRateId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
-                .sobId(request.getSobId())
-                .exchangeRate(request.getExchangeRate())
-                .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
+                .exchangeRate(request.getExchangeRate())
                 .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .moduleId(request.getModuleId())
 
                 .build();
     }
 
-    ////    public static List<TransactionDTO> toTransactionDTOS(CreateTransactionRequest request){
-////        List<TransactionDTO> dtos = new ArrayList<>();
-////        for(TransactionItem item : request.getItems()){
-////            dtos.add(TransactionDTO.builder()
-////                    .id(request.getId())
-////                    .status(request.getStatus())
-////                    .transactionTypeId(request.getTransactionTypeId())
-////                    .totalLocalAmount(item.getTotalLocalAmount())
-////                    .totalOriginalAmount(item.getTotalOriginalAmount())
-////                    .currencyId(request.getCurrencyId())
-////                    .rate(request.getRate())
-////                    .description(request.getDescription())
-////                    .invoiceNumber(request.getInvoiceNumber())
-////                    .recordType(item.getRecordType())
-////                    .sequence(request.getSequence())
-////                    .transactionDate(request.getTransactionDate())
-////                    .periodId(request.getPeriodId())
-////                    .projectId(request.getProjectId())
-////                    .account(item.getAccount())
-////                    .organizationId(request.getOrganizationId())
-////                    .batchId(request.getBatchId())
-////                    .postingType(request.getPostingType())
-////                    .build());
-////        }
-////        return dtos;
-////    }
-//
     public static CarryForward of(Long cid, String uid, CarryForwardDTO request){
         return CarryForward.builder()
 
+                .sobId(request.getSobId())
                 .exchangeRateId(request.getExchangeRateId())
                 .description(request.getDescription())
+                .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
-                .sobId(request.getSobId())
-                .exchangeRate(request.getExchangeRate())
                 .carryForwardStage(request.getCarryForwardStage())
-                .salePersonId(request.getSalePersonId())
+                .exchangeRate(request.getExchangeRate())
                 .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .moduleId(request.getModuleId())
+
 
                 .build();
 

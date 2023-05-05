@@ -495,7 +495,6 @@ public class GlTransHeaderService {
                     AccountHistoryDTO dto = new AccountHistoryDTO();
                     dto.setAccountId(item.getAccountId());
                     dto.setPeriodId(transactionHeader.getPeriodId());
-                    dto.setCompanyCodeId(salePersonDTO.getCompanyCodeId());
 
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         dto.setDebitAmount(item.getTransactionAmount());
