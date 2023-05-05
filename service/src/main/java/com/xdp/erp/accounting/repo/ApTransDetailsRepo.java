@@ -8,10 +8,12 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
     Optional<ApTransDetails> findByCompanyIdAndId(long cid, Long id);
+    List<ApTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
 
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
 
