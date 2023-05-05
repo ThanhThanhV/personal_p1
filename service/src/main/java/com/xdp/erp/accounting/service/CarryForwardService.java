@@ -74,7 +74,6 @@ public class CarryForwardService {
         }
 
         obj.setSalePersonId(salePerson.getId());
-        obj.setCompanyCodeId(salePerson.getCompanyCodeId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -85,7 +84,6 @@ public class CarryForwardService {
 
         var carryForwardNumber = String.format("%010d", sequence);
         obj.setCarryForwardNumber(carryForwardNumber);
-        obj.setSequence(sequence);
 
         obj = repo.save(obj);
 
@@ -140,7 +138,7 @@ public class CarryForwardService {
 
         for (Long accountId : new ArrayList<>(listAccountId)){
 
-            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountId, carryForward.getCompanyCodeId(), carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
             if (accountHistory.isNew()){
 
@@ -148,7 +146,6 @@ public class CarryForwardService {
                 accountHistory.setUpdateBy(uid);
                 accountHistory.setCompanyId(cid);
                 accountHistory.setAccountId(accountId);
-                accountHistory.setCompanyCodeId(carryForward.getCompanyCodeId());
                 accountHistory.setPeriodId(carryForward.getPeriodId());
 
 
@@ -305,7 +302,7 @@ public class CarryForwardService {
 
                 //update accountHistory
 
-                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, carryForward.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndPeriodIdAndStatus(cid, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
                 var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 

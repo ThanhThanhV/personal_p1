@@ -767,7 +767,6 @@ ExRateEvaluateService {
 
                         postingDTO.setAccountId(postingTransDetail.getAccountId());
                         postingDTO.setPeriodId(EREHeader.getPeriodId());
-                        postingDTO.setCompanyCodeId(salePerson.getCompanyCodeId());
 
                         if (postingTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             postingDTO.setDebitAmount(postingTransDetail.getTransactionAmount());
@@ -801,7 +800,6 @@ ExRateEvaluateService {
 
                             offSetDTO.setAccountId(offSetPosting.getAccountId());
                             offSetDTO.setPeriodId(EREHeader.getPeriodId());
-                            offSetDTO.setCompanyCodeId(salePerson.getCompanyCodeId());
 
                             if (offSetPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                                 offSetDTO.setDebitAmount(offSetPosting.getTransactionAmount());

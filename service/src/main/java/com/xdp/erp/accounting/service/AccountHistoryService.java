@@ -62,13 +62,13 @@ public class AccountHistoryService {
 
     public AccountHistoryDTO create(Long cid, String uid, AccountHistoryDTO request) {
         valid(request);
-        AccountHistory exists = repo.findByCompanyIdAndAccountIdAndCompanyCodeIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getCompanyCodeId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+        AccountHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
         if (exists.isNew()) {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
-            var lastAccountHistory = repo.getAccountHistoryBySequence(cid, request.getCompanyCodeId(), request.getAccountId()).orElse(new AccountHistory());
+            var lastAccountHistory = repo.getAccountHistoryBySequence(cid,request.getAccountId()).orElse(new AccountHistory());
 
             if (request.getCreditAmount() == null) {
                 obj.setCreditAmount(BigDecimal.ZERO);
@@ -147,19 +147,6 @@ public class AccountHistoryService {
      * cid : id of company update
      * search: String searchText
      **/
-    public List<AccountHistory> listAccountHistory(Long cid, String uid, Long periodId, String accountIds) {
-
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-
-        var listAccountId = new ArrayList<Long>();
-
-        for (String x : accountIds.split(",")) {
-            listAccountId.add(Long.parseLong(x));
-        }
-
-        var listAccount = repo.listAccountHistoryByPeriod(cid, salePersonDTO.getOrganizationId(), periodId, listAccountId);
-        return listAccount;
-    }
 
     public AccountHistory findByCompanyIdAndId(Long cid, Long id) {
 
@@ -176,7 +163,7 @@ public class AccountHistoryService {
             accountIdsToQuery.add(Long.parseLong(x));
         }
 
-        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountIdsToQuery, organizationId, periodId, Constants.ENTITY_ACTIVE);
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, periodId, Constants.ENTITY_ACTIVE);
 
         for (var accountHistory : listAccHistory) {
 
@@ -199,7 +186,7 @@ public class AccountHistoryService {
             accountIdsToQuery.add(Long.parseLong(x));
         }
 
-        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndCompanyCodeIdAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getCompanyCodeId(), carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
         for (var accountHistory : listAccHistory) {
 
