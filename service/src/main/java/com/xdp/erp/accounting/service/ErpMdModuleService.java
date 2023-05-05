@@ -572,11 +572,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<ExchangeRateDTO> getBaseExchangeRate(Long cid, String uid, Date postingDate) {
-
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy/MM/dd");
-
-        String postingDateParam = sdf.format(postingDate);
+    public ExchangeRateDTO getBaseExchangeRate(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -589,11 +585,11 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-base-currency").queryParam("postingDate", postingDateParam);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-base-exchange-rate");
+        var responseType = new ParameterizedTypeReference<BaseResponse<ExchangeRateDTO>>() {
         };
 
-        List<ExchangeRateDTO> result = null;
+        ExchangeRateDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();

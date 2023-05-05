@@ -686,7 +686,7 @@ ExRateEvaluateService {
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var EREHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ExRateEvaluate());
-        var baseCurrency = erpMdModuleService.getBaseExchangeRate(cid, uid, EREHeader.getPostingDate());
+        var baseCurrency = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
         if (!request.getStage().equals(EREHeader.getExRateEvaluateStage())) {
             if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.reviewed.v())) {
@@ -724,11 +724,9 @@ ExRateEvaluateService {
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
 
-                        var exchangeRate = listExchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(currencyId)).findAny().orElse(new ExchangeRateDTO());
-
                         transHeader.setDescription("Exchange rate evaluate");
-                        transHeader.setExchangeRateId(exchangeRate.getId());
-                        transHeader.setExchangeRate(exchangeRate.getExchangeRate());
+                        transHeader.setExchangeRateId(baseCurrency.getId());
+                        transHeader.setExchangeRate(baseCurrency.getExchangeRate());
                         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, EREHeader.getId(), EREHeader.getInvoiceFormatId());
                         transHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
                         transHeader.setReferenceDocument("VAL");
