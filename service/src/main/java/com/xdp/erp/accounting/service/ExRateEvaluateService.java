@@ -297,7 +297,7 @@ ExRateEvaluateService {
                 continue;
             }
 
-            var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
+            var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount() != null && x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
 
             if (ereAccount == null) {
                 throw new BusinessException(errorMessage("no-offset-account-found"));
