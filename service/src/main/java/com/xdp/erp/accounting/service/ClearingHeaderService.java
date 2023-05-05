@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -273,6 +274,33 @@ public class ClearingHeaderService {
 
         } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             clearingHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+
+            var clearingDetails = clearingDetailsRepo.findAllByCompanyIdAndClearingHeaderIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE);
+
+            var referenceItemIds = new HashSet<Long>();
+
+            referenceItemIds.addAll(clearingDetails.stream().map(ClearingDetails::getReferenceItemId).collect(Collectors.toSet()));
+
+            var arTransDetails = arTransDetailsRepo.findByCompanyIdAndIdIn(cid, referenceItemIds);
+
+            if (arTransDetails.size() > 0 ) {
+                for (ArTransDetails arTransDetail : arTransDetails) {
+                    arTransDetail.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    arTransDetail.setUpdateBy(uid);
+                    arTransDetailsRepo.save(arTransDetail);
+                }
+            }
+
+            var apTransDetails = apTransDetailsRepo.findByCompanyIdAndIdIn(cid, referenceItemIds);
+
+            if (apTransDetails.size() > 0 ) {
+                for (ApTransDetails apTransDetail : apTransDetails) {
+                    apTransDetail.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                    apTransDetail.setUpdateBy(uid);
+                    apTransDetailsRepo.save(apTransDetail);
+                }
+            }
+
         } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
             clearingHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         }
@@ -282,7 +310,6 @@ public class ClearingHeaderService {
         var result = repo.save(clearingHeader);
 
         return result.toDTO();
-
 
     }
 

@@ -7,10 +7,12 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
 
     Optional<ArTransDetails> findByCompanyIdAndId(long cid, Long id);
+    List<ArTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
 
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long arTransHeaderId, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
