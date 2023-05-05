@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.*;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 @Transactional
 @Log4j2
@@ -396,6 +398,19 @@ public class ApTransHeaderService {
         if (!request.getStage().equals(apTransHeader.getTransStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                //check period module GL
+
+                var extendPeriod= erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
+
+                if (extendPeriod.size() > 1) {
+                    throw new BusinessException("period is invalid");
+                }
+
+                if (!extendPeriod.get(0).getIsOpen()) {
+                    throw new BusinessException(errorMessage("please-open-period"));
+                }
+
 
                 apTransHeader.setApproveBy(salePerson.getId());
                 apTransHeader.setApproveDate(new Date());
