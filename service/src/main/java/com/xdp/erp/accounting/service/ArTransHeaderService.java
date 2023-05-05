@@ -12,6 +12,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
@@ -450,6 +453,19 @@ public class ArTransHeaderService {
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                //check period module GL
+
+                var extendPeriod= erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
+
+                if (extendPeriod.size() > 1) {
+                    throw new BusinessException("period is invalid");
+                }
+
+                if (!extendPeriod.get(0).getIsOpen()) {
+                    throw new BusinessException(errorMessage("please-open-period"));
+                }
+
 
                 arTransHeader.setApprovedBy(salePerson.getId());
                 arTransHeader.setApprovedDate(new Date());

@@ -81,12 +81,10 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
-                .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
-                .companyCodeId(request.getCompanyCodeId())
                 .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
@@ -105,12 +103,10 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
-                .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .exchangeRateId(request.getExchangeRateId())
                 .carryForwardStage(request.getCarryForwardStage())
-                .companyCodeId(request.getCompanyCodeId())
                 .transactionTypeId(request.getTransactionTypeId())
 
                 .build();
@@ -150,12 +146,10 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
-                .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .exchangeRate(request.getExchangeRate())
                 .carryForwardStage(request.getCarryForwardStage())
                 .salePersonId(request.getSalePersonId())
-                .companyCodeId(request.getCompanyCodeId())
                 .transactionTypeId(request.getTransactionTypeId())
 
                 .build();

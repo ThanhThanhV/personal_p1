@@ -544,6 +544,34 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<ExtendPeriodDTO> getPeriodByIdAndModuleId(Long cid, String uid, Long periodId, Long moduleId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/module").queryParam("periodId", periodId).queryParam("moduleId", moduleId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
+        };
+
+
+        List<ExtendPeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public List<ExchangeRateDTO> getBaseExchangeRate(Long cid, String uid, Date postingDate) {
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy/MM/dd");
@@ -570,44 +598,6 @@ public class ErpMdModuleService {
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
-
-        return result;
-    }
-
-    public AccountHistoryDTO createAccountHistory(Long cid, String uid, AccountHistoryDTO dto) {
-
-        RestTemplate restTemplate = new RestTemplate();
-
-        final HttpHeaders headers = new HttpHeaders();
-        headers.set("uid", uid);
-        headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
-
-
-        Map<String, Object> map = new HashMap<>();
-
-        map.put("accountId", dto.getAccountId());
-        map.put("periodId", dto.getPeriodId());
-        map.put("ptdCreditBalance", dto.getPtdCreditBalance());
-        map.put("ptdDebitBalance", dto.getPtdDebitBalance());
-        map.put("companyCodeId", dto.getCompanyCodeId());
-        map.put("endBalance", dto.getEndBalance());
-        map.put("debitBalance", dto.getDebitAmount());
-        map.put("creditBalance", dto.getCreditAmount());
-
-        HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-history");
-        var responseType = new ParameterizedTypeReference<BaseResponse<AccountHistoryDTO>>() {
-        };
-
-
-        AccountHistoryDTO result = null;
-
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-        var body = response.getBody();
-        result = body.getData();
-
 
         return result;
     }
