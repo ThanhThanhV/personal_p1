@@ -47,7 +47,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private Date docDate;
 
     @Column
-    private Long periodId;
+    private Long toPeriodId;
 
     @Column
     private Integer carryForwardStage;
@@ -89,6 +89,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .moduleId(request.getModuleId())
+                .toPeriodId(request.getToPeriodId())
 
                 .build();
     }
@@ -131,6 +132,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .moduleId(request.getModuleId())
+                .toPeriodId(request.getToPeriodId())
 
 
                 .build();

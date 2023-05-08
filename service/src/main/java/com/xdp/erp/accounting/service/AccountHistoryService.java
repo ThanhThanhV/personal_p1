@@ -186,7 +186,7 @@ public class AccountHistoryService {
             accountIdsToQuery.add(Long.parseLong(x));
         }
 
-        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getToPeriodId(), Constants.ENTITY_ACTIVE);
 
         for (var accountHistory : listAccHistory) {
 

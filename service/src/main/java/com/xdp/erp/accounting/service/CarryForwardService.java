@@ -138,7 +138,7 @@ public class CarryForwardService {
 
         for (Long accountId : new ArrayList<>(listAccountId)){
 
-            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getToPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
             if (accountHistory.isNew()){
 
@@ -146,7 +146,7 @@ public class CarryForwardService {
                 accountHistory.setUpdateBy(uid);
                 accountHistory.setCompanyId(cid);
                 accountHistory.setAccountId(accountId);
-                accountHistory.setPeriodId(carryForward.getPeriodId());
+                accountHistory.setPeriodId(carryForward.getToPeriodId());
 
 
                 accountHistory.setCreditAmount(BigDecimal.ZERO);
@@ -302,7 +302,7 @@ public class CarryForwardService {
 
                 //update accountHistory
 
-                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndPeriodIdAndStatus(cid, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndPeriodIdAndStatus(cid, carryForward.getToPeriodId(), Constants.ENTITY_ACTIVE);
 
                 var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 
