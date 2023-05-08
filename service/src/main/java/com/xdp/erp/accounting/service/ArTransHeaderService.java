@@ -575,6 +575,7 @@ public class ArTransHeaderService {
         var types = new ArrayList<Integer>();
         types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
         types.add(Constants.AR_DOC_TYPE.downPayment.v());
+        types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
 
         var customerIdsQuery = new ArrayList<Long>();
 
@@ -603,37 +604,41 @@ public class ArTransHeaderService {
 
             for (ArTransHeader arTrans : listArTrans) {
 
-                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
+                if (arTrans.getArDocType() == Constants.AR_DOC_TYPE.incomingPayment.v() && arTrans.getIsClearing() == true) {
 
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
+                } else {
 
-                for (var details : listDetails) {
+                    var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
 
-                    var arDoc = ArDocDTO.ofFromTransHeader(arTrans);
+                    var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
 
-                    var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
+                    for (var details : listDetails) {
 
-                    arDoc.setCustomerId(arTrans.getCustomerId());
-                    if (customerDTO.getCustomerName() != null) {
-                        arDoc.setCustomerName(customerDTO.getCustomerName());
-                        arDoc.setCustomerCode(customerDTO.getCustomerCode());
+                        var arDoc = ArDocDTO.ofFromTransHeader(arTrans);
+
+                        var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
+
+                        arDoc.setCustomerId(arTrans.getCustomerId());
+                        if (customerDTO.getCustomerName() != null) {
+                            arDoc.setCustomerName(customerDTO.getCustomerName());
+                            arDoc.setCustomerCode(customerDTO.getCustomerCode());
+                        }
+                        var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
+
+                        arDoc.setAccountId(details.getAccountId());
+                        arDoc.setAccountCode(detailAccountCode.getAccountCode());
+                        arDoc.setAccountName(detailAccountCode.getAccountName());
+                        arDoc.setItemId(details.getId());
+                        arDoc.setClearingStatus(details.getClearingStatus());
+                        arDoc.setBaseAmount(details.getBaseAmount());
+                        arDoc.setLocalAmount(details.getLocalAmount());
+                        arDoc.setDescription(details.getDescription());
+                        arDoc.setInvoiceId(invoice.getId());
+                        arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+
+                        result.add(arDoc);
                     }
-                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                    arDoc.setAccountId(details.getAccountId());
-                    arDoc.setAccountCode(detailAccountCode.getAccountCode());
-                    arDoc.setAccountName(detailAccountCode.getAccountName());
-                    arDoc.setItemId(details.getId());
-                    arDoc.setClearingStatus(details.getClearingStatus());
-                    arDoc.setBaseAmount(details.getBaseAmount());
-                    arDoc.setLocalAmount(details.getLocalAmount());
-                    arDoc.setDescription(details.getDescription());
-                    arDoc.setInvoiceId(invoice.getId());
-                    arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-
-                    result.add(arDoc);
                 }
-
             }
         }
 
