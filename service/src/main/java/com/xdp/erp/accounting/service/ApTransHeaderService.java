@@ -525,6 +525,7 @@ public class ApTransHeaderService {
         var types = new ArrayList<Integer>();
         types.add(Constants.AP_DOC_TYPE.vendorInvoice.v());
         types.add(Constants.AP_DOC_TYPE.downPayment.v());
+        types.add(Constants.AP_DOC_TYPE.outGoingPayment.v());
 
         var vendorIdQuery = new ArrayList<Long>();
 
@@ -548,39 +549,43 @@ public class ApTransHeaderService {
 
             for (ApTransHeader apTrans : listApTrans) {
 
-                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
+                if (apTrans.getApDocType() == Constants.AP_DOC_TYPE.outGoingPayment.v() && apTrans.getIsClearing() == true) {
 
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
+                } else {
 
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
+                    var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
 
-                for (var details : listDetails) {
+                    var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
 
-                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
+                    var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
 
-                    apDoc.setVendorId(apTrans.getVendorId());
+                    for (var details : listDetails) {
 
-                    if (vendorDTO.getVendorName() != null) {
-                        apDoc.setVendorName(vendorDTO.getVendorName());
-                        apDoc.setVendorCode(vendorDTO.getVendorCode());
+                        var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
+
+                        apDoc.setVendorId(apTrans.getVendorId());
+
+                        if (vendorDTO.getVendorName() != null) {
+                            apDoc.setVendorName(vendorDTO.getVendorName());
+                            apDoc.setVendorCode(vendorDTO.getVendorCode());
+                        }
+
+                        var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
+
+                        apDoc.setAccountId(details.getAccountId());
+                        apDoc.setAccountCode(detailAccountCode.getAccountCode());
+                        apDoc.setAccountName(detailAccountCode.getAccountName());
+                        apDoc.setItemId(details.getId());
+                        apDoc.setClearingStatus(details.getClearingStatus());
+                        apDoc.setBaseAmount(details.getBaseAmount());
+                        apDoc.setLocalAmount(details.getLocalAmount());
+                        apDoc.setDescription(details.getDescription());
+                        apDoc.setInvoiceId(invoice.getId());
+                        apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+
+                        result.add(apDoc);
                     }
-
-                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                    apDoc.setAccountId(details.getAccountId());
-                    apDoc.setAccountCode(detailAccountCode.getAccountCode());
-                    apDoc.setAccountName(detailAccountCode.getAccountName());
-                    apDoc.setItemId(details.getId());
-                    apDoc.setClearingStatus(details.getClearingStatus());
-                    apDoc.setBaseAmount(details.getBaseAmount());
-                    apDoc.setLocalAmount(details.getLocalAmount());
-                    apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(invoice.getId());
-                    apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-
-                    result.add(apDoc);
                 }
-
             }
         }
 
