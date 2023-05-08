@@ -93,6 +93,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Integer apDocType;
 
+    private Boolean isClearing;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return GlTransHeaderDTO.builder()

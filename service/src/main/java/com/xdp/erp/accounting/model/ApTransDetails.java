@@ -15,6 +15,7 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Data
 @Entity
@@ -60,6 +61,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private String documentNumberHeader;
 
     @Column
+    private Date baseLineDate;
+
+    @Column
     private Long customerId;
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
@@ -74,6 +78,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
+                .baseLineDate(request.getBaseLineDate())
                 .build();
 
     }
@@ -97,6 +102,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
+                .baseLineDate(request.getBaseLineDate())
                 .build();
 
     }

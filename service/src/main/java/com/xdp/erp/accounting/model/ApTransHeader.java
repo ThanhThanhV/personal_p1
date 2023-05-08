@@ -142,6 +142,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long fiscalYearId;
 
     @Column
+    private Boolean isClearing;
+
+    @Column
     private Integer apDocType; //ar doc type 1: công nợ phải thu, 2: khách hàng trả trước, 3: thu tiền khách hàng
 
 
@@ -183,6 +186,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
                 .apDocType(request.getApDocType())
+                .isClearing(request.getIsClearing())
                 .build();
     }
 
@@ -232,6 +236,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
                 .apDocType(request.getApDocType())
+                .isClearing(request.getIsClearing())
                 .build();
     }
 
@@ -283,6 +288,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
                 .apDocType(request.getApDocType())
+                .isClearing(request.getIsClearing())
                 .build();
     }
 }

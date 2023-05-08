@@ -104,6 +104,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long invoiceFormatId;
 
+    private Boolean isClearing;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ArTransHeaderDTO request){
 

@@ -41,6 +41,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private String documentNumberHeader;
 
+    private Date baseLineDate;
+
     private Long vendorId;
 
     private Long segment01 = 0L;
