@@ -34,6 +34,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
     @Column
     private Long accountId;
+
     @Column
     private Integer recordType;
 
@@ -42,16 +43,21 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
     @Column
     private BigDecimal baseAmount;
+
     @Column
     private String description;
 
     @Column
     private Integer clearingStatus;
+
     @Column
     private Long customerId;
 
     @Column
     private String documentNumberHeader;
+
+    @Column
+    private Date baseLineDate;
 
     @Column
     private Long vendorId;
@@ -69,6 +75,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .vendorId(request.getVendorId())
+                .baseLineDate(request.getBaseLineDate())
                 .build();
 
     }
@@ -94,6 +101,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .vendorId(request.getVendorId())
+                .baseLineDate(request.getBaseLineDate())
                 .build();
     }
 

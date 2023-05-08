@@ -13,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 
 import javax.persistence.Column;
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Data
 @SuperBuilder
@@ -38,6 +39,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     private Long vendorId;
 
     private String documentNumberHeader;
+
+    private Date baseLineDate;
 
     private Long customerId;
 
