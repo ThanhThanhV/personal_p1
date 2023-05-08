@@ -26,7 +26,7 @@ import java.util.Map;
 public class AccountBalanceApi {
     private final AccountBalanceService service;
 
-    @PostMapping()
+    @GetMapping()
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Respon data AccountBalance"
             , description = "Respon data AccountBalance"
