@@ -151,7 +151,7 @@ public class AccountHistoryApi {
     }
 
     @PostMapping("/save-end-balance")
-    @ActionMapping(action = Permission.VIEW)
+    @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "save end balance of account history after forward"
             , description = "save end balance of account history after forward"
             , tags = { "AccountHistory" }

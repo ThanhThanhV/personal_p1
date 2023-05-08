@@ -29,54 +29,6 @@ import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 public class ClearingHeaderApi {
     private final ClearingHeaderService service;
 
-//    @GetMapping("/search")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "Search Clearing
-//            , description = "Search all Clearing Header "
-//            , tags = { "Clearing Header"  }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity search(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//
-//            , @RequestParam(value = "search", defaultValue = "#") String search
-//            , @RequestParam(value = "Clearing HeaderTypeIds", defaultValue = "0") String Clearing HeaderTypeIds
-//            , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds
-//            , @RequestParam(value = "Clearing HeaderStages", defaultValue = "0") String Clearing HeaderStages
-//            , @RequestParam(value = "fromDate", required = false) Date fromDate
-//            , @RequestParam(value = "toDate", required = false) Date toDate
-//            , Pageable pageable) {
-//        try{
-//            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), Clearing HeaderTypeIds, exchangeRateIds, Clearing HeaderStages, fromDate, toDate, pageable);
-//            return ResponseUtils.handlerSuccess(results);
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
-
-//    @GetMapping("/list")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "Search all Clearing Header with type"
-//            , description = "Search all Clearing Header "
-//            , tags = { "Clearing Header"  }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity list(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @Parameter(description = "CustomerId") @RequestParam(value = "customerId", defaultValue = "0") Long customerId) {
-//        try{
-//            List<Map<String, Object>> results = service.list(cid, uid, customerId);
-//            return ResponseUtils.handlerSuccess(results);
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
-
-
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ClearingHeader with mutil Items"
