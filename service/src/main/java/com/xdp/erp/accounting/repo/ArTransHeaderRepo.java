@@ -78,6 +78,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.periodId as periodId " +
             ", ath.description as description " +
             ", ath.createDate as createDate " +
+            ", ath.isClearing as isClearing " +
             ", ath.baseLineDate as baseLineDate " +
             ", ath.createBy as createBy " +
             ", ath.updateBy as updateBy " +
@@ -138,6 +139,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.periodId as periodId " +
             ", ath.description as description " +
             ", ath.createDate as createDate " +
+            ", ath.isClearing as isClearing " +
             ", ath.baseLineDate as baseLineDate " +
             ", ath.createBy as createBy " +
             ", ath.updateBy as updateBy " +

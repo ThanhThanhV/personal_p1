@@ -82,6 +82,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.description as description " +
             ", a.createDate as createDate " +
             ", a.baseLineDate as baseLineDate " +
+            ", a.isClearing as isClearing " +
             ", a.apDocType as apDocType " +
             ", a.createBy as createBy " +
             ", a.updateBy as updateBy " +
@@ -144,6 +145,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.periodId as periodId " +
             ", a.description as description " +
             ", a.createDate as createDate " +
+            ", a.isClearing as isClearing " +
             ", a.baseLineDate as baseLineDate " +
             ", a.createBy as createBy " +
             ", a.updateBy as updateBy " +
