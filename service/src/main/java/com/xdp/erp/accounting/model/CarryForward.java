@@ -47,7 +47,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private Date docDate;
 
     @Column
-    private Long periodId;
+    private Long toPeriodId;
 
     @Column
     private Integer carryForwardStage;
