@@ -20,6 +20,8 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
 
     @Query(value = " select c.id as id " +
             " , c.postingDate as postingDate " +
+            " , c.documentTypeId as documentTypeId" +
+            " , c.transactionTypeId as transactionTypeId" +
             " , c.docDate as docDate " +
             " , c.carryForwardNumber as carryForwardNumber " +
             " , c.description as description " +
@@ -32,6 +34,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.carryForwardStage as carryForwardStage " +
             " , c.sobId as sobId " +
             " , c.salePersonId as salePersonId " +
+            " , c.fromPeriodId as fromPeriodId" +
             " , c.toPeriodId as toPeriodId " +
             " from CarryForward c " +
             " where c.status = 1 " +
