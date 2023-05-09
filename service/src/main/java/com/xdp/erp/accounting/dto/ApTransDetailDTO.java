@@ -40,7 +40,9 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private String documentNumberHeader;
 
-    private Date baseLineDate;
+    private Long referenceItemId;
+
+    private Date dueDate;
 
     private Long customerId;
 

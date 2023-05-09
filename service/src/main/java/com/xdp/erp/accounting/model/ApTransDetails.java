@@ -58,10 +58,13 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private Long vendorId;
 
     @Column
+    private Long referenceItemId;
+
+    @Column
     private String documentNumberHeader;
 
     @Column
-    private Date baseLineDate;
+    private Date dueDate;
 
     @Column
     private Long customerId;
@@ -78,7 +81,8 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
-                .baseLineDate(request.getBaseLineDate())
+                .referenceItemId(request.getReferenceItemId())
+                .dueDate(request.getDueDate())
                 .build();
 
     }
@@ -102,7 +106,8 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
-                .baseLineDate(request.getBaseLineDate())
+                .referenceItemId(request.getReferenceItemId())
+                .dueDate(request.getDueDate())
                 .build();
 
     }

@@ -57,7 +57,10 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private String documentNumberHeader;
 
     @Column
-    private Date baseLineDate;
+    private Long referenceItemId;
+
+    @Column
+    private Date dueDate;
 
     @Column
     private Long vendorId;
@@ -74,8 +77,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
                 .vendorId(request.getVendorId())
-                .baseLineDate(request.getBaseLineDate())
+                .dueDate(request.getDueDate())
                 .build();
 
     }
@@ -100,8 +104,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
                 .vendorId(request.getVendorId())
-                .baseLineDate(request.getBaseLineDate())
+                .dueDate(request.getDueDate())
                 .build();
     }
 
