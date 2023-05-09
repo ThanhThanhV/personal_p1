@@ -38,6 +38,8 @@ public class ClearingDetailsDTO extends XDPBaseDTO {
 
     private String documentNumberHeader;
 
+    private Date dueDate;
+
     private Long itemId;
 
     private Long customerId;
