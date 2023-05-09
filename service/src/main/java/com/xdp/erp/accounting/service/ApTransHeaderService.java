@@ -31,6 +31,8 @@ public class ApTransHeaderService {
 
     private final ApTransDetailsRepo apTransDetailsRepo;
 
+    private final ArTransDetailsRepo arTransDetailsRepo;
+
     private final ErpMdModuleService erpMdModuleService;
 
     private final CoElementRepo coElementRepo;
@@ -48,10 +50,11 @@ public class ApTransHeaderService {
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
-                                ErpMdModuleService erpMdModuleService,
+                                ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
                                 CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
+        this.arTransDetailsRepo = arTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
         this.invoiceService = invoiceService;
@@ -317,6 +320,23 @@ public class ApTransHeaderService {
             item.setApTransHeaderId(result.getId());
 
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
+
+            if (item.getReferenceItemId() != null) {
+                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+
+                if(arTransDetails.isPresent()) {
+                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                    arTransDetails.get().setUpdateBy(uid);
+                    arTransDetailsRepo.save(arTransDetails.get());
+                }
+
+                if(apTransDetails.isPresent()) {
+                    apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                    apTransDetails.get().setUpdateBy(uid);
+                    apTransDetailsRepo.save(apTransDetails.get());
+                }
+            }
 
             transDetail.setVendorId(request.getVendorId());
             transDetail.setCompanyId(cid);
