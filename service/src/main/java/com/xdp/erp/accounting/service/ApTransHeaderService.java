@@ -474,6 +474,28 @@ public class ApTransHeaderService {
                 }
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                var listApDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                for (var apDetails : listApDetails) {
+                    if (apDetails.getReferenceItemId() != null) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+
+                        if(arTransDetails.isPresent()) {
+                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                            arTransDetails.get().setUpdateBy(uid);
+                            arTransDetailsRepo.save(arTransDetails.get());
+                        }
+
+                        if(apTransDetails.isPresent()) {
+                            apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                            apTransDetails.get().setUpdateBy(uid);
+                            apTransDetailsRepo.save(apTransDetails.get());
+                        }
+                    }
+                    apDetails.setStatus(Constants.ENTITY_INACTIVE);
+                    apDetails.setUpdateBy(uid);
+                    arTransDetailsRepo.save(apDetails);
+                }
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());

@@ -13,6 +13,7 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Entity
 @Data
@@ -40,6 +41,8 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
 
     private Long referenceItemId;
 
+    private Date dueDate;
+
     private Integer clearingStatus;
 
     private String documentNumberHeader;
@@ -63,6 +66,7 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .baseAmount(request.getBaseAmount())
                 .localAmount(request.getLocalAmount())
+                .dueDate(request.getDueDate())
                 .description(request.getDescription())
 
 
@@ -91,6 +95,7 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .description(request.getDescription())
+                .dueDate(request.getDueDate())
                 .referenceItemId(request.getReferenceItemId())
 
                 .build();
