@@ -36,6 +36,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.salePersonId as salePersonId " +
             " , c.fromPeriodId as fromPeriodId" +
             " , c.toPeriodId as toPeriodId " +
+            " , c.fiscalYearId as fiscalYearId" +
             " from CarryForward c " +
             " where c.status = 1 " +
             " and c.companyId = :companyId" +
