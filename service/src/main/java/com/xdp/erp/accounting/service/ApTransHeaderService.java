@@ -431,6 +431,12 @@ public class ApTransHeaderService {
                     throw new BusinessException(errorMessage("please-open-period"));
                 }
 
+                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
+                apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
+                apTransHeader.setFiscalYearId(period.getFiscalYearId());
+
 
                 apTransHeader.setApproveBy(salePerson.getId());
                 apTransHeader.setApproveDate(new Date());
@@ -438,17 +444,14 @@ public class ApTransHeaderService {
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
+                transHeaderDTO.setFuncId(apTransHeader.getId());
 
                 var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
-                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
-                apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
-                var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
-                apTransHeader.setFiscalYearId(period.getFiscalYearId());
 
                 for (var apDetails : listApDetails) {
 

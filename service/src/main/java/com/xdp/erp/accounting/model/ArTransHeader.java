@@ -210,6 +210,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .arDocType(request.getArDocType())
                 .periodId(request.getPeriodId())
                 .isClearing(request.getIsClearing())
+                .fromCurrencyId(request.getFromCurrencyId())
+                .fiscalYearId(request.getFiscalYearId())
+
                 .build();
     }
 
