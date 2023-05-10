@@ -446,6 +446,16 @@ public class ApTransHeaderService {
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
 
+                if (apTransHeader.getApDocType() != null) {
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoice.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_invoice.v());
+                    } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());;
+                    } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_down_payment.v());
+                    }
+                }
+
                 var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,

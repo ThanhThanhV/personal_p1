@@ -499,6 +499,16 @@ public class ArTransHeaderService {
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
 
+                if (arTransHeader.getArDocType() != null) {
+                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_incoming_payment.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.downPayment.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_down_payment.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.customerInvoice.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice.v());
+                    }
+                }
+
                 var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
