@@ -183,6 +183,8 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .approvedDate(request.getApprovedDate() != null ? request.getApprovedDate() : null)
                 .approvedBy(request.getApprovedBy() != null ? request.getApprovedBy() : null)
                 .moduleId(request.getModuleId())
+                .fromCurrencyId(request.getFromCurrencyId())
+                .fiscalYearId(request.getFiscalYearId())
                 .build();
 
     }

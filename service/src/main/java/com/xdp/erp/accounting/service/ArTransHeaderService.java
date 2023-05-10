@@ -485,6 +485,11 @@ public class ArTransHeaderService {
                     throw new BusinessException(errorMessage("please-open-period"));
                 }
 
+                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
+                arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
+                arTransHeader.setFiscalYearId(period.getFiscalYearId());
 
                 arTransHeader.setApprovedBy(salePerson.getId());
                 arTransHeader.setApprovedDate(new Date());
@@ -492,14 +497,12 @@ public class ArTransHeaderService {
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                transHeaderDTO.setFuncId(arTransHeader.getId());
 
                 var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
 
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
-                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
-                arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-                arTransHeader.setFiscalYearId(glHeaderDTO.getFiscalYearId());
 
                 for (var arDetails : listArDetails) {
 

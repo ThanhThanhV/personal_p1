@@ -95,6 +95,10 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Boolean isClearing;
 
+    private Long fromCurrencyId;
+
+    private Long fiscalYearId;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return GlTransHeaderDTO.builder()
@@ -114,6 +118,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApproveDate())
                 .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())
+                .fromCurrencyId(request.getFromCurrencyId())
+                .fiscalYearId(request.getFiscalYearId())
                 .build();
     }
 }

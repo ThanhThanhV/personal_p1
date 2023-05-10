@@ -106,6 +106,10 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Boolean isClearing;
 
+    private Long fromCurrencyId;
+
+    private Long fiscalYearId;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ArTransHeaderDTO request){
 
@@ -127,6 +131,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApprovedDate())
                 .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())
+                .fromCurrencyId(request.getExchangeRateId())
+                .fiscalYearId(request.getFiscalYearId())
                 .build();
     }
 

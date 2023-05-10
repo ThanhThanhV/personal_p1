@@ -237,6 +237,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .invoiceId(request.getInvoiceId())
                 .apDocType(request.getApDocType())
                 .isClearing(request.getIsClearing())
+                .fiscalYearId(request.getFiscalYearId())
+                .fromCurrencyId(request.getFromCurrencyId())
                 .build();
     }
 
