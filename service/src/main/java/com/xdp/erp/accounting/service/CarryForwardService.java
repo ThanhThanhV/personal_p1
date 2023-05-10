@@ -337,8 +337,6 @@ public class CarryForwardService {
                     header.setDocDate(carryForward.getDocDate());
                     header.setPostingDate(carryForward.getPostingDate());
                     header.setApprovedDate(new Date());
-                    header.setFuncType(Constants.TRANS_TYPE_CARRY_FORWARD);
-                    header.setFuncId(carryForward.getId());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                     header.setApprovedBy(salePersonDTO.getId());
@@ -346,6 +344,9 @@ public class CarryForwardService {
                     header.setCreateBy(uid);
                     header.setUpdateBy(uid);
                     header.setStatus(Constants.ENTITY_ACTIVE);
+
+                    header.setFuncId(carryForward.getId());
+                    header.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
 
                     header = glTransHeaderRepo.save(header);
 
