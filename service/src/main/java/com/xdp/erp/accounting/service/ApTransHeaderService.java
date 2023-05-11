@@ -91,7 +91,7 @@ public class ApTransHeaderService {
         obj = repo.save(obj);
 
 
-        if(request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
@@ -328,13 +328,13 @@ public class ApTransHeaderService {
                 var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
                 var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
 
-                if(arTransDetails.isPresent()) {
+                if (arTransDetails.isPresent()) {
                     arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                     arTransDetails.get().setUpdateBy(uid);
                     arTransDetailsRepo.save(arTransDetails.get());
                 }
 
-                if(apTransDetails.isPresent()) {
+                if (apTransDetails.isPresent()) {
                     apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                     apTransDetails.get().setUpdateBy(uid);
                     apTransDetailsRepo.save(apTransDetails.get());
@@ -414,7 +414,7 @@ public class ApTransHeaderService {
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
-        if (apTransHeader.isNew()){
+        if (apTransHeader.isNew()) {
             throw new BusinessException("cant find ap trans header");
         }
 
@@ -434,7 +434,7 @@ public class ApTransHeaderService {
 
                 //check period module GL
 
-                var extendPeriod= erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
+                var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, apTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
                     throw new BusinessException("period is invalid");
@@ -463,7 +463,8 @@ public class ApTransHeaderService {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoice.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_invoice.v());
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) {
-                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());;
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());
+                        ;
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_down_payment.v());
                     }
@@ -473,7 +474,6 @@ public class ApTransHeaderService {
 
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
-
 
 
                 for (var apDetails : listApDetails) {
@@ -506,13 +506,13 @@ public class ApTransHeaderService {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
-                        if(arTransDetails.isPresent()) {
+                        if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
 
-                        if(apTransDetails.isPresent()) {
+                        if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
@@ -528,7 +528,6 @@ public class ApTransHeaderService {
             }
 
             apTransHeader.setUpdateBy(uid);
-
 
 
             var result = repo.save(apTransHeader);
@@ -580,7 +579,7 @@ public class ApTransHeaderService {
 
         var listAccountIds = new ArrayList<Long>();
 
-        if(accountIds != null && !accountIds.isEmpty()){
+        if (accountIds != null && !accountIds.isEmpty()) {
             for (var accountId : accountIds.split(",")) {
                 listAccountIds.add(Long.parseLong(accountId));
             }
@@ -617,42 +616,37 @@ public class ApTransHeaderService {
 
             for (ApTransHeader apTrans : listApTrans) {
 
-                if (apTrans.getApDocType() == Constants.AP_DOC_TYPE.outGoingPayment.v() && apTrans.getIsClearing() == true) {
+                var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
 
-                } else {
+                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
 
-                    var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
+                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
 
-                    var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
+                for (var details : listDetails) {
 
-                    var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
+                    var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
 
-                    for (var details : listDetails) {
+                    apDoc.setVendorId(apTrans.getVendorId());
 
-                        var apDoc = ApDocDTO.ofFromTransHeader(apTrans);
-
-                        apDoc.setVendorId(apTrans.getVendorId());
-
-                        if (vendorDTO.getVendorName() != null) {
-                            apDoc.setVendorName(vendorDTO.getVendorName());
-                            apDoc.setVendorCode(vendorDTO.getVendorCode());
-                        }
-
-                        var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                        apDoc.setAccountId(details.getAccountId());
-                        apDoc.setAccountCode(detailAccountCode.getAccountCode());
-                        apDoc.setAccountName(detailAccountCode.getAccountName());
-                        apDoc.setItemId(details.getId());
-                        apDoc.setClearingStatus(details.getClearingStatus());
-                        apDoc.setBaseAmount(details.getBaseAmount());
-                        apDoc.setLocalAmount(details.getLocalAmount());
-                        apDoc.setDescription(details.getDescription());
-                        apDoc.setInvoiceId(invoice.getId());
-                        apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-
-                        result.add(apDoc);
+                    if (vendorDTO.getVendorName() != null) {
+                        apDoc.setVendorName(vendorDTO.getVendorName());
+                        apDoc.setVendorCode(vendorDTO.getVendorCode());
                     }
+
+                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
+
+                    apDoc.setAccountId(details.getAccountId());
+                    apDoc.setAccountCode(detailAccountCode.getAccountCode());
+                    apDoc.setAccountName(detailAccountCode.getAccountName());
+                    apDoc.setItemId(details.getId());
+                    apDoc.setClearingStatus(details.getClearingStatus());
+                    apDoc.setBaseAmount(details.getBaseAmount());
+                    apDoc.setLocalAmount(details.getLocalAmount());
+                    apDoc.setDescription(details.getDescription());
+                    apDoc.setInvoiceId(invoice.getId());
+                    apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+
+                    result.add(apDoc);
                 }
             }
         }

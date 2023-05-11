@@ -151,7 +151,7 @@ public class ArTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        if(request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
@@ -386,13 +386,13 @@ public class ArTransHeaderService {
                 var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
                 var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
 
-                if(arTransDetails.isPresent()) {
+                if (arTransDetails.isPresent()) {
                     arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                     arTransDetails.get().setUpdateBy(uid);
                     arTransDetailsRepo.save(arTransDetails.get());
                 }
 
-                if(apTransDetails.isPresent()) {
+                if (apTransDetails.isPresent()) {
                     apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                     apTransDetails.get().setUpdateBy(uid);
                     apTransDetailsRepo.save(apTransDetails.get());
@@ -488,7 +488,7 @@ public class ArTransHeaderService {
 
                 //check period module GL
 
-                var extendPeriod= erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
+                var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
                     throw new BusinessException("period is invalid");
@@ -557,13 +557,13 @@ public class ArTransHeaderService {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
-                        if(arTransDetails.isPresent()) {
+                        if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
 
-                        if(apTransDetails.isPresent()) {
+                        if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
@@ -629,7 +629,7 @@ public class ArTransHeaderService {
 
         var listAccountIds = new ArrayList<Long>();
 
-        if(accountIds != null && !accountIds.isEmpty()){
+        if (accountIds != null && !accountIds.isEmpty()) {
             for (var accountId : accountIds.split(",")) {
                 listAccountIds.add(Long.parseLong(accountId));
             }
@@ -671,40 +671,35 @@ public class ArTransHeaderService {
 
             for (ArTransHeader arTrans : listArTrans) {
 
-                if (arTrans.getArDocType() == Constants.AR_DOC_TYPE.incomingPayment.v() && arTrans.getIsClearing() == true) {
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
 
-                } else {
+                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
 
-                    var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.CONTRA_STATUS_OPEN);
+                for (var details : listDetails) {
 
-                    var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
+                    var arDoc = ArDocDTO.ofFromTransHeader(arTrans);
 
-                    for (var details : listDetails) {
+                    var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
 
-                        var arDoc = ArDocDTO.ofFromTransHeader(arTrans);
-
-                        var customerDTO = listCustomer.stream().filter(x -> x.getId().equals(arTrans.getCustomerId())).findFirst().orElse(new CustomerDTO());
-
-                        arDoc.setCustomerId(arTrans.getCustomerId());
-                        if (customerDTO.getCustomerName() != null) {
-                            arDoc.setCustomerName(customerDTO.getCustomerName());
-                            arDoc.setCustomerCode(customerDTO.getCustomerCode());
-                        }
-                        var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
-
-                        arDoc.setAccountId(details.getAccountId());
-                        arDoc.setAccountCode(detailAccountCode.getAccountCode());
-                        arDoc.setAccountName(detailAccountCode.getAccountName());
-                        arDoc.setItemId(details.getId());
-                        arDoc.setClearingStatus(details.getClearingStatus());
-                        arDoc.setBaseAmount(details.getBaseAmount());
-                        arDoc.setLocalAmount(details.getLocalAmount());
-                        arDoc.setDescription(details.getDescription());
-                        arDoc.setInvoiceId(invoice.getId());
-                        arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
-
-                        result.add(arDoc);
+                    arDoc.setCustomerId(arTrans.getCustomerId());
+                    if (customerDTO.getCustomerName() != null) {
+                        arDoc.setCustomerName(customerDTO.getCustomerName());
+                        arDoc.setCustomerCode(customerDTO.getCustomerCode());
                     }
+                    var detailAccountCode = listAccount.stream().filter(x -> x.getId().equals(details.getAccountId())).findAny().orElse(null);
+
+                    arDoc.setAccountId(details.getAccountId());
+                    arDoc.setAccountCode(detailAccountCode.getAccountCode());
+                    arDoc.setAccountName(detailAccountCode.getAccountName());
+                    arDoc.setItemId(details.getId());
+                    arDoc.setClearingStatus(details.getClearingStatus());
+                    arDoc.setBaseAmount(details.getBaseAmount());
+                    arDoc.setLocalAmount(details.getLocalAmount());
+                    arDoc.setDescription(details.getDescription());
+                    arDoc.setInvoiceId(invoice.getId());
+                    arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+
+                    result.add(arDoc);
                 }
             }
         }
