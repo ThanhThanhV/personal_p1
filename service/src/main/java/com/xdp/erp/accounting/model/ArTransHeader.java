@@ -123,6 +123,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Boolean isClearing;
 
+    @Column
+    private Long clearingHeaderId;
+
 
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
@@ -161,6 +164,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .arDocType(request.getArDocType())
                 .periodId(request.getPeriodId())
                 .isClearing(request.getIsClearing())
+                .clearingHeaderId(request.getClearingHeaderId())
                 .build();
 
     }
@@ -212,7 +216,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .isClearing(request.getIsClearing())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
-
+                .clearingHeaderId(request.getClearingHeaderId())
                 .build();
     }
 
@@ -266,6 +270,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .paymentAmount(request.getPaymentAmount())
                 .arDocType(request.getArDocType())
                 .isClearing(request.getIsClearing())
+                .clearingHeaderId(request.getClearingHeaderId())
                 .build();
     }
 

@@ -99,6 +99,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long fiscalYearId;
 
+    private Long clearingHeaderId;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return GlTransHeaderDTO.builder()

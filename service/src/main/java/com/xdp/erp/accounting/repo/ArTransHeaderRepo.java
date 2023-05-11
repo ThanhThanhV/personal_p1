@@ -15,6 +15,7 @@ import java.util.Optional;
 public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
+    Optional<ArTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
     List<ArTransHeader> findByTransStage(Integer stage);
 
@@ -79,6 +80,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.description as description " +
             ", ath.createDate as createDate " +
             ", ath.isClearing as isClearing " +
+            ", ath.clearingHeaderId as clearingHeaderId " +
             ", ath.baseLineDate as baseLineDate " +
             ", ath.createBy as createBy " +
             ", ath.updateBy as updateBy " +
@@ -140,6 +142,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.description as description " +
             ", ath.createDate as createDate " +
             ", ath.isClearing as isClearing " +
+            ", ath.clearingHeaderId as clearingHeaderId " +
             ", ath.baseLineDate as baseLineDate " +
             ", ath.createBy as createBy " +
             ", ath.updateBy as updateBy " +
