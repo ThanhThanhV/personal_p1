@@ -110,6 +110,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long fiscalYearId;
 
+    private Long clearingHeaderId;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ArTransHeaderDTO request){
 

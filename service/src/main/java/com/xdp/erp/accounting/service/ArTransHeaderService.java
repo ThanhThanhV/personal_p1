@@ -31,6 +31,10 @@ public class ArTransHeaderService {
 
     private final ArTransDetailsRepo arTransDetailsRepo;
 
+    private final ApTransHeaderRepo apTransHeaderRepo;
+
+    private final ApTransHeaderService apTransHeaderService;
+
     private final ApTransDetailsRepo apTransDetailsRepo;
 
     private final ErpMdModuleService erpMdModuleService;
@@ -49,9 +53,11 @@ public class ArTransHeaderService {
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransHeaderService apTransHeaderService, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
+        this.apTransHeaderRepo = apTransHeaderRepo;
+        this.apTransHeaderService = apTransHeaderService;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.coElementRepo = coElementRepo;
@@ -472,6 +478,17 @@ public class ArTransHeaderService {
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                //change stage AP
+                if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.postWithClearing.v()) {
+                    var apTransHeader = apTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, arTransHeader.getClearingHeaderId()).orElse(new ApTransHeader());
+                    if (apTransHeader.getTransStage() != Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+                        var approveRequest = new ApproveRequest();
+                        approveRequest.setHeaderId(apTransHeader.getId());
+                        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                        apTransHeaderService.changeStage(cid, uid, approveRequest);
+                    }
+                }
 
                 //check period module GL
 

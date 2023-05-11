@@ -16,6 +16,7 @@ import java.util.Optional;
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
+    Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
     List<ApTransHeader> findByTransStage(Integer stage);
 
@@ -83,6 +84,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.createDate as createDate " +
             ", a.baseLineDate as baseLineDate " +
             ", a.isClearing as isClearing " +
+            ", a.clearingHeaderId as clearingHeaderId " +
             ", a.apDocType as apDocType " +
             ", a.createBy as createBy " +
             ", a.updateBy as updateBy " +
@@ -146,6 +148,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.description as description " +
             ", a.createDate as createDate " +
             ", a.isClearing as isClearing " +
+            ", a.clearingHeaderId as clearingHeaderId " +
             ", a.baseLineDate as baseLineDate " +
             ", a.createBy as createBy " +
             ", a.updateBy as updateBy " +
