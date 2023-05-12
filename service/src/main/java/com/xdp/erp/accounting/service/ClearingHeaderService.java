@@ -370,7 +370,20 @@ public class ClearingHeaderService {
                     clearingDocDTO.setDocumentNumberHeader(clearingTrans.get("documentNumberHeader").toString());
                 }
                 //dueDate
-                clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
+                if(clearingTrans.get("dueDate") != null) {
+                    clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
+                    if(toDate != null) {
+                        if (clearingDocDTO.getDueDate().compareTo(toDate) < 0) {
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
+                        }
+                        if (clearingDocDTO.getDueDate().compareTo(toDate) == 0) {
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
+                        }
+                        if (clearingDocDTO.getDueDate().compareTo(toDate) > 0) {
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
+                        }
+                    }
+                }
                 //customerId
                 if(clearingTrans.get("customerId") != null) {
                     clearingDocDTO.setCustomerId(Long.parseLong(clearingTrans.get("customerId").toString()));
@@ -451,7 +464,20 @@ public class ClearingHeaderService {
                     clearingDocDTO.setDocumentNumberHeader(clearingTrans.get("documentNumberHeader").toString());
                 }
                 //dueDate
-                clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
+                if(clearingTrans.get("dueDate") != null) {
+                    clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
+                    if(toDate != null) {
+                        if (clearingDocDTO.getDueDate().compareTo(toDate) < 0) {
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
+                        }
+                        if (clearingDocDTO.getDueDate().compareTo(toDate) == 0) {
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
+                        }
+                        if (clearingDocDTO.getDueDate().compareTo(toDate) > 0) {
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
+                        }
+                    }
+                }
                 //customerId
                 if(clearingTrans.get("customerId") != null) {
                     clearingDocDTO.setCustomerId(Long.parseLong(clearingTrans.get("customerId").toString()));

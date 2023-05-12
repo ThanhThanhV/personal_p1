@@ -42,4 +42,6 @@ public class ClearingDocDTO {
     private BigDecimal localAmount;
 
     private String description;
+
+    private Integer debitStatus;
 }
