@@ -313,6 +313,168 @@ public class ClearingHeaderService {
 
     }
 
+    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus) {
+
+        var result = new ArrayList<ClearingDocDTO>();
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listAccountIds = new ArrayList<Long>();
+
+        if (accountIds != null && !accountIds.isEmpty()) {
+            for (var accountId : accountIds.split(",")) {
+                listAccountIds.add(Long.parseLong(accountId));
+            }
+        } else {
+            for (var account : listAccount) {
+                listAccountIds.add(account.getId());
+            }
+        }
+
+        var customerIdsQuery = new ArrayList<Long>();
+
+        for (var customerId : customerIds.split(",")) {
+            customerIdsQuery.add(Long.parseLong(customerId));
+        }
+
+        var listClearingTrans = repo.listByCustomerId(cid, customerIdsQuery, listAccountIds, clearingStatus, fromDate, toDate); //byType
+
+        if (listClearingTrans.size() > 0) {
+            for (var clearingTrans : listClearingTrans) {
+                var clearingDocDTO = new ClearingDocDTO();
+                //clearingHeaderId
+                clearingDocDTO.setClearingHeaderId(Long.parseLong(clearingTrans.get("clearingHeaderId").toString()));
+                //clearingDeatailsId
+                clearingDocDTO.setClearingDetailsId(Long.parseLong(clearingTrans.get("clearingDetailsId").toString()));
+                //clearingStatus
+                clearingDocDTO.setClearingStatus(Integer.parseInt(clearingTrans.get("clearingStatus").toString()));
+                //documentNumber
+                clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
+                //postingDate
+                clearingDocDTO.setPostingDate((Date) clearingTrans.get("postingDate"));
+                //recordType
+                clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
+                //accountId
+                if(clearingTrans.get("accountId") != null) {
+                    clearingDocDTO.setAccountId(Long.parseLong(clearingTrans.get("accountId").toString()));
+                }
+                //documentNumberHeader
+                if(clearingTrans.get("documentNumberHeader") != null) {
+                    clearingDocDTO.setDocumentNumberHeader(clearingTrans.get("documentNumberHeader").toString());
+                }
+                //dueDate
+                clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
+                //customerId
+                if(clearingTrans.get("customerId") != null) {
+                    clearingDocDTO.setCustomerId(Long.parseLong(clearingTrans.get("customerId").toString()));
+                }
+                //vendorId
+                if(clearingTrans.get("vendorId") != null) {
+                    clearingDocDTO.setVendorId(Long.parseLong(clearingTrans.get("vendorId").toString()));
+                }
+                //baseAmount
+                clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                //localAmount
+                clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
+                //description
+                if(clearingTrans.get("description") != null) {
+                    clearingDocDTO.setDescription(clearingTrans.get("description").toString());
+                }
+              result.add(clearingDocDTO);
+            }
+        }
+
+        return result;
+    }
+
+    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus) {
+
+        var result = new ArrayList<ClearingDocDTO>();
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listAccountIds = new ArrayList<Long>();
+
+        if (accountIds != null && !accountIds.isEmpty()) {
+            for (var accountId : accountIds.split(",")) {
+                listAccountIds.add(Long.parseLong(accountId));
+            }
+        } else {
+            for (var account : listAccount) {
+                listAccountIds.add(account.getId());
+            }
+        }
+
+        var vendorIdsQuery = new ArrayList<Long>();
+
+        for (var vendorId : vendorIds.split(",")) {
+            vendorIdsQuery.add(Long.parseLong(vendorId));
+        }
+
+        var listClearingTrans = repo.listByVendorId(cid, vendorIdsQuery, listAccountIds, clearingStatus, fromDate, toDate); //byType
+
+        if (listClearingTrans.size() > 0) {
+            for (var clearingTrans : listClearingTrans) {
+                var clearingDocDTO = new ClearingDocDTO();
+                //clearingHeaderId
+                clearingDocDTO.setClearingHeaderId(Long.parseLong(clearingTrans.get("clearingHeaderId").toString()));
+                //clearingDeatailsId
+                clearingDocDTO.setClearingDetailsId(Long.parseLong(clearingTrans.get("clearingDetailsId").toString()));
+                //clearingStatus
+                clearingDocDTO.setClearingStatus(Integer.parseInt(clearingTrans.get("clearingStatus").toString()));
+                //documentNumber
+                clearingDocDTO.setDocumentNumber(clearingTrans.get("documentNumber").toString());
+                //postingDate
+                clearingDocDTO.setPostingDate((Date) clearingTrans.get("postingDate"));
+                //recordType
+                clearingDocDTO.setRecordType(Integer.parseInt(clearingTrans.get("recordType").toString()));
+                //accountId
+                if(clearingTrans.get("accountId") != null) {
+                    clearingDocDTO.setAccountId(Long.parseLong(clearingTrans.get("accountId").toString()));
+                }
+                //documentNumberHeader
+                if(clearingTrans.get("documentNumberHeader") != null) {
+                    clearingDocDTO.setDocumentNumberHeader(clearingTrans.get("documentNumberHeader").toString());
+                }
+                //dueDate
+                clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
+                //customerId
+                if(clearingTrans.get("customerId") != null) {
+                    clearingDocDTO.setCustomerId(Long.parseLong(clearingTrans.get("customerId").toString()));
+                }
+                //vendorId
+                if(clearingTrans.get("vendorId") != null) {
+                    clearingDocDTO.setVendorId(Long.parseLong(clearingTrans.get("vendorId").toString()));
+                }
+                //baseAmount
+                clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                //localAmount
+                clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
+                //description
+                if(clearingTrans.get("description") != null) {
+                    clearingDocDTO.setDescription(clearingTrans.get("description").toString());
+                }
+                result.add(clearingDocDTO);
+            }
+        }
+
+        return result;
+    }
+
 
 }
 

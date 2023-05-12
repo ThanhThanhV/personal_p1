@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ClearingDocDTO;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.model.ClearingHeader;
 import com.xdp.lib.repo.BaseRepo;
@@ -24,6 +25,79 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
 //    Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
 //
 //    Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
+
+    @Query(value = "select clh.id as clearingHeaderId " +
+            ", cld.id as clearingDetailsId " +
+            ", cld.clearingStatus as clearingStatus " +
+            ", clh.documentNumber as documentNumber " +
+            ", clh.postingDate as postingDate " +
+            ", cld.recordType as recordType " +
+            ", cld.accountId as accountId " +
+            ", cld.documentNumberHeader as documentNumberHeader " +
+            ", cld.dueDate as dueDate " +
+            ", cld.customerId as customerId " +
+            ", cld.vendorId as vendorId " +
+            ", cld.baseAmount as baseAmount " +
+            ", cld.localAmount as localAmount " +
+            ", cld.description as description " +
+            " from ClearingHeader clh " +
+            " inner join ClearingDetails cld on cld.clearingHeaderId = clh.id " +
+            " and (cld.customerId in :customerIds or 0 in :customerIds) " +
+//            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
+//            " and cld.clearingStatus in :clearingStatus or -1 = :clearingStatus " +
+            " where cld.companyId = :companyId " +
+            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
+            " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
+            " and clh.status = 1" +
+            " and cld.status = 1" +
+            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
+    )
+    List<Map<String, Object>> listByCustomerId(
+            @Param("companyId") Long cid
+            , @Param("customerIds") List<Long> customerIds
+            , @Param("accountIds") List<Long> accountIds
+            , @Param("clearingStatus") Integer clearingStatus
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+    );
+
+    @Query(value = "select clh.id as clearingHeaderId " +
+            ", cld.id as clearingDetailsId " +
+            ", cld.clearingStatus as clearingStatus " +
+            ", clh.documentNumber as documentNumber " +
+            ", clh.postingDate as postingDate " +
+            ", cld.recordType as recordType " +
+            ", cld.accountId as accountId " +
+            ", cld.documentNumberHeader as documentNumberHeader " +
+            ", cld.dueDate as dueDate " +
+            ", cld.customerId as customerId " +
+            ", cld.vendorId as vendorId " +
+            ", cld.baseAmount as baseAmount " +
+            ", cld.localAmount as localAmount " +
+            ", cld.description as description " +
+            " from ClearingHeader clh " +
+            " inner join ClearingDetails cld on cld.clearingHeaderId = clh.id " +
+            " and (cld.vendorId in :vendorIds or 0 in :vendorIds) " +
+//            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
+//            " and cld.clearingStatus in :clearingStatus or 0 = :clearingStatus " +
+            " where cld.companyId = :companyId " +
+            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
+            " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
+            " and clh.status = 1" +
+            " and cld.status = 1" +
+            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
+    )
+    List<Map<String, Object>> listByVendorId(
+            @Param("companyId") Long cid
+            , @Param("vendorIds") List<Long> vendorIds
+            , @Param("accountIds") List<Long> accountIds
+            , @Param("clearingStatus") Integer clearingStatus
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+    );
+
 //
 //    @Query(value = "select ath " +
 //            " from ArTransHeader ath " +
