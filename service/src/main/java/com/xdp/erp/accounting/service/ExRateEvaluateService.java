@@ -180,7 +180,7 @@ ExRateEvaluateService {
 
         var listPeriod = erpMdModuleService.getBeforePeriod(cid, uid, EREHeader.getPeriodId());
         var periodIdsQuery = new HashSet<Long>();
-
+//
         for (var period : listPeriod){
             periodIdsQuery.add(period.getId());
         }
