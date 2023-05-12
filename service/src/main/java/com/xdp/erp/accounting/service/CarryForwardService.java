@@ -172,7 +172,7 @@ public class CarryForwardService {
 
         var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElse(new CarryForward());
 
-        var result = carryForward.toCreateCarryForward();
+         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
             throw new EntityNotFoundException(CarryForward.class, carryForwardId);
@@ -181,6 +181,10 @@ public class CarryForwardService {
         //get accF theo sob -> coa
 
         var listCreateAccountForward = erpMdModuleService.getAccountRefBySobId(cid, uid, carryForward.getSobId());
+
+        if (listCreateAccountForward.size() == 0){
+            return result;
+        }
 
         for (var createAccountForward : listCreateAccountForward){
 
