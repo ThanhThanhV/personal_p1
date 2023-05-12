@@ -59,7 +59,6 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " from GlTransDetails t1 " +
             " left join GlTransHeader t2 on t1.glTransHeaderId = t2.id " +
             " where t1.companyId = :companyId"
-            + " and t2.fiscalYearId = :fiscalYearId"
             + " and t2.sobId = :sobId"
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
