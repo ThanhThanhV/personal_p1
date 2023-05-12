@@ -184,7 +184,8 @@ ExRateEvaluateService {
         for (var period : listPeriod){
             periodIdsQuery.add(period.getId());
         }
-        var itemsData = repo.getEREItems(cid, EREHeader.getFiscalYearId(), EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
+//        var itemsData = repo.getEREItems(cid, EREHeader.getFiscalYearId(), EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
+        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
 
         if (itemsData == null || itemsData.isEmpty()) {
             throw new BusinessException(errorMessage("no-transactions-found"));

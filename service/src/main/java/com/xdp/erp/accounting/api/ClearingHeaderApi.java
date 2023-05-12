@@ -125,6 +125,56 @@ public class ClearingHeaderApi {
         }
     }
 
+    @GetMapping("/list-by-customer")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by customer Id"
+            , description = "List by customer Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listByCustomerId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "CustomerId") @RequestParam String customerIds
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, fromDate, toDate, clearingStatus));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/list-by-vendor")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by vendor Id"
+            , description = "List by vendor Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listByVendorId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "vendorIds") @RequestParam String vendorIds
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, fromDate, toDate, clearingStatus));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Clearing Header by Id "
