@@ -43,5 +43,7 @@ public class ClearingDocDTO {
 
     private String description;
 
+    private Long exchangeRateId;
+
     private Integer debitStatus;
 }

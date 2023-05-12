@@ -400,6 +400,10 @@ public class ClearingHeaderService {
                 if(clearingTrans.get("description") != null) {
                     clearingDocDTO.setDescription(clearingTrans.get("description").toString());
                 }
+                //exchangeRateId
+                if(clearingTrans.get("exchangeRateId") != null) {
+                    clearingDocDTO.setExchangeRateId(Long.parseLong(clearingTrans.get("exchangeRateId").toString()));
+                }
               result.add(clearingDocDTO);
             }
         }
@@ -493,6 +497,10 @@ public class ClearingHeaderService {
                 //description
                 if(clearingTrans.get("description") != null) {
                     clearingDocDTO.setDescription(clearingTrans.get("description").toString());
+                }
+                //exchangeRateId
+                if(clearingTrans.get("exchangeRateId") != null) {
+                    clearingDocDTO.setExchangeRateId(Long.parseLong(clearingTrans.get("exchangeRateId").toString()));
                 }
                 result.add(clearingDocDTO);
             }
