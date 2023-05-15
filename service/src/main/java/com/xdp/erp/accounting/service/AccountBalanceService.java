@@ -78,11 +78,12 @@ public class AccountBalanceService {
             closingBalance = openingBalance + transactionDrAmount - Math.abs(transactionCrAmount);
 
             //no/co cuoi ky
-            if (closingBalance >= 0) {
+            if (closingBalance > 0) {
                 cbType = 1;
-            } else {
+            } else if (closingBalance < 0){
                 cbType = 2;
             }
+            
             accountBalanceDTO.setAccountId(account.getId());
             accountBalanceDTO.setAccountCode(account.getAccountCode());
             accountBalanceDTO.setAccountName(account.getAccountName());
