@@ -61,6 +61,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.approvedDate as approvedDate " +
             ", th.periodId as periodId " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
+            ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
             " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
@@ -110,6 +111,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.approvedBy as approvedBy " +
             ", th.approvedDate as approvedDate " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
+            ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
             " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
