@@ -28,7 +28,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.postingDate as postingDate " +
             ", e.docDate as docDate " +
             ", e.description as description " +
-            ", e.exRateEvaluateNumber as exRateEvaluateNumber " +
+            ", e.exRateEvaluateName as exRateEvaluateName " +
             ", e.exchangeRateTypeId as exchangeRateTypeId " +
             ", e.createBy as createBy " +
             ", e.createDate as createDate " +
@@ -36,7 +36,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.modifiedDate as modifiedDate " +
             " from ExRateEvaluate e " +
             " where e.companyId = :companyId" +
-            " and (lower(coalesce(e.exRateEvaluateNumber, ''))" +
+            " and (lower(coalesce(e.exRateEvaluateName, ''))" +
             " like lower((concat('%',:search,'%'))) " +
             " or coalesce(:search, '#') = '#') " +
             " and e.status = 1 ")
