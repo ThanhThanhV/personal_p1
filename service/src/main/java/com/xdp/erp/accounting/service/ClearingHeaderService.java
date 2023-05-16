@@ -94,6 +94,52 @@ public class ClearingHeaderService {
             itemDTO.setClearingHeaderId(obj.getId());
 
             var details = ClearingDetails.of(cid, uid, itemDTO);
+
+            /**
+             * create items from new transaction
+             **/
+
+            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+
+                if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+
+                    if (details.getLocalAmount() != null) {
+                        if (details.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
+                    if (details.getBaseAmount() != null){
+                        details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+                }
+
+            }
+
+            /**
+             * create items from old transaction
+             **/
+
+            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+
+                if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+
+                    details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+
+                }
+
+            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+
+                if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+
+                    details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+
+                }
+
+            }
+
             details.setCompanyId(cid);
             details.setCreateBy(uid);
             details.setUpdateBy(uid);
