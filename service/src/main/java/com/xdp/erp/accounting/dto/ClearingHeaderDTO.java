@@ -26,6 +26,8 @@ public class ClearingHeaderDTO extends XDPBaseDTO {
     private String documentNumber;
 
     private Date postingDate;
+
+    private Integer postingType;
     
     private Date docDate;
     

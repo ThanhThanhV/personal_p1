@@ -44,6 +44,9 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
     private Date postingDate;
 
     @Column
+    private Integer postingType;
+
+    @Column
     private Date docDate;
 
     @Column
@@ -75,6 +78,7 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentNumber(request.getDocumentNumber())
                 .postingDate(request.getPostingDate())
+                .postingType(request.getPostingType())
                 .docDate(request.getDocDate())
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
@@ -99,6 +103,7 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentNumber(request.getDocumentNumber())
                 .postingDate(request.getPostingDate())
+                .postingType(request.getPostingType())
                 .docDate(request.getDocDate())
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
@@ -122,6 +127,7 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
                 .exchangeRateId(request.getExchangeRateId())
                 .documentNumber(request.getDocumentNumber())
                 .postingDate(request.getPostingDate())
+                .postingType(request.getPostingType())
                 .docDate(request.getDocDate())
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
