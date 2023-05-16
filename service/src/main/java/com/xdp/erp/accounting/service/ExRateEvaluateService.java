@@ -666,6 +666,16 @@ ExRateEvaluateService {
         return result;
     }
 
+    public String massChangeStage(Long cid, String uid, List<ApproveRequest> requests) {
+        if (requests.size() != 0) {
+            for (ApproveRequest request : requests) {
+                changeStage(cid, uid, request);
+            }
+            return "success";
+        }
+        return "nothing change";
+    }
+
     public ExRateEvaluateDTO changeStage(Long cid, String uid, ApproveRequest request) {
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 

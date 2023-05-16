@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 
+import java.util.List;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -160,6 +161,26 @@ public class ExchangeRateEvaluateApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/mass-change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage ExchangeRateEvaluate "
+            , description = "Change Stage ExchangeRateEvaluate"
+            , tags = { "ExchangeRateEvaluate" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity massChangeStage(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<ApproveRequest> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/posting/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View EREPosting by Id "
