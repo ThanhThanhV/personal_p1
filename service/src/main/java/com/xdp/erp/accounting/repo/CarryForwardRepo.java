@@ -40,15 +40,17 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " from CarryForward c " +
             " where c.status = 1 " +
             " and c.companyId = :companyId" +
+            " and (c.carryForwardStage in (:carryForwardStages) or 0 in (:carryForwardStages))"+
             " and ((COALESCE(:fromDate, '#') = '#') or (c.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (c.postingDate < :toDate))" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(c.carryForwardNumber, '')) ))" +
-            " like  lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
+            " like lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
             " or coalesce(:search, '#') = '#') "
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid
             , @Param("search" ) String search
+            , @Param("carryForwardStages") List<Integer> carryForwardStageToQuerys
             , @Param("fromDate" ) Date fromDate
             , @Param("toDate" ) Date toDate
             , Pageable pageable

@@ -178,11 +178,12 @@ public class CarryForwardApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "carryForwardStages", required = false) String carryForwardStages
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, search, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, search, carryForwardStages, fromDate, toDate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

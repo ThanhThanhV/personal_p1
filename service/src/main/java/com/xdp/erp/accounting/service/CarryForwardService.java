@@ -418,9 +418,11 @@ public class CarryForwardService {
                 }
 
 
-            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            }
+            else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            }
+            else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
@@ -434,7 +436,7 @@ public class CarryForwardService {
 
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search,String carryForwardStages, Date fromDate, Date toDate, Pageable pageable) {
 
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
@@ -442,8 +444,14 @@ public class CarryForwardService {
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
         }
+        List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();
+        var carryForwardStageSplits = carryForwardStages.split(",");
 
-        var result = repo.search(cid, search, fromDate, toDate, pageable);
+        for (String carryForwardStageSplit : carryForwardStageSplits){
+            carryForwardStageToQuerys.add(Integer.parseInt(carryForwardStageSplit));
+        }
+
+        var result = repo.search(cid, search, carryForwardStageToQuerys, fromDate, toDate, pageable);
 
         return result;
     }
