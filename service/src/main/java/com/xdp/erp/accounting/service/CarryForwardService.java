@@ -444,14 +444,16 @@ public class CarryForwardService {
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
         }
-        List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();
-        var carryForwardStageSplits = carryForwardStages.split(",");
 
-        for (String carryForwardStageSplit : carryForwardStageSplits){
-            carryForwardStageToQuerys.add(Integer.parseInt(carryForwardStageSplit));
+        List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();
+
+        if(carryForwardStages != null) {
+            for (var carryForwardStageSplit : carryForwardStages.split(",")) {
+                carryForwardStageToQuerys.add(Integer.parseInt(carryForwardStageSplit));
+            }
         }
 
-        var result = repo.search(cid, search, carryForwardStageToQuerys, fromDate, toDate, pageable);
+        var result = repo.search(cid, search, carryForwardStageToQuerys, fromDate, toDate, pageable );
 
         return result;
     }
