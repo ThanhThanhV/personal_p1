@@ -91,6 +91,15 @@ public class CarryForwardService {
 
     }
 
+    public List<CarryForwardDTO> createMulti (Long cid, String uid, List<CarryForwardDTO> carryForwardDTOS){
+        var results = new ArrayList<CarryForwardDTO>();
+        for (CarryForwardDTO carryForwardDTO : carryForwardDTOS){
+            var carryForwardDTOResult = create(cid, uid, carryForwardDTO);
+            results.add(carryForwardDTOResult);
+        }
+        return results;
+    }
+
     public CreateCarryForwardDTO createCarryForwardItem(Long cid, String uid, CreateCarryForwardDTO request) {
 
         var resultItems = new ArrayList<CarryForwardItemDTO>();
