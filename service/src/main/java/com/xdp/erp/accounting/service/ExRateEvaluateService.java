@@ -187,6 +187,19 @@ ExRateEvaluateService {
             for (var item : itemsData) {
                 var ereItem = new EREItem();
 
+                if (item.get("accountId") == null ||
+                    item.get("documentNumber") == null ||
+                    item.get("transactionItemId") == null ||
+                    item.get("exchangeRateId") == null ||
+                    item.get("transactionAmount") == null ||
+                    item.get("transactionHeaderId") == null ||
+                    item.get("documentTypeId") == null ||
+                    item.get("exchangeRate") == null ||
+                    item.get("fromCurrencyId") == null
+                ){
+                    continue;
+                }
+
                 //accountId
                 ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
                 // +Partner
@@ -265,7 +278,7 @@ ExRateEvaluateService {
             var cancelPosting = new EREPosting();
             var offSetPosting = new EREPosting();
             var cancelOffSetPosting = new EREPosting();
-            link = link + 1;
+
 
             String[] parts = entry.getKey().split("-");
             posting.setAccountId(Long.parseLong(parts[0]));
@@ -273,6 +286,8 @@ ExRateEvaluateService {
 
             if (entry.getValue().compareTo(BigDecimal.ZERO) == 0) {
                 continue;
+            }else {
+                link = link + 1;
             }
 
             var ereAccount = listAccount.stream().filter(x -> x.getIsEvaluateAccount() != null && x.getIsEvaluateAccount().equals(1)).findFirst().orElseGet(() -> null);
@@ -539,31 +554,28 @@ ExRateEvaluateService {
         //update rate
         var listRateCurrent = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
-        var listRateCrId = new ArrayList<Long>();
-        var listRateRed = new ArrayList<Long>();
+        var listRateCurrentId = new ArrayList<Long>();
+        var listRateRequestId = new ArrayList<Long>();
 
         for (var exRateCurrent : listRateCurrent) {
-            listRateCrId.add(exRateCurrent.getExchangeRateId());
+            listRateCurrentId.add(exRateCurrent.getExchangeRateId());
         }
 
-        for (var exRateReq : request.getExRateDTOList()) {
+        for (var exRateRequest : request.getExRateDTOList()) {
+            listRateRequestId.add(exRateRequest.getExchangeRateId());
 
-            listRateRed.add(exRateReq.getExchangeRateId());
-
-            if (!listRateCrId.contains(exRateReq.getExchangeRateId())) {
-
-                ERERate ereRate = ERERate.of(cid, uid, exRateReq);
+            if (!listRateCurrentId.contains(exRateRequest.getExchangeRateId())) {
+                ERERate ereRate = ERERate.of(cid, uid, exRateRequest);
                 ereRate.setCompanyId(cid);
                 ereRate.setCreateBy(uid);
                 ereRate.setUpdateBy(uid);
-                ereRate.setStatus(exRateReq.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateReq.getStatus());
+                ereRate.setStatus(exRateRequest.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateRequest.getStatus());
                 ereRate.setExRateEvaluateId(obj.getId());
-
             }
         }
 
         for (var exRateCurrent : listRateCurrent) {
-            if (!listRateRed.contains(exRateCurrent.getExchangeRateId())) {
+            if (!listRateRequestId.contains(exRateCurrent.getExchangeRateId())) {
                 exRateCurrent.setUpdateBy(uid);
                 exRateCurrent.setStatus(Constants.ENTITY_INACTIVE);
                 ereRateRepo.save(exRateCurrent);
@@ -574,7 +586,6 @@ ExRateEvaluateService {
         for (var exRate : listRate) {
             listRateResult.add(exRate.toDTO());
         }
-
 
         //update object
         var listObjectCurrent = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -635,6 +646,7 @@ ExRateEvaluateService {
         result.setObjectDTOList(listObjectResult);
         result.setExRateDTOList(listRateResult);
 
+
         //update items
         var itemsData = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
@@ -643,8 +655,8 @@ ExRateEvaluateService {
             item.setStatus(Constants.ENTITY_INACTIVE);
             ereItemRepo.save(item);
         }
-        //update posting
 
+        //update posting
         var postingData = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
         for (var posting : postingData) {
@@ -762,9 +774,9 @@ ExRateEvaluateService {
 
                         var listOffSetAccount = erePostingRepo.getOffSetAccount(cid, EREHeader.getId(), accountPosting.getLink());
 
+                        var offSetTransDetail = new GlTransDetails();
                         for (var offSetAccount : listOffSetAccount) {
                             if (accountPosting.getIsReverse() == offSetAccount.getIsReverse()){
-                                var offSetTransDetail = new GlTransDetails();
                                 offSetTransDetail.setCompanyId(cid);
                                 offSetTransDetail.setCreateBy(uid);
                                 offSetTransDetail.setUpdateBy(uid);
@@ -776,62 +788,46 @@ ExRateEvaluateService {
                                 offSetTransDetail.setLocalAmount(offSetAccount.getTransactionAmount());
                                 offSetTransDetail.setDescription(offSetAccount.getDescription());
                                 glTransDetailsRepo.save(offSetTransDetail);
-                            }else {
-                                continue;
                             }
                         }
 
-//                        //create account history
-//                        AccountHistoryDTO postingDTO = new AccountHistoryDTO();
-//                        postingDTO.setAccountId(postingTransDetail.getAccountId());
-//                        postingDTO.setPeriodId(EREHeader.getPeriodId());
-//
-//                        if (postingTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                            postingDTO.setDebitAmount(postingTransDetail.getTransactionAmount());
-//                            postingDTO.setCreditAmount(BigDecimal.ZERO);
-//                        }
-//
-//                        if (postingTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                            postingDTO.setCreditAmount(postingTransDetail.getTransactionAmount());
-//                            postingDTO.setDebitAmount(BigDecimal.ZERO);
-//                        }
-//
-//                        accountHistoryService.create(cid, uid, postingDTO);
-//
-//                        var offSetPosting = erePostingRepo.getOffSetAccounts(cid, EREHeader.getId(), accountPosting.getLink(), accountPosting.getIsReverse()).orElse(null);
-//
-//                        if (offSetPosting != null) {
-//                            var offSetTransDetail = new GlTransDetails();
-//                            offSetTransDetail.setGlTransHeaderId(transHeader.getId());
-//                            offSetTransDetail.setRecordType(offSetPosting.getRecordType());
-//
-//                            offSetTransDetail.setAccountId(offSetPosting.getAccountId());
-//                            offSetTransDetail.setTransactionAmount(offSetPosting.getTransactionAmount());
-//                            offSetTransDetail.setLocalAmount(offSetPosting.getTransactionAmount());
-//                            offSetTransDetail.setDescription(offSetPosting.getDescription());
-//                            glTransDetailsRepo.save(postingTransDetail);
-//
-//                            //create account history
-//                            AccountHistoryDTO offSetDTO = new AccountHistoryDTO();
-//
-//                            offSetDTO.setAccountId(offSetPosting.getAccountId());
-//                            offSetDTO.setPeriodId(EREHeader.getPeriodId());
-//
-//                            if (offSetPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                                offSetDTO.setDebitAmount(offSetPosting.getTransactionAmount());
-//                                offSetDTO.setCreditAmount(BigDecimal.ZERO);
-//                            }
-//
-//                            if (offSetPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                                offSetDTO.setCreditAmount(offSetPosting.getTransactionAmount());
-//                                offSetDTO.setDebitAmount(BigDecimal.ZERO);
-//                            }
-//
-//                            accountHistoryService.create(cid, uid, offSetDTO);
+                        // set account history for offset account
+                        AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
 
-//                        } else {
-//                            throw new BusinessException(errorMessage("Can not find offset account"));
-//                        }
+                        accHistoryDTO.setAccountId(transDetail.getAccountId());
+                        accHistoryDTO.setPeriodId(EREHeader.getPeriodId());
+
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            accHistoryDTO.setDebitAmount(transDetail.getTransactionAmount());
+                            accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            accHistoryDTO.setCreditAmount(transDetail.getTransactionAmount());
+                            accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountHistoryService.create(cid, uid, accHistoryDTO);
+
+
+                        // set account history for offset account
+                        AccountHistoryDTO offSetAccHistoryDTO = new AccountHistoryDTO();
+
+                        offSetAccHistoryDTO.setAccountId(offSetTransDetail.getAccountId());
+                        offSetAccHistoryDTO.setPeriodId(EREHeader.getPeriodId());
+
+                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            offSetAccHistoryDTO.setDebitAmount(offSetTransDetail.getTransactionAmount());
+                            offSetAccHistoryDTO.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            offSetAccHistoryDTO.setCreditAmount(offSetTransDetail.getTransactionAmount());
+                            offSetAccHistoryDTO.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountHistoryService.create(cid, uid, accHistoryDTO);
+
                     }
                 }
 
