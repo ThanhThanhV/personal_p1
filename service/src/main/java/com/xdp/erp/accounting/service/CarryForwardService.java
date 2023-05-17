@@ -446,11 +446,13 @@ public class CarryForwardService {
         }
 
         List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();
-
         if(carryForwardStages != null) {
             for (var carryForwardStageSplit : carryForwardStages.split(",")) {
                 carryForwardStageToQuerys.add(Integer.parseInt(carryForwardStageSplit));
             }
+        }
+        else {
+            carryForwardStageToQuerys.add(0);
         }
 
         var result = repo.search(cid, search, carryForwardStageToQuerys, fromDate, toDate, pageable );

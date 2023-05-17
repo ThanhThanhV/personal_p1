@@ -40,7 +40,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " from CarryForward c " +
             " where c.status = 1 " +
             " and c.companyId = :companyId" +
-            " and (c.carryForwardStage in (:carryForwardStages) or 0 = 0)"+
+            " and (c.carryForwardStage in (:carryForwardStages) or 0 in (:carryForwardStages))"+
             " and ((COALESCE(:fromDate, '#') = '#') or (c.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (c.postingDate < :toDate))" +
             " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(c.carryForwardNumber, '')) ))" +
