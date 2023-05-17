@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -357,11 +359,13 @@ public class ClearingHeaderService {
 
     }
 
-    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus) {
+    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+        Date debitStatusDate = toDate;
 
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
@@ -416,14 +420,17 @@ public class ClearingHeaderService {
                 //dueDate
                 if(clearingTrans.get("dueDate") != null) {
                     clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
-                    if(toDate != null) {
-                        if (clearingDocDTO.getDueDate().compareTo(toDate) < 0) {
+                    if(debitStatusDate != null) {
+                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+                        Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
+                        Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
+                        if (dueDateCompare.compareTo(toDateCompare) < 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                         }
-                        if (clearingDocDTO.getDueDate().compareTo(toDate) == 0) {
+                        if (dueDateCompare.compareTo(toDateCompare) == 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
                         }
-                        if (clearingDocDTO.getDueDate().compareTo(toDate) > 0) {
+                        if (dueDateCompare.compareTo(toDateCompare) > 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
                         }
                     }
@@ -455,11 +462,13 @@ public class ClearingHeaderService {
         return result;
     }
 
-    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus) {
+    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
+        Date debitStatusDate = toDate;
 
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
@@ -514,14 +523,17 @@ public class ClearingHeaderService {
                 //dueDate
                 if(clearingTrans.get("dueDate") != null) {
                     clearingDocDTO.setDueDate((Date) clearingTrans.get("dueDate"));
-                    if(toDate != null) {
-                        if (clearingDocDTO.getDueDate().compareTo(toDate) < 0) {
+                    if(debitStatusDate != null) {
+                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+                        Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
+                        Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
+                        if (dueDateCompare.compareTo(toDateCompare) < 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                         }
-                        if (clearingDocDTO.getDueDate().compareTo(toDate) == 0) {
+                        if (dueDateCompare.compareTo(toDateCompare) == 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
                         }
-                        if (clearingDocDTO.getDueDate().compareTo(toDate) > 0) {
+                        if (dueDateCompare.compareTo(toDateCompare) > 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
                         }
                     }
