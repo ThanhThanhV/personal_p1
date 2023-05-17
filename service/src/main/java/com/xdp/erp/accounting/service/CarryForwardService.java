@@ -338,6 +338,10 @@ public class CarryForwardService {
 
                 for (var item : listItems) {
 
+                    if(item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0){
+                        continue;
+                    }
+
                     var headerDTO = new GlTransHeaderDTO();
                     MapperUtils.copyWithoutAudit(carryForward.toDTO(), headerDTO);
 
