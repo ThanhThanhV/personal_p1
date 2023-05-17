@@ -122,14 +122,19 @@ public class ClearingHeaderService {
 
             else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
 
-                details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                 details.setRecordType(details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+
+                if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                }
 
             } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
 
-                details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                }
 
             }
 
