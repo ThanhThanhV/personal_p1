@@ -85,6 +85,12 @@ ExRateEvaluateService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(exRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateDTO.getStatus());
+
+        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
+
+        var exRateEvaluateNumber = String.format("%010d", sequence);
+        obj.setExRateEvaluateNumber(exRateEvaluateNumber);
+
         obj = repo.save(obj);
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
@@ -694,6 +700,10 @@ ExRateEvaluateService {
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.rejected.v())) {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
+                EREHeader.setApprovedBy(salePerson.getId());
+                EREHeader.setApprovedDate(new Date());
+                EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
+
 //                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
 
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);

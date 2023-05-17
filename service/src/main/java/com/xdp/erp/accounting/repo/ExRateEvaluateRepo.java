@@ -18,6 +18,8 @@ import java.util.Optional;
 public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     Optional<ExRateEvaluate> findByCompanyIdAndId(long cid, Long id);
 
+    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
+
     @Query(value = " select e.id as id" +
             ", e.fiscalYearId as fiscalYearId " +
             ", e.periodId as periodId " +
