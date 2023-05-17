@@ -392,6 +392,10 @@ public class ClearingHeaderService {
             customerIdsQuery.add(Long.parseLong(customerId));
         }
 
+        if (fromDate == null) {
+            fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
+        }
+
         var listClearingTrans = repo.listByCustomerId(cid, customerIdsQuery, listAccountIds, clearingStatus, fromDate, toDate); //byType
 
         if (listClearingTrans.size() > 0) {
@@ -493,6 +497,10 @@ public class ClearingHeaderService {
 
         for (var vendorId : vendorIds.split(",")) {
             vendorIdsQuery.add(Long.parseLong(vendorId));
+        }
+
+        if (fromDate == null) {
+            fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
         var listClearingTrans = repo.listByVendorId(cid, vendorIdsQuery, listAccountIds, clearingStatus, fromDate, toDate); //byType
