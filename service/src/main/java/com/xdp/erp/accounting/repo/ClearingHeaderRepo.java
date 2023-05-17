@@ -50,6 +50,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (cld.accountId in :accountIds or 0 in :accountIds) " +
             " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
             " and clh.status = 1" +
+            " and clh.transactionStage = 3" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
@@ -87,6 +88,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (cld.accountId in :accountIds or 0 in :accountIds) " +
             " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
             " and clh.status = 1" +
+            " and clh.transactionStage = 3" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
