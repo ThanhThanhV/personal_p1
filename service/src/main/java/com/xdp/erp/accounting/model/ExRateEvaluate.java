@@ -55,7 +55,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     private String description;
 
     @Column
-    private String exRateEvaluateName;
+    private String exRateEvaluateNumber;
 
     @Column
     private Long approvedBy;
@@ -100,7 +100,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .description(request.getDescription())
-                .exRateEvaluateName(request.getExRateEvaluateName())
+                .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .documentTypeId(request.getDocumentTypeId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .build();
@@ -118,7 +118,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .description(request.getDescription())
-                .exRateEvaluateName(request.getExRateEvaluateName())
+                .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .invoiceFormatId(request.getInvoiceFormatId())
                 .documentTypeId(request.getDocumentTypeId())
                 .transactionTypeId(request.getTransactionTypeId())
