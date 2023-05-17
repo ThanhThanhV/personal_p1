@@ -407,7 +407,7 @@ public class ApTransHeaderService {
                     if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
 //                        transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
-//                    transDetail = apTransDetailsRepo.save(transDetail);
+                    transDetail = apTransDetailsRepo.save(transDetail);
 
                     if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                         coElement.setTransactionItemId(transDetail.getId());

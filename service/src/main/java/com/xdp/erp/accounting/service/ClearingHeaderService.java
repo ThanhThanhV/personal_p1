@@ -152,7 +152,7 @@ public class ClearingHeaderService {
                     }
                 }
             }
-//            details = clearingDetailsRepo.save(details);
+            details = clearingDetailsRepo.save(details);
 
             resultItemDTO.add(details.toDTO());
 
