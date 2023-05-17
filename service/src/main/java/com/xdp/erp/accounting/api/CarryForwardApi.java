@@ -48,6 +48,25 @@ public class CarryForwardApi {
         }
     }
 
+    @PostMapping("/create-multi")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi carry forward "
+            , description = "Create multi carry forward"
+            , tags = { "CarryForward" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createMulti(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<CarryForwardDTO> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createMulti(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/items")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create Items for carry forward"
