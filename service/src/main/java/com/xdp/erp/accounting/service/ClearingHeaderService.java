@@ -145,14 +145,14 @@ public class ClearingHeaderService {
             if (details.getLocalAmount() != null) {
                 if (details.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                     if ((details.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && details.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                        details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+//                        details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                     if ((details.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && details.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                        details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+//                        details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
             }
-            details = clearingDetailsRepo.save(details);
+//            details = clearingDetailsRepo.save(details);
 
             resultItemDTO.add(details.toDTO());
 
