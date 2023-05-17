@@ -545,6 +545,24 @@ ExRateEvaluateService {
         result.setExRateDTOList(listEreCurrency);
         result.setObjectDTOList(listEREObject);
 
+        //update items
+        var itemsData = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var item : itemsData) {
+            item.setUpdateBy(uid);
+            item.setStatus(Constants.ENTITY_INACTIVE);
+            ereItemRepo.save(item);
+        }
+
+        //update posting
+        var postingData = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var posting : postingData) {
+            posting.setUpdateBy(uid);
+            posting.setStatus(Constants.ENTITY_INACTIVE);
+            erePostingRepo.save(posting);
+        }
+
         return result;
     }
 
