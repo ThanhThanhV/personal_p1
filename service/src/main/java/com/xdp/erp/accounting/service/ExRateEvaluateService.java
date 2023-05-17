@@ -86,11 +86,11 @@ ExRateEvaluateService {
         obj.setUpdateBy(uid);
         obj.setStatus(exRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateDTO.getStatus());
 
-        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
+        obj = repo.save(obj);
 
+        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
         var exRateEvaluateNumber = String.format("%010d", sequence);
         obj.setExRateEvaluateNumber(exRateEvaluateNumber);
-
         obj = repo.save(obj);
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
