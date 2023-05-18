@@ -402,13 +402,13 @@ public class ClearingHeaderService {
                         Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
                         Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
                         if (dueDateCompare.compareTo(toDateCompare) < 0) {
-                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
                         }
                         if (dueDateCompare.compareTo(toDateCompare) == 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
                         }
                         if (dueDateCompare.compareTo(toDateCompare) > 0) {
-                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                         }
                     }
                 }
@@ -509,13 +509,13 @@ public class ClearingHeaderService {
                         Date dueDateCompare = sdformat.parse(sdformat.format(clearingDocDTO.getDueDate()));
                         Date toDateCompare = sdformat.parse(sdformat.format(debitStatusDate));
                         if (dueDateCompare.compareTo(toDateCompare) < 0) {
-                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
                         }
                         if (dueDateCompare.compareTo(toDateCompare) == 0) {
                             clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.due.v());
                         }
                         if (dueDateCompare.compareTo(toDateCompare) > 0) {
-                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.afterDue.v());
+                            clearingDocDTO.setDebitStatus(Constants.DEBIT_STATUS.beforeDue.v());
                         }
                     }
                 }
