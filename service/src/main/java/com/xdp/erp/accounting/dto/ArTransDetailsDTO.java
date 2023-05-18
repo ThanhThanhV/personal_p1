@@ -86,6 +86,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .clearingStatus(arTransDetails.getClearingStatus())
                 .customerId(arTransDetails.getCustomerId())
                 .documentNumberHeader(arTransDetails.getDocumentNumberHeader())
+                .referenceItemId(arTransDetails.getReferenceItemId())
+                .dueDate(arTransDetails.getDueDate())
                 .vendorId(arTransDetails.getVendorId())
                 .dueDate(arTransDetails.getDueDate())
 

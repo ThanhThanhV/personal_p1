@@ -371,23 +371,7 @@ public class ApTransHeaderService {
              * process clearing status when cancel transaction
              **/
             if (request.getReferenceDocument() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
                 var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-
-                if (arTransDetails.isPresent()) {
-                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                    arTransDetails.get().setUpdateBy(uid);
-                    arTransDetailsRepo.save(arTransDetails.get());
-                    if (arTransDetails.get().getReferenceItemId() != null) {
-                        var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
-                        if (arTransDetailsRoot.isPresent()) {
-                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                            arTransDetailsRoot.get().setUpdateBy(uid);
-                            arTransDetailsRepo.save(arTransDetailsRoot.get());
-                        }
-                    }
-                }
-
                 if (apTransDetails.isPresent()) {
                     apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                     apTransDetails.get().setUpdateBy(uid);

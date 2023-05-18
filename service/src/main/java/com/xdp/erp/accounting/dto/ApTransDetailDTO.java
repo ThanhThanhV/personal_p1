@@ -86,6 +86,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .vendorId(apTransDetails.getVendorId())
                 .dueDate(apTransDetails.getDueDate())
                 .documentNumberHeader(apTransDetails.getDocumentNumberHeader())
+                .referenceItemId(apTransDetails.getReferenceItemId())
+                .dueDate(apTransDetails.getDueDate())
                 .customerId(apTransDetails.getCustomerId())
 
                 .segment01(coElement.getSegment01())
