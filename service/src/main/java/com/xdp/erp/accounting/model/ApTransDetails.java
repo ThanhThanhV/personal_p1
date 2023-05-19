@@ -55,6 +55,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private Integer clearingStatus;
 
     @Column
+    private Integer blockStatus;
+
+    @Column
     private Long vendorId;
 
     @Column
@@ -78,6 +81,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .baseAmount(request.getBaseAmount())
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
                 .vendorId(request.getVendorId())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
@@ -103,6 +107,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .baseAmount(request.getBaseAmount())
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
                 .vendorId(request.getVendorId())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())

@@ -37,6 +37,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Integer clearingStatus;
 
+    private Integer blockStatus;
+
     private Long customerId;
 
     private String documentNumberHeader;
@@ -84,6 +86,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .baseAmount(arTransDetails.getBaseAmount())
                 .description(arTransDetails.getDescription())
                 .clearingStatus(arTransDetails.getClearingStatus())
+                .blockStatus(arTransDetails.getBlockStatus())
                 .customerId(arTransDetails.getCustomerId())
                 .documentNumberHeader(arTransDetails.getDocumentNumberHeader())
                 .referenceItemId(arTransDetails.getReferenceItemId())
