@@ -36,6 +36,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Integer clearingStatus;
 
+    private Integer blockStatus;
+
     private Long vendorId;
 
     private String documentNumberHeader;
@@ -83,6 +85,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .baseAmount(apTransDetails.getBaseAmount())
                 .description(apTransDetails.getDescription())
                 .clearingStatus(apTransDetails.getClearingStatus())
+                .blockStatus(apTransDetails.getBlockStatus())
                 .vendorId(apTransDetails.getVendorId())
                 .dueDate(apTransDetails.getDueDate())
                 .documentNumberHeader(apTransDetails.getDocumentNumberHeader())

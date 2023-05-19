@@ -51,6 +51,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private Integer clearingStatus;
 
     @Column
+    private Integer blockStatus;
+
+    @Column
     private Long customerId;
 
     @Column
@@ -75,6 +78,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .baseAmount(request.getBaseAmount())
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .referenceItemId(request.getReferenceItemId())
@@ -102,6 +106,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .baseAmount(request.getBaseAmount())
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
                 .customerId(request.getCustomerId())
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .referenceItemId(request.getReferenceItemId())
