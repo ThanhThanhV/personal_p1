@@ -68,6 +68,8 @@ public class ArDocDTO {
 
     private Integer clearingStatus;
 
+    private Long fromCurrencyId;
+
     private Long itemId;
 
 
@@ -112,6 +114,7 @@ public class ArDocDTO {
                 .arDocType(request.getArDocType())
                 .baseLineDate(request.getBaseLineDate())
                 .transactionTypeId(request.getTransactionTypeId())
+                .fromCurrencyId(request.getFromCurrencyId())
 
                 .build();
     }
