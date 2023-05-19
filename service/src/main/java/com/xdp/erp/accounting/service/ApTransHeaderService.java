@@ -392,22 +392,22 @@ public class ApTransHeaderService {
 //             * End process clearing status when cancel transaction
 //             **/
 
-            if (item.getReferenceItemId() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-
-                if (arTransDetails.isPresent()) {
-                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                    arTransDetails.get().setUpdateBy(uid);
-                    arTransDetailsRepo.save(arTransDetails.get());
-                }
-
-                if (apTransDetails.isPresent()) {
-                    apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                    apTransDetails.get().setUpdateBy(uid);
-                    apTransDetailsRepo.save(apTransDetails.get());
-                }
-            }
+//            if (item.getReferenceItemId() != null && request.getApDocType() != Constants.AP_DOC_TYPE.postWithClearing.v()) {
+//                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+//                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+//
+//                if (arTransDetails.isPresent()) {
+//                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+//                    arTransDetails.get().setUpdateBy(uid);
+//                    arTransDetailsRepo.save(arTransDetails.get());
+//                }
+//
+//                if (apTransDetails.isPresent()) {
+//                    apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+//                    apTransDetails.get().setUpdateBy(uid);
+//                    apTransDetailsRepo.save(apTransDetails.get());
+//                }
+//            }
 
             if (request.getApDocType() == Constants.AP_DOC_TYPE.vendorInvoice.v()) {
                 transDetail.setDueDate(request.getDueDate());
