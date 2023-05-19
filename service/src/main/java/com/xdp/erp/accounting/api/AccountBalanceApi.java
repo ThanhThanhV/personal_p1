@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.AccountBalanceDetailDTO;
 import com.xdp.erp.accounting.service.AccountBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -26,7 +27,7 @@ import java.util.Map;
 public class AccountBalanceApi {
     private final AccountBalanceService service;
 
-    @GetMapping()
+    @PostMapping()
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Respon data AccountBalance"
             , description = "Respon data AccountBalance"
@@ -36,12 +37,13 @@ public class AccountBalanceApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity AccountBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
-            ,@Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "from Date") @RequestParam Date fromDate
             , @Parameter(description = "to Date") @RequestParam Date toDate
-            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId){
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
+            , @RequestBody AccountBalanceDetailDTO request) {
         try {
-            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId);
+            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, request);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
