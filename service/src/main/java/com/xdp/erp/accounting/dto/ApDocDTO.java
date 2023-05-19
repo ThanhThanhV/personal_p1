@@ -68,6 +68,8 @@ public class ApDocDTO {
 
     private Integer clearingStatus;
 
+    private Long fromCurrencyId;
+
     private Long itemId;
 
     public static ApDocDTO ofFromTransHeader(ApTransHeader request){
@@ -91,6 +93,7 @@ public class ApDocDTO {
                 .apDocType(request.getApType())
                 .baseLineDate(request.getBaseLineDate())
                 .transactionTypeId(request.getTransactionTypeId())
+                .fromCurrencyId(request.getFromCurrencyId())
 
                 .build();
     }
