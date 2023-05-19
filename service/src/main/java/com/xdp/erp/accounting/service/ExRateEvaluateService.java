@@ -81,6 +81,13 @@ ExRateEvaluateService {
 
         ExRateEvaluate obj = ExRateEvaluate.of(cid, uid, exRateDTO);
 
+        //check create ERE
+        if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
+            var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getPeriodId());
+            if(validERECreate.size() > 0){
+                throw new BusinessException(errorMessage("ERE_existed"));
+            }
+        }
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -94,7 +101,6 @@ ExRateEvaluateService {
         obj = repo.save(obj);
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
-
 
         var listERERate = new ArrayList<ERERateDTO>();
 
@@ -135,7 +141,6 @@ ExRateEvaluateService {
         if (EREItems != null) {
             createPosting(cid, uid, result , EREItems);
         }
-
 
         return result;
     }
@@ -180,11 +185,11 @@ ExRateEvaluateService {
 
         var listPeriod = erpMdModuleService.getBeforePeriod(cid, uid, EREHeader.getPeriodId());
         var periodIdsQuery = new HashSet<Long>();
-//
+
         for (var period : listPeriod){
             periodIdsQuery.add(period.getId());
         }
-//        var itemsData = repo.getEREItems(cid, EREHeader.getFiscalYearId(), EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
+
         var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
 
         if (itemsData == null || itemsData.isEmpty()) {
