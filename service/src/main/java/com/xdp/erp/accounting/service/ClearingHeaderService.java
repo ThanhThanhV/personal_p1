@@ -140,21 +140,21 @@ public class ClearingHeaderService {
 
             }
 
-            /**
-             * process clearing status when cancel transaction
-             **/
-            if (request.getReferenceDocument() != null) {
-                var clearingDetails = clearingDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getReferenceItemId());
-
-                if (clearingDetails.isPresent()) {
-                    clearingDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                    clearingDetails.get().setUpdateBy(uid);
-                    clearingDetailsRepo.save(clearingDetails.get());
-                }
-            }
-            /**
-             * End process clearing status when cancel transaction
-             **/
+//            /**
+//             * process clearing status when cancel transaction
+//             **/
+//            if (request.getReferenceDocument() != null) {
+//                var clearingDetails = clearingDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getReferenceItemId());
+//
+//                if (clearingDetails.isPresent()) {
+//                    clearingDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+//                    clearingDetails.get().setUpdateBy(uid);
+//                    clearingDetailsRepo.save(clearingDetails.get());
+//                }
+//            }
+//            /**
+//             * End process clearing status when cancel transaction
+//             **/
 
             details.setCompanyId(cid);
             details.setCreateBy(uid);
