@@ -38,6 +38,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.modifiedDate as modifiedDate " +
             " from ExRateEvaluate e " +
             " where e.companyId = :companyId" +
+            " and (e.exRateEvaluateStage in (:exRateEvaluateStage) or 0 in (:exRateEvaluateStage))"+
             " and (lower(coalesce(e.exRateEvaluateNumber, ''))" +
             " like lower((concat('%',:search,'%'))) " +
             " or coalesce(:search, '#') = '#') " +
@@ -45,6 +46,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     Page<List<Map<String, Object>>> search(
             @Param("companyId") Long cid
             , @Param("search") String search
+            , @Param("exRateEvaluateStage") List<Integer> exRateEvaluateStageToQuerys
             , Pageable pageable
     );
 
