@@ -338,7 +338,7 @@ public class ApTransHeaderService {
                         }
                     }
 
-                    if (transDetail.getBaseAmount() != null){
+                    if (transDetail.getBaseAmount() != null) {
                         transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
@@ -367,28 +367,28 @@ public class ApTransHeaderService {
 
             }
 
-            /**
-             * process clearing status when cancel transaction
-             **/
-            if (request.getReferenceDocument() != null) {
-                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-                if (apTransDetails.isPresent()) {
-                    apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                    apTransDetails.get().setUpdateBy(uid);
-                    apTransDetailsRepo.save(apTransDetails.get());
-                    if (apTransDetails.get().getReferenceItemId() != null) {
-                        var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
-                        if (apTransDetailsRoot.isPresent()) {
-                            apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                            apTransDetailsRoot.get().setUpdateBy(uid);
-                            apTransDetailsRepo.save(apTransDetailsRoot.get());
-                        }
-                    }
-                }
-            }
-            /**
-             * End process clearing status when cancel transaction
-             **/
+//            /**
+//             * process clearing status when cancel transaction
+//             **/
+//            if (request.getReferenceDocument() != null) {
+//                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+//                if (apTransDetails.isPresent()) {
+//                    apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+//                    apTransDetails.get().setUpdateBy(uid);
+//                    apTransDetailsRepo.save(apTransDetails.get());
+//                    if (apTransDetails.get().getReferenceItemId() != null) {
+//                        var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
+//                        if (apTransDetailsRoot.isPresent()) {
+//                            apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+//                            apTransDetailsRoot.get().setUpdateBy(uid);
+//                            apTransDetailsRepo.save(apTransDetailsRoot.get());
+//                        }
+//                    }
+//                }
+//            }
+//            /**
+//             * End process clearing status when cancel transaction
+//             **/
 
             if (item.getReferenceItemId() != null) {
                 var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
@@ -566,6 +566,31 @@ public class ApTransHeaderService {
                     }
 
                     accountHistoryService.create(cid, uid, dto);
+
+                    /**
+                     * process clearing status when cancel transaction
+                     **/
+
+                    if (apTransHeader.getReferenceDocument() != null) {
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
+                        if (apTransDetails.isPresent()) {
+                            apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                            apTransDetails.get().setUpdateBy(uid);
+                            apTransDetailsRepo.save(apTransDetails.get());
+                            if (apTransDetails.get().getReferenceItemId() != null) {
+                                var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
+                                if (apTransDetailsRoot.isPresent()) {
+                                    apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                    apTransDetailsRoot.get().setUpdateBy(uid);
+                                    apTransDetailsRepo.save(apTransDetailsRoot.get());
+                                }
+                            }
+                        }
+                    }
+                    /**
+                     * End process clearing status when cancel transaction
+                     **/
+
                 }
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {

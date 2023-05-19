@@ -425,29 +425,29 @@ public class ArTransHeaderService {
 
             }
 
-            /**
-             * process clearing status when cancel transaction
-             **/
-            if (request.getReferenceDocument() != null) {
-                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-
-                if (arTransDetails.isPresent()) {
-                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                    arTransDetails.get().setUpdateBy(uid);
-                    arTransDetailsRepo.save(arTransDetails.get());
-                    if (arTransDetails.get().getReferenceItemId() != null) {
-                        var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
-                        if (arTransDetailsRoot.isPresent()) {
-                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                            arTransDetailsRoot.get().setUpdateBy(uid);
-                            arTransDetailsRepo.save(arTransDetailsRoot.get());
-                        }
-                    }
-                }
-            }
-            /**
-             * End process clearing status when cancel transaction
-             **/
+//            /**
+//             * process clearing status when cancel transaction
+//             **/
+//            if (request.getReferenceDocument() != null) {
+//                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
+//
+//                if (arTransDetails.isPresent()) {
+//                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+//                    arTransDetails.get().setUpdateBy(uid);
+//                    arTransDetailsRepo.save(arTransDetails.get());
+//                    if (arTransDetails.get().getReferenceItemId() != null) {
+//                        var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
+//                        if (arTransDetailsRoot.isPresent()) {
+//                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+//                            arTransDetailsRoot.get().setUpdateBy(uid);
+//                            arTransDetailsRepo.save(arTransDetailsRoot.get());
+//                        }
+//                    }
+//                }
+//            }
+//            /**
+//             * End process clearing status when cancel transaction
+//             **/
 
             if (item.getReferenceItemId() != null) {
                 var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
@@ -618,6 +618,29 @@ public class ArTransHeaderService {
                     }
 
                     accountHistoryService.create(cid, uid, dto);
+
+                    /**
+                     * process clearing status when cancel transaction
+                     **/
+                    if (arTransHeader.getReferenceDocument() != null) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        if (arTransDetails.isPresent()) {
+                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                            arTransDetails.get().setUpdateBy(uid);
+                            arTransDetailsRepo.save(arTransDetails.get());
+                            if (arTransDetails.get().getReferenceItemId() != null) {
+                                var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
+                                if (arTransDetailsRoot.isPresent()) {
+                                    arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                    arTransDetailsRoot.get().setUpdateBy(uid);
+                                    arTransDetailsRepo.save(arTransDetailsRoot.get());
+                                }
+                            }
+                        }
+                    }
+                    /**
+                     * End process clearing status when cancel transaction
+                     **/
                 }
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
