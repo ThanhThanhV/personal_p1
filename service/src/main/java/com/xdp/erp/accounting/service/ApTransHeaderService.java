@@ -407,6 +407,9 @@ public class ApTransHeaderService {
                 }
             }
 
+            if (request.getApDocType() == Constants.AP_DOC_TYPE.vendorInvoice.v()) {
+                transDetail.setDueDate(request.getDueDate());
+            }
             transDetail.setVendorId(request.getVendorId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
