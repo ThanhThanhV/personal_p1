@@ -3,7 +3,9 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.ExRateEvaluate;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.md.share.dto.ERERateDTO;
+import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -50,6 +52,20 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             , Pageable pageable
     );
 
+    @Query(value = "select t1 " +
+            " from ExRateEvaluate t1 " +
+            " where t1.companyId = :companyId " +
+            " and t1.status = 1" +
+            " and t1.fiscalYearId = :fiscalYearId" +
+            " and t1.periodId = :periodId" +
+            " and t1.exRateEvaluateStage in (3,4)"
+    )
+    List<ExRateEvaluateDTO> validERECreate(
+            @Param("companyId") Long cid
+            ,@Param("fiscalYearId") Long fiscalYearId
+            ,@Param("periodId") Long periodId
+    );
+
     @Query(value = " select t1.id as transactionItemId" +
             ", t2.id as transactionHeaderId " +
             ", t1.accountId as accountId " +
@@ -67,11 +83,16 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
+//            + " and t2.id not in (select t4.transactionHeaderId " +
+//            "                     from ExRateEvaluate t3" +
+//            "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
+//            "                     where t3.companyId = :companyId" +
+//            "                     and t3.periodId in :periodIds" +
+//            "                     and t3.exRateEvaluateStage = 4)"
             + " and t2.status = 1 "
              )
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
-//            @Param("fiscalYearId") Long fiscalYearId,
             @Param("sobId") Long sobId,
             @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
             @Param("accountsId") HashSet<Long> accountsId,
