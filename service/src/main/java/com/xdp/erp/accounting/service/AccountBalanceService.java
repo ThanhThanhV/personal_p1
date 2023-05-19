@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.AccountBalanceDetailDTO;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.AccountBalanceRepo;
 
@@ -34,7 +35,7 @@ public class AccountBalanceService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId ) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, AccountBalanceDetailDTO request) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
@@ -95,6 +96,37 @@ public class AccountBalanceService {
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
-        return result;
+        if(request.hasTrueProperty()){
+            var resultAdditions = new ArrayList<AccountBalanceDTO>();
+            if(request.getAccountIdAdd() != null){
+                var listAccountId = request.getAccountIdAdd().split(",");
+                if(listAccountId.length > 0){
+                    for (String accountId : listAccountId){
+                        var resultAddition = result.stream()
+                                .filter(x -> x.getAccountId().equals(Long.parseLong(accountId)))
+                                .collect(Collectors.toList());
+                        resultAdditions.addAll(resultAddition);
+                    }
+                }
+            }
+            var resultAddition = (resultAdditions.size() > 0 ? resultAdditions : result).stream()
+                    .filter(x ->
+                    (request.getObTypeId() != null ? x.getObType().equals(request.getObTypeId()) : true) &&
+                    (request.getCbTypeId() != null ? x.getCbType().equals(request.getCbTypeId()) : true) &&
+                    (request.getOpeningBalanceAddFrom() != null ? (x.getOpeningBalance().compareTo(request.getOpeningBalanceAddFrom()) >= 0) : true) &&
+                    (request.getOpeningBalanceAddTo() != null ? (x.getOpeningBalance().compareTo(request.getOpeningBalanceAddTo()) <= 0) : true) &&
+                    (request.getClosingBalanceAddFrom() != null ? (x.getClosingBalance().compareTo(request.getClosingBalanceAddFrom()) >= 0) : true) &&
+                    (request.getClosingBalanceAddTo() != null ? (x.getClosingBalance().compareTo(request.getClosingBalanceAddTo()) <= 0) : true) &&
+                    (request.getDebtIncurredAddFrom() != null ? (x.getTransactionDrAmount().compareTo(request.getDebtIncurredAddFrom()) >= 0) : true) &&
+                    (request.getDebtIncurredAddTo() != null ? (x.getTransactionDrAmount().compareTo(request.getDebtIncurredAddTo()) <= 0) :true) &&
+                    (request.getCreIncurredAddFrom() != null ? (x.getTransactionCrAmount().compareTo(request.getCreIncurredAddFrom()) >= 0 ) : true) &&
+                    (request.getCreIncurredAddTo() != null ? (x.getTransactionCrAmount().compareTo(request.getCreIncurredAddTo()) <=0 ) : true)
+            ).collect(Collectors.toList());
+
+            return resultAddition;
+        }
+        else {
+            return result;
+        }
     }
 }
