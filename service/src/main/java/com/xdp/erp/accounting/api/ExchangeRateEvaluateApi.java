@@ -135,9 +135,10 @@ public class ExchangeRateEvaluateApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "exRateEvaluateStage", required = false) String exRateEvaluateStage
             , Pageable pageable){
         try {
-            return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), pageable));
+            return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), exRateEvaluateStage, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
