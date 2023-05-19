@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -658,7 +660,7 @@ public class ApTransHeaderService {
 
     }
 
-    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Date toDate) {
+    public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Date toDate) throws ParseException {
 
         var result = new ArrayList<ApDocDTO>();
 
@@ -669,6 +671,8 @@ public class ApTransHeaderService {
             c.setTime(toDate);
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
+        } else {
+            toDate = new SimpleDateFormat("yyyy-MM-dd").parse("9999-12-31");
         }
 
         var listAccountIds = new ArrayList<Long>();
