@@ -49,6 +49,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Long vendorId;
 
+    private Boolean isMoney;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;
@@ -93,6 +95,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .dueDate(arTransDetails.getDueDate())
                 .vendorId(arTransDetails.getVendorId())
                 .dueDate(arTransDetails.getDueDate())
+                .isMoney(arTransDetails.getIsMoney())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())

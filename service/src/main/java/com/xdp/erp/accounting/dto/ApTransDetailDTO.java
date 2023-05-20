@@ -48,6 +48,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long customerId;
 
+    private Boolean isMoney;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;
@@ -92,6 +94,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .referenceItemId(apTransDetails.getReferenceItemId())
                 .dueDate(apTransDetails.getDueDate())
                 .customerId(apTransDetails.getCustomerId())
+                .isMoney(apTransDetails.getIsMoney())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())
