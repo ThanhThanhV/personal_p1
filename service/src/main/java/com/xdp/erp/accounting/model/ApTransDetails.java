@@ -64,6 +64,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private Long referenceItemId;
 
     @Column
+    private Boolean isMoney;
+
+    @Column
     private String documentNumberHeader;
 
     @Column
@@ -87,6 +90,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .referenceItemId(request.getReferenceItemId())
                 .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
                 .build();
 
     }
@@ -113,6 +117,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .referenceItemId(request.getReferenceItemId())
                 .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
                 .build();
 
     }

@@ -63,6 +63,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private Long referenceItemId;
 
     @Column
+    private Boolean isMoney;
+
+    @Column
     private Date dueDate;
 
     @Column
@@ -84,6 +87,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .vendorId(request.getVendorId())
                 .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
                 .build();
 
     }
@@ -112,6 +116,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .vendorId(request.getVendorId())
                 .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
                 .build();
     }
 
