@@ -20,6 +20,9 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import static io.vertx.core.http.HttpHeaders.set;
+
 @Service
 @Transactional
 @Log4j2
@@ -39,7 +42,9 @@ public class CarryForwardService {
 
     private final CFEndBalanceRepo cfEndBalanceRepo;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, CFEndBalanceRepo cfEndBalanceRepo) {
+    private final CreateInvoiceFormatService createInvoiceFormatService;
+
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, CFEndBalanceRepo cfEndBalanceRepo, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.glTransHeaderRepo = glTransHeaderRepo;
@@ -47,6 +52,7 @@ public class CarryForwardService {
         this.carryForwardItemRepo = carryForwardItemRepo;
         this.accountHistoryRepo = accountHistoryRepo;
         this.cfEndBalanceRepo = cfEndBalanceRepo;
+        this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
 
@@ -91,9 +97,9 @@ public class CarryForwardService {
 
     }
 
-    public List<CarryForwardDTO> createMulti (Long cid, String uid, List<CarryForwardDTO> carryForwardDTOS){
+    public List<CarryForwardDTO> createMulti(Long cid, String uid, List<CarryForwardDTO> carryForwardDTOS) {
         var results = new ArrayList<CarryForwardDTO>();
-        for (CarryForwardDTO carryForwardDTO : carryForwardDTOS){
+        for (CarryForwardDTO carryForwardDTO : carryForwardDTOS) {
             var carryForwardDTOResult = create(cid, uid, carryForwardDTO);
             results.add(carryForwardDTOResult);
         }
@@ -145,11 +151,11 @@ public class CarryForwardService {
             listAccountId.add(cfDTO.getAccountIdReceiver());
         }
 
-        for (Long accountId : new ArrayList<>(listAccountId)){
+        for (Long accountId : new ArrayList<>(listAccountId)) {
 
-            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getToPeriodId(),  Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getToPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
-            if (accountHistory.isNew()){
+            if (accountHistory.isNew()) {
 
                 accountHistory.setCreateBy(uid);
                 accountHistory.setUpdateBy(uid);
@@ -181,7 +187,7 @@ public class CarryForwardService {
 
         var carryForward = repo.findByCompanyIdAndIdAndStatus(cid, carryForwardId, Constants.ENTITY_ACTIVE).orElse(new CarryForward());
 
-         var result = carryForward.toCreateCarryForward();
+        var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
             throw new EntityNotFoundException(CarryForward.class, carryForwardId);
@@ -191,27 +197,27 @@ public class CarryForwardService {
 
         var listCreateAccountForward = erpMdModuleService.getAccountRefBySobId(cid, uid, carryForward.getSobId());
 
-        if (listCreateAccountForward.size() == 0){
+        if (listCreateAccountForward.size() == 0) {
             return result;
         }
 
-        for (var createAccountForward : listCreateAccountForward){
+        for (var createAccountForward : listCreateAccountForward) {
 
             var listAccountRef = createAccountForward.getItems();
 
             var accountReceiver = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_RECEIVER)).findAny().orElse(null);
 
-            if (accountReceiver == null){
+            if (accountReceiver == null) {
                 throw new BusinessException("cant find account receiver");
             }
 
             var accountSender = listAccountRef.stream().filter(x -> x.getAccountType().equals(Constants.ACC_FORWARD_TYPE_SENDER)).collect(Collectors.toList());
 
-            if (accountSender.size() == 0){
+            if (accountSender.size() == 0) {
                 throw new BusinessException("cant find account sender");
             }
 
-            for (var accSender : accountSender){
+            for (var accSender : accountSender) {
 
                 var itemDTO = new CarryForwardItemDTO();
 
@@ -335,16 +341,21 @@ public class CarryForwardService {
 
                 //create transactionHeader
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
-
-                for (var item : listItems) {
-
-                    if(item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0){
-                        continue;
+                Set<Integer> listSequenceSet = new TreeSet<Integer>();
+                if (listItems.size() > 0) {
+                    for (var item : listItems) {
+                        listSequenceSet.add(item.getSequence());
                     }
+                } else {
+                    throw new BusinessException(errorMessage("Item-not-found"));
+                }
+                List<Integer> listSequence = new ArrayList<Integer>(listSequenceSet);
+                Collections.sort(listSequence);
 
+                for (Integer sequence : listSequence) {
                     var headerDTO = new GlTransHeaderDTO();
-                    MapperUtils.copyWithoutAudit(carryForward.toDTO(), headerDTO);
 
+                    MapperUtils.copyWithoutAudit(carryForward.toDTO(), headerDTO);
                     GlTransHeader header = GlTransHeader.of(cid, uid, headerDTO);
 
                     if (carryForward.getTransactionTypeId() != null) {
@@ -367,75 +378,166 @@ public class CarryForwardService {
 
                     header = glTransHeaderRepo.save(header);
 
-                    var sequence = glTransHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, header.getId());
-
-                    var documentNumber = String.format("%010d", sequence);
-
-                    header.setDocumentNumber(documentNumber);
-
+                    var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, header.getDocumentTypeId());
+                    var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, header.getId(), documentType.getInvoiceFormatId());
+                    header.setDocumentNumber(invoiceFormatLog.getNumberRange());
                     header = glTransHeaderRepo.save(header);
                     result.add(header.toDTO());
 
-
                     // create transaction item
+                    var listItemInSeq = carryForwardItemRepo.findByCompanyIdAndAndCarryForwardIdAndSequenceAndStatus(cid, carryForward.getId(), sequence, Constants.ENTITY_ACTIVE);
+                    BigDecimal totalLocalAmount = new BigDecimal("0.00");
+                    if (listItemInSeq.size() > 0) {
+                        for (var item : listItemInSeq) {
+                            if (item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
+                                continue;
+                            }
+                            totalLocalAmount = totalLocalAmount.add(item.getLocalAmount());
 
-//                    var accountIds = new ArrayList<Long>();
-//                    accountIds.add(item.getAccountIdReceiver());
-//                    accountIds.add(item.getAccountIdSender());
-
-
-                    GlTransDetails itemCredit = new GlTransDetails(); //Cos
-                    itemCredit.setGlTransHeaderId(header.getId());
-                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                    itemCredit.setDescription(item.getDescription());
-                    itemCredit.setCompanyId(cid);
-                    itemCredit.setCreateBy(uid);
-                    itemCredit.setUpdateBy(uid);
-                    itemCredit.setStatus(Constants.ENTITY_ACTIVE);
-
-
-                    GlTransDetails itemDebit = new GlTransDetails(); //nowj
-                    itemDebit.setGlTransHeaderId(header.getId());
-                    itemDebit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                    itemDebit.setDescription(item.getDescription());
-                    itemDebit.setCompanyId(cid);
-                    itemDebit.setCreateBy(uid);
-                    itemDebit.setUpdateBy(uid);
-                    itemDebit.setStatus(Constants.ENTITY_ACTIVE);
-
-                    if (item.getLocalAmount() != null && item.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-
-                        itemCredit.setLocalAmount(item.getLocalAmount());
-                        itemDebit.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-
-                        if (item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
-                            itemCredit.setAccountId(item.getAccountIdSender());
-                            itemDebit.setAccountId(item.getAccountIdReceiver());
-
-                        } else {
-                            itemCredit.setAccountId(item.getAccountIdReceiver());
-                            itemDebit.setAccountId(item.getAccountIdSender());
                         }
-
                     } else {
-                        itemCredit.setAccountId(item.getAccountIdSender());
-                        itemDebit.setAccountId(item.getAccountIdReceiver());
-                        itemCredit.setLocalAmount(BigDecimal.ZERO);
-                        itemDebit.setLocalAmount(BigDecimal.ZERO);
+                        throw new BusinessException(errorMessage("item-not-found"));
                     }
 
-                    glTransDetailsRepo.save(itemCredit);
-                    glTransDetailsRepo.save(itemDebit);
-
-
+                    if (totalLocalAmount.compareTo(BigDecimal.ZERO) != 0) {
+                        for (int i = 0; i < listItemInSeq.size(); i++) {
+                            if (i == 0) {
+                                GlTransDetails item = new GlTransDetails();
+                                item.setGlTransHeaderId(header.getId());
+                                item.setDescription(listItemInSeq.get(i).getDescription());
+                                item.setCompanyId(cid);
+                                item.setCreateBy(uid);
+                                item.setUpdateBy(uid);
+                                item.setStatus(Constants.ENTITY_ACTIVE);
+                                item.setLocalAmount(totalLocalAmount.multiply(BigDecimal.valueOf(-1)));
+                                item.setAccountId(listItemInSeq.get(i).getAccountIdReceiver());
+                                if (totalLocalAmount.compareTo(BigDecimal.ZERO) > 0) {
+                                    item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                                } else {
+                                    item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                                }
+                                glTransDetailsRepo.save(item);
+                            }
+                            if (listItemInSeq.get(i).getLocalAmount() == null || listItemInSeq.get(i).getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
+                                continue;
+                            }
+                            GlTransDetails item = new GlTransDetails();
+                            item.setGlTransHeaderId(header.getId());
+                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                            item.setDescription(listItemInSeq.get(i).getDescription());
+                            item.setCompanyId(cid);
+                            item.setCreateBy(uid);
+                            item.setUpdateBy(uid);
+                            item.setStatus(Constants.ENTITY_ACTIVE);
+                            item.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
+                            item.setAccountId(listItemInSeq.get(i).getAccountIdSender());
+                            if (listItemInSeq.get(i).getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
+                                item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                            } else {
+                                item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                            }
+                            glTransDetailsRepo.save(item);
+                        }
+                    }
+                    else {
+                        glTransHeaderRepo.delete(header);
+                        result.remove(result.size() - 1);
+                    }
                 }
-
-
-            }
-            else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+//                for (var item : listItems) {
+//
+//                    if(item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0){
+//                        continue;
+//                    }
+//
+//                    var headerDTO = new GlTransHeaderDTO();
+//                    MapperUtils.copyWithoutAudit(carryForward.toDTO(), headerDTO);
+//
+//                    GlTransHeader header = GlTransHeader.of(cid, uid, headerDTO);
+//
+//                    if (carryForward.getTransactionTypeId() != null) {
+//                        header.setTransactionTypeId(carryForward.getTransactionTypeId());
+//                    }
+//
+//                    header.setDocDate(carryForward.getDocDate());
+//                    header.setPostingDate(carryForward.getPostingDate());
+//                    header.setApprovedDate(new Date());
+//                    header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+//                    header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+//                    header.setApprovedBy(salePersonDTO.getId());
+//                    header.setCompanyId(cid);
+//                    header.setCreateBy(uid);
+//                    header.setUpdateBy(uid);
+//                    header.setStatus(Constants.ENTITY_ACTIVE);
+//
+//                    header.setFuncId(carryForward.getId());
+//                    header.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
+//
+//                    header = glTransHeaderRepo.save(header);
+//
+//                    var sequence = glTransHeaderRepo.countByCompanyIdAndIdLessThanEqual(cid, header.getId());
+//
+//                    var documentNumber = String.format("%010d", sequence);
+//
+//                    header.setDocumentNumber(documentNumber);
+//
+//                    header = glTransHeaderRepo.save(header);
+//                    result.add(header.toDTO());
+//
+//
+//                    // create transaction item
+//
+////                    var accountIds = new ArrayList<Long>();
+////                    accountIds.add(item.getAccountIdReceiver());
+////                    accountIds.add(item.getAccountIdSender());
+//
+//
+//                    GlTransDetails itemCredit = new GlTransDetails(); //Cos
+//                    itemCredit.setGlTransHeaderId(header.getId());
+//                    itemCredit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+//                    itemCredit.setDescription(item.getDescription());
+//                    itemCredit.setCompanyId(cid);
+//                    itemCredit.setCreateBy(uid);
+//                    itemCredit.setUpdateBy(uid);
+//                    itemCredit.setStatus(Constants.ENTITY_ACTIVE);
+//
+//
+//                    GlTransDetails itemDebit = new GlTransDetails(); //nowj
+//                    itemDebit.setGlTransHeaderId(header.getId());
+//                    itemDebit.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+//                    itemDebit.setDescription(item.getDescription());
+//                    itemDebit.setCompanyId(cid);
+//                    itemDebit.setCreateBy(uid);
+//                    itemDebit.setUpdateBy(uid);
+//                    itemDebit.setStatus(Constants.ENTITY_ACTIVE);
+//
+//                    if (item.getLocalAmount() != null && item.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+//
+//                        itemCredit.setLocalAmount(item.getLocalAmount());
+//                        itemDebit.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+//
+//                        if (item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
+//                            itemCredit.setAccountId(item.getAccountIdSender());
+//                            itemDebit.setAccountId(item.getAccountIdReceiver());
+//
+//                        } else {
+//                            itemCredit.setAccountId(item.getAccountIdReceiver());
+//                            itemDebit.setAccountId(item.getAccountIdSender());
+//                        }
+//
+//                    } else {
+//                        itemCredit.setAccountId(item.getAccountIdSender());
+//                        itemDebit.setAccountId(item.getAccountIdReceiver());
+//                        itemCredit.setLocalAmount(BigDecimal.ZERO);
+//                        itemDebit.setLocalAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    glTransDetailsRepo.save(itemCredit);
+//                    glTransDetailsRepo.save(itemDebit);
+//                }
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-            }
-            else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
@@ -449,7 +551,8 @@ public class CarryForwardService {
 
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search,String carryForwardStages, Date fromDate, Date toDate, Pageable pageable) {
+
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String carryForwardStages, Date fromDate, Date toDate, Pageable pageable) {
 
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
@@ -459,16 +562,15 @@ public class CarryForwardService {
         }
 
         List<Integer> carryForwardStageToQuerys = new ArrayList<Integer>();
-        if(carryForwardStages != null) {
+        if (carryForwardStages != null) {
             for (var carryForwardStageSplit : carryForwardStages.split(",")) {
                 carryForwardStageToQuerys.add(Integer.parseInt(carryForwardStageSplit));
             }
-        }
-        else {
+        } else {
             carryForwardStageToQuerys.add(0);
         }
 
-        var result = repo.search(cid, search, carryForwardStageToQuerys, fromDate, toDate, pageable );
+        var result = repo.search(cid, search, carryForwardStageToQuerys, fromDate, toDate, pageable);
 
         return result;
     }
