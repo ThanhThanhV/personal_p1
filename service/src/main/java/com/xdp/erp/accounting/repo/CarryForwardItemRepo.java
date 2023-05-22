@@ -19,6 +19,8 @@ public interface CarryForwardItemRepo extends BaseRepo<CarryForwardItem, Long> {
     Optional<CarryForwardItem> findByCompanyIdAndIdAndStatus(Long cid, Long id, Integer status);
     List<CarryForwardItem> findByCompanyIdAndCarryForwardIdAndStatus(Long cid, Long id, Integer status);
 
+    List<CarryForwardItem> findByCompanyIdAndAndCarryForwardIdAndSequenceAndStatus(Long cid, Long id, Integer sequence, Integer status);
+
 //    @Query(value = " select c.id as id " +
 //            " , c.accountingDate as accountingDate " +
 //            " , c.transactionDate as transactionDate " +
