@@ -627,14 +627,14 @@ public class ArTransHeaderService {
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
+                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
 
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
+                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
                         }
