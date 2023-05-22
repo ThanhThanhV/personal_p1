@@ -177,6 +177,7 @@ ExRateEvaluateService {
             exchangeRateIds.add(ereRate.getExchangeRateId());
         }
 
+        //Period
         var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
 
         var fromCurrencyIds = new HashSet<Long>();
@@ -191,7 +192,15 @@ ExRateEvaluateService {
             periodIdsQuery.add(period.getId());
         }
 
-        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
+        //Account
+        var accountIdsQuery = new HashSet<Long>();
+        var listAccounts = repo.getListAccountHis(cid,EREHeader.getPeriodId(),accountsId);
+        for (var account : listAccounts){
+            accountIdsQuery.add(account.getAccountId());
+        }
+
+        //Get transaction to evaluate
+        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountIdsQuery, periodIdsQuery);
 
         if (itemsData == null || itemsData.isEmpty()) {
             throw new BusinessException(errorMessage("no-transactions-found"));
