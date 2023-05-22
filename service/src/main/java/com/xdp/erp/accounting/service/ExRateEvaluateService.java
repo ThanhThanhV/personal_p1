@@ -88,6 +88,7 @@ ExRateEvaluateService {
                 throw new BusinessException(errorMessage("ERE_existed"));
             }
         }
+
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
