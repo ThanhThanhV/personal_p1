@@ -782,9 +782,9 @@ ExRateEvaluateService {
                         transHeader.setExchangeRateId(baseCurrency.getId());
                         transHeader.setExchangeRate(baseCurrency.getExchangeRate());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-                        transHeader.setReferenceDocument("VAL");
-                        transHeader.setDocDate(EREHeader.getDocDate());
-                        transHeader.setPostingDate(EREHeader.getPostingDate());
+                        transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
+                        transHeader.setDocDate(accountPosting.getDocDate());
+                        transHeader.setPostingDate(accountPosting.getPostingDate());
                         if (EREHeader != null) {
                             transHeader.setPeriodId(EREHeader.getPeriodId());
                         }
