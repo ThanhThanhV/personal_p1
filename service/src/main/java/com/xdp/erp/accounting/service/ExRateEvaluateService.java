@@ -177,7 +177,7 @@ ExRateEvaluateService {
             exchangeRateIds.add(ereRate.getExchangeRateId());
         }
 
-        //Period
+
         var exchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
 
         var fromCurrencyIds = new HashSet<Long>();
@@ -185,6 +185,7 @@ ExRateEvaluateService {
             fromCurrencyIds.add(exchangeRate.getFromCurrency());
         }
 
+        //Period
         var listPeriod = erpMdModuleService.getBeforePeriod(cid, uid, EREHeader.getPeriodId());
         var periodIdsQuery = new HashSet<Long>();
 
@@ -747,8 +748,6 @@ ExRateEvaluateService {
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
-//                var invoiceFormatId = erpMdModuleService.getDocumentType(cid, uid, EREHeader.getDocumentTypeId()).getInvoiceFormatId();
-
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
                 var exchangeRateIds = new HashSet<Long>();
@@ -821,7 +820,7 @@ ExRateEvaluateService {
                         transDetail.setRecordType(accountPosting.getRecordType());
                         transDetail.setAccountId(accountPosting.getAccountId());
                         transDetail.setTransactionAmount(accountPosting.getTransactionAmount());
-                        transDetail.setLocalAmount(accountPosting.getTransactionAmount());
+                        transDetail.setLocalAmount(accountPosting.getLocalAmount());
                         transDetail.setDescription(accountPosting.getDescription());
                         glTransDetailsRepo.save(transDetail);
 
@@ -838,7 +837,7 @@ ExRateEvaluateService {
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
-                                offSetTransDetail.setLocalAmount(offSetAccount.getTransactionAmount());
+                                offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
                                 offSetTransDetail.setDescription(offSetAccount.getDescription());
                                 glTransDetailsRepo.save(offSetTransDetail);
                             }
