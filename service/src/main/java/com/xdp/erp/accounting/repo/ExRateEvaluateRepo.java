@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 
+import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.ExRateEvaluate;
 import com.xdp.erp.accounting.model.GlTransDetails;
@@ -83,21 +84,36 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
-//            + " and t2.id not in (select t4.transactionHeaderId " +
-//            "                     from ExRateEvaluate t3" +
-//            "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
-//            "                     where t3.companyId = :companyId" +
-//            "                     and t3.periodId in :periodIds" +
-//            "                     and t3.exRateEvaluateStage = 4)"
+            + " and t2.id not in (select t4.transactionHeaderId " +
+            "                     from ExRateEvaluate t3" +
+            "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
+            "                     where t3.companyId = :companyId" +
+            "                     and t3.periodId in :periodIds"  +
+            "                     and t3.status = 1" +
+            "                     and t3.exRateEvaluateStage in (1,2,3))"
             + " and t2.status = 1 "
              )
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
             @Param("sobId") Long sobId,
             @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
-            @Param("accountsId") HashSet<Long> accountsId,
+            @Param("accountsId") HashSet<Long> accountIdsQuery,
             @Param("periodIds") HashSet<Long> periodIdsQuery
 
+    );
+
+    @Query(value = "select t1 " +
+            " from AccountHistory t1 " +
+            " where t1.companyId = :companyId " +
+            " and t1.periodId = :periodId" +
+            " and t1.status = 1" +
+            " and t1.accountId in :accountsId" +
+            " and t1.endBalance <> 0"
+    )
+    List<AccountHistory> getListAccountHis(
+            @Param("companyId") Long cid
+            ,@Param("periodId") Long periodId,
+            @Param("accountsId") HashSet<Long> accountsId
     );
 
 }
