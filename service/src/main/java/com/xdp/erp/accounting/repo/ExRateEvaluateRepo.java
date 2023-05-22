@@ -58,9 +58,9 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " and t1.status = 1" +
             " and t1.fiscalYearId = :fiscalYearId" +
             " and t1.periodId = :periodId" +
-            " and t1.exRateEvaluateStage in (3,4)"
+            " and t1.exRateEvaluateStage in (1,2)"
     )
-    List<ExRateEvaluateDTO> validERECreate(
+    List<ExRateEvaluate> validERECreate(
             @Param("companyId") Long cid
             ,@Param("fiscalYearId") Long fiscalYearId
             ,@Param("periodId") Long periodId
