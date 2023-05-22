@@ -368,6 +368,7 @@ public class CarryForwardService {
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                     header.setApprovedBy(salePersonDTO.getId());
+                    header.setReferenceDocument(carryForward.getCarryForwardNumber());
                     header.setCompanyId(cid);
                     header.setCreateBy(uid);
                     header.setUpdateBy(uid);
