@@ -390,8 +390,6 @@ public class CarryForwardService {
                         header.setTransactionTypeId(carryForward.getTransactionTypeId());
                     }
 
-                    header.setDocDate(carryForward.getDocDate());
-                    header.setPostingDate(carryForward.getPostingDate());
                     header.setApprovedDate(new Date());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
@@ -401,6 +399,7 @@ public class CarryForwardService {
                     header.setCreateBy(uid);
                     header.setUpdateBy(uid);
                     header.setStatus(Constants.ENTITY_ACTIVE);
+                    header.setExchangeRate(BigDecimal.ONE);
 
                     header.setFuncId(carryForward.getId());
                     header.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
@@ -439,6 +438,7 @@ public class CarryForwardService {
                                 item.setUpdateBy(uid);
                                 item.setStatus(Constants.ENTITY_ACTIVE);
                                 item.setLocalAmount(totalLocalAmount.multiply(BigDecimal.valueOf(-1)));
+                                item.setTransactionAmount(item.getLocalAmount());
                                 item.setAccountId(listItemInSeq.get(i).getAccountIdReceiver());
                                 if (totalLocalAmount.compareTo(BigDecimal.ZERO) > 0) {
                                     item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
@@ -459,6 +459,7 @@ public class CarryForwardService {
                             item.setUpdateBy(uid);
                             item.setStatus(Constants.ENTITY_ACTIVE);
                             item.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
+                            item.setTransactionAmount(item.getLocalAmount());
                             item.setAccountId(listItemInSeq.get(i).getAccountIdSender());
                             if (listItemInSeq.get(i).getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                                 item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
