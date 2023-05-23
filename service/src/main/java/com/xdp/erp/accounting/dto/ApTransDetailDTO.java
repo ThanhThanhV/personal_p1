@@ -50,6 +50,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Boolean isMoney;
 
+    private Boolean isExchangeRateDiff;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;
@@ -95,6 +97,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .dueDate(apTransDetails.getDueDate())
                 .customerId(apTransDetails.getCustomerId())
                 .isMoney(apTransDetails.getIsMoney())
+                .isExchangeRateDiff(apTransDetails.getIsExchangeRateDiff())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())
