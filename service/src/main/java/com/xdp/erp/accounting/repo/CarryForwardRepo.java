@@ -56,5 +56,22 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             , Pageable pageable
     );
 
+    @Query(value = "select c from CarryForward c " +
+            "where c.status = 1" +
+            "and c.companyId = :companyId"
+            + " and c.fiscalYearId = :fiscalYearId"
+            + " and c.fromPeriodId in (:listPeriodId)"
+            + " and c.toPeriodId in (:listPeriodId)"
+            + " and c.sobId = :sobId"
+            + " and c.carryForwardStage in (1, 2)"
+    )
+
+    List<CarryForward> validCFCreate(
+            @Param("companyId") Long companyId,
+            @Param("fiscalYearId") Long fiscalYearId,
+            @Param("listPeriodId") List<Long> listPeriodId,
+            @Param("sobId") Long sobId
+    );
+
 }
 
