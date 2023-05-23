@@ -139,12 +139,13 @@ public class ClearingHeaderApi {
             , @Parameter(description = "CustomerId") @RequestParam String customerIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
+            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, fromDate, toDate, clearingStatus));
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, fromDate, toDate, clearingStatus, currencyId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -164,12 +165,13 @@ public class ClearingHeaderApi {
             , @Parameter(description = "vendorIds") @RequestParam String vendorIds
             , @RequestParam(value = "accountIds", required = false) String accountIds
             , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
+            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, fromDate, toDate, clearingStatus));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, fromDate, toDate, clearingStatus, currencyId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
