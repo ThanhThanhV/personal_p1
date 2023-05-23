@@ -79,6 +79,34 @@ public class CarryForwardService {
             obj.setCarryForwardStage(request.getCarryForwardStage());
         }
 
+        if (obj.getCarryForwardStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v()){
+            var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, obj.getFiscalYearId());
+            if (listPeriod.size() > 0){
+                List<Long> listPeriodId = new ArrayList<>();
+                CarryForward finalObj = obj;
+                var listFromPeriod = listPeriod.stream().filter(x ->
+                    x.getId().equals(finalObj.getFromPeriodId()))
+                    .findFirst();
+
+                var listToPeriod = listPeriod.stream().filter(x ->
+                    x.getId().equals(finalObj.getToPeriodId()))
+                    .findFirst();
+
+                ExtendPeriodDTO fromPeriod = listFromPeriod.get();
+                ExtendPeriodDTO toPeriod = listToPeriod.get();
+
+                for (var period : listPeriod) {
+                    if (period.getStartDate().compareTo(fromPeriod.getStartDate()) >= 0 && period.getEndDate().compareTo(toPeriod.getEndDate()) <= 0) {
+                        listPeriodId.add(period.getId());
+                    }
+                }
+                var validCFCreate = repo.validCFCreate(cid, obj.getFiscalYearId(), listPeriodId, obj.getSobId());
+                if (validCFCreate.size() > 0) {
+                    throw new BusinessException(errorMessage("CarryForward exist!"));
+                }
+            }
+        }
+
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -362,8 +390,6 @@ public class CarryForwardService {
                         header.setTransactionTypeId(carryForward.getTransactionTypeId());
                     }
 
-                    header.setDocDate(carryForward.getDocDate());
-                    header.setPostingDate(carryForward.getPostingDate());
                     header.setApprovedDate(new Date());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
@@ -373,6 +399,7 @@ public class CarryForwardService {
                     header.setCreateBy(uid);
                     header.setUpdateBy(uid);
                     header.setStatus(Constants.ENTITY_ACTIVE);
+                    header.setExchangeRate(BigDecimal.ONE);
 
                     header.setFuncId(carryForward.getId());
                     header.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
@@ -411,6 +438,7 @@ public class CarryForwardService {
                                 item.setUpdateBy(uid);
                                 item.setStatus(Constants.ENTITY_ACTIVE);
                                 item.setLocalAmount(totalLocalAmount.multiply(BigDecimal.valueOf(-1)));
+                                item.setTransactionAmount(item.getLocalAmount());
                                 item.setAccountId(listItemInSeq.get(i).getAccountIdReceiver());
                                 if (totalLocalAmount.compareTo(BigDecimal.ZERO) > 0) {
                                     item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
@@ -431,6 +459,7 @@ public class CarryForwardService {
                             item.setUpdateBy(uid);
                             item.setStatus(Constants.ENTITY_ACTIVE);
                             item.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
+                            item.setTransactionAmount(item.getLocalAmount());
                             item.setAccountId(listItemInSeq.get(i).getAccountIdSender());
                             if (listItemInSeq.get(i).getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                                 item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
@@ -536,7 +565,8 @@ public class CarryForwardService {
 //                    glTransDetailsRepo.save(itemCredit);
 //                    glTransDetailsRepo.save(itemDebit);
 //                }
-            } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            }
+            else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
