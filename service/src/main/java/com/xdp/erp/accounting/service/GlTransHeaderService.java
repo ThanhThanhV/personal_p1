@@ -493,12 +493,12 @@ public class GlTransHeaderService {
                     dto.setPeriodId(transactionHeader.getPeriodId());
 
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dto.setDebitAmount(item.getTransactionAmount());
+                        dto.setDebitAmount(item.getLocalAmount());
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        dto.setCreditAmount(item.getTransactionAmount());
+                        dto.setCreditAmount(item.getLocalAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 
