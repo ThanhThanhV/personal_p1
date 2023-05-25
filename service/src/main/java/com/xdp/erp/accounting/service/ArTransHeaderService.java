@@ -657,6 +657,13 @@ public class ArTransHeaderService {
                                     arTransDetailsRoot.get().setUpdateBy(uid);
                                     arTransDetailsRepo.save(arTransDetailsRoot.get());
                                 }
+                                var arTransHeaderCancel = repo.findByCompanyIdAndId(cid, arTransDetails.get().getArTransHeaderId());
+                                if (arTransHeaderCancel.isPresent()) {
+                                    arTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                    arTransHeaderCancel.get().setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                    arTransHeaderCancel.get().setUpdateBy(uid);
+                                    repo.save(arTransHeaderCancel.get());
+                                }
                             }
                         }
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
@@ -672,6 +679,13 @@ public class ArTransHeaderService {
                                     apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     apTransDetailsRoot.get().setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransDetailsRoot.get());
+                                }
+                                var apTransHeaderCancel = apTransHeaderRepo.findByCompanyIdAndId(cid, apTransDetails.get().getApTransHeaderId());
+                                if (apTransHeaderCancel.isPresent()) {
+                                    apTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                    apTransHeaderCancel.get().setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                    apTransHeaderCancel.get().setUpdateBy(uid);
+                                    apTransHeaderRepo.save(apTransHeaderCancel.get());
                                 }
                             }
                         }
