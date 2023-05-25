@@ -75,6 +75,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.documentNumber as documentNumber  " +
             ", ath.referenceDocument as referenceDocument  " +
             ", ath.cancelStatus as cancelStatus  " +
+            ", ath.rootDocumentNumber as rootDocumentNumber  " +
             ", ath.docDate as docDate  " +
             ", ath.postingDate as postingDate " +
             ", ath.periodId as periodId " +
@@ -138,6 +139,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.documentNumber as documentNumber  " +
             ", ath.referenceDocument as referenceDocument  " +
             ", ath.cancelStatus as cancelStatus  " +
+            ", ath.rootDocumentNumber as rootDocumentNumber  " +
             ", ath.docDate as docDate  " +
             ", ath.postingDate as postingDate " +
             ", ath.periodId as periodId " +
