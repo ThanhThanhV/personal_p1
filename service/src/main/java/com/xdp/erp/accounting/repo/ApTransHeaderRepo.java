@@ -77,6 +77,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
             ", a.referenceDocument as referenceDocument  " +
+            ", a.cancelStatus as cancelStatus  " +
             ", a.docDate as docDate  " +
             ", a.postingDate as postingDate " +
             ", a.periodId as periodId " +
@@ -142,6 +143,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
             ", a.referenceDocument as referenceDocument  " +
+            ", a.cancelStatus as cancelStatus  " +
             ", a.docDate as docDate  " +
             ", a.postingDate as postingDate " +
             ", a.periodId as periodId " +
