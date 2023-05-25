@@ -48,6 +48,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer cancelStatus;
     @Column
+    private String rootDocumentNumber;
+    @Column
     private Date docDate;
 
     private Date postingDate;
@@ -168,6 +170,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
 
     }
@@ -221,6 +224,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .fiscalYearId(request.getFiscalYearId())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 
@@ -276,6 +280,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 

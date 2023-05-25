@@ -45,6 +45,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Integer cancelStatus;
 
+    private String rootDocumentNumber;
+
     private Date docDate;
 
     private Date postingDate;

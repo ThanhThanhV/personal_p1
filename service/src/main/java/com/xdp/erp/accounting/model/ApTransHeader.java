@@ -70,6 +70,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Integer cancelStatus;
 
     @Column
+    private String rootDocumentNumber;
+
+    @Column
     private Date docDate;
 
     @Column
@@ -195,6 +198,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 
@@ -249,6 +253,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .fromCurrencyId(request.getFromCurrencyId())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 
@@ -303,6 +308,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
+                .rootDocumentNumber(request.getRootDocumentNumber())
                 .build();
     }
 }
