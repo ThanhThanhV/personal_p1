@@ -22,6 +22,10 @@ public class ArDocument extends XDPBaseDTO {
 
     private String documentNumber;
 
+    private String rootDocumentNumber;
+
+    private Integer cancelStatus;
+
     private Date docDate;
 
     private Date postingDate;
@@ -79,6 +83,8 @@ public class ArDocument extends XDPBaseDTO {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .arDocType(request.getArDocType())
+                .rootDocumentNumber(request.getRootDocumentNumber())
+                .cancelStatus(request.getCancelStatus())
 
                 .build();
     }
