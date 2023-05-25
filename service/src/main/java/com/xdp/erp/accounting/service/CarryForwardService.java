@@ -459,7 +459,7 @@ public class CarryForwardService {
                             item.setUpdateBy(uid);
                             item.setStatus(Constants.ENTITY_ACTIVE);
                             item.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
-                            item.setTransactionAmount(item.getLocalAmount().add(header.getExchangeRate()));
+                            item.setTransactionAmount(item.getLocalAmount().divide(header.getExchangeRate()));
                             item.setAccountId(listItemInSeq.get(i).getAccountIdSender());
                             if (listItemInSeq.get(i).getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                                 item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
