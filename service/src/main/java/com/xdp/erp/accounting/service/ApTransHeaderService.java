@@ -569,7 +569,7 @@ public class ApTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
 
-                    if (apDetails.getReferenceItemId() != null && apTransHeader.getReferenceDocument() == null) {
+                    if (apDetails.getReferenceItemId() != null && apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
@@ -590,7 +590,7 @@ public class ApTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (apTransHeader.getReferenceDocument() != null) {
+                    if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -632,7 +632,7 @@ public class ApTransHeaderService {
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 var listApDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 for (var apDetails : listApDetails) {
-                    if (apDetails.getReferenceItemId() != null && apTransHeader.getReferenceDocument() == null) {
+                    if (apDetails.getReferenceItemId() != null && apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
@@ -653,7 +653,7 @@ public class ApTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (apTransHeader.getReferenceDocument() != null) {
+                    if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);

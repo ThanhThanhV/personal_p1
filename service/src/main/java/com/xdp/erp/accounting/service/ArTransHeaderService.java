@@ -621,7 +621,7 @@ public class ArTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
 
-                    if (arDetails.getReferenceItemId() != null && arTransHeader.getReferenceDocument() == null) {
+                    if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
@@ -642,7 +642,7 @@ public class ArTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (arTransHeader.getReferenceDocument() != null) {
+                    if (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -684,7 +684,7 @@ public class ArTransHeaderService {
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 for (var arDetails : listArDetails) {
-                    if (arDetails.getReferenceItemId() != null && arTransHeader.getReferenceDocument() == null) {
+                    if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
 
@@ -705,7 +705,7 @@ public class ArTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (arTransHeader.getReferenceDocument() != null) {
+                    if (arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);

@@ -38,6 +38,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private String referenceDocument;
 
+    private Integer cancelStatus;
+
     private Date docDate;
 
     private Date postingDate;
