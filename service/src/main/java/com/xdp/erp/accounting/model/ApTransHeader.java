@@ -121,6 +121,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long houseBankId;
 
     @Column
+    private String accountBank;
+
+    @Column
     private BigDecimal paymentAmount;
 
     @Column
@@ -199,6 +202,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
+                .accountBank(request.getAccountBank())
                 .build();
     }
 
@@ -254,6 +258,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
+                .accountBank(request.getAccountBank())
                 .build();
     }
 
@@ -309,6 +314,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
+                .accountBank(request.getAccountBank())
                 .build();
     }
 }
