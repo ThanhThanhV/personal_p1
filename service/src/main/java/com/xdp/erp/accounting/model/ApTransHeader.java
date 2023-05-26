@@ -154,6 +154,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Boolean isClearing;
 
     @Column
+    private Boolean isPaymentBlock;
+
+    @Column
     private Long clearingHeaderId;
 
     @Column
@@ -203,6 +206,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
+                .isPaymentBlock(request.getIsPaymentBlock())
                 .build();
     }
 
@@ -259,6 +263,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
+                .isPaymentBlock(request.getIsPaymentBlock())
                 .build();
     }
 
@@ -315,6 +320,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
+                .isPaymentBlock(request.getIsPaymentBlock())
                 .build();
     }
 }
