@@ -79,6 +79,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long houseBankId;
 
+    private String accountBank;
+
     private BigDecimal paymentAmount;
 
     private Integer paymentMethod;
