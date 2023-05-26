@@ -567,7 +567,7 @@ public class ApTransHeaderService {
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 
-                    accountHistoryService.create(cid, uid, dto);
+//                    accountHistoryService.create(cid, uid, dto);
 
                     if (apDetails.getReferenceItemId() != null && apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
