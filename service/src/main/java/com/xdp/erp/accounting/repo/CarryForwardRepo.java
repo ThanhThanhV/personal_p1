@@ -15,8 +15,9 @@ import java.util.Optional;
 
 public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
 
-    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
+    Long countByCompanyIdAndStatusAndIdLessThanEqual(Long cid, Integer status, Long id);
     Optional<CarryForward> findByCompanyIdAndIdAndStatus(Long cid, Long id, Integer status);
+    List<CarryForward> findByCompanyIdAndStatus(Long cid, Integer status);
 
     @Query(value = " select c.id as id " +
             " , c.postingDate as postingDate " +
@@ -62,6 +63,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             + " and c.fiscalYearId = :fiscalYearId"
             + " and c.fromPeriodId in (:listPeriodId)"
             + " and c.toPeriodId in (:listPeriodId)"
+            + " and c.fromPeriodId != :fromPeriodId or c.toPeriodId != :toPeriodId"
             + " and c.sobId = :sobId"
             + " and c.carryForwardStage in (1, 2)"
     )
@@ -70,6 +72,8 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             @Param("companyId") Long companyId,
             @Param("fiscalYearId") Long fiscalYearId,
             @Param("listPeriodId") List<Long> listPeriodId,
+            @Param("fromPeriodId") Long fromPeriodId,
+            @Param("toPeriodId") Long toPeriodId,
             @Param("sobId") Long sobId
     );
 
