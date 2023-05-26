@@ -211,7 +211,21 @@ public class ApTransHeaderService {
         } else if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
             obj.setReferenceDocument(request.getReferenceDocument());
+            obj.setIsPaymentBlock(request.getIsPaymentBlock());
             obj.setDescription(request.getDescription());
+            if (listItem.size() > 0) {
+                for (var itemDTO : request.getItems()) {
+                    for (var item : listItem) {
+                        if (item.getId().equals(itemDTO.getId())) {
+
+                            MapperUtils.copyWithoutAudit(itemDTO, item);
+                            item.setDescription(itemDTO.getDescription());
+                            item = apTransDetailsRepo.save(item);
+                            break;
+                        }
+                    }
+                }
+            }
 
         }
 

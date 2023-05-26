@@ -271,6 +271,19 @@ public class ArTransHeaderService {
 
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
+            if (listItem.size() > 0) {
+                for (var itemDTO : request.getItems()) {
+                    for (var item : listItem) {
+                        if (item.getId().equals(itemDTO.getId())) {
+
+                            MapperUtils.copyWithoutAudit(itemDTO, item);
+                            item.setDescription(itemDTO.getDescription());
+                            item = arTransDetailsRepo.save(item);
+                            break;
+                        }
+                    }
+                }
+            }
 
         }
 
