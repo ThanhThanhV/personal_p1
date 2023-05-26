@@ -80,29 +80,39 @@ public class CarryForwardService {
         }
 
         if (obj.getCarryForwardStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v()){
-            var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, obj.getFiscalYearId());
-            if (listPeriod.size() > 0){
-                List<Long> listPeriodId = new ArrayList<>();
-                CarryForward finalObj = obj;
-                var listFromPeriod = listPeriod.stream().filter(x ->
-                    x.getId().equals(finalObj.getFromPeriodId()))
-                    .findFirst();
+            var listCarryForward = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
+            if (listCarryForward.size() > 0) {
+                for (CarryForward carryForward : listCarryForward){
+                    if (carryForward.getFiscalYearId().equals(obj.getFiscalYearId()) && carryForward.getSobId().equals(obj.getSobId())){
+                        var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, obj.getFiscalYearId());
+                        if (listPeriod.size() > 0){
+                            CarryForward finalObj = obj;
+                            var listFromPeriod = listPeriod.stream().filter(x ->
+                                    x.getId().equals(finalObj.getFromPeriodId()))
+                                    .findFirst();
 
-                var listToPeriod = listPeriod.stream().filter(x ->
-                    x.getId().equals(finalObj.getToPeriodId()))
-                    .findFirst();
+                            var listToPeriod = listPeriod.stream().filter(x ->
+                                    x.getId().equals(finalObj.getToPeriodId()))
+                                    .findFirst();
 
-                ExtendPeriodDTO fromPeriod = listFromPeriod.get();
-                ExtendPeriodDTO toPeriod = listToPeriod.get();
+                            var listFromPeriodIdRepo = listPeriod.stream().filter(x ->
+                                    x.getId().equals(carryForward.getFromPeriodId()))
+                                    .findFirst();
 
-                for (var period : listPeriod) {
-                    if (period.getStartDate().compareTo(fromPeriod.getStartDate()) >= 0 && period.getEndDate().compareTo(toPeriod.getEndDate()) <= 0) {
-                        listPeriodId.add(period.getId());
+                            var listToPeriodIdRepo = listPeriod.stream().filter(x ->
+                                    x.getId().equals(carryForward.getToPeriodId()))
+                                    .findFirst();
+
+                            ExtendPeriodDTO fromPeriod = listFromPeriod.get();
+                            ExtendPeriodDTO toPeriod = listToPeriod.get();
+                            ExtendPeriodDTO fromPeriodRepo = listFromPeriodIdRepo.get();
+                            ExtendPeriodDTO toPeriodRepo = listToPeriodIdRepo.get();
+                            if (fromPeriod.getStartDate().compareTo(fromPeriodRepo.getStartDate()) >= 0 &&
+                                toPeriod.getEndDate().compareTo(toPeriodRepo.getEndDate()) <= 0){
+                                throw new BusinessException(errorMessage("CarryForward exist!"));
+                            }
+                        }
                     }
-                }
-                var validCFCreate = repo.validCFCreate(cid, obj.getFiscalYearId(), listPeriodId, obj.getSobId());
-                if (validCFCreate.size() > 0) {
-                    throw new BusinessException(errorMessage("CarryForward exist!"));
                 }
             }
         }
@@ -114,7 +124,7 @@ public class CarryForwardService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        var sequence = repo.countByCompanyIdAndIdLessThanEqual(cid, obj.getId());
+        var sequence = repo.countByCompanyIdAndStatusAndIdLessThanEqual(cid, Constants.ENTITY_ACTIVE, obj.getId());
 
         var carryForwardNumber = String.format("%010d", sequence);
         obj.setCarryForwardNumber(carryForwardNumber);
