@@ -108,6 +108,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.citTaxId as citTaxId " +
             ", a.moduleId as moduleId " +
             ", a.companyId as companyId " +
+            ", a.accountBank as accountBank " +
+            ", a.isPaymentBlock as isPaymentBlock " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -181,6 +183,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.vatTaxId as vatTaxId " +
             ", a.citTaxId as citTaxId " +
             ", a.status as status " +
+            ", a.accountBank as accountBank " +
+            ", a.isPaymentBlock as isPaymentBlock " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
