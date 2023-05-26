@@ -850,12 +850,12 @@ ExRateEvaluateService {
                         accHistoryDTO.setPeriodId(EREHeader.getPeriodId());
 
                         if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            accHistoryDTO.setDebitAmount(transDetail.getTransactionAmount());
+                            accHistoryDTO.setDebitAmount(transDetail.getLocalAmount());
                             accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
                         }
 
                         if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            accHistoryDTO.setCreditAmount(transDetail.getTransactionAmount());
+                            accHistoryDTO.setCreditAmount(transDetail.getLocalAmount());
                             accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
                         }
 
@@ -869,12 +869,12 @@ ExRateEvaluateService {
                         offSetAccHistoryDTO.setPeriodId(EREHeader.getPeriodId());
 
                         if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            offSetAccHistoryDTO.setDebitAmount(offSetTransDetail.getTransactionAmount());
+                            offSetAccHistoryDTO.setDebitAmount(offSetTransDetail.getLocalAmount());
                             offSetAccHistoryDTO.setCreditAmount(BigDecimal.ZERO);
                         }
 
                         if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            offSetAccHistoryDTO.setCreditAmount(offSetTransDetail.getTransactionAmount());
+                            offSetAccHistoryDTO.setCreditAmount(offSetTransDetail.getLocalAmount());
                             offSetAccHistoryDTO.setDebitAmount(BigDecimal.ZERO);
                         }
 
