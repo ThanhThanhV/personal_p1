@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.ParseException;
 import java.util.*;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -39,14 +40,17 @@ public class GlTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
+    private final AccountHistoryBackdateService accountHistoryBackdateService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryService = accountHistoryService;
+        this.accountHistoryBackdateService = accountHistoryBackdateService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
@@ -440,7 +444,7 @@ public class GlTransHeaderService {
         return result;
     }
 
-    public List<GlTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) {
+    public List<GlTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) throws ParseException {
         var result = new ArrayList<GlTransHeaderDTO>();
 
         for (ApproveTransactionRequest item : items) {
@@ -452,7 +456,7 @@ public class GlTransHeaderService {
     }
 
 
-    public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
+    public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) throws ParseException {
 
         if (request.getTransactionHeaderStage() == null) {
             throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
@@ -488,21 +492,37 @@ public class GlTransHeaderService {
 
                 for (var item : listTransactionItem) {
 
-                    AccountHistoryDTO dto = new AccountHistoryDTO();
+//                    AccountHistoryDTO dto = new AccountHistoryDTO();
+//                    dto.setAccountId(item.getAccountId());
+//                    dto.setPeriodId(transactionHeader.getPeriodId());
+//
+//                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                        dto.setDebitAmount(item.getLocalAmount());
+//                        dto.setCreditAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                        dto.setCreditAmount(item.getLocalAmount());
+//                        dto.setDebitAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    accountHistoryService.create(cid, uid, dto);
+
+                    //Save account history
+                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
                     dto.setAccountId(item.getAccountId());
                     dto.setPeriodId(transactionHeader.getPeriodId());
-
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dto.setDebitAmount(item.getLocalAmount());
+                        dto.setDebitAmount(item.getTransactionAmount());
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
                     if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        dto.setCreditAmount(item.getLocalAmount());
+                        dto.setCreditAmount(item.getTransactionAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 
-                    accountHistoryService.create(cid, uid, dto);
+                    accountHistoryBackdateService.create(cid, uid, dto);
                 }
 
 

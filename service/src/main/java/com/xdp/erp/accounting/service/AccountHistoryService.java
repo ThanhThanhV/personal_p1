@@ -113,8 +113,8 @@ public class AccountHistoryService {
         } else {
             exists.setPtdCreditBalance(exists.getPtdCreditBalance());
             exists.setPtdDebitBalance(exists.getPtdDebitBalance());
-            exists.setCreditAmount(exists.getCreditAmount());
-            exists.setDebitAmount(exists.getDebitAmount());
+            exists.setCreditAmount(exists.getCreditAmount().add(request.getCreditAmount()));
+            exists.setDebitAmount(exists.getDebitAmount().add(request.getDebitAmount()));
             exists.setEndBalance(exists.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
             exists.setSequence(exists.getSequence());
             repo.save(exists);

@@ -51,9 +51,11 @@ public class ArTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
+    private final AccountHistoryBackdateService accountHistoryBackdateService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -65,6 +67,7 @@ public class ArTransHeaderService {
         this.glTransHeaderService = glTransHeaderService;
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
+        this.accountHistoryBackdateService = accountHistoryBackdateService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
@@ -539,7 +542,7 @@ public class ArTransHeaderService {
     }
 
 
-    public List<ArTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) {
+    public List<ArTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) throws ParseException {
         var result = new ArrayList<ArTransHeaderDTO>();
 
         for (ApproveRequest item : items) {
@@ -551,7 +554,7 @@ public class ArTransHeaderService {
     }
 
 
-    public ArTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) {
+    public ArTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
@@ -617,11 +620,27 @@ public class ArTransHeaderService {
                     var itemDTO = ArTransDetailsDTO.toGlTransDetailsDTO(arDetails, glHeaderDTO);
                     var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
 
-                    AccountHistoryDTO dto = new AccountHistoryDTO();
+//                    AccountHistoryDTO dto = new AccountHistoryDTO();
+//
+//                    dto.setAccountId(resultItemDTO.getAccountId());
+//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
+//
+//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
+//                        dto.setCreditAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
+//                        dto.setDebitAmount(BigDecimal.ZERO);
+//                    }
 
+//                    accountHistoryService.create(cid, uid, dto);
+
+                    //Save account history
+                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
                     dto.setAccountId(resultItemDTO.getAccountId());
                     dto.setPeriodId(glHeaderDTO.getPeriodId());
-
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         dto.setDebitAmount(resultItemDTO.getTransactionAmount());
                         dto.setCreditAmount(BigDecimal.ZERO);
@@ -632,7 +651,7 @@ public class ArTransHeaderService {
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 
-//                    accountHistoryService.create(cid, uid, dto);
+                    accountHistoryBackdateService.create(cid, uid, dto);
 
                     if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
