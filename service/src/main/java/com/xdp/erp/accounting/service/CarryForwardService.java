@@ -81,10 +81,11 @@ public class CarryForwardService {
 
         if (obj.getCarryForwardStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v()){
             var listCarryForward = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
-            if (listCarryForward.size() > 0) {
+            if (!listCarryForward.isEmpty()) {
+                var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, obj.getFiscalYearId());
                 for (CarryForward carryForward : listCarryForward){
-                    if (carryForward.getFiscalYearId().equals(obj.getFiscalYearId()) && carryForward.getSobId().equals(obj.getSobId())){
-                        var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, obj.getFiscalYearId());
+                    if (carryForward.getFiscalYearId().equals(obj.getFiscalYearId()) && carryForward.getSobId().equals(obj.getSobId()) &&
+                            (carryForward.getCarryForwardStage().equals((1)) || carryForward.getCarryForwardStage().equals(2))){
                         if (listPeriod.size() > 0){
                             CarryForward finalObj = obj;
                             var listFromPeriod = listPeriod.stream().filter(x ->
@@ -103,13 +104,14 @@ public class CarryForwardService {
                                     x.getId().equals(carryForward.getToPeriodId()))
                                     .findFirst();
 
-                            ExtendPeriodDTO fromPeriod = listFromPeriod.get();
-                            ExtendPeriodDTO toPeriod = listToPeriod.get();
-                            ExtendPeriodDTO fromPeriodRepo = listFromPeriodIdRepo.get();
-                            ExtendPeriodDTO toPeriodRepo = listToPeriodIdRepo.get();
-                            if (fromPeriod.getStartDate().compareTo(fromPeriodRepo.getStartDate()) >= 0 &&
+                            ExtendPeriodDTO fromPeriod = listFromPeriod.orElse(null);
+                            ExtendPeriodDTO toPeriod = listToPeriod.orElse(null);
+                            ExtendPeriodDTO fromPeriodRepo = listFromPeriodIdRepo.orElse(null);
+                            ExtendPeriodDTO toPeriodRepo = listToPeriodIdRepo.orElse(null);
+                            if (fromPeriod != null && toPeriod != null && fromPeriodRepo != null && toPeriodRepo != null &&
+                                    fromPeriod.getStartDate().compareTo(fromPeriodRepo.getStartDate()) >= 0 &&
                                 toPeriod.getEndDate().compareTo(toPeriodRepo.getEndDate()) <= 0){
-                                throw new BusinessException(errorMessage("CarryForward exist!"));
+                                throw new BusinessException(errorMessage("carry-forward-exist"));
                             }
                         }
                     }
