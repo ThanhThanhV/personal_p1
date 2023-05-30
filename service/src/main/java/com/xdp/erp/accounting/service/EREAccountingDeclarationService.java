@@ -129,4 +129,26 @@ public class EREAccountingDeclarationService {
         return result;
     }
 
+    public CreateEREAccountingDeclarationDTO getById(Long cid, Long id) {
+
+        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElse(new EREAccountingDeclaration());
+
+        if (obj.isNew()) {
+            throw new EntityNotFoundException(EREAccountingDeclaration.class, id);
+        }
+
+        var listAccount = new ArrayList<EREAccountDTO>();
+
+        var ereAccountsList = ereAccountRepo.findByCompanyIdAndAccountingDeclarationIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var account : ereAccountsList) {
+            listAccount.add(account.toDTO());
+        }
+
+        var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
+        result.setEREAccountDTOList(listAccount);
+
+        return result;
+    }
+
 }
