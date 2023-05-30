@@ -46,6 +46,26 @@ public class EREAccountingDeclarationApi {
         }
     }
 
+    @PutMapping("/{id}")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Update AccountingDeclaration by Id "
+            , description = "Update single AccountingDeclaration"
+            , tags = { "AccountingDeclaration" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity update(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            , @RequestBody CreateEREAccountingDeclarationDTO dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 //    @GetMapping("list")
 //    @ActionMapping(action = Permission.VIEW)
 //    @Operation(summary = "Get all AccountingDeclaration"
@@ -83,4 +103,6 @@ public class EREAccountingDeclarationApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+
 }
