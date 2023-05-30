@@ -83,6 +83,8 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
 
+        var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
+
         var listRequestAccount = new ArrayList<Long>();
 
         for (var account : request.getEREAccountDTOList()) {
@@ -96,6 +98,7 @@ public class EREAccountingDeclarationService {
             ereAccountRepo.save(account);
         }
 
+        var listAccountResult = new ArrayList<EREAccountDTO>();
         for (var account : listRequestAccount) {
             var existAccount = ereAccountRepo.findByCompanyIdAndAccountingDeclarationIdAndAccountIdAndStatus(cid, id, account, Constants.ENTITY_ACTIVE).orElse(new EREAccount());
             if (existAccount.isNew()) {
@@ -106,13 +109,14 @@ public class EREAccountingDeclarationService {
                 existAccount.setAccountId(account);
                 existAccount.setAccountingDeclarationId(id);
                 ereAccountRepo.save(existAccount);
+                listAccountResult.add(existAccount.toDTO());
             }
         }
 
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 
-        var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
+        result.setEREAccountDTOList(listAccountResult);
 
         return result;
     }
