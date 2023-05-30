@@ -1,9 +1,14 @@
 package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.EREAccountingDeclarationDTO;
+import com.xdp.erp.accounting.model.ExRateEvaluate;
 import com.xdp.erp.accounting.request.CreateEREAccountingDeclarationDTO;
 import com.xdp.erp.accounting.service.EREAccountingDeclarationService;
+import com.xdp.erp.md.share.dto.EREObjectDTO;
+import com.xdp.erp.md.share.dto.ERERateDTO;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -65,6 +71,26 @@ public class EREAccountingDeclarationApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get AccountingDeclaration by Id "
+            , description = "Get AccountingDeclaration by Id"
+            , tags = { "AccountingDeclaration" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getById(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.getById(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 //    @GetMapping("list")
 //    @ActionMapping(action = Permission.VIEW)
