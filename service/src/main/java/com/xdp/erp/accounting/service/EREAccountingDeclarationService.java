@@ -122,9 +122,27 @@ public class EREAccountingDeclarationService {
     }
 
 
-//    public List<Map<String, Object>> getList(Long cid) {
-//        return repo.listAll(cid);
-//    }
+    public List<CreateEREAccountingDeclarationDTO> getList(Long cid) {
+
+        var result = new ArrayList<CreateEREAccountingDeclarationDTO>();
+
+        var EREAccountingDeclaration = repo.listAll(cid);
+
+        for (var obj : EREAccountingDeclaration) {
+
+            var item = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
+
+            var ereAccounts = ereAccountRepo.findByCompanyIdAndAccountingDeclarationIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+
+            var listAccount = ereAccounts.stream().map(EREAccount::toAccountDTO).collect(Collectors.toList());
+
+            item.setEREAccountDTOList(listAccount);
+            
+            result.add(item);
+        }
+
+        return result;
+    }
 
     public Page<List<Map<String, Object>>> search(Long cid, String search, Pageable pageable) {
 

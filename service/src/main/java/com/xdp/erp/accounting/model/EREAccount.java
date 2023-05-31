@@ -55,5 +55,9 @@ public class EREAccount extends XDPBasePersistModel<Long> {
     public EREAccountDTO toDTO(){
         return toDTO(this);
     }
+
+    public EREAccountDTO toAccountDTO(){
+        return toDTO(this);
+    }
 }
 

@@ -13,24 +13,11 @@ import java.util.List;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class CreateEREAccountingDeclarationDTO {
-    private Long id;
-
-    private String accDeclarationCode;
-
-    private String accDeclarationName;
-
-    private Long coaId;
-
-    private Long postingAccountId;
-
-    private Long exchangeRateTypeId;
-
-    private String description;
+public class CreateEREAccountingDeclarationDTO extends EREAccountingDeclarationDTO {
 
     private List<EREAccountDTO> EREAccountDTOList;
 
-    public static CreateEREAccountingDeclarationDTO ofFromEREAccountingDeclarationDTO( EREAccountingDeclarationDTO request) {
+    public static CreateEREAccountingDeclarationDTO ofFromEREAccountingDeclarationDTO(EREAccountingDeclarationDTO request) {
         return CreateEREAccountingDeclarationDTO.builder()
                 .id(request.getId())
                 .accDeclarationCode(request.getAccDeclarationCode())
