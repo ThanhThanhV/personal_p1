@@ -117,8 +117,7 @@ public class AccountHistoryService {
             for (PeriodDTO period : afterDatePeriods) {
                 var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
-                if (accountHistoryUpdate.isNew()) {
-                } else {
+                if (accountHistoryUpdate.isNew() == false) {
                     if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
                         accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(obj.getDebitAmount()));
                     } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
@@ -144,8 +143,7 @@ public class AccountHistoryService {
             for (PeriodDTO period : afterDatePeriods) {
                 var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
-                if (accountHistoryUpdate.isNew()) {
-                } else {
+                if (accountHistoryUpdate.isNew() == false) {
                     if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
                         accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(exists.getDebitAmount()));
                     } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
