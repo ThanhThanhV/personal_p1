@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.repo;
-
-
-
 import com.xdp.erp.accounting.model.EREAccountingDeclaration;
+import com.xdp.erp.accounting.request.CreateEREAccountingDeclarationDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,18 +17,12 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
 
     Optional<EREAccountingDeclaration> findByCompanyIdAndAccDeclarationCodeAndStatus(Long cid, String AccDeclaration, Integer status);
 
-//    @Query(value = "select " +
-//            " t1.accDeclarationCode as accDeclarationCode" +
-//            ",t1.accDeclarationName as accDeclarationName" +
-//            ",t1.coaId as coaId" +
-//            ",t1.postingAccountId as postingAccountId" +
-//            ",t1.exchangeRateTypeId as exchangeRateTypeId" +
-//            ",t1.description as description" +
-//            " from EREAccountingDeclaration t1" +
-//            " where (t1.companyId = :companyId) " +
-//            " and (t1.status = 1) " )
-//    List<Map<String, Object>> listAll(
-//            @Param("companyId") Long companyId);
+    @Query(value = "select t1" +
+            " from EREAccountingDeclaration t1" +
+            " where (t1.companyId = :companyId) " +
+            " and (t1.status = 1) " )
+    List<EREAccountingDeclaration> listAll(
+            @Param("companyId") Long companyId);
 
     @Query(value = "select t1.id as id" +
             ",t1.accDeclarationCode as accDeclarationCode" +

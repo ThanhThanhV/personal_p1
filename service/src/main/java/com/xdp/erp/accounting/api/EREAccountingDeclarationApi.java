@@ -92,22 +92,22 @@ public class EREAccountingDeclarationApi {
     }
 
 
-//    @GetMapping("list")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "Get all AccountingDeclaration"
-//            , description = "Get all AccountingDeclaration"
-//            , tags = {"AccountingDeclaration"})
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity getList(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid ){
-//        try {
-//            return ResponseUtils.handlerSuccess(service.getList(cid));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @GetMapping("list")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get all AccountingDeclaration"
+            , description = "Get all AccountingDeclaration"
+            , tags = {"AccountingDeclaration"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getList(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid ){
+        try {
+            return ResponseUtils.handlerSuccess(service.getList(cid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 
     @GetMapping("/search")
