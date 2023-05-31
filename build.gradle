@@ -75,6 +75,7 @@ subprojects {
             dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
 
             dependency "com.xdp.erp:md-share:${erpShareVersion}"
+            dependency "org.springframework.boot:spring-boot-starter-quartz:${springBootVersion}"
         }
     }
 

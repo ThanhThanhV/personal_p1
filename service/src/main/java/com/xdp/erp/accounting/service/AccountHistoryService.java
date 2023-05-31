@@ -4,10 +4,12 @@ import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.CFEndBalance;
 import com.xdp.erp.accounting.model.CarryForward;
+import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.CFEndBalanceRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,10 +35,10 @@ public class AccountHistoryService {
 
     private final CFEndBalanceRepo cfEndBalanceRepo;
 
-    private final CarryForwardRepo  carryForwardRepo;
+    private final CarryForwardRepo carryForwardRepo;
 
 
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardRepo carryForwardRepo ) {
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardRepo carryForwardRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.cfEndBalanceRepo = cfEndBalanceRepo;
@@ -62,44 +65,46 @@ public class AccountHistoryService {
 
     public AccountHistoryDTO create(Long cid, String uid, AccountHistoryDTO request) {
         valid(request);
+
         AccountHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
         if (exists.isNew()) {
 
             AccountHistory obj = AccountHistory.of(cid, uid, request);
 
-            var lastAccountHistory = repo.getAccountHistoryBySequence(cid,request.getAccountId()).orElse(new AccountHistory());
+            var maxBeforeAccountHistory = erpMdModuleService.getMaxBeforePeriod(cid, uid, request.getPeriodId());
 
-            if (request.getCreditAmount() == null) {
-                obj.setCreditAmount(BigDecimal.ZERO);
-            }
+            if (maxBeforeAccountHistory != null) {
 
-            if (request.getDebitAmount() == null) {
-                obj.setDebitAmount(BigDecimal.ZERO);
-            }
+                var lastAccountHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), maxBeforeAccountHistory.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
-            if (lastAccountHistory.isNew()) {
+                if (lastAccountHistory.isNew()) {
+                    obj.setPtdCreditBalance(BigDecimal.ZERO);
+                    obj.setPtdDebitBalance(BigDecimal.ZERO);
+                    obj.setCreditAmount(request.getCreditAmount());
+                    obj.setDebitAmount(request.getDebitAmount());
+                    obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
+                } else {
+                    if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        obj.setPtdDebitBalance(lastAccountHistory.getEndBalance());
+                        obj.setPtdCreditBalance(BigDecimal.ZERO);
+                    } else if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        obj.setPtdCreditBalance(lastAccountHistory.getEndBalance());
+                        obj.setPtdDebitBalance(BigDecimal.ZERO);
+                    } else {
+                        obj.setPtdCreditBalance(BigDecimal.ZERO);
+                        obj.setPtdDebitBalance(BigDecimal.ZERO);
+                    }
+                    obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
+                    obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
+                    obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                }
+            } else {
                 obj.setPtdCreditBalance(BigDecimal.ZERO);
                 obj.setPtdDebitBalance(BigDecimal.ZERO);
                 obj.setCreditAmount(request.getCreditAmount());
                 obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
-                obj.setSequence(1);
-            } else {
-                if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                    obj.setPtdDebitBalance(lastAccountHistory.getEndBalance());
-                    obj.setPtdCreditBalance(BigDecimal.ZERO);
-                } else if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                    obj.setPtdCreditBalance(lastAccountHistory.getEndBalance());
-                    obj.setPtdDebitBalance(BigDecimal.ZERO);
-                } else {
-                    obj.setPtdCreditBalance(BigDecimal.ZERO);
-                    obj.setPtdDebitBalance(BigDecimal.ZERO);
-                }
-                obj.setCreditAmount(request.getCreditAmount());
-                obj.setDebitAmount(request.getDebitAmount());
-                obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
-                obj.setSequence(lastAccountHistory.getSequence() + 1);
             }
 
             obj.setCompanyId(cid);
@@ -107,6 +112,21 @@ public class AccountHistoryService {
             obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
+
+            var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
+            for (PeriodDTO period : afterDatePeriods) {
+                var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+                if (accountHistoryUpdate.isNew() == false) {
+                    if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(obj.getDebitAmount()));
+                    } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(obj.getCreditAmount()));
+                    }
+                    accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                    accountHistoryUpdate = repo.save(accountHistoryUpdate);
+                }
+            }
 
             return obj.toDTO();
 
@@ -119,8 +139,22 @@ public class AccountHistoryService {
             exists.setSequence(exists.getSequence());
             repo.save(exists);
 
-            return exists.toDTO();
+            var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
+            for (PeriodDTO period : afterDatePeriods) {
+                var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
+                if (accountHistoryUpdate.isNew() == false) {
+                    if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(exists.getDebitAmount()));
+                    } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(exists.getCreditAmount()));
+                    }
+                    accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                    accountHistoryUpdate = repo.save(accountHistoryUpdate);
+                }
+            }
+
+            return exists.toDTO();
         }
     }
 

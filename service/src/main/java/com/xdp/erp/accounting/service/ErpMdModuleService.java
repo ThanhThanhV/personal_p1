@@ -311,6 +311,60 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public PeriodDTO getMaxBeforePeriod(Long cid, String uid, Long periodId) {
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-max-before-period").queryParam("period", periodId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
+        };
+
+        PeriodDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<PeriodDTO> getAfterPeriod(Long cid, String uid, Long periodId) {
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-after-period").queryParam("period", periodId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
+        };
+
+        List<PeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
 
     public PeriodDTO getPeriodByDate(Long cid, String uid, Date date) {
 
