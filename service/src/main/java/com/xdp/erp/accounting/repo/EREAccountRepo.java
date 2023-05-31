@@ -32,5 +32,17 @@ public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
             @Param("accountingDeclarationId") Long id,
             @Param("inactiveAccountId") ArrayList<Long> inactiveAccountId
     );
+
+    @Query(value = "select t1" +
+            " from EREAccount t1 " +
+            " where (t1.companyId = :companyId)" +
+            " and t1.status = 1 " +
+            " and t1.accountId in :accountId "
+    )
+    List<EREAccount> validEREAccount(
+            @Param("companyId") Long companyId,
+            @Param("accountId") ArrayList<Long> accountId
+    );
+
 }
 

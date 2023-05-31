@@ -49,6 +49,15 @@ public class EREAccountingDeclarationService {
         if (existed) {
             throw new BusinessException(errorMessage("duplicate-data-with-this-code"));
         }
+        //validate account
+        var listRequestAccount = new ArrayList<Long>();
+        for (var account : request.getEREAccountDTOList()) {
+            listRequestAccount.add(account.getAccountId());
+        }
+        var validEREAccount = ereAccountRepo.validEREAccount(cid ,listRequestAccount);
+        if (validEREAccount.size() > 0) {
+            throw new BusinessException(errorMessage("ere-account-is-existed",validEREAccount.get(0).getAccountId().toString()));
+        }
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -137,7 +146,7 @@ public class EREAccountingDeclarationService {
             var listAccount = ereAccounts.stream().map(EREAccount::toAccountDTO).collect(Collectors.toList());
 
             item.setEREAccountDTOList(listAccount);
-            
+
             result.add(item);
         }
 
