@@ -40,12 +40,12 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             ",t1.exchangeRateTypeId as exchangeRateTypeId" +
             ",t1.description as description" +
             " from EREAccountingDeclaration t1 " +
-            " where (t1.companyId = :companyId)"
-//            " and (lower(concat(coalesce(t1.accDeclarationCode,''), coalesce(t1.accDeclarationName,'')))" +
-//            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
+            " where (t1.companyId = :companyId)" +
+            " and (lower(concat(coalesce(t1.accDeclarationCode,''), coalesce(t1.accDeclarationName,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<List<Map<String, Object>>> search(
             @Param("companyId") Long companyId
-//            ,@Param("search") String search
+            ,@Param("search") String search
             , Pageable pageable );
 }
