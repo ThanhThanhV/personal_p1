@@ -128,7 +128,7 @@ public class EREAccountingDeclarationService {
 
     public Page<List<Map<String, Object>>> search(Long cid, String search, Pageable pageable) {
 
-        var result = repo.search(cid, pageable);
+        var result = repo.search(cid, search, pageable);
 
         return result;
     }
