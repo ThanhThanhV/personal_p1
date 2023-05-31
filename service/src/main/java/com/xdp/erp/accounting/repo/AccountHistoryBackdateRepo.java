@@ -13,6 +13,8 @@ public interface AccountHistoryBackdateRepo extends BaseRepo<AccountHistoryBackd
 
     Optional<AccountHistoryBackdate> findByCompanyIdAndId(long cid, Long id);
 
+    List<AccountHistoryBackdate> findByStatus(Integer status);
+
     List<AccountHistoryBackdate> findByCompanyIdAndAccountIdInAndStatus(Long cid, List<Long> accountIds, Integer status);
 
     List<AccountHistoryBackdate> findByCompanyIdAndPeriodIdAndAccountIdInAndStatus(Long cid, Long periodId, List<Long> accountIds, Integer status);
