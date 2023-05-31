@@ -39,6 +39,10 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             ",t1.postingAccountId as postingAccountId" +
             ",t1.exchangeRateTypeId as exchangeRateTypeId" +
             ",t1.description as description" +
+            ",t1.createDate as createDate" +
+            ",t1.createBy as createBy" +
+            ",t1.updateBy as updateBy" +
+            ",t1.modifiedDate as modifiedDate" +
             " from EREAccountingDeclaration t1 " +
             " where (t1.companyId = :companyId)" +
             " and (lower(concat(coalesce(t1.accDeclarationCode,''), coalesce(t1.accDeclarationName,'')))" +
