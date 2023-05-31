@@ -63,7 +63,7 @@ public class AccountHistoryBackdateService {
                 Date startDate = sdformat.parse(sdformat.format(period.getStartDate()));
                 Date endDate = sdformat.parse(sdformat.format(period.getEndDate()));
                 Date currentDate = sdformat.parse(sdformat.format(new Date()));
-                if (currentDate.before(startDate) || currentDate.after(endDate)) {
+                if (currentDate.before(startDate)) {
                     AccountHistoryBackdate obj = AccountHistoryBackdate.of(cid, uid, request);
 
                     if (request.getCreditAmount() == null) {
