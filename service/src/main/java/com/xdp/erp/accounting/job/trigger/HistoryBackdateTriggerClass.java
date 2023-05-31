@@ -16,7 +16,8 @@ public class HistoryBackdateTriggerClass {
 
         try {
 
-            String time = "0 0 13 * * ? *";
+//            String time = "0 0 13 * * ? *";
+            String time = "0 0/7 14 * * ?";
 
             return TriggerBuilder.newTrigger().forJob(jobDetail)
                     .withIdentity("RUN_HISTORY_BACKDATE", "HISTORY_BACKDATE_JOB")
