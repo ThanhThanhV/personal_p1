@@ -92,6 +92,16 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
 
+        //validate account
+        var listUpdateAccount = new ArrayList<Long>();
+        for (var account : request.getEREAccountDTOList()) {
+            listUpdateAccount.add(account.getAccountId());
+        }
+        var validEREAccount = ereAccountRepo.validEREAccount(cid ,listUpdateAccount);
+        if (validEREAccount.size() > 0) {
+            throw new BusinessException(errorMessage("ere-account-is-existed",validEREAccount.get(0).getAccountId().toString()));
+        }
+
         var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
 
         var listRequestAccount = new ArrayList<Long>();
