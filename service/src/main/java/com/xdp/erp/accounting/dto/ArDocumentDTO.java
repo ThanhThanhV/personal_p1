@@ -54,6 +54,8 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private Integer arDocType;
 
+    private Boolean isClearing;
+
     private Long approvedBy;
 
     private Date approvedDate;
@@ -85,6 +87,7 @@ public class ArDocumentDTO extends XDPBaseDTO {
                 .arDocType(request.getArDocType())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .cancelStatus(request.getCancelStatus())
+                .isClearing(request.getIsClearing())
 
                 .build();
     }

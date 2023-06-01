@@ -14,23 +14,23 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.util.Date;
 
-@Entity
-@Data
-@SuperBuilder
-@AllArgsConstructor
-@NoArgsConstructor
-@EqualsAndHashCode(callSuper = false)
-public class JobHistoryBackdateLog extends XDPBasePersistModel<Long> {
-    @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
-    @GeneratedValue(generator = "id")
-    private Long id;
-    @Column
-    private Date timeStart;
-    @Column
-    private Date timeEnd;
-    @Column
-    private Boolean success = true;
-    @Column
-    private String exception;
-}
+//@Entity
+//@Data
+//@SuperBuilder
+//@AllArgsConstructor
+//@NoArgsConstructor
+//@EqualsAndHashCode(callSuper = false)
+//public class JobHistoryBackdateLog extends XDPBasePersistModel<Long> {
+//    @Id
+//    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+//    @GeneratedValue(generator = "id")
+//    private Long id;
+//    @Column
+//    private Date timeStart;
+//    @Column
+//    private Date timeEnd;
+//    @Column
+//    private Boolean success = true;
+//    @Column
+//    private String exception;
+//}

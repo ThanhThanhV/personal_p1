@@ -15,6 +15,7 @@ import java.util.Optional;
 public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
+
     Optional<ArTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
     List<ArTransHeader> findByTransStage(Integer stage);
@@ -36,7 +37,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " like lower((concat('%',:search,'%'))) " +
             " or coalesce(:search, '#') = '#') " +
             " and ath.status = 1 " +
-            " order by ath.createDate desc " )
+            " order by ath.createDate desc ")
     List<ArTransHeader> listByCompanyIdAndCustomerId(
             @Param("companyId") Long cid
             , @Param("customerId") Long customerId
@@ -118,13 +119,13 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " or coalesce(:search, '#') = '#') "
     )
     Page<Map<String, Object>> search(
-            @Param("companyId" ) Long cid
-            , @Param("search" ) String search
-            , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
-            , @Param("exchangeRateIdsToQuery" ) List<Long> exchangeRateIdsToQuery
-            , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
             , Pageable pageable
     );
 
@@ -183,8 +184,23 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     )
     List<Map<String, Object>> list(
-            @Param("companyId" ) Long cid
-            , @Param("customerId" ) Long customerId
+            @Param("companyId") Long cid
+            , @Param("customerId") Long customerId
+    );
+
+    @Query(value = "select ath.id as id " +
+            ", ath.arDocType as arDocType " +
+            ", ath.documentNumber as documentNumber " +
+            " from ArTransHeader ath " +
+            " where ath.documentNumber = :documentNumber " +
+            " and ath.companyId = :companyId " +
+            " and ath.customerId = :customerId " +
+            " and ath.status = 1"
+    )
+    Optional<Map<String, Object>> findDoctypeFromItem(
+            @Param("companyId") Long cid
+            , @Param("documentNumber") String documentNumber
+            , @Param("customerId") Long customerId
     );
 
 //    @Query(value = " select th.id as id " +

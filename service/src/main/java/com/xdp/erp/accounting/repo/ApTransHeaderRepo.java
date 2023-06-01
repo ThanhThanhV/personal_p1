@@ -197,4 +197,19 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("companyId" ) Long cid
             , @Param("vendorId" ) Long vendorId
     );
+
+    @Query(value = "select ath.id as id " +
+            ", ath.apDocType as apDocType " +
+            ", ath.documentNumber as documentNumber " +
+            " from ApTransHeader ath " +
+            " where ath.documentNumber = :documentNumber " +
+            " and ath.companyId = :companyId " +
+            " and ath.vendorId = :vendorId " +
+            " and ath.status = 1"
+    )
+    Optional<Map<String, Object>> findDoctypeFromItem(
+            @Param("companyId") Long cid
+            , @Param("documentNumber") String documentNumber
+            , @Param("vendorId") Long vendorId
+    );
 }

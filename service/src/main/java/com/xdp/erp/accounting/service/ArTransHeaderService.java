@@ -951,16 +951,31 @@ public class ArTransHeaderService {
                 var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
 
                 var amount = BigDecimal.ZERO;
+                var amountPrepaid = BigDecimal.ZERO;
+                var amountTotalPayment = BigDecimal.ZERO;
 
                 for (var paymentDetails : listDetails) {
+                    if (paymentDetails.getDocumentNumberHeader() != null) {
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
+                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        }
+                    }
                     amount = amount.add(paymentDetails.getLocalAmount());
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
-                if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
-                    arDocument.setPrepaidAmount(amount);
+                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                    arDocument.setPrepaidAmount(amountPrepaid);
+                    arDocument.setTotalPaymentAmount(amountTotalPayment);
                 } else {
-                    arDocument.setTotalPaymentAmount(amount);
+                    if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
+                        arDocument.setPrepaidAmount(amount);
+                    } else {
+                        arDocument.setTotalPaymentAmount(amount);
+                    }
                 }
 
                 if (!invoice.isNew()) {
