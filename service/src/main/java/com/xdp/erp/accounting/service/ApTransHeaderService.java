@@ -13,6 +13,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,6 +134,82 @@ public class ApTransHeaderService {
         }
 
         return repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, vendorId, pageable);
+    }
+
+    public Page<ApDocumentDTO> searchAllDocument(Long cid, String uid, Long vendorId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
+
+        var listApDocument = new ArrayList<ApDocumentDTO>();
+
+        var listTransStageIds = new ArrayList<Integer>();
+
+        for (String x : transStageIds.split(",")) {
+            listTransStageIds.add(Integer.parseInt(x));
+        }
+
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+        var listAccountIds = new ArrayList<Long>();
+
+        for (AccountDTO account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
+
+        var listApTrans = repo.listByCompanyIdAndVendorId(cid, vendorId, fromDate, toDate, search, listTransStageIds);
+
+        var listApTransIds = new ArrayList<Long>();
+
+        for (ApTransHeader apTransHeader : listApTrans) {
+            listApTransIds.add(apTransHeader.getId());
+        }
+
+        var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
+
+        if (!listApTrans.isEmpty()) {
+            for (ApTransHeader apTransHeader : listApTrans) {
+
+                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTransHeader.getId())).findFirst().orElse(new Invoice());
+
+                var apDocument = new ApDocumentDTO();
+
+                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                var amount = BigDecimal.ZERO;
+
+                for (var paymentDetails : listDetails) {
+                    amount = amount.add(paymentDetails.getLocalAmount());
+                }
+
+                apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
+                if (apDocument.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
+                    apDocument.setPrepaidAmount(amount);
+                } else {
+                    apDocument.setTotalPaymentAmount(amount);
+                }
+
+                if (!invoice.isNew()) {
+                    apDocument.setInvoiceId(invoice.getId());
+                    apDocument.setInvoiceNumber(invoice.getInvoiceNumber());
+                }
+
+                listApDocument.add(apDocument);
+
+            }
+        }
+
+        int start = (int) pageable.getOffset();
+
+        final int end = Math.min((start + pageable.getPageSize()), listApDocument.size());
+
+        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.subList(start, end), pageable, listApDocument.size());
+
+        return result;
     }
 
     /**

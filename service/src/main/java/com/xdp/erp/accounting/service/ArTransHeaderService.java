@@ -905,9 +905,9 @@ public class ArTransHeaderService {
         return result;
     }
 
-    public Page<ArDocument> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
+    public Page<ArDocumentDTO> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
 
-        var listArDocument = new ArrayList<ArDocument>();
+        var listArDocument = new ArrayList<ArDocumentDTO>();
 
         var listTransStageIds = new ArrayList<Integer>();
 
@@ -923,7 +923,8 @@ public class ArTransHeaderService {
             toDate = c.getTime();
         }
 
-        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
+//        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
         var listAccountIds = new ArrayList<Long>();
 
         for (AccountDTO account : listAccount) {
@@ -945,9 +946,9 @@ public class ArTransHeaderService {
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
 
-                var arDocument = new ArDocument();
+                var arDocument = new ArDocumentDTO();
 
-                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdNotInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
 
                 var amount = BigDecimal.ZERO;
 
@@ -955,8 +956,12 @@ public class ArTransHeaderService {
                     amount = amount.add(paymentDetails.getLocalAmount());
                 }
 
-                arDocument = ArDocument.toDTOFromArTrans(arTransHeader.toDTO());
-                arDocument.setTotalPaymentAmount(amount);
+                arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
+                if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
+                    arDocument.setPrepaidAmount(amount);
+                } else {
+                    arDocument.setTotalPaymentAmount(amount);
+                }
 
                 if (!invoice.isNew()) {
                     arDocument.setInvoiceId(invoice.getId());
@@ -972,7 +977,7 @@ public class ArTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
 
-        final Page<ArDocument> result = new PageImpl<>(listArDocument.subList(start, end), pageable, listArDocument.size());
+        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.subList(start, end), pageable, listArDocument.size());
 
         return result;
     }

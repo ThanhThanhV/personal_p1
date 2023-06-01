@@ -1,0 +1,91 @@
+package com.xdp.erp.accounting.dto;
+
+
+import com.xdp.erp.md.share.base.XDPBaseDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ApDocumentDTO extends XDPBaseDTO {
+
+    private Long id;
+
+    private Integer transStage;
+
+    private String documentNumber;
+
+    private String rootDocumentNumber;
+
+    private Integer cancelStatus;
+
+    private Date docDate;
+
+    private Date postingDate;
+
+    private Long invoiceId;
+
+    private String invoiceNumber;
+
+    private Long documentTypeId;
+
+    private Long sobId;
+
+    private String description;
+
+    private BigDecimal prepaidAmount;
+
+    private BigDecimal totalPaymentAmount;
+
+    private Long termId;
+
+    private Date dueDate;
+
+    private Long vendorId;
+
+    private Long transactionTypeId;
+
+    private Integer apDocType;
+
+    private Long approvedBy;
+
+    private Date approvedDate;
+
+
+    public static ApDocumentDTO toDTOFromApTrans(ApTransHeaderDTO request){
+        return ApDocumentDTO.builder()
+
+                .createBy(request.getCreateBy())
+                .createDate(request.getCreateDate())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .status(request.getStatus())
+
+                .id(request.getId())
+                .transStage(request.getTransStage())
+                .documentNumber(request.getDocumentNumber())
+                .docDate(request.getDocDate())
+                .documentTypeId(request.getDocumentTypeId())
+                .sobId(request.getSobId())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .termId(request.getTermId())
+                .dueDate(request.getDueDate())
+                .vendorId(request.getVendorId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .approvedBy(request.getApproveBy())
+                .approvedDate(request.getApproveDate())
+                .apDocType(request.getApDocType())
+                .rootDocumentNumber(request.getRootDocumentNumber())
+                .cancelStatus(request.getCancelStatus())
+
+                .build();
+    }
+}
