@@ -35,8 +35,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.carryForwardStage as carryForwardStage " +
             " , c.sobId as sobId " +
             " , c.salePersonId as salePersonId " +
-            " , c.fromPeriodId as fromPeriodId" +
-            " , c.toPeriodId as toPeriodId " +
+            " , c.periodId as periodId" +
             " , c.fiscalYearId as fiscalYearId" +
             " from CarryForward c " +
             " where c.status = 1 " +
@@ -61,8 +60,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             "where c.status = 1" +
             "and c.companyId = :companyId"
             + " and c.fiscalYearId = :fiscalYearId"
-            //linhlt
-//            + " and c.periodId = :periodId"
+            + " and c.periodId = :periodId"
             + " and c.sobId = :sobId"
             + " and c.carryForwardStage in (1, 2)"
     )
@@ -77,8 +75,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
     @Query(value = "select c from CarryForward c" +
             " where c.status = 1 " +
             " and c.companyId = :companyId " +
-            //linhlt
-//            " and c.periodId = :periodId " +
+            " and c.periodId = :periodId " +
             " and c.carryForwardStage = 3"
     )
 
