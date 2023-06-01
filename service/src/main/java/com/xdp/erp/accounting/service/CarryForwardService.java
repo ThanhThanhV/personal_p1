@@ -80,13 +80,13 @@ public class CarryForwardService {
         }
 
         // Validate (FiscalYear, Period, Sob)
-        //linhlt
-//        if (obj.getCarryForwardStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v()){
-//            var carryForwardValid = repo.validCFCreate(cid, obj.getFiscalYearId(), obj.getPeriodId(), obj.getSobId());
-//            if (!carryForwardValid.isEmpty()) {
-//                throw new BusinessException("carry-forward-exist");
-//            }
-//        }
+
+        if (obj.getCarryForwardStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v()){
+            var carryForwardValid = repo.validCFCreate(cid, obj.getFiscalYearId(), obj.getPeriodId(), obj.getSobId());
+            if (!carryForwardValid.isEmpty()) {
+                throw new BusinessException("carry-forward-exist");
+            }
+        }
 
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyId(cid);
@@ -155,30 +155,29 @@ public class CarryForwardService {
         }
 
         for (Long accountId : new ArrayList<>(listAccountId)) {
-//linhlt
-//            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
-//            if (accountHistory.isNew()) {
-//
-//                accountHistory.setCreateBy(uid);
-//                accountHistory.setUpdateBy(uid);
-//                accountHistory.setCompanyId(cid);
-//                accountHistory.setAccountId(accountId);
-                //linhlt
-//                accountHistory.setPeriodId(carryForward.getPeriodId());
+            var accountHistory = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, accountId, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+            if (accountHistory.isNew()) {
+
+                accountHistory.setCreateBy(uid);
+                accountHistory.setUpdateBy(uid);
+                accountHistory.setCompanyId(cid);
+                accountHistory.setAccountId(accountId);
+                accountHistory.setPeriodId(carryForward.getPeriodId());
 
 
-//                accountHistory.setCreditAmount(BigDecimal.ZERO);
-//                accountHistory.setDebitAmount(BigDecimal.ZERO);
-//                accountHistory.setPtdCreditBalance(BigDecimal.ZERO);
-//                accountHistory.setPtdDebitBalance(BigDecimal.ZERO);
-//
-//                var endBalance = (accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance()).add(accountHistory.getCreditAmount().add(accountHistory.getDebitAmount())));
-//
-//                accountHistory.setEndBalance(endBalance);
-//                accountHistoryRepo.save(accountHistory);
+                accountHistory.setCreditAmount(BigDecimal.ZERO);
+                accountHistory.setDebitAmount(BigDecimal.ZERO);
+                accountHistory.setPtdCreditBalance(BigDecimal.ZERO);
+                accountHistory.setPtdDebitBalance(BigDecimal.ZERO);
 
-//            }
+                var endBalance = (accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance()).add(accountHistory.getCreditAmount().add(accountHistory.getDebitAmount())));
+
+                accountHistory.setEndBalance(endBalance);
+                accountHistoryRepo.save(accountHistory);
+
+            }
         }
 
 
@@ -332,33 +331,31 @@ public class CarryForwardService {
                     }
                 }
                 if (!listPeriodId.isEmpty()) {
-                    //linhlt
-//                    Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(carryForward.getPeriodId()) - 1);
-//                    var cfBeforeApproved = repo.validCFApproved(cid, beforePeriodId).orElse(new CarryForward());
-//                    if (cfBeforeApproved.isNew()) {
-//                        throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
-//                    }
+                    Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(carryForward.getPeriodId()) - 1);
+                    var cfBeforeApproved = repo.validCFApproved(cid, beforePeriodId).orElse(new CarryForward());
+                    if (cfBeforeApproved.isNew()) {
+                        throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
+                    }
                 }
 
                 //update accountHistory
-//linhlt
-//                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndPeriodIdAndStatus(cid, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
+                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndPeriodIdAndStatus(cid, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
-//                var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
-//
-//                for (var item : listCFEndBalance) {
-//
-//                    var accountHistory = listAccountHistory.stream().filter(x -> x.getAccountId().equals(item.getAccountId())).findFirst().orElse(new AccountHistory());
-//
-//
-//                    if (!accountHistory.isNew()) {
-//                        accountHistory.setEndBalance(item.getEndBalance());
-//                        accountHistory.setUpdateBy(uid);
-//
-//                        accountHistoryRepo.save(accountHistory);
-//                    }
-//
-//                }
+                var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+
+                for (var item : listCFEndBalance) {
+
+                    var accountHistory = listAccountHistory.stream().filter(x -> x.getAccountId().equals(item.getAccountId())).findFirst().orElse(new AccountHistory());
+
+
+                    if (!accountHistory.isNew()) {
+                        accountHistory.setEndBalance(item.getEndBalance());
+                        accountHistory.setUpdateBy(uid);
+
+                        accountHistoryRepo.save(accountHistory);
+                    }
+
+                }
 
                 //create transactionHeader
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
