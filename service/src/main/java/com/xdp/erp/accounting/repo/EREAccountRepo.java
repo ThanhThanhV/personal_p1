@@ -39,6 +39,7 @@ public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
             " and t1.status = 1 " +
             " and (t1.id <> :id or coalesce(:id, -1) = -1)" +
             " and t1.accountId in :accountId "
+
     )
     List<EREAccount> validEREAccount(
             @Param("companyId") Long companyId,
