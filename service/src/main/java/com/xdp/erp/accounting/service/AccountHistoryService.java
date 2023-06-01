@@ -97,7 +97,7 @@ public class AccountHistoryService {
                     }
                     obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
                     obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
-                    obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                    obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getPtdCreditBalance()).add(obj.getPtdDebitBalance())));
                 }
             } else {
                 obj.setPtdCreditBalance(BigDecimal.ZERO);
