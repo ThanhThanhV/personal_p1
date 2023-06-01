@@ -14,7 +14,7 @@ import java.util.Date;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ArDocument extends XDPBaseDTO {
+public class ArDocumentDTO extends XDPBaseDTO {
 
     private Long id;
 
@@ -59,8 +59,8 @@ public class ArDocument extends XDPBaseDTO {
     private Date approvedDate;
 
 
-    public static ArDocument toDTOFromArTrans(ArTransHeaderDTO request){
-        return ArDocument.builder()
+    public static ArDocumentDTO toDTOFromArTrans(ArTransHeaderDTO request){
+        return ArDocumentDTO.builder()
 
                 .createBy(request.getCreateBy())
                 .createDate(request.getCreateDate())

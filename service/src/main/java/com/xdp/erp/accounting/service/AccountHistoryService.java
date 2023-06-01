@@ -97,7 +97,7 @@ public class AccountHistoryService {
                     }
                     obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
                     obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
-                    obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                    obj.setEndBalance(lastAccountHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getPtdCreditBalance()).add(obj.getPtdDebitBalance())));
                 }
             } else {
                 obj.setPtdCreditBalance(BigDecimal.ZERO);
@@ -220,7 +220,7 @@ public class AccountHistoryService {
             accountIdsToQuery.add(Long.parseLong(x));
         }
 
-        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getToPeriodId(), Constants.ENTITY_ACTIVE);
+        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
         for (var accountHistory : listAccHistory) {
 
