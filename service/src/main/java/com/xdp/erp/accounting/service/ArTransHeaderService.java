@@ -620,38 +620,35 @@ public class ArTransHeaderService {
                     var itemDTO = ArTransDetailsDTO.toGlTransDetailsDTO(arDetails, glHeaderDTO);
                     var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
 
-//                    AccountHistoryDTO dto = new AccountHistoryDTO();
-//
-//                    dto.setAccountId(resultItemDTO.getAccountId());
-//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
-//
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-
-//                    accountHistoryService.create(cid, uid, dto);
-
                     //Save account history
-                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
+                    AccountHistoryDTO dto = new AccountHistoryDTO();
                     dto.setAccountId(resultItemDTO.getAccountId());
                     dto.setPeriodId(glHeaderDTO.getPeriodId());
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         dto.setDebitAmount(resultItemDTO.getTransactionAmount());
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
-
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                         dto.setCreditAmount(resultItemDTO.getTransactionAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 
-                    accountHistoryBackdateService.create(cid, uid, dto);
+                    accountHistoryService.create(cid, uid, dto);
+
+
+//                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
+//                    dto.setAccountId(resultItemDTO.getAccountId());
+//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
+//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
+//                        dto.setCreditAmount(BigDecimal.ZERO);
+//                    }
+//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
+//                        dto.setDebitAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    accountHistoryBackdateService.create(cid, uid, dto);
 
                     if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
