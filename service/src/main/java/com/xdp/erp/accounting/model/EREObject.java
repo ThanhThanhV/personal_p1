@@ -30,13 +30,9 @@ public class EREObject extends XDPBasePersistModel<Long> {
     @Column
     private Long objectId;
 
-    @Column
-    private Integer reconAccountType; //1:Tài sản , 2: Tài khoản thông thường, 3: Khách hàng, 4: Nhà cung cấp  //objectType
-
     public static EREObject of(Long cid, String uid, EREObjectDTO request) {
         return EREObject.builder()
                 .objectId(request.getObjectId())
-                .reconAccountType(request.getReconAccountType())
                 .build();
     }
 
@@ -51,7 +47,6 @@ public class EREObject extends XDPBasePersistModel<Long> {
 
                 .exRateEvaluateId(request.getExRateEvaluateId())
                 .objectId(request.getObjectId())
-                .reconAccountType(request.getReconAccountType())
                 .build();
     }
 

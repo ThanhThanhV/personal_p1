@@ -50,7 +50,10 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     private Long fiscalYearId;
 
     @Column
-    private Long periodId;
+    private Long fromPeriodId;
+
+    @Column
+    private Long toPeriodId;
 
     @Column
     private Integer carryForwardStage;
@@ -92,8 +95,9 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .moduleId(request.getModuleId())
+//                .toPeriodId(request.getToPeriodId())
+//                .fromPeriodId(request.getFromPeriodId())
                 .fiscalYearId(request.getFiscalYearId())
-                .periodId(request.periodId)
 
                 .build();
     }
@@ -136,7 +140,8 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .moduleId(request.getModuleId())
-                .periodId(request.getPeriodId())
+//                .toPeriodId(request.getToPeriodId())
+//                .fromPeriodId(request.getFromPeriodId())
                 .fiscalYearId(request.getFiscalYearId())
 
 

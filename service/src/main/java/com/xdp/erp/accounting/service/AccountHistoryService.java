@@ -219,14 +219,14 @@ public class AccountHistoryService {
         for (String x : accountIds.split(",")) {
             accountIdsToQuery.add(Long.parseLong(x));
         }
+//linhlt
+//        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
 
-        var listAccHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, accountIdsToQuery, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
-
-        for (var accountHistory : listAccHistory) {
-
-            result.add(accountHistory.toDTO());
-
-        }
+//        for (var accountHistory : listAccHistory) {
+//
+//            result.add(accountHistory.toDTO());
+//
+//        }
 
         return result;
 

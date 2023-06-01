@@ -56,7 +56,7 @@ public class EREAccountingDeclarationService {
         }
         var validEREAccount = ereAccountRepo.validEREAccount(cid ,null, listRequestAccount);
         if (validEREAccount.size() > 0) {
-            throw new BusinessException(errorMessage("ere-account-is-existed",validEREAccount.get(0).getAccountId().toString()));
+            throw new BusinessException(errorMessage("ere-account-is-existed"));
         }
 
         obj.setCompanyId(cid);
@@ -99,7 +99,7 @@ public class EREAccountingDeclarationService {
         }
         var validEREAccount = ereAccountRepo.validEREAccount(cid,id,listUpdateAccount);
         if (validEREAccount.size() > 0) {
-            throw new BusinessException(errorMessage("ere-account-is-existed",validEREAccount.get(0).getAccountId().toString()));
+            throw new BusinessException(errorMessage("ere-account-is-existed"));
         }
 
         var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
