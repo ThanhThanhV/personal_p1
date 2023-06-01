@@ -64,6 +64,32 @@ public class ApTransHeaderApi {
         }
     }
 
+    @GetMapping("/search/all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all ApTrans with vendorId"
+            , description = "Search all ApTrans with vendorId "
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchAllDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "vendorId", defaultValue = "-1") Long vendorId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
+            , Pageable pageable) {
+        try{
+
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, vendorId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/list")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
