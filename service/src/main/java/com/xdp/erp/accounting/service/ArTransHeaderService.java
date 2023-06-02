@@ -53,9 +53,11 @@ public class ArTransHeaderService {
 
     private final AccountHistoryBackdateService accountHistoryBackdateService;
 
+    private final AccountCustomerHistoryService accountCustomerHistoryService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -68,6 +70,7 @@ public class ArTransHeaderService {
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.accountHistoryBackdateService = accountHistoryBackdateService;
+        this.accountCustomerHistoryService = accountCustomerHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
@@ -635,20 +638,21 @@ public class ArTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
 
+                   //Save account vendor history
+                    AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                    dtoCustomer.setAccountId(resultItemDTO.getAccountId());
+                    dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
+                        dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                    }
 
-//                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
-//                    dto.setAccountId(resultItemDTO.getAccountId());
-//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    accountHistoryBackdateService.create(cid, uid, dto);
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
+                        dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                    }
+
+                    accountCustomerHistoryService.create(cid, uid, dtoCustomer);
 
                     if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());

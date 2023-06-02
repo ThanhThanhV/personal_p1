@@ -54,6 +54,9 @@ public class AccountHistoryService {
         if (request.getPeriodId() == null || request.getPeriodId() == 0l) {
             throw new BusinessException("invalid-period-id");
         }
+        if (request.getAccountId() == null || request.getAccountId() == 0l) {
+            throw new BusinessException("invalid-account-id");
+        }
     }
 
     /**
