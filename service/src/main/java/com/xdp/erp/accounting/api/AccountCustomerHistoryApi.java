@@ -1,0 +1,30 @@
+package com.xdp.erp.accounting.api;
+
+import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
+import com.xdp.erp.accounting.service.AccountHistoryService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+@RestController
+@RequestMapping("account-customer-history")
+@RequiredArgsConstructor
+@Tag(name = "AccountCustomerHistory", description = "AccountCustomerHistory API ")
+public class AccountCustomerHistoryApi {
+
+    private final AccountCustomerHistoryService service;
+
+    private final ErpMdModuleService erpMdModuleService;
+}

@@ -54,11 +54,13 @@ public class ApTransHeaderService {
 
     private final AccountHistoryBackdateService accountHistoryBackdateService;
 
+    private final AccountVendorHistoryService accountVendorHistoryService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, CreateInvoiceFormatService createInvoiceFormatService) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -71,6 +73,7 @@ public class ApTransHeaderService {
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.accountHistoryBackdateService = accountHistoryBackdateService;
+        this.accountVendorHistoryService = accountVendorHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
@@ -192,8 +195,9 @@ public class ApTransHeaderService {
                         } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()){
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
+                    } else {
+                        amount = amount.add(paymentDetails.getLocalAmount());
                     }
-                    amount = amount.add(paymentDetails.getLocalAmount());
                 }
 
                 apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
@@ -679,21 +683,21 @@ public class ApTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
 
+                    //Save account vendor history
+                    AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
+                    dtoVendor.setAccountId(resultItemDTO.getAccountId());
+                    dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        dtoVendor.setDebitAmount(resultItemDTO.getTransactionAmount());
+                        dtoVendor.setCreditAmount(BigDecimal.ZERO);
+                    }
 
-//                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
-//                    dto.setAccountId(resultItemDTO.getAccountId());
-//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    accountHistoryBackdateService.create(cid, uid, dto);
+                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        dtoVendor.setCreditAmount(resultItemDTO.getTransactionAmount());
+                        dtoVendor.setDebitAmount(BigDecimal.ZERO);
+                    }
+
+                    accountVendorHistoryService.create(cid, uid, dtoVendor);
 
                     if (apDetails.getReferenceItemId() != null && apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
