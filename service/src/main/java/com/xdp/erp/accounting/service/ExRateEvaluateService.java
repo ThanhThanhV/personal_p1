@@ -119,29 +119,29 @@ public class ExRateEvaluateService {
             result.setExRateDTOList(listERERate);
         }
 
-        var listEREObject = new ArrayList<EREObjectDTO>();
-
-        for (var ereObjectDTO : request.getObjectDTOList()) {
-
-            EREObject ereObject = EREObject.of(cid, uid, ereObjectDTO);
-            ereObject.setCompanyId(cid);
-            ereObject.setCreateBy(uid);
-            ereObject.setUpdateBy(uid);
-            ereObject.setStatus(ereObjectDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereObjectDTO.getStatus());
-            ereObject.setExRateEvaluateId(obj.getId());
-
-            ereObject = ereObjectRepo.save(ereObject);
-
-            listEREObject.add(ereObject.toDTO());
-            result.setObjectDTOList(listEREObject);
-
-        }
-
-        var EREItems = createItem(cid, uid, result, listERERate, listEREObject);
-
-        if (EREItems != null) {
-            createPosting(cid, uid, result , EREItems);
-        }
+//        var listEREObject = new ArrayList<EREObjectDTO>();
+//
+//        for (var ereObjectDTO : request.getObjectDTOList()) {
+//
+//            EREObject ereObject = EREObject.of(cid, uid, ereObjectDTO);
+//            ereObject.setCompanyId(cid);
+//            ereObject.setCreateBy(uid);
+//            ereObject.setUpdateBy(uid);
+//            ereObject.setStatus(ereObjectDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereObjectDTO.getStatus());
+//            ereObject.setExRateEvaluateId(obj.getId());
+//
+//            ereObject = ereObjectRepo.save(ereObject);
+//
+//            listEREObject.add(ereObject.toDTO());
+//            result.setObjectDTOList(listEREObject);
+//
+//        }
+//
+//        var EREItems = createItem(cid, uid, result, listERERate, listEREObject);
+//
+//        if (EREItems != null) {
+//            createPosting(cid, uid, result , EREItems);
+//        }
 
         return result;
     }

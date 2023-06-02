@@ -49,7 +49,7 @@ public class EREAccountingDeclarationService {
         if (existed) {
             throw new BusinessException(errorMessage("duplicate-data-with-this-code"));
         }
-        
+
 //        //validate account
 //        var listRequestAccount = new ArrayList<Long>();
 //        for (var account : request.getEREAccountDTOList()) {
