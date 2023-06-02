@@ -959,14 +959,15 @@ public class ArTransHeaderService {
                         } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
+                    } else {
+                        amount = amount.add(paymentDetails.getLocalAmount());
                     }
-                    amount = amount.add(paymentDetails.getLocalAmount());
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
                 if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
                     arDocument.setPrepaidAmount(amountPrepaid);
-                    arDocument.setTotalPaymentAmount(amountTotalPayment);
+                    arDocument.setTotalPaymentAmount(amountTotalPayment.add(amount));
                 } else {
                     if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
                         arDocument.setPrepaidAmount(amount);
