@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.EREAccountDTO;
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.dto.EREPostingDTO;
 import com.xdp.erp.accounting.model.*;
@@ -14,6 +13,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -38,7 +38,7 @@ public class ExRateEvaluateService {
 
     private final ERERateRepo ereRateRepo;
 
-    private final EREObjectRepo ereObjectRepo;
+    private final EREAccountRepo ereAccountRepo;
 
     private final GlTransHeaderRepo glTransHeaderRepo;
 
@@ -50,12 +50,20 @@ public class ExRateEvaluateService {
 
     private final AccountHistoryService accountHistoryService;
 
-    public ExRateEvaluateService(ExRateEvaluateRepo repo, EREItemRepo ereItemRepo, EREPostingRepo erePostingRepo, ERERateRepo ereRateRepo, EREObjectRepo ereObjectRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, AccountHistoryService accountHistoryService) {
+    public ExRateEvaluateService(ExRateEvaluateRepo repo,
+                                 EREItemRepo ereItemRepo,
+                                 EREPostingRepo erePostingRepo,
+                                 ERERateRepo ereRateRepo,
+                                 EREAccountRepo ereAccountRepo, GlTransHeaderRepo glTransHeaderRepo,
+                                 GlTransDetailsRepo glTransDetailsRepo,
+                                 ErpMdModuleService erpMdModuleService,
+                                 CreateInvoiceFormatService createInvoiceFormatService,
+                                 AccountHistoryService accountHistoryService) {
         this.repo = repo;
         this.ereItemRepo = ereItemRepo;
         this.erePostingRepo = erePostingRepo;
         this.ereRateRepo = ereRateRepo;
-        this.ereObjectRepo = ereObjectRepo;
+        this.ereAccountRepo = ereAccountRepo;
         this.glTransHeaderRepo = glTransHeaderRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -119,41 +127,28 @@ public class ExRateEvaluateService {
             result.setExRateDTOList(listERERate);
         }
 
-//        var listEREObject = new ArrayList<EREObjectDTO>();
-//
-//        for (var ereObjectDTO : request.getObjectDTOList()) {
-//
-//            EREObject ereObject = EREObject.of(cid, uid, ereObjectDTO);
-//            ereObject.setCompanyId(cid);
-//            ereObject.setCreateBy(uid);
-//            ereObject.setUpdateBy(uid);
-//            ereObject.setStatus(ereObjectDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereObjectDTO.getStatus());
-//            ereObject.setExRateEvaluateId(obj.getId());
-//
-//            ereObject = ereObjectRepo.save(ereObject);
-//
-//            listEREObject.add(ereObject.toDTO());
-//            result.setObjectDTOList(listEREObject);
-//
-//        }
-//
-//        var EREItems = createItem(cid, uid, result, listERERate, listEREObject);
-//
-//        if (EREItems != null) {
-//            createPosting(cid, uid, result , EREItems);
-//        }
+        var ListEREAccount = ereAccountRepo.getListEREAccount(cid, request.getAccountingDeclarationId());
+
+        if (ListEREAccount.size() > 0){
+            var EREItems = createItem(cid, uid, result, listERERate, ListEREAccount);
+
+            if (EREItems != null) {
+                createPosting(cid, uid, result , EREItems);
+            }
+        }else{
+            throw new BusinessException(errorMessage("ERE_account-not-found"));
+        }
 
         return result;
     }
 
-    public List<EREItemDTO> createItem(Long cid, String uid, CreateExRateEvaluate EREHeader, List<ERERateDTO> listERERate, List<EREObjectDTO> listEREObject) {
+    public List<EREItemDTO> createItem(Long cid, String uid, CreateExRateEvaluate EREHeader, List<ERERateDTO> listERERate, @NotNull List<EREAccount> ListEREAccount) {
 
         var result = new ArrayList<EREItemDTO>();
 
         var accountsId = new HashSet<Long>();
-
-        for (var object : listEREObject) {
-            accountsId.add(object.getObjectId());
+        for (var account : ListEREAccount) {
+            accountsId.add(account.getAccountId());
         }
 
         var exchangeRateIds = new HashSet<Long>();
@@ -445,7 +440,6 @@ public class ExRateEvaluateService {
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
 
-        var listEREObject = new ArrayList<EREObjectDTO>();
 
         var ereCurrencyList = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
@@ -453,16 +447,9 @@ public class ExRateEvaluateService {
             listEreCurrency.add(ereCurrency.toDTO());
         }
 
-        var ereObjectList = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
-
-        for (var ereObject : ereObjectList) {
-            listEREObject.add(ereObject.toDTO());
-        }
-
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
 
         result.setExRateDTOList(listEreCurrency);
-        result.setObjectDTOList(listEREObject);
 
         return result;
     }
@@ -528,8 +515,6 @@ public class ExRateEvaluateService {
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
 
-        var listEREObject = new ArrayList<EREObjectDTO>();
-
         var ereCurrencyList = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
         for (var ereCurrency : ereCurrencyList) {
@@ -541,19 +526,9 @@ public class ExRateEvaluateService {
 
         }
 
-        var ereObjectList = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
-
-        for (var ereObject : ereObjectList) {
-            ereObject.setStatus(Constants.ENTITY_INACTIVE);
-            ereObject.setUpdateBy(uid);
-            ereObjectRepo.save(ereObject);
-            listEREObject.add(ereObject.toDTO());
-        }
-
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
 
         result.setExRateDTOList(listEreCurrency);
-        result.setObjectDTOList(listEREObject);
 
         //update items
         var itemsData = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -573,13 +548,12 @@ public class ExRateEvaluateService {
             erePostingRepo.save(posting);
         }
 
-        return result;
+        return null;
     }
 
     public CreateExRateEvaluate update(Long cid, String uid, Long id, CreateExRateEvaluate request) {
 
         var listRateResult = new ArrayList<ERERateDTO>();
-        var listObjectResult = new ArrayList<EREObjectDTO>();
 
 //        valid(request);
         ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ExRateEvaluate.class, id));
@@ -621,42 +595,11 @@ public class ExRateEvaluateService {
             listRateResult.add(exRate.toDTO());
         }
 
-
-        //update object
-        var listRequestObject = new ArrayList<Long>();
-
-        for (var object : request.getObjectDTOList()) {
-            listRequestObject.add(object.getObjectId());
-        }
-        var listInactiveObject = ereObjectRepo.getEREObjectToInactive(cid, id ,listRequestObject);
-
-        for (var account : listInactiveObject) {
-            account.setUpdateBy(uid);
-            account.setStatus(Constants.ENTITY_INACTIVE);
-            ereObjectRepo.save(account);
-        }
-
-        for (var object : listRequestObject) {
-            var existObject = ereObjectRepo.findByCompanyIdAndExRateEvaluateIdAndObjectIdAndStatus(cid, id, object, Constants.ENTITY_ACTIVE).orElse(new EREObject());
-            if (existObject.isNew()) {
-                existObject.setCompanyId(cid);
-                existObject.setCreateBy(uid);
-                existObject.setUpdateBy(uid);
-                existObject.setStatus(Constants.ENTITY_ACTIVE);
-                existObject.setObjectId(object);
-                existObject.setExRateEvaluateId(id);
-                ereObjectRepo.save(existObject);
-                listObjectResult.add(existObject.toDTO());
-            }
-        }
-
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
-        result.setObjectDTOList(listObjectResult);
         result.setExRateDTOList(listRateResult);
-
 
         //update items
         var itemsData = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -676,10 +619,20 @@ public class ExRateEvaluateService {
             erePostingRepo.save(posting);
         }
 
-        var updateItems = createItem(cid, uid, result, listRateResult, listObjectResult);
-        if (updateItems != null) {
-            createPosting(cid, uid, result , updateItems);
+
+        var ListEREAccount = ereAccountRepo.getListEREAccount(cid, request.getAccountingDeclarationId());
+
+        if (ListEREAccount.size() > 0){
+
+            var updateItems = createItem(cid, uid, result, listRateResult, ListEREAccount);
+
+            if (updateItems != null) {
+                createPosting(cid, uid, result , updateItems);
+            }
+        }else{
+            throw new BusinessException(errorMessage("ERE_account-not-found"));
         }
+
         return result;
     }
 
