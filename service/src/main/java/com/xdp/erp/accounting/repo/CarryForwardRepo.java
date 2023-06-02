@@ -76,12 +76,14 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " where c.status = 1 " +
             " and c.companyId = :companyId " +
             " and c.periodId = :periodId " +
+            " and c.sobId = :sobId " +
             " and c.carryForwardStage = 3"
     )
 
     Optional<CarryForward> validCFApproved (
             @Param("companyId") Long companyId,
-            @Param("periodId") Long periodId
+            @Param("periodId") Long periodId,
+            @Param("sobId") Long sobId
     );
 
 }
