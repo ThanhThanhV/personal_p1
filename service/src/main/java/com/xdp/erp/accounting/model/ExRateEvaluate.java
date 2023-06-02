@@ -58,6 +58,12 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     private String exRateEvaluateNumber;
 
     @Column
+    private Long accountingDeclarationId;
+
+    @Column
+    private Long reEvaluateAccountId;
+
+    @Column
     private Long approvedBy;
 
     @Column
