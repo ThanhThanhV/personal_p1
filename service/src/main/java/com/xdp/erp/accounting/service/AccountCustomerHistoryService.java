@@ -53,7 +53,7 @@ public class AccountCustomerHistoryService {
     public AccountCustomerHistoryDTO create(Long cid, String uid, AccountCustomerHistoryDTO request) {
         valid(request);
 
-        AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+        AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
         if (exists.isNew()) {
 
@@ -63,7 +63,7 @@ public class AccountCustomerHistoryService {
 
             if (maxBeforeAccountCustomerHistory != null) {
 
-                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
                 if (lastAccountCustomerHistory.isNew()) {
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
@@ -102,7 +102,7 @@ public class AccountCustomerHistoryService {
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
-                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), period.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
                 if (accountCustomerHistoryUpdate.isNew() == false) {
                     if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
@@ -127,7 +127,7 @@ public class AccountCustomerHistoryService {
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
-                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), period.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
                 if (accountCustomerHistoryUpdate.isNew() == false) {
                     if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {

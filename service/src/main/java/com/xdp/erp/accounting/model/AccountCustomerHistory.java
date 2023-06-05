@@ -52,6 +52,7 @@ public class AccountCustomerHistory extends XDPBasePersistModel<Long> {
                 .debitAmount(request.getDebitAmount())
                 .accountId(request.getAccountId())
                 .periodId(request.getPeriodId())
+                .customerId(request.getCustomerId())
                 .build();
 
     }
@@ -72,6 +73,7 @@ public class AccountCustomerHistory extends XDPBasePersistModel<Long> {
                 .endBalance(request.getEndBalance())
                 .debitAmount(request.getDebitAmount())
                 .creditAmount(request.getDebitAmount())
+                .customerId(request.getCustomerId())
                 .build();
     }
 
