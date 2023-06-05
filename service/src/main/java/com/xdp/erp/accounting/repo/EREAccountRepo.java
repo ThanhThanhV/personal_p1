@@ -33,6 +33,31 @@ public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
             @Param("inactiveAccountId") ArrayList<Long> inactiveAccountId
     );
 
+
+    @Query(value = "select t1" +
+            " from EREAccount t1 " +
+            " where (t1.companyId = :companyId)" +
+            " and t1.status = 1 " +
+            " and t1.accountId in :listAccountId "
+    )
+    List<EREAccount> validCreateEREAccount(
+            @Param("companyId") Long companyId,
+            @Param("listAccountId") ArrayList<Long> listAccountId
+    );
+
+    @Query(value = "select t1" +
+            " from EREAccount t1 " +
+            " where (t1.companyId = :companyId)" +
+            " and t1.status = 1 " +
+            " and t1.accountingDeclarationId != :accountingDeclarationId " +
+            " and t1.accountId in :listAccountId "
+    )
+    List<EREAccount> validUpdateEREAccount(
+            @Param("companyId") Long companyId,
+            @Param("accountingDeclarationId") Long accountingDeclarationId,
+            @Param("listAccountId") ArrayList<Long> listAccountId
+    );
+
     @Query(value = "select t1" +
             " from EREAccount t1 " +
             " where (t1.companyId = :companyId)" +

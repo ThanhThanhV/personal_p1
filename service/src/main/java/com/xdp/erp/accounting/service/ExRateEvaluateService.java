@@ -38,6 +38,8 @@ public class ExRateEvaluateService {
 
     private final ERERateRepo ereRateRepo;
 
+    private final EREAccountingDeclarationRepo ereAccountingDeclarationRepo;
+
     private final EREAccountRepo ereAccountRepo;
 
     private final GlTransHeaderRepo glTransHeaderRepo;
@@ -54,7 +56,9 @@ public class ExRateEvaluateService {
                                  EREItemRepo ereItemRepo,
                                  EREPostingRepo erePostingRepo,
                                  ERERateRepo ereRateRepo,
-                                 EREAccountRepo ereAccountRepo, GlTransHeaderRepo glTransHeaderRepo,
+                                 EREAccountingDeclarationRepo ereAccountingDeclarationRepo,
+                                 EREAccountRepo ereAccountRepo,
+                                 GlTransHeaderRepo glTransHeaderRepo,
                                  GlTransDetailsRepo glTransDetailsRepo,
                                  ErpMdModuleService erpMdModuleService,
                                  CreateInvoiceFormatService createInvoiceFormatService,
@@ -63,6 +67,7 @@ public class ExRateEvaluateService {
         this.ereItemRepo = ereItemRepo;
         this.erePostingRepo = erePostingRepo;
         this.ereRateRepo = ereRateRepo;
+        this.ereAccountingDeclarationRepo = ereAccountingDeclarationRepo;
         this.ereAccountRepo = ereAccountRepo;
         this.glTransHeaderRepo = glTransHeaderRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
