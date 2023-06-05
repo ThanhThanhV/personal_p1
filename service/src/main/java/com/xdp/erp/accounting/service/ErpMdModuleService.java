@@ -188,13 +188,11 @@ public class ErpMdModuleService {
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
-
         List<AccountDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
-
 
         return result;
     }
