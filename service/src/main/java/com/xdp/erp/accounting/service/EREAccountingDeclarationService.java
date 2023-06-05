@@ -47,15 +47,15 @@ public class EREAccountingDeclarationService {
             throw new BusinessException(errorMessage("duplicate-data-with-this-code"));
         }
 
-//        //validate account
-//        var listRequestAccount = new ArrayList<Long>();
-//        for (var account : request.getEREAccountDTOList()) {
-//            listRequestAccount.add(account.getAccountId());
-//        }
-//        var validEREAccount = ereAccountRepo.validEREAccount(cid ,null, listRequestAccount);
-//        if (validEREAccount.size() > 0) {
-//            throw new BusinessException(errorMessage("ere-account-is-existed"));
-//        }
+        //validate account
+        var listRequestAccount = new ArrayList<Long>();
+        for (var account : request.getEREAccountDTOList()) {
+            listRequestAccount.add(account.getAccountId());
+        }
+        var validEREAccount = ereAccountRepo.validCreateEREAccount(cid , listRequestAccount);
+        if (validEREAccount.size() > 0) {
+            throw new BusinessException(errorMessage("ere-account-is-existed"));
+        }
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -90,15 +90,15 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
 
-//        //validate account
-//        var listUpdateAccount = new ArrayList<Long>();
-//        for (var account : request.getEREAccountDTOList()) {
-//            listUpdateAccount.add(account.getAccountId());
-//        }
-//        var validEREAccount = ereAccountRepo.validEREAccount(cid,id,listUpdateAccount);
-//        if (validEREAccount.size() > 0) {
-//            throw new BusinessException(errorMessage("ere-account-is-existed"));
-//        }
+        //validate account
+        var listUpdateAccount = new ArrayList<Long>();
+        for (var account : request.getEREAccountDTOList()) {
+            listUpdateAccount.add(account.getAccountId());
+        }
+        var validEREAccount = ereAccountRepo.validUpdateEREAccount(cid,id,listUpdateAccount);
+        if (validEREAccount.size() > 0) {
+            throw new BusinessException(errorMessage("ere-account-is-existed"));
+        }
 
         var result = CreateEREAccountingDeclarationDTO.ofFromEREAccountingDeclarationDTO(obj.toDTO());
 
