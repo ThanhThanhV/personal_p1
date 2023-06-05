@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 
 @Service
 @Transactional
@@ -59,11 +60,28 @@ public class AccountCustomerHistoryService {
 
             AccountCustomerHistory obj = AccountCustomerHistory.of(cid, uid, request);
 
-            var maxBeforeAccountCustomerHistory = erpMdModuleService.getMaxBeforePeriod(cid, uid, request.getPeriodId());
+            AccountCustomerHistory lastAccountCustomerHistory = new AccountCustomerHistory();
 
-            if (maxBeforeAccountCustomerHistory != null) {
+            var listBeforePeriod = erpMdModuleService.getBeforePeriod(cid, uid, request.getPeriodId());
 
-                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+            //sort Date desc in array
+            listBeforePeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+            var periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
+
+            for (var beforePeriod : listBeforePeriod) {
+                if (beforePeriod.getFiscalYearId() == periodDTO.getFiscalYearId() && beforePeriod.getId() != periodDTO.getId()) {
+                    var lineAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                    if (lineAccountCustomerHistory.isNew() == false) {
+                        lastAccountCustomerHistory = lineAccountCustomerHistory;
+                        break;
+                    }
+                }
+            }
+
+//            if (maxBeforeAccountCustomerHistory != null) {
+
+//                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
                 if (lastAccountCustomerHistory.isNew()) {
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
@@ -86,13 +104,14 @@ public class AccountCustomerHistoryService {
                     obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
                     obj.setEndBalance(lastAccountCustomerHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
                 }
-            } else {
-                obj.setOpenCreditBalance(BigDecimal.ZERO);
-                obj.setOpenDebitBalance(BigDecimal.ZERO);
-                obj.setCreditAmount(request.getCreditAmount());
-                obj.setDebitAmount(request.getDebitAmount());
-                obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
-            }
+//            }
+//            else {
+//                obj.setOpenCreditBalance(BigDecimal.ZERO);
+//                obj.setOpenDebitBalance(BigDecimal.ZERO);
+//                obj.setCreditAmount(request.getCreditAmount());
+//                obj.setDebitAmount(request.getDebitAmount());
+//                obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
+//            }
 
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
