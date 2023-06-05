@@ -70,12 +70,13 @@ public class AccountCustomerHistoryService {
             var periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
 
             for (var beforePeriod : listBeforePeriod) {
-                if (beforePeriod.getFiscalYearId() == periodDTO.getFiscalYearId() && beforePeriod.getId() != periodDTO.getId()) {
+                if (beforePeriod.getFiscalYearId().equals(periodDTO.getFiscalYearId()) && beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
                     var lineAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                     if (lineAccountCustomerHistory.isNew() == false) {
                         lastAccountCustomerHistory = lineAccountCustomerHistory;
                         break;
                     }
+//                    }
                 }
             }
 
@@ -83,27 +84,27 @@ public class AccountCustomerHistoryService {
 
 //                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
-                if (lastAccountCustomerHistory.isNew()) {
+            if (lastAccountCustomerHistory.isNew()) {
+                obj.setOpenCreditBalance(BigDecimal.ZERO);
+                obj.setOpenDebitBalance(BigDecimal.ZERO);
+                obj.setCreditAmount(request.getCreditAmount());
+                obj.setDebitAmount(request.getDebitAmount());
+                obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
+            } else {
+                if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                    obj.setOpenDebitBalance(lastAccountCustomerHistory.getEndBalance());
+                    obj.setOpenCreditBalance(BigDecimal.ZERO);
+                } else if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                    obj.setOpenCreditBalance(lastAccountCustomerHistory.getEndBalance());
+                    obj.setOpenDebitBalance(BigDecimal.ZERO);
+                } else {
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
                     obj.setOpenDebitBalance(BigDecimal.ZERO);
-                    obj.setCreditAmount(request.getCreditAmount());
-                    obj.setDebitAmount(request.getDebitAmount());
-                    obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
-                } else {
-                    if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        obj.setOpenDebitBalance(lastAccountCustomerHistory.getEndBalance());
-                        obj.setOpenCreditBalance(BigDecimal.ZERO);
-                    } else if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        obj.setOpenCreditBalance(lastAccountCustomerHistory.getEndBalance());
-                        obj.setOpenDebitBalance(BigDecimal.ZERO);
-                    } else {
-                        obj.setOpenCreditBalance(BigDecimal.ZERO);
-                        obj.setOpenDebitBalance(BigDecimal.ZERO);
-                    }
-                    obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
-                    obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
-                    obj.setEndBalance(lastAccountCustomerHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
                 }
+                obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
+                obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
+                obj.setEndBalance(lastAccountCustomerHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
+            }
 //            }
 //            else {
 //                obj.setOpenCreditBalance(BigDecimal.ZERO);
