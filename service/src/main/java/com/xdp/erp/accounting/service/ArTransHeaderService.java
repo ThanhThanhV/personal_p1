@@ -642,6 +642,7 @@ public class ArTransHeaderService {
                     AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
                     dtoCustomer.setAccountId(resultItemDTO.getAccountId());
                     dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
+                    dtoCustomer.setCustomerId(arTransHeader.getCustomerId());
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
                         dtoCustomer.setCreditAmount(BigDecimal.ZERO);
