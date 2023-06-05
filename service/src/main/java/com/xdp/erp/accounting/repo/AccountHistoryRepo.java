@@ -43,7 +43,7 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
                                                        @Param("periodId") Long periodId,
                                                        @Param("accountIds") List<Long> accountIds);
     @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO(ah.accountId, ah.debitAmount, " +
-            "ah.creditAmount, ah.ptdDebitBalance, ah.ptdCreditBalance) from AccountHistory ah " +
+            "ah.creditAmount, ah.ptdDebitBalance, ah.ptdCreditBalance, ah.endBalance) from AccountHistory ah " +
             "where coalesce(:periodIds, null) is null or ah.periodId in (:periodIds) " +
             "and coalesce(:accountIds, null) is null or ah.accountId in (:accountIds) ")
     List<TrialBalanceDTO> reportTrialBalance(List<Long> accountIds, List<Long> periodIds);
