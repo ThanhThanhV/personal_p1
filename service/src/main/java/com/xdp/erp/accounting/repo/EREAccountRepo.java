@@ -49,12 +49,12 @@ public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
             " from EREAccount t1 " +
             " where (t1.companyId = :companyId)" +
             " and t1.status = 1 " +
-            " and t1.id != :id " +
+            " and t1.accountingDeclarationId != :accountingDeclarationId " +
             " and t1.accountId in :listAccountId "
     )
     List<EREAccount> validUpdateEREAccount(
             @Param("companyId") Long companyId,
-            @Param("id") Long id,
+            @Param("accountingDeclarationId") Long accountingDeclarationId,
             @Param("listAccountId") ArrayList<Long> listAccountId
     );
 
