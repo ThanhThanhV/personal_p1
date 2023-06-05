@@ -13,11 +13,18 @@ public class TrialBalanceDTO {
     private BigDecimal ptdDebitAmount;
     private BigDecimal ptdCreditAmount;
 
-    public TrialBalanceDTO(Long accountId, BigDecimal debitAmount, BigDecimal creditAmount, BigDecimal ptdDebitAmount, BigDecimal ptdCreditAmount) {
+    private BigDecimal endPeriod;
+
+    private BigDecimal endDebitAmount;
+
+    private BigDecimal endCreditAmount;
+
+    public TrialBalanceDTO(Long accountId, BigDecimal debitAmount, BigDecimal creditAmount, BigDecimal ptdDebitAmount, BigDecimal ptdCreditAmount, BigDecimal endPeriod) {
         this.accountId = accountId;
         this.debitAmount = debitAmount;
         this.creditAmount = creditAmount;
         this.ptdDebitAmount = ptdDebitAmount;
         this.ptdCreditAmount = ptdCreditAmount;
+        this.endPeriod = endPeriod;
     }
 }

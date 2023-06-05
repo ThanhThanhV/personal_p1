@@ -6,6 +6,7 @@ import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +40,11 @@ public class TrialBalanceService {
         List<TrialBalanceDTO> trialBalanceDTOS = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
         trialBalanceDTOS.forEach(tb -> {
             tb.setAccountName(listAccount.stream().filter(acc -> acc.getId().equals(tb.getAccountId())).findFirst().orElse(new AccountDTO()).getAccountName());
+            if (tb.getEndPeriod().compareTo(BigDecimal.ZERO) >= 0 ) {
+                tb.setEndCreditAmount(tb.getEndPeriod());
+            } else {
+                tb.setEndDebitAmount(tb.getEndPeriod());
+            }
         });
         return trialBalanceDTOS;
     }
