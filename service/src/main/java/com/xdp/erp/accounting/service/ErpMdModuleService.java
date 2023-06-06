@@ -733,4 +733,15 @@ public class ErpMdModuleService {
     }
 
 
+    public List<ReportCriteriaDTO> getReportCriteriaByReportId(Long cid,Long reportId) {
+        return null;
+    }
+
+    public List<AccountCriteriaDTO> getAccountCriterialByCriteriaReportIds(Long cid,List<Long> reportCriteriaIds) {
+        return null;
+    }
+
+    public List<AccountDTO> getAllAccountByCid(Long cid) {
+        return null;
+    }
 }

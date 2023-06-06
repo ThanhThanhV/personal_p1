@@ -7,6 +7,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,5 +49,10 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
             "where coalesce(:periodIds, null) is null or ah.periodId in (:periodIds) " +
             "and coalesce(:accountIds, null) is null or ah.accountId in (:accountIds) ")
     List<AccountTrialBalanceDTO> reportTrialBalance(List<Long> accountIds, List<Long> periodIds);
+
+    @Query(value = "select ah from AccountHistory ah " +
+            "where ah.periodId = :periodId " +
+            "and coalesce(:accountIds, null) is null or ah.accountId in (:accountIds) ")
+    List<AccountHistory> getAccountHistoryInRangeIdsAndPeriod(List<Long> accountIds, Long periodId);
 }
 
