@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountDTO;
@@ -24,7 +25,7 @@ public class TrialBalanceService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public List<TrialBalanceDTO> reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId) {
+    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId) {
         List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
         List<ExtendPeriodDTO> periodDTOS = new ArrayList<>();
@@ -37,15 +38,29 @@ public class TrialBalanceService {
                 .filter(p -> p.getStartDate().getTime() >= fromPeriodDTO.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTO.getEndDate().getTime())
                 .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
 
-        List<TrialBalanceDTO> trialBalanceDTOS = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
-        trialBalanceDTOS.forEach(tb -> {
+
+        TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
+        List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
+        accountTrialBalanceDTOS.forEach(tb -> {
             tb.setAccountName(listAccount.stream().filter(acc -> acc.getId().equals(tb.getAccountId())).findFirst().orElse(new AccountDTO()).getAccountName());
             if (tb.getEndPeriod().compareTo(BigDecimal.ZERO) >= 0 ) {
                 tb.setEndCreditAmount(tb.getEndPeriod());
+                tb.setEndDebitAmount(BigDecimal.ZERO);
             } else {
                 tb.setEndDebitAmount(tb.getEndPeriod());
+                tb.setEndCreditAmount(BigDecimal.ZERO);
             }
+            trialBalanceDTO.setTotalCreditAmount(trialBalanceDTO.getTotalCreditAmount().add(tb.getCreditAmount()));
+            trialBalanceDTO.setTotalDebitAmount(trialBalanceDTO.getTotalDebitAmount().add(tb.getDebitAmount()));
+
+            trialBalanceDTO.setTotalPtdCreditAmount(trialBalanceDTO.getTotalPtdCreditAmount().add(tb.getPtdCreditAmount()));
+            trialBalanceDTO.setTotalPtdDebitAmount(trialBalanceDTO.getTotalPtdDebitAmount().add(tb.getPtdDebitAmount()));
+
+            trialBalanceDTO.setTotalEndCreditAmount(trialBalanceDTO.getTotalEndCreditAmount().add(tb.getEndCreditAmount()));
+            trialBalanceDTO.setTotalEndDebitAmount(trialBalanceDTO.getTotalEndDebitAmount().add(tb.getEndDebitAmount()));
+
         });
-        return trialBalanceDTOS;
+        trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
+        return trialBalanceDTO;
     }
 }

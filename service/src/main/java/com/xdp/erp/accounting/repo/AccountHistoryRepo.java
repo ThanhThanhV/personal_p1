@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.lib.repo.BaseRepo;
@@ -42,10 +43,10 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     List<AccountHistory> listAccountHistoryByPeriod(@Param("companyId") Long cid,
                                                        @Param("periodId") Long periodId,
                                                        @Param("accountIds") List<Long> accountIds);
-    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO(ah.accountId, ah.debitAmount, " +
+    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO(ah.accountId, ah.debitAmount, " +
             "ah.creditAmount, ah.ptdDebitBalance, ah.ptdCreditBalance, ah.endBalance) from AccountHistory ah " +
             "where coalesce(:periodIds, null) is null or ah.periodId in (:periodIds) " +
             "and coalesce(:accountIds, null) is null or ah.accountId in (:accountIds) ")
-    List<TrialBalanceDTO> reportTrialBalance(List<Long> accountIds, List<Long> periodIds);
+    List<AccountTrialBalanceDTO> reportTrialBalance(List<Long> accountIds, List<Long> periodIds);
 }
 
