@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.api;
+
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
-import com.xdp.erp.accounting.dto.AccountBalanceDetailDTO;
 import com.xdp.erp.accounting.service.AccountBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -11,14 +11,11 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("account-balance")
@@ -40,10 +37,9 @@ public class AccountBalanceApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "from Date") @RequestParam Date fromDate
             , @Parameter(description = "to Date") @RequestParam Date toDate
-            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
-            , @RequestBody AccountBalanceDetailDTO request) {
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId) {
         try {
-            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, request);
+            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
