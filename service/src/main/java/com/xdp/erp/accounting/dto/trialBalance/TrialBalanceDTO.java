@@ -3,28 +3,23 @@ package com.xdp.erp.accounting.dto.trialBalance;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 public class TrialBalanceDTO {
-    private Long accountId;
-    private String accountName;
-    private BigDecimal debitAmount;
-    private BigDecimal creditAmount;
-    private BigDecimal ptdDebitAmount;
-    private BigDecimal ptdCreditAmount;
 
-    private BigDecimal endPeriod;
+    private List<AccountTrialBalanceDTO> accountTrialBalanceDTO;
 
-    private BigDecimal endDebitAmount;
+    private BigDecimal totalDebitAmount = BigDecimal.ZERO;
 
-    private BigDecimal endCreditAmount;
+    private BigDecimal totalCreditAmount = BigDecimal.ZERO;
 
-    public TrialBalanceDTO(Long accountId, BigDecimal debitAmount, BigDecimal creditAmount, BigDecimal ptdDebitAmount, BigDecimal ptdCreditAmount, BigDecimal endPeriod) {
-        this.accountId = accountId;
-        this.debitAmount = debitAmount;
-        this.creditAmount = creditAmount;
-        this.ptdDebitAmount = ptdDebitAmount;
-        this.ptdCreditAmount = ptdCreditAmount;
-        this.endPeriod = endPeriod;
-    }
+    private BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
+
+    private BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
+
+    private BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
+
+    private BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
+
 }
