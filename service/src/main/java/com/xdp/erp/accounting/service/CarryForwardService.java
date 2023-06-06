@@ -294,7 +294,7 @@ public class CarryForwardService {
                         listPeriodId.add(period.getId());
                     }
                 }
-                if (!listPeriodId.isEmpty()) {
+                if (!listPeriodId.isEmpty() && listPeriodId.indexOf(carryForward.getPeriodId()) > 0) {
                     Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(carryForward.getPeriodId()) - 1);
                     var cfBefore = repo.validCFApproved(cid, beforePeriodId, carryForward.getSobId()).orElse(new CarryForward());
                     if (cfBefore.isNew()) {

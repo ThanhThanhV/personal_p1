@@ -16,7 +16,7 @@ public interface AccountVendorHistoryRepo extends BaseRepo<AccountVendorHistory,
 
     Integer countByCompanyIdAndAccountIdAndStatusLessThanEqual(Long cid, Long accountId, Integer status);
 
-    Optional<AccountVendorHistory> findByCompanyIdAndAccountIdAndPeriodIdAndStatus(Long cid, Long accountId, Long periodId, Integer status);
+    Optional<AccountVendorHistory> findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(Long cid, Long accountId, Long periodId, Long vendorId, Integer status);
 
     List<AccountVendorHistory> findByCompanyIdAndPeriodIdAndStatus(Long cid, Long periodId, Integer status);
 

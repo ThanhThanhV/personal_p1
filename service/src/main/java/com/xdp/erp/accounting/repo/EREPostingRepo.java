@@ -21,7 +21,7 @@ public interface EREPostingRepo extends XDPBaseRepo<EREPosting, Long> {
             " from EREPosting t1 " +
             " where t1.companyId = :companyId"
             + " and t1.exchangeRateEvaluateId = :exchangeRateEvaluateId"
-            + " and t1.offSetAccountId is not null"
+            + " and t1.reEvaluateAccountId is not null"
             + " and t1.fromCurrencyId = :fromCurrencyId"
     )
     List<EREPosting> getAccountPosting(
@@ -34,7 +34,7 @@ public interface EREPostingRepo extends XDPBaseRepo<EREPosting, Long> {
             " from EREPosting t1 " +
             " where t1.companyId = :companyId"
             + " and t1.exchangeRateEvaluateId = :exchangeRateEvaluateId"
-            + " and t1.offSetAccountId is null"
+            + " and t1.reEvaluateAccountId is null"
             + " and t1.link = :link"
     )
     List<EREPosting> getOffSetAccount(

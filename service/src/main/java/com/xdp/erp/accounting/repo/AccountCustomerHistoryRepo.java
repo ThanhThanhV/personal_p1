@@ -15,7 +15,7 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
 
     Integer countByCompanyIdAndAccountIdAndStatusLessThanEqual(Long cid, Long accountId, Integer status);
 
-    Optional<AccountCustomerHistory> findByCompanyIdAndAccountIdAndPeriodIdAndStatus(Long cid, Long accountId, Long periodId, Integer status);
+    Optional<AccountCustomerHistory> findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(Long cid, Long accountId, Long periodId, Long customerId, Integer status);
 
     List<AccountCustomerHistory> findByCompanyIdAndPeriodIdAndStatus(Long cid, Long periodId, Integer status);
 

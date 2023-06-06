@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 
 @Service
 @Transactional
@@ -53,46 +54,65 @@ public class AccountCustomerHistoryService {
     public AccountCustomerHistoryDTO create(Long cid, String uid, AccountCustomerHistoryDTO request) {
         valid(request);
 
-        AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+        AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
         if (exists.isNew()) {
 
             AccountCustomerHistory obj = AccountCustomerHistory.of(cid, uid, request);
 
-            var maxBeforeAccountCustomerHistory = erpMdModuleService.getMaxBeforePeriod(cid, uid, request.getPeriodId());
+            AccountCustomerHistory lastAccountCustomerHistory = new AccountCustomerHistory();
 
-            if (maxBeforeAccountCustomerHistory != null) {
+            var listBeforePeriod = erpMdModuleService.getBeforePeriod(cid, uid, request.getPeriodId());
 
-                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+            //sort Date desc in array
+            listBeforePeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-                if (lastAccountCustomerHistory.isNew()) {
-                    obj.setOpenCreditBalance(BigDecimal.ZERO);
-                    obj.setOpenDebitBalance(BigDecimal.ZERO);
-                    obj.setCreditAmount(request.getCreditAmount());
-                    obj.setDebitAmount(request.getDebitAmount());
-                    obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
-                } else {
-                    if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        obj.setOpenDebitBalance(lastAccountCustomerHistory.getEndBalance());
-                        obj.setOpenCreditBalance(BigDecimal.ZERO);
-                    } else if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        obj.setOpenCreditBalance(lastAccountCustomerHistory.getEndBalance());
-                        obj.setOpenDebitBalance(BigDecimal.ZERO);
-                    } else {
-                        obj.setOpenCreditBalance(BigDecimal.ZERO);
-                        obj.setOpenDebitBalance(BigDecimal.ZERO);
+            var periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
+
+            for (var beforePeriod : listBeforePeriod) {
+                if (beforePeriod.getFiscalYearId().equals(periodDTO.getFiscalYearId()) && beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
+                    var lineAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                    if (lineAccountCustomerHistory.isNew() == false) {
+                        lastAccountCustomerHistory = lineAccountCustomerHistory;
+                        break;
                     }
-                    obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
-                    obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
-                    obj.setEndBalance(lastAccountCustomerHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
+//                    }
                 }
-            } else {
+            }
+
+//            if (maxBeforeAccountCustomerHistory != null) {
+
+//                var lastAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), maxBeforeAccountCustomerHistory.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+
+            if (lastAccountCustomerHistory.isNew()) {
                 obj.setOpenCreditBalance(BigDecimal.ZERO);
                 obj.setOpenDebitBalance(BigDecimal.ZERO);
                 obj.setCreditAmount(request.getCreditAmount());
                 obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
+            } else {
+                if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                    obj.setOpenDebitBalance(lastAccountCustomerHistory.getEndBalance());
+                    obj.setOpenCreditBalance(BigDecimal.ZERO);
+                } else if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                    obj.setOpenCreditBalance(lastAccountCustomerHistory.getEndBalance());
+                    obj.setOpenDebitBalance(BigDecimal.ZERO);
+                } else {
+                    obj.setOpenCreditBalance(BigDecimal.ZERO);
+                    obj.setOpenDebitBalance(BigDecimal.ZERO);
+                }
+                obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
+                obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
+                obj.setEndBalance(lastAccountCustomerHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
             }
+//            }
+//            else {
+//                obj.setOpenCreditBalance(BigDecimal.ZERO);
+//                obj.setOpenDebitBalance(BigDecimal.ZERO);
+//                obj.setCreditAmount(request.getCreditAmount());
+//                obj.setDebitAmount(request.getDebitAmount());
+//                obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
+//            }
 
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
@@ -102,7 +122,7 @@ public class AccountCustomerHistoryService {
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
-                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), period.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
                 if (accountCustomerHistoryUpdate.isNew() == false) {
                     if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
@@ -127,7 +147,7 @@ public class AccountCustomerHistoryService {
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
-                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                var accountCustomerHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), period.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
                 if (accountCustomerHistoryUpdate.isNew() == false) {
                     if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {

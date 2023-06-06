@@ -687,6 +687,7 @@ public class ApTransHeaderService {
                     AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
                     dtoVendor.setAccountId(resultItemDTO.getAccountId());
                     dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
+                    dtoVendor.setVendorId(apTransHeader.getVendorId());
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         dtoVendor.setDebitAmount(resultItemDTO.getTransactionAmount());
                         dtoVendor.setCreditAmount(BigDecimal.ZERO);

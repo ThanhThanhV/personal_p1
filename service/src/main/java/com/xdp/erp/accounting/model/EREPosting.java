@@ -48,7 +48,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private String description;
 
-    private Long offSetAccountId;
+    private Long reEvaluateAccountId;
 
     private Integer link;
 
@@ -66,7 +66,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
-                .offSetAccountId(request.getOffSetAccountId())
+                .reEvaluateAccountId(request.getReEvaluateAccountId())
                 .link(request.getLink())
                 .isReverse(request.getIsReverse())
                 .build();
@@ -84,7 +84,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
                 .description(request.getDescription())
-                .offSetAccountId(request.getOffSetAccountId())
+                .reEvaluateAccountId(request.getReEvaluateAccountId())
                 .link(request.getLink())
                 .isReverse(request.getIsReverse())
                 .build();

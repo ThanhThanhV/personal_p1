@@ -39,7 +39,7 @@ public class EREPostingDTO extends XDPBaseDTO {
 
     private String description;
 
-    private Long offSetAccountId;
+    private Long reEvaluateAccountId;
 
     private Integer link;
 
