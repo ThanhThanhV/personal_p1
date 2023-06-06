@@ -768,42 +768,41 @@ public class ExRateEvaluateService {
                             }
                         }
 
-                        // set account history for offset account
-                        AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
-
-                        accHistoryDTO.setAccountId(transDetail.getAccountId());
-                        accHistoryDTO.setPeriodId(EREHeader.getPeriodId());
-
-                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            accHistoryDTO.setDebitAmount(transDetail.getLocalAmount());
-                            accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
-                        }
-
-                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            accHistoryDTO.setCreditAmount(transDetail.getLocalAmount());
-                            accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
-                        }
-
-                        accountHistoryService.create(cid, uid, accHistoryDTO);
-
-
-                        // set account history for offset account
-                        AccountHistoryDTO offSetAccHistoryDTO = new AccountHistoryDTO();
-
-                        offSetAccHistoryDTO.setAccountId(offSetTransDetail.getAccountId());
-                        offSetAccHistoryDTO.setPeriodId(EREHeader.getPeriodId());
-
-                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            offSetAccHistoryDTO.setDebitAmount(offSetTransDetail.getLocalAmount());
-                            offSetAccHistoryDTO.setCreditAmount(BigDecimal.ZERO);
-                        }
-
-                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            offSetAccHistoryDTO.setCreditAmount(offSetTransDetail.getLocalAmount());
-                            offSetAccHistoryDTO.setDebitAmount(BigDecimal.ZERO);
-                        }
-
-                        accountHistoryService.create(cid, uid, accHistoryDTO);
+//                        // set account history for offset account
+//                        AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
+//
+//                        accHistoryDTO.setAccountId(transDetail.getAccountId());
+//                        accHistoryDTO.setPeriodId(EREHeader.getPeriodId());
+//
+//                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                            accHistoryDTO.setDebitAmount(transDetail.getLocalAmount());
+//                            accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
+//                        }
+//
+//                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                            accHistoryDTO.setCreditAmount(transDetail.getLocalAmount());
+//                            accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
+//                        }
+//
+//                        accountHistoryService.create(cid, uid, accHistoryDTO);
+//
+//
+//                        AccountHistoryDTO offSetAccHistoryDTO = new AccountHistoryDTO();
+//
+//                        offSetAccHistoryDTO.setAccountId(offSetTransDetail.getAccountId());
+//                        offSetAccHistoryDTO.setPeriodId(EREHeader.getPeriodId());
+//
+//                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                            offSetAccHistoryDTO.setDebitAmount(offSetTransDetail.getLocalAmount());
+//                            offSetAccHistoryDTO.setCreditAmount(BigDecimal.ZERO);
+//                        }
+//
+//                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                            offSetAccHistoryDTO.setCreditAmount(offSetTransDetail.getLocalAmount());
+//                            offSetAccHistoryDTO.setDebitAmount(BigDecimal.ZERO);
+//                        }
+//
+//                        accountHistoryService.create(cid, uid, accHistoryDTO);
 
                     }
                 }
