@@ -139,9 +139,9 @@ public class AccountHistoryService {
 
                 if (accountHistoryUpdate.isNew() == false) {
                     if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(obj.getDebitAmount()));
+                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
                     } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(obj.getCreditAmount()));
+                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(request.getCreditAmount()));
                     }
                     accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
                     accountHistoryUpdate = repo.save(accountHistoryUpdate);
@@ -165,9 +165,9 @@ public class AccountHistoryService {
 
                 if (accountHistoryUpdate.isNew() == false) {
                     if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(exists.getDebitAmount()));
+                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
                     } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(exists.getCreditAmount()));
+                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(request.getCreditAmount()));
                     }
                     accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
                     accountHistoryUpdate = repo.save(accountHistoryUpdate);

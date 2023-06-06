@@ -126,9 +126,9 @@ public class AccountCustomerHistoryService {
 
                 if (accountCustomerHistoryUpdate.isNew() == false) {
                     if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        accountCustomerHistoryUpdate.setOpenDebitBalance(accountCustomerHistoryUpdate.getOpenDebitBalance().add(obj.getDebitAmount()));
+                        accountCustomerHistoryUpdate.setOpenDebitBalance(accountCustomerHistoryUpdate.getOpenDebitBalance().add(request.getDebitAmount()));
                     } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        accountCustomerHistoryUpdate.setOpenCreditBalance(accountCustomerHistoryUpdate.getOpenCreditBalance().add(obj.getCreditAmount()));
+                        accountCustomerHistoryUpdate.setOpenCreditBalance(accountCustomerHistoryUpdate.getOpenCreditBalance().add(request.getCreditAmount()));
                     }
                     accountCustomerHistoryUpdate.setEndBalance(accountCustomerHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
                     accountCustomerHistoryUpdate = repo.save(accountCustomerHistoryUpdate);
@@ -151,9 +151,9 @@ public class AccountCustomerHistoryService {
 
                 if (accountCustomerHistoryUpdate.isNew() == false) {
                     if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        accountCustomerHistoryUpdate.setOpenDebitBalance(accountCustomerHistoryUpdate.getOpenDebitBalance().add(exists.getDebitAmount()));
+                        accountCustomerHistoryUpdate.setOpenDebitBalance(accountCustomerHistoryUpdate.getOpenDebitBalance().add(request.getDebitAmount()));
                     } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        accountCustomerHistoryUpdate.setOpenCreditBalance(accountCustomerHistoryUpdate.getOpenCreditBalance().add(exists.getCreditAmount()));
+                        accountCustomerHistoryUpdate.setOpenCreditBalance(accountCustomerHistoryUpdate.getOpenCreditBalance().add(request.getCreditAmount()));
                     }
                     accountCustomerHistoryUpdate.setEndBalance(accountCustomerHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
                     accountCustomerHistoryUpdate = repo.save(accountCustomerHistoryUpdate);
