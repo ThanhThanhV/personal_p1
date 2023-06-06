@@ -105,7 +105,7 @@ public class AccountVendorHistoryService {
                     }
                     obj.setCreditAmount(request.getCreditAmount());
                     obj.setDebitAmount(request.getDebitAmount());
-                    obj.setEndBalance(lastAccountVendorHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
+                    obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
                 }
 //            }
 //        else {
