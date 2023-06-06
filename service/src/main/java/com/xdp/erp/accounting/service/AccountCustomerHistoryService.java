@@ -101,8 +101,8 @@ public class AccountCustomerHistoryService {
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
                     obj.setOpenDebitBalance(BigDecimal.ZERO);
                 }
-                obj.setCreditAmount(obj.getCreditAmount().add(request.getCreditAmount()));
-                obj.setDebitAmount(obj.getDebitAmount().add(request.getDebitAmount()));
+                obj.setCreditAmount(request.getCreditAmount());
+                obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(lastAccountCustomerHistory.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
             }
 //            }
