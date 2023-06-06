@@ -15,6 +15,8 @@ import java.util.Optional;
 public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDeclaration, Long> {
     Optional<EREAccountingDeclaration> findByCompanyIdAndId(long cid, Long id);
 
+    Optional<EREAccountingDeclaration> findByCompanyIdAndIdAndStatus(long cid, Long id, Integer status);
+
     Optional<EREAccountingDeclaration> findByCompanyIdAndAccDeclarationCodeAndStatus(Long cid, String AccDeclaration, Integer status);
 
     @Query(value = "select t1" +
