@@ -21,8 +21,6 @@ public class EREItemDTO extends XDPBaseDTO {
 
     private Long accountId;
 
-    private Long partnerId;
-
     private String documentNumber;
 
     private Long documentTypeId;
