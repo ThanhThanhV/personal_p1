@@ -334,6 +334,8 @@ public class ApTransHeaderService {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setPartnerIssueId(request.getPartnerIssueId());
+            invoice.setTaxCategory(request.getTaxCategory());
             invoice.setUpdateBy(uid);
             invoiceRepo.save(invoice);
         } else {
@@ -341,6 +343,8 @@ public class ApTransHeaderService {
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setTransHeaderId(request.getId());
+            invoice.setPartnerIssueId(request.getPartnerIssueId());
+            invoice.setTaxCategory(request.getTaxCategory());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
             invoice.setUpdateBy(uid);
