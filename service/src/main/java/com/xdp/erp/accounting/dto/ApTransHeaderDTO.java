@@ -109,6 +109,10 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long clearingHeaderId;
 
+    private Long invoiceIssuer;
+
+    private Integer taxCategory;
+
 
     public static GlTransHeaderDTO toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return GlTransHeaderDTO.builder()
