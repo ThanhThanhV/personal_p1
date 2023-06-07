@@ -51,8 +51,8 @@ public class ReportApi {
 
     @GetMapping("/balance-sheet")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View trial balance "
-            , description = "View report trial-balance "
+    @Operation(summary = "View balance-sheet "
+            , description = "View report balance-sheet "
             , tags = { "TransactionItem" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -73,8 +73,8 @@ public class ReportApi {
 
     @GetMapping("/statement-income")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View trial balance "
-            , description = "View report trial-balance "
+    @Operation(summary = "View statement income "
+            , description = "View report View statement income "
             , tags = { "TransactionItem" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -82,11 +82,11 @@ public class ReportApi {
     protected ResponseEntity getStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                       @Parameter(description = "Id of User") @RequestHeader String uid,
                                                       @RequestParam Long thisFiscalYearId,
-                                                      @RequestParam(value = "fromPeriod") Long fromPeriodThisYear,
-                                                      @RequestParam(value = "toPeriod") Long toPeriodThisYear,
+                                                      @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                                      @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
                                                       @RequestParam Long prevFiscalYearId,
-                                                      @RequestParam(value = "fromPeriod") Long fromPeriodPrevYear,
-                                                      @RequestParam(value = "toPeriod") Long toPeriodPrevYear,
+                                                      @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
+                                                      @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
                                                       @RequestParam(value = "reportId") Long reportId
     ) {
         try {
