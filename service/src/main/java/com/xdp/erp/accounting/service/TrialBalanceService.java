@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -27,6 +28,9 @@ public class TrialBalanceService {
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId) {
         List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        if(ObjectUtils.isEmpty(listAccount)) {
+            return new TrialBalanceDTO();
+        }
         List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
         List<ExtendPeriodDTO> periodDTOS = new ArrayList<>();
         if(Objects.nonNull(fiscalYearId)) {

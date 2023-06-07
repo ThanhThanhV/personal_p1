@@ -37,7 +37,9 @@ public class StatementIncomeReportService {
                                                           Long prevFiscalYearId, Long fromPeriodPrevYear, Long toPeriodPrevYear) {
         //Get all account with cid
         List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid);
-
+        if(ObjectUtils.isEmpty(accountDTOS)) {
+            return new ArrayList<>();
+        }
         //Get all report criteria by reportId and cid
         List<ReportCriteriaDTO> reportCriteriaDTOS = erpMdModuleService.getReportCriteriaByReportId(uid, cid, reportId);
         reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaName, collator));
