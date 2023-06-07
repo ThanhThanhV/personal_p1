@@ -86,23 +86,33 @@ public class BalanceSheetReportService {
                 accountCriteria = accountCriteriaDTOS.stream()
                         .filter(ac -> ac.getCriteriaId().equals(balanceSheetDTO.getCriteriaId()))
                         .collect(Collectors.toList());
+                //calculate open balance
+                BigDecimal openBalance = calculateTotalAmountForCriteria(accountDTOS, fromPeriodDTO, accountCriteria);
+                balanceSheetDTO.setOpenBalance(openBalance);
+
+                //calculate end balance
+                BigDecimal endBalance = calculateTotalAmountForCriteria(accountDTOS, toPeriodDTO, accountCriteria);
+                balanceSheetDTO.setEndBalance(endBalance);
             } else {
                 //have children -> calculate by child account criteria
+                BigDecimal openBalanceParent = BigDecimal.ZERO;
+                BigDecimal endBalanceParent = BigDecimal.ZERO;
                 List<BalanceSheetDTO> childBalanceSheetDTO = balanceSheetDTO.getChildBalanceSheetDTO();
                 for (BalanceSheetDTO bs : childBalanceSheetDTO) {
                     List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
                             .filter(ac -> ac.getCriteriaId().equals(bs.getCriteriaId()))
                             .collect(Collectors.toList());
-                    accountCriteria.addAll(accountCriteriaEachChild);
-                }
-            }
-            //calculate open balance
-            BigDecimal openBalance = calculateTotalAmountForCriteria(accountDTOS, fromPeriodDTO, accountCriteria);
-            balanceSheetDTO.setOpenBalance(openBalance);
+                    BigDecimal openBalance = calculateTotalAmountForCriteria(accountDTOS, fromPeriodDTO, accountCriteriaEachChild);
+                    bs.setOpenBalance(openBalance);
+                    openBalanceParent = openBalanceParent.add(openBalance);
 
-            //calculate end balance
-            BigDecimal endBalance = calculateTotalAmountForCriteria(accountDTOS, toPeriodDTO, accountCriteria);
-            balanceSheetDTO.setEndBalance(endBalance);
+                    BigDecimal endBalance = calculateTotalAmountForCriteria(accountDTOS, toPeriodDTO, accountCriteriaEachChild);
+                    bs.setEndBalance(endBalance);
+                    endBalanceParent = endBalanceParent.add(endBalance);
+                }
+                balanceSheetDTO.setOpenBalance(openBalanceParent);
+                balanceSheetDTO.setEndBalance(endBalanceParent);
+            }
         }
         return balanceSheetDTOList;
     }
