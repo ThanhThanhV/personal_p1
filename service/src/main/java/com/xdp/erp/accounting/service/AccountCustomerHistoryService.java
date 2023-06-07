@@ -15,7 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
 
 @Service
 @Transactional
@@ -179,5 +182,36 @@ public class AccountCustomerHistoryService {
         obj = repo.save(obj);
 
         return obj.toDTO();
+    }
+
+    public List<AccountCustomerHistoryDTO> getEndBalanceCreditManagement(Long cid, String uid, Long customerId, String accountIds) {
+
+        List<AccountCustomerHistoryDTO> result = new ArrayList<AccountCustomerHistoryDTO>();
+
+        var listAccountIds = new ArrayList<Long>();
+
+        for (var accountId : accountIds.split(",")) {
+            listAccountIds.add(Long.parseLong(accountId));
+        }
+
+        Date date = new Date();
+
+        var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, date);
+
+        var listBeforePeriod = erpMdModuleService.getBeforePeriod(cid, uid, periodDTO.getId());
+        //sort Date desc in array
+        listBeforePeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        for (var accountIdHistory : listAccountIds) {
+            for (var period : listBeforePeriod) {
+                var accountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountIdHistory, period.getId(), customerId, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                if (accountCustomerHistory.isNew() == false) {
+                    result.add(accountCustomerHistory.toDTO());
+                    break;
+                }
+            }
+        }
+
+        return result;
     }
 }
