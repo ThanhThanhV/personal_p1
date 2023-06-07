@@ -1,10 +1,14 @@
 package com.xdp.erp.accounting.dto.trialBalance;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class AccountTrialBalanceDTO {
 
     private Long accountId;

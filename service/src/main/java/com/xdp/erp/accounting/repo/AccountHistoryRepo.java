@@ -47,17 +47,17 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO(ah.accountId, ah.debitAmount, " +
             "ah.creditAmount, ah.ptdDebitBalance, ah.ptdCreditBalance, ah.endBalance) from AccountHistory ah " +
             "where coalesce(:periodIds, null) is null or ah.periodId in (:periodIds) " +
-            "and coalesce(:accountIds, null) is null or ah.accountId in (:accountIds) ")
+            "and ah.accountId in (:accountIds) ")
     List<AccountTrialBalanceDTO> reportTrialBalance(List<Long> accountIds, List<Long> periodIds);
 
     @Query(value = "select ah from AccountHistory ah " +
             "where ah.periodId = :periodId " +
-            "and (coalesce(:accountIds, null) is null or ah.accountId in (:accountIds))")
+            "and ah.accountId in (:accountIds)")
     List<AccountHistory> getAccountHistoryInRangeIdsAndPeriod(List<Long> accountIds, Long periodId);
 
     @Query(value = "select ah from AccountHistory ah " +
             "where (coalesce(:periodIds, null) is null or ah.periodId in (:periodIds)) " +
-            "and (coalesce(:accountIds, null) is null or ah.accountId in (:accountIds))")
+            "and ah.accountId in (:accountIds)")
     List<AccountHistory> getAccountHistoryInRangeIdsAndPeriodIds(List<Long> accountIds, List<Long> periodIds);
 }
 

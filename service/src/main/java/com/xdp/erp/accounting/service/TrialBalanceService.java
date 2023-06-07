@@ -44,8 +44,10 @@ public class TrialBalanceService {
 
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
-        List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
-        accountTrialBalanceDTOS.forEach(tb -> {
+        List<Long> accountTrialHistoryIds = new ArrayList<>();
+        List<AccountTrialBalanceDTO> accountTrialHistory = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
+        accountTrialHistory.forEach(tb -> {
+            accountTrialHistoryIds.add(tb.getAccountId());
             tb.setAccountName(listAccount.stream().filter(acc -> acc.getId().equals(tb.getAccountId())).findFirst().orElse(new AccountDTO()).getAccountName());
             if (tb.getEndPeriod().compareTo(BigDecimal.ZERO) >= 0 ) {
                 tb.setEndCreditAmount(tb.getEndPeriod());
@@ -64,6 +66,17 @@ public class TrialBalanceService {
             trialBalanceDTO.setTotalEndDebitAmount(trialBalanceDTO.getTotalEndDebitAmount().add(tb.getEndDebitAmount()));
 
         });
+        List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
+        listAccount.forEach(acc -> {
+            if(!accountTrialHistoryIds.contains(acc.getId())) {
+                AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
+                accountTrial.setAccountId(acc.getId());
+                accountTrial.setAccountName(accountTrial.getAccountName());
+                accountTrialBalanceDTOS.add(accountTrial);
+            }
+        });
+        accountTrialBalanceDTOS.addAll(accountTrialHistory);
+
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
         return trialBalanceDTO;
     }
