@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
+import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountCriteriaDTO;
@@ -37,7 +38,9 @@ public class BalanceSheetReportService {
     public List<BalanceSheetDTO> reportBalanceSheet(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long reportId) {
         //Get all account with cid
         List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid);
-
+        if(ObjectUtils.isEmpty(accountDTOS)) {
+            return new ArrayList<>();
+        }
         //Get all report criteria by reportId and cid
         List<ReportCriteriaDTO> reportCriteriaDTOS = erpMdModuleService.getReportCriteriaByReportId(uid, cid, reportId);
         reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaName, collator));
