@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -48,7 +49,9 @@ public class TrialBalanceService {
         List<AccountTrialBalanceDTO> accountTrialHistory = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
         accountTrialHistory.forEach(tb -> {
             accountTrialHistoryIds.add(tb.getAccountId());
-            tb.setAccountName(listAccount.stream().filter(acc -> acc.getId().equals(tb.getAccountId())).findFirst().orElse(new AccountDTO()).getAccountName());
+            AccountDTO accountDTO = listAccount.stream().filter(acc -> acc.getId().equals(tb.getAccountId())).findFirst().orElse(new AccountDTO());
+            tb.setAccountName(accountDTO.getAccountName());
+            tb.setAccountCode(accountDTO.getAccountCode());
             if (tb.getEndPeriod().compareTo(BigDecimal.ZERO) >= 0 ) {
                 tb.setEndCreditAmount(tb.getEndPeriod());
                 tb.setEndDebitAmount(BigDecimal.ZERO);
@@ -71,12 +74,13 @@ public class TrialBalanceService {
             if(!accountTrialHistoryIds.contains(acc.getId())) {
                 AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
                 accountTrial.setAccountId(acc.getId());
-                accountTrial.setAccountName(accountTrial.getAccountName());
+                accountTrial.setAccountName(acc.getAccountName());
+                accountTrial.setAccountCode(acc.getAccountCode());
                 accountTrialBalanceDTOS.add(accountTrial);
             }
         });
         accountTrialBalanceDTOS.addAll(accountTrialHistory);
-
+        accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
         return trialBalanceDTO;
     }

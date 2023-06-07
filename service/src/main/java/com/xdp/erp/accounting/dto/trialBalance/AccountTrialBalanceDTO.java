@@ -15,6 +15,8 @@ public class AccountTrialBalanceDTO {
 
     private String accountName;
 
+    private String accountCode;
+
     private BigDecimal debitAmount;
 
     private BigDecimal creditAmount;
