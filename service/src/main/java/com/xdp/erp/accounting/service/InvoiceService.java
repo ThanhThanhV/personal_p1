@@ -16,7 +16,7 @@ import java.util.List;
 @Service
 @Transactional
 @Log4j2
-public class InvoiceService {
+public class  InvoiceService {
     private final InvoiceRepo repo;
 
     public InvoiceService(InvoiceRepo repo) {
