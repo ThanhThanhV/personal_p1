@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.service.BalanceSheetReportService;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -21,6 +22,8 @@ public class ReportApi {
 
     private final TrialBalanceService service;
 
+    private final BalanceSheetReportService balanceSheetService;
+
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View trial balance "
@@ -38,6 +41,28 @@ public class ReportApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/balance-sheet")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View trial balance "
+            , description = "View report trial-balance "
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                             @Parameter(description = "Id of User") @RequestHeader String uid,
+                                             @RequestParam Long fiscalYearId,
+                                             @RequestParam(value = "fromPeriod") Long fromPeriod,
+                                             @RequestParam(value = "toPeriod") Long toPeriod,
+                                             @RequestParam(value = "reportId") Long reportId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(balanceSheetService.reportBalanceSheet(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
