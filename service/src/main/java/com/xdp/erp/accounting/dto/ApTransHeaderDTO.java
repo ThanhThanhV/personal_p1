@@ -103,6 +103,10 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Boolean isPaymentBlock;
 
+    private Long partnerIssueId;
+
+    private Integer taxCategory;
+
     private Long fromCurrencyId;
 
     private Long fiscalYearId;

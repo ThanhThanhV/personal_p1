@@ -412,6 +412,8 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+        invoiceDTO.setTaxCategory(request.getTaxCategory());
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
 
