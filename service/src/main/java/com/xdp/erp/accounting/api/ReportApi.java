@@ -81,10 +81,10 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                       @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                      @RequestParam Long thisFiscalYearId,
+                                                      @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                       @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                       @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                      @RequestParam Long prevFiscalYearId,
+                                                      @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
                                                       @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
                                                       @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
                                                       @RequestParam(value = "reportId") Long reportId
