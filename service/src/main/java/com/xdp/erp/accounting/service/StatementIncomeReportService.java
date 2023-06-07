@@ -7,6 +7,7 @@ import com.xdp.erp.md.share.dto.AccountCriteriaDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.ReportCriteriaDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,9 @@ public class StatementIncomeReportService {
         collator.setStrength(Collator.TERTIARY);
     }
 
-    public List<StatementIncomeDTO> reportStatementIncome(Long cid, String uid, Long thisFiscalYearId, Long fromPeriodThisYear, Long toPeriodThisYear, Long prevFiscalYearId, Long fromPeriodPrevYear, Long toPeriodPrevYear, Long reportId) {
+    public List<StatementIncomeDTO> reportStatementIncome(Long cid, String uid, Long reportId,
+                                                          Long thisFiscalYearId, Long fromPeriodThisYear, Long toPeriodThisYear,
+                                                          Long prevFiscalYearId, Long fromPeriodPrevYear, Long toPeriodPrevYear) {
         //Get all account with cid
         List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid);
 
@@ -102,26 +105,39 @@ public class StatementIncomeReportService {
                 accountCriteria = accountCriteriaDTOS.stream()
                         .filter(ac -> ac.getCriteriaId().equals(statementIncomeDTO.getCriteriaId()))
                         .collect(Collectors.toList());
+                //calculate totalThisYear
+                BigDecimal totalThisYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsThisYear, accountCriteria);
+                statementIncomeDTO.setTotalThisYear(totalThisYear);
+
+                //calculate totalPrevYear
+                BigDecimal totalPrevYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsPrevYear, accountCriteria);
+                statementIncomeDTO.setTotalPreviousYear(totalPrevYear);
             } else {
                 //have children -> calculate by child account criteria
+                BigDecimal totalThisYearParent = BigDecimal.ZERO;
+                BigDecimal totalPrevYearParent = BigDecimal.ZERO;
+
                 List<StatementIncomeDTO> childStatementIncomeDTO = statementIncomeDTO.getChildStatementIncomeDTO();
                 for (StatementIncomeDTO si : childStatementIncomeDTO) {
                     List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
                             .filter(ac -> ac.getCriteriaId().equals(si.getCriteriaId()))
                             .collect(Collectors.toList());
-                    accountCriteria.addAll(accountCriteriaEachChild);
-                }
-            }
-            //calculate totalThisYear
-            BigDecimal totalThisYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsThisYear, accountCriteria);
-            statementIncomeDTO.setTotalThisYear(totalThisYear);
 
-            //calculate totalPrevYear
-            BigDecimal totalPrevYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsPrevYear, accountCriteria);
-            statementIncomeDTO.setTotalPreviousYear(totalPrevYear);
+                    //calculate totalThisYear
+                    BigDecimal totalThisYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
+                    si.setTotalThisYear(totalThisYear);
+                    totalThisYearParent = totalThisYearParent.add(totalThisYear);
+
+                    //calculate totalPrevYear
+                    BigDecimal totalPrevYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
+                    si.setTotalPreviousYear(totalPrevYear);
+                    totalPrevYearParent = totalPrevYearParent.add(totalPrevYear);
+                }
+                statementIncomeDTO.setTotalThisYear(totalThisYearParent);
+                statementIncomeDTO.setTotalPreviousYear(totalPrevYearParent);
+            }
 
         }
-
         return statementIncomeDTOS;
     }
 

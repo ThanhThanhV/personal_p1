@@ -90,10 +90,9 @@ public class ReportApi {
                                                       @RequestParam(value = "reportId") Long reportId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(statementIncomeService.reportStatementIncome(cid, uid,
+            return ResponseUtils.handlerSuccess(statementIncomeService.reportStatementIncome(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,
-                    reportId));
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
