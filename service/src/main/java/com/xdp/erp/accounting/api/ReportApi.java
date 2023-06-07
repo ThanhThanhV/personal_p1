@@ -46,7 +46,7 @@ public class ReportApi {
         }
     }
 
-    @GetMapping("/trial-balance")
+    @GetMapping("/balance-sheet")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View trial balance "
             , description = "View report trial-balance "

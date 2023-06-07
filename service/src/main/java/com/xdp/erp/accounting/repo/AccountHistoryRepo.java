@@ -52,7 +52,7 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
 
     @Query(value = "select ah from AccountHistory ah " +
             "where ah.periodId = :periodId " +
-            "and coalesce(:accountIds, null) is null or ah.accountId in (:accountIds) ")
+            "and (coalesce(:accountIds, null) is null or ah.accountId in (:accountIds))")
     List<AccountHistory> getAccountHistoryInRangeIdsAndPeriod(List<Long> accountIds, Long periodId);
 }
 
