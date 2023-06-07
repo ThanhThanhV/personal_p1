@@ -157,12 +157,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Boolean isPaymentBlock;
 
     @Column
-    private Long invoiceIssuer;
-
-    @Column
-    private Integer taxCategory;
-
-    @Column
     private Long clearingHeaderId;
 
     @Column
@@ -213,8 +207,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
-                .taxCategory(request.getTaxCategory())
-                .invoiceIssuer(request.getInvoiceIssuer())
                 .build();
     }
 
@@ -272,8 +264,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
-                .taxCategory(request.getTaxCategory())
-                .invoiceIssuer(request.getInvoiceIssuer())
                 .build();
     }
 
@@ -331,8 +321,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
-                .taxCategory(request.getTaxCategory())
-                .invoiceIssuer(request.getInvoiceIssuer())
                 .build();
     }
 }
