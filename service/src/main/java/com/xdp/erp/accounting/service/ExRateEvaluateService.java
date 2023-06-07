@@ -267,15 +267,26 @@ public class ExRateEvaluateService {
     public List<EREPostingDTO> createPosting(Long cid, String uid, CreateExRateEvaluate EREHeader, List<EREItemDTO> EREItems) {
         var result = new ArrayList<EREPostingDTO>();
         var link = 0;
+        var postingAccount = new AccountDTO();
 
         Map<String, BigDecimal> sumDiffExRate = new HashMap<>();
 
+        //reEvaluateAccount
         Set<Long> reEvaluateAccountId = new HashSet<Long>(){{
             add(EREHeader.getReEvaluateAccountId());
         }};
-
         var listAccount = erpMdModuleService.listAccountByIds(cid, uid, reEvaluateAccountId );
         var reEvaluateAccount = listAccount.stream().filter(x -> x.getId().equals(EREHeader.getReEvaluateAccountId())).findFirst().orElseGet(() -> null);
+
+        //postingAccount
+        var accountingDeclaration = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, EREHeader.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
+        if (accountingDeclaration != null){
+            Set<Long> postingAccountId = new HashSet<Long>(){{
+                add(accountingDeclaration.get().getPostingAccountId());
+            }};
+            var listPostingAccount = erpMdModuleService.listAccountByIds(cid, uid, postingAccountId );
+            postingAccount = listPostingAccount.stream().filter(x -> x.getId().equals(accountingDeclaration.get().getPostingAccountId())).findFirst().orElseGet(() -> null);
+        }
 
         for (var item : EREItems){
             String key = item.getAccountId() + "-" + item.getFromCurrencyId();
@@ -291,9 +302,9 @@ public class ExRateEvaluateService {
             var cancelOffSetPosting = new EREPosting();
 
             String[] parts = entry.getKey().split("-");
-            if (reEvaluateAccount != null){
-                posting.setAccountId(reEvaluateAccount.getId());
-                posting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
+            if (accountingDeclaration != null){
+                posting.setAccountId(postingAccount.getId());
+                posting.setFromCurrencyId(postingAccount.getCurrencyId());
             }else{
                 posting.setAccountId(Long.parseLong(parts[0]));
                 posting.setFromCurrencyId(Long.parseLong(parts[1]));
@@ -311,7 +322,6 @@ public class ExRateEvaluateService {
 
             posting.setExchangeRateEvaluateId(EREHeader.getId());
 
-            //partnerId
             if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
                 posting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             } else if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
@@ -334,15 +344,14 @@ public class ExRateEvaluateService {
             //==========================================================================================================
             cancelPosting.setExchangeRateEvaluateId(EREHeader.getId());
 
-            if (reEvaluateAccount != null){
-                cancelPosting.setAccountId(reEvaluateAccount.getId());
-                cancelPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
+            if (accountingDeclaration != null){
+                cancelPosting.setAccountId(postingAccount.getId());
+                cancelPosting.setFromCurrencyId(postingAccount.getCurrencyId());
             }else{
                 cancelPosting.setAccountId(Long.parseLong(parts[0]));
                 cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
             }
 
-            //partnerId
             if (posting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 cancelPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
             } else if (posting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
@@ -372,51 +381,35 @@ public class ExRateEvaluateService {
 
             erePostingRepo.save(cancelPosting);
             //==========================================================================================================
-                offSetPosting.setExchangeRateEvaluateId(EREHeader.getId());
-                offSetPosting.setAccountId(EREHeader.getReEvaluateAccountId());
-                offSetPosting.setFromCurrencyId(Long.parseLong(parts[1]));
+            offSetPosting.setExchangeRateEvaluateId(EREHeader.getId());
+            offSetPosting.setAccountId(reEvaluateAccount.getId());
+            offSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
 
-                if (reEvaluateAccount != null){
-                    offSetPosting.setAccountId(reEvaluateAccount.getId());
-                    offSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
-                }else{
-                    cancelPosting.setAccountId(Long.parseLong(parts[0]));
-                    cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
-                }
+            if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
+                offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            } else if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+                offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+            }
+            offSetPosting.setTransactionAmount(BigDecimal.ZERO);
+            offSetPosting.setLocalAmount(entry.getValue());
+            offSetPosting.setDocDate(EREHeader.getDocDate());
+            offSetPosting.setPostingDate(EREHeader.getPostingDate());
+            offSetPosting.setDescription("Exchange rate evaluation");
+            offSetPosting.setReEvaluateAccountId(null);
+            offSetPosting.setCompanyId(cid);
+            offSetPosting.setCreateBy(uid);
+            offSetPosting.setUpdateBy(uid);
+            offSetPosting.setStatus(Constants.ENTITY_ACTIVE);
+            offSetPosting.setLink(link);
+            offSetPosting.setIsReverse(0);
 
-                //partnerId
-                if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
-                    offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                } else if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
-                    offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                }
-                offSetPosting.setTransactionAmount(BigDecimal.ZERO);
-                offSetPosting.setLocalAmount(entry.getValue());
-                offSetPosting.setDocDate(EREHeader.getDocDate());
-                offSetPosting.setPostingDate(EREHeader.getPostingDate());
-                offSetPosting.setDescription("Exchange rate evaluation");
-                offSetPosting.setReEvaluateAccountId(null);
-                offSetPosting.setCompanyId(cid);
-                offSetPosting.setCreateBy(uid);
-                offSetPosting.setUpdateBy(uid);
-                offSetPosting.setStatus(Constants.ENTITY_ACTIVE);
-                offSetPosting.setLink(link);
-                offSetPosting.setIsReverse(0);
-
-                erePostingRepo.save(offSetPosting);
+            erePostingRepo.save(offSetPosting);
             //==========================================================================================================
 
             cancelOffSetPosting.setExchangeRateEvaluateId(EREHeader.getId());
+            cancelOffSetPosting.setAccountId(reEvaluateAccount.getId());
+            cancelOffSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
 
-            if (reEvaluateAccount != null){
-                cancelOffSetPosting.setAccountId(reEvaluateAccount.getId());
-                cancelOffSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
-            }else{
-                cancelOffSetPosting.setAccountId(Long.parseLong(parts[0]));
-                cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
-            }
-
-            //partnerId
             if (offSetPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 cancelOffSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
             } else if (offSetPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
@@ -803,7 +796,6 @@ public class ExRateEvaluateService {
                         accountHistoryService.create(cid, uid, accHistoryDTO);
 
 
-                        // set account history for offset account
                         AccountHistoryDTO offSetAccHistoryDTO = new AccountHistoryDTO();
 
                         offSetAccHistoryDTO.setAccountId(offSetTransDetail.getAccountId());

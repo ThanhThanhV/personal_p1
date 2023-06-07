@@ -70,7 +70,8 @@ public class AccountCustomerHistoryService {
             var periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
 
             for (var beforePeriod : listBeforePeriod) {
-                if (beforePeriod.getFiscalYearId().equals(periodDTO.getFiscalYearId()) && beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
+//                if (beforePeriod.getFiscalYearId().equals(periodDTO.getFiscalYearId()) && beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
+                if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
                     var lineAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), request.getCustomerId(), Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                     if (lineAccountCustomerHistory.isNew() == false) {
                         lastAccountCustomerHistory = lineAccountCustomerHistory;

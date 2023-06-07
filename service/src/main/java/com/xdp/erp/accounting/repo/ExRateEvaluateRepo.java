@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import javax.persistence.Column;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.createDate as createDate " +
             ", e.updateBy as updateBy " +
             ", e.modifiedDate as modifiedDate " +
+            ", e.approvedBy as approvedBy " +
+            ", e.approvedDate as approvedDate " +
             " from ExRateEvaluate e " +
             " where e.companyId = :companyId" +
             " and (e.exRateEvaluateStage in (:exRateEvaluateStage) or 0 in (:exRateEvaluateStage))"+
