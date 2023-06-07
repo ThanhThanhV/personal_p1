@@ -2,9 +2,11 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
+import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
+import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
@@ -39,49 +41,88 @@ public class TrialBalanceService {
         }
         ExtendPeriodDTO fromPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(fromPeriod)).findFirst().orElse(null);
         ExtendPeriodDTO toPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(toPeriod)).findFirst().orElse(null);
+        if (Objects.isNull(fromPeriodDTO) || Objects.isNull(toPeriodDTO)) {
+            throw new BusinessException("Not-found-period-in-fiscal-year");
+        }
         List<Long> periodIds = periodDTOS.stream()
                 .filter(p -> p.getStartDate().getTime() >= fromPeriodDTO.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTO.getEndDate().getTime())
                 .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
 
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
-        List<Long> accountTrialHistoryIds = new ArrayList<>();
-        List<AccountTrialBalanceDTO> accountTrialHistory = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
-        accountTrialHistory.forEach(tb -> {
-            accountTrialHistoryIds.add(tb.getAccountId());
-            AccountDTO accountDTO = listAccount.stream().filter(acc -> acc.getId().equals(tb.getAccountId())).findFirst().orElse(new AccountDTO());
-            tb.setAccountName(accountDTO.getAccountName());
-            tb.setAccountCode(accountDTO.getAccountCode());
-            if (tb.getEndPeriod().compareTo(BigDecimal.ZERO) >= 0 ) {
-                tb.setEndDebitAmount(tb.getEndPeriod());
-                tb.setEndCreditAmount(BigDecimal.ZERO);
-            } else {
-                tb.setEndCreditAmount(tb.getEndPeriod());
-                tb.setEndDebitAmount(BigDecimal.ZERO);
-            }
-            trialBalanceDTO.setTotalCreditAmount(trialBalanceDTO.getTotalCreditAmount().add(tb.getCreditAmount()));
-            trialBalanceDTO.setTotalDebitAmount(trialBalanceDTO.getTotalDebitAmount().add(tb.getDebitAmount()));
+        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
 
-            trialBalanceDTO.setTotalPtdCreditAmount(trialBalanceDTO.getTotalPtdCreditAmount().add(tb.getPtdCreditAmount()));
-            trialBalanceDTO.setTotalPtdDebitAmount(trialBalanceDTO.getTotalPtdDebitAmount().add(tb.getPtdDebitAmount()));
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
 
-            trialBalanceDTO.setTotalEndCreditAmount(trialBalanceDTO.getTotalEndCreditAmount().add(tb.getEndCreditAmount()));
-            trialBalanceDTO.setTotalEndDebitAmount(trialBalanceDTO.getTotalEndDebitAmount().add(tb.getEndDebitAmount()));
+        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
 
-        });
+        List<AccountHistory> accountHistory = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
-        listAccount.forEach(acc -> {
-            if(!accountTrialHistoryIds.contains(acc.getId())) {
-                AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
-                accountTrial.setAccountId(acc.getId());
-                accountTrial.setAccountName(acc.getAccountName());
-                accountTrial.setAccountCode(acc.getAccountCode());
-                accountTrialBalanceDTOS.add(accountTrial);
+        for (AccountDTO accountDTO : listAccount) {
+
+            AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
+            accountTrial.setAccountId(accountDTO.getId());
+            accountTrial.setAccountName(accountDTO.getAccountName());
+            accountTrial.setAccountCode(accountDTO.getAccountCode());
+
+            BigDecimal ptdDebitAmount = BigDecimal.ZERO;
+            BigDecimal ptdCreditAmount = BigDecimal.ZERO;
+
+            BigDecimal debitAmount = BigDecimal.ZERO;
+            BigDecimal creditAmount = BigDecimal.ZERO;
+
+            BigDecimal endDebitAmount = BigDecimal.ZERO;
+            BigDecimal endCreditAmount = BigDecimal.ZERO;
+            for (AccountHistory ah : accountHistory) {
+                if (ah.getAccountId().equals(accountDTO.getId())) {
+                    //Ky dau
+                    if(ah.getPeriodId().equals(fromPeriodDTO.getId())) {
+                        ptdDebitAmount = ptdDebitAmount.add(ah.getPtdDebitBalance());
+                        ptdCreditAmount = ptdCreditAmount.add(ah.getPtdCreditBalance());
+
+                        totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
+                        totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
+                    }
+                    //Ky cuoi
+                    if(ah.getPeriodId().equals(toPeriodDTO.getId())) {
+                        if (ah.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
+                            endDebitAmount = endDebitAmount.add(ah.getEndBalance());
+                            totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
+                        } else {
+                            endCreditAmount = endCreditAmount.add(ah.getEndBalance());
+                            totalEndCreditAmount = totalEndCreditAmount.add(endDebitAmount);
+                        }
+                    }
+
+                    //Phat sinh no
+                    debitAmount = debitAmount.add(ah.getDebitAmount());
+                    creditAmount = creditAmount.add(ah.getCreditAmount());
+
+                    //phat sinh co
+                    totalDebitAmount = totalDebitAmount.add(debitAmount);
+                    totalCreditAmount = totalCreditAmount.add(creditAmount);
+                }
             }
-        });
-        accountTrialBalanceDTOS.addAll(accountTrialHistory);
+            accountTrial.setPtdDebitAmount(ptdDebitAmount);
+            accountTrial.setPtdCreditAmount(ptdCreditAmount);
+            accountTrial.setDebitAmount(debitAmount);
+            accountTrial.setCreditAmount(creditAmount);
+            accountTrial.setEndDebitAmount(endDebitAmount);
+            accountTrial.setEndCreditAmount(endCreditAmount);
+
+            accountTrialBalanceDTOS.add(accountTrial);
+        }
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
+        trialBalanceDTO.setTotalPtdDebitAmount(totalPtdDebitAmount);
+        trialBalanceDTO.setTotalPtdCreditAmount(totalPtdCreditAmount);
+        trialBalanceDTO.setTotalDebitAmount(totalDebitAmount);
+        trialBalanceDTO.setTotalCreditAmount(totalCreditAmount);
+        trialBalanceDTO.setTotalEndDebitAmount(totalEndDebitAmount);
+        trialBalanceDTO.setTotalEndCreditAmount(totalEndCreditAmount);
         return trialBalanceDTO;
     }
 }
