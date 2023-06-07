@@ -7,6 +7,7 @@ import com.xdp.erp.md.share.dto.AccountCriteriaDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.ReportCriteriaDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
@@ -147,23 +148,20 @@ public class BalanceSheetReportService {
     private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories){
         BigDecimal totalBalance = BigDecimal.ZERO;
         for (AccountHistory ah : accountHistories) {
-            if (criteriaType == 1) {
+            if (criteriaType == Constants.TYPE.openingBalance.v()) {
                 if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) >= 0) {
                     totalBalance = totalBalance.add(ah.getPtdDebitBalance());
                 } else {
                     totalBalance = totalBalance.add(ah.getPtdCreditBalance());
                 }
-            } else if (criteriaType == 2) {
+            } else if (criteriaType == Constants.TYPE.closingBalance.v()) {
                 totalBalance = totalBalance.add(ah.getEndBalance());
-            } else if (criteriaType == 3) {
+            } else if (criteriaType == Constants.TYPE.debtIncurred.v()) {
                 totalBalance = totalBalance.add(ah.getDebitAmount());
-            } else if (criteriaType == 4) {
+            } else if (criteriaType == Constants.TYPE.creIncurred.v()) {
                 totalBalance = totalBalance.add(ah.getCreditAmount());
             }
         }
         return totalBalance;
     }
-    
-    
-
 }

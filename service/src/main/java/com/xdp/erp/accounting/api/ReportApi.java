@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.BalanceSheetReportService;
+import com.xdp.erp.accounting.service.StatementIncomeReportService;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -23,6 +24,8 @@ public class ReportApi {
     private final TrialBalanceService service;
 
     private final BalanceSheetReportService balanceSheetService;
+
+    private final StatementIncomeReportService statementIncomeService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -63,6 +66,33 @@ public class ReportApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(balanceSheetService.reportBalanceSheet(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/statement-income")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View statement income "
+            , description = "View report View statement income "
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                      @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                      @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                                      @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                                      @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                                      @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
+                                                      @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
+                                                      @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                                      @RequestParam(value = "reportId") Long reportId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(statementIncomeService.reportStatementIncome(cid, uid, reportId,
+                    thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
