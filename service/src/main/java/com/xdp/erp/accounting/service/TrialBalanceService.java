@@ -53,11 +53,11 @@ public class TrialBalanceService {
             tb.setAccountName(accountDTO.getAccountName());
             tb.setAccountCode(accountDTO.getAccountCode());
             if (tb.getEndPeriod().compareTo(BigDecimal.ZERO) >= 0 ) {
-                tb.setEndCreditAmount(tb.getEndPeriod());
-                tb.setEndDebitAmount(BigDecimal.ZERO);
-            } else {
                 tb.setEndDebitAmount(tb.getEndPeriod());
                 tb.setEndCreditAmount(BigDecimal.ZERO);
+            } else {
+                tb.setEndCreditAmount(tb.getEndPeriod());
+                tb.setEndDebitAmount(BigDecimal.ZERO);
             }
             trialBalanceDTO.setTotalCreditAmount(trialBalanceDTO.getTotalCreditAmount().add(tb.getCreditAmount()));
             trialBalanceDTO.setTotalDebitAmount(trialBalanceDTO.getTotalDebitAmount().add(tb.getDebitAmount()));
