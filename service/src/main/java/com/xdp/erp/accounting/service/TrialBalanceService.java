@@ -93,7 +93,7 @@ public class TrialBalanceService {
                             totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
                         } else {
                             endCreditAmount = endCreditAmount.add(ah.getEndBalance());
-                            totalEndCreditAmount = totalEndCreditAmount.add(endDebitAmount);
+                            totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
                         }
                     }
 
