@@ -73,7 +73,7 @@ public class AccountVendorHistory extends XDPBasePersistModel<Long> {
                 .openDebitBalance(request.getOpenDebitBalance())
                 .endBalance(request.getEndBalance())
                 .debitAmount(request.getDebitAmount())
-                .creditAmount(request.getDebitAmount())
+                .creditAmount(request.getCreditAmount())
                 .vendorId(request.getVendorId())
                 .build();
     }

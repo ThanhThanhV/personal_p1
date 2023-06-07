@@ -27,4 +27,25 @@ public class AccountCustomerHistoryApi {
     private final AccountCustomerHistoryService service;
 
     private final ErpMdModuleService erpMdModuleService;
+
+    @GetMapping("/end-balance-credit-management")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get End Balance Credit Management by CustomerId"
+            , description = "Get End Balance Credit Management by CustomerId"
+            , tags = { "AccountCustomerHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getEndBalanceCreditManagement(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "CustomerId") @RequestParam Long customerId
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.getEndBalanceCreditManagement(cid, uid, customerId, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
