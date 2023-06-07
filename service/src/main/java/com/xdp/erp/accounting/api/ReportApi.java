@@ -48,8 +48,8 @@ public class ReportApi {
 
     @GetMapping("/balance-sheet")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View trial balance "
-            , description = "View report trial-balance "
+    @Operation(summary = "View balance sheet"
+            , description = "View report balance sheet"
             , tags = { "TransactionItem" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
