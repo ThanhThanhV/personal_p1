@@ -157,7 +157,6 @@ public class AccountHistoryService {
             exists.setCreditAmount(exists.getCreditAmount().add(request.getCreditAmount()));
             exists.setDebitAmount(exists.getDebitAmount().add(request.getDebitAmount()));
             exists.setEndBalance(exists.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
-            exists.setSequence(exists.getSequence());
             repo.save(exists);
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());

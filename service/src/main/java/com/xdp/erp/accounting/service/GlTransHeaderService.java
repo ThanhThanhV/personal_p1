@@ -40,17 +40,14 @@ public class GlTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    private final AccountHistoryBackdateService accountHistoryBackdateService;
-
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryService = accountHistoryService;
-        this.accountHistoryBackdateService = accountHistoryBackdateService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 

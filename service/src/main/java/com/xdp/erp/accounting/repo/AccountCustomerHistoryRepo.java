@@ -6,6 +6,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHistory, Long>{
@@ -24,10 +25,13 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
     @Query(value = "select ah " +
             "from AccountCustomerHistory ah " +
             "where ah.companyId =:companyId " +
-            "and ah.periodId = :periodId " +
+            "and (ah.periodId in :periodIds or 0 in :periodIds) " +
             "and (ah.accountId in :accountIds or 0 in :accountIds) " +
+            "and (ah.customerId in :customerIds or 0 in :customerIds) " +
             "and ah.status = 1")
-    List<AccountHistory> listAccountCustomerHistoryByPeriod(@Param("companyId") Long cid,
-                                                            @Param("periodId") Long periodId,
-                                                            @Param("accountIds") List<Long> accountIds);
+    List<AccountCustomerHistory> listTrialBalance(@Param("companyId") Long cid
+                                         ,@Param("periodIds") List<Long> periodIds
+                                         ,@Param("accountIds") List<Long> accountIds
+                                         ,@Param("customerIds") List<Long> customerIds
+    );
 }

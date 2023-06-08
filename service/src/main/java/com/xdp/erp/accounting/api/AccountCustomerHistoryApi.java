@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.List;
 @RestController
 @RequestMapping("account-customer-history")
@@ -44,6 +45,30 @@ public class AccountCustomerHistoryApi {
     ){
         try {
             return ResponseUtils.handlerSuccess(service.getEndBalanceCreditManagement(cid, uid, customerId, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/list-trial-balance")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by Trial Balance Report"
+            , description = "List by Trial Balance Report"
+            , tags = { "ArPaymentHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "customerIds", required = false) String customerIds
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.listTrialBalance(cid, uid, customerIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

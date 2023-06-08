@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
@@ -208,6 +209,79 @@ public class AccountCustomerHistoryService {
                 if (accountCustomerHistory.isNew() == false) {
                     result.add(accountCustomerHistory.toDTO());
                     break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    public List<ARTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+
+        List<ARTrialBalanceReportDTO> result = new ArrayList<ARTrialBalanceReportDTO>();
+
+        var listCustomerIds = new ArrayList<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listPeriodIds = new ArrayList<Long>();
+
+        for (String customer : customerIds.split(",")) {
+            listCustomerIds.add(Long.parseLong(customer));
+        }
+
+        for (String account : accountIds.split(",")) {
+            listAccountIds.add(Long.parseLong(account));
+        }
+
+        var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
+
+        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+
+        listPeriodIds.add(fromPeriodDTO.getId());
+        for (var period : betweenPeriodDTO) {
+            listPeriodIds.add(period.getId());
+        }
+        listPeriodIds.add(toPeriodDTO.getId());
+
+        var listAccCusHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
+
+        for (var accountLine : listAccountIds) {
+            var level = 0;
+            var debitAmount = BigDecimal.ZERO;
+            var creditAmount = BigDecimal.ZERO;
+            for (var customerLine : listCustomerIds) {
+                ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
+                resultLine.setOpenCreditAmount(BigDecimal.ZERO);
+                resultLine.setOpenDebitAmount(BigDecimal.ZERO);
+                resultLine.setCloseCreditAmount(BigDecimal.ZERO);
+                resultLine.setCloseDebitAmount(BigDecimal.ZERO);
+                resultLine.setDebitAmount(BigDecimal.ZERO);
+                resultLine.setCreditAmount(BigDecimal.ZERO);
+                for (var accCusHistory : listAccCusHistory) {
+                    if (customerLine.equals(accCusHistory.getCustomerId()) && accountLine.equals(accCusHistory.getAccountId())) {
+                        debitAmount = debitAmount.add(accCusHistory.getDebitAmount());
+                        creditAmount = creditAmount.add(accCusHistory.getCreditAmount());
+                        if (accCusHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
+                            resultLine.setOpenDebitAmount(accCusHistory.getOpenDebitBalance());
+                            resultLine.setOpenCreditAmount(accCusHistory.getOpenCreditBalance());
+                        }
+                        if (accCusHistory.getPeriodId().equals(toPeriodDTO.getId())) {
+                            if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1)
+                                resultLine.setCloseDebitAmount(accCusHistory.getEndBalance());
+                            else if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1)
+                                resultLine.setCloseCreditAmount(accCusHistory.getEndBalance());
+                        }
+                    }
+                }
+                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                    level++;
+                    resultLine.setLevel(level);
+                    resultLine.setAccountId(accountLine);
+                    resultLine.setCustomerId(customerLine);
+                    resultLine.setDebitAmount(debitAmount);
+                    resultLine.setCreditAmount(creditAmount);
+                    result.add(resultLine);
                 }
             }
         }

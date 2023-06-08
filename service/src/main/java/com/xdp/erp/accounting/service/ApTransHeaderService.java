@@ -52,15 +52,13 @@ public class ApTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    private final AccountHistoryBackdateService accountHistoryBackdateService;
-
     private final AccountVendorHistoryService accountVendorHistoryService;
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -72,7 +70,6 @@ public class ApTransHeaderService {
         this.glTransHeaderService = glTransHeaderService;
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
-        this.accountHistoryBackdateService = accountHistoryBackdateService;
         this.accountVendorHistoryService = accountVendorHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }

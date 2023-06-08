@@ -51,13 +51,11 @@ public class ArTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    private final AccountHistoryBackdateService accountHistoryBackdateService;
-
     private final AccountCustomerHistoryService accountCustomerHistoryService;
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountHistoryBackdateService accountHistoryBackdateService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -69,7 +67,6 @@ public class ArTransHeaderService {
         this.glTransHeaderService = glTransHeaderService;
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
-        this.accountHistoryBackdateService = accountHistoryBackdateService;
         this.accountCustomerHistoryService = accountCustomerHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
