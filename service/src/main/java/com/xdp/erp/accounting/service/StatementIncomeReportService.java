@@ -45,6 +45,9 @@ public class StatementIncomeReportService {
         reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaName, collator));
         List<Long> reportCriteriaIds = reportCriteriaDTOS.stream().map(ReportCriteriaDTO::getId).collect(Collectors.toList());
 
+        if(ObjectUtils.isEmpty(reportCriteriaIds)) {
+            return new ArrayList<>();
+        }
         //Get all account criteria by report criteria ids
         List<AccountCriteriaDTO> accountCriteriaDTOS = erpMdModuleService.getAccountCriteriaByCriteriaReportIds(cid, reportCriteriaIds);
 
@@ -108,11 +111,11 @@ public class StatementIncomeReportService {
                         .filter(ac -> ac.getCriteriaId().equals(statementIncomeDTO.getCriteriaId()))
                         .collect(Collectors.toList());
                 //calculate totalThisYear
-                BigDecimal totalThisYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsThisYear, accountCriteria);
+                BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteria);
                 statementIncomeDTO.setTotalThisYear(totalThisYear);
 
                 //calculate totalPrevYear
-                BigDecimal totalPrevYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsPrevYear, accountCriteria);
+                BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteria);
                 statementIncomeDTO.setTotalPreviousYear(totalPrevYear);
             } else {
                 //have children -> calculate by child account criteria
@@ -126,12 +129,12 @@ public class StatementIncomeReportService {
                             .collect(Collectors.toList());
 
                     //calculate totalThisYear
-                    BigDecimal totalThisYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
+                    BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
                     si.setTotalThisYear(totalThisYear);
                     totalThisYearParent = totalThisYearParent.add(totalThisYear);
 
                     //calculate totalPrevYear
-                    BigDecimal totalPrevYear = calculateTotalAmountForCriteria(accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
+                    BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
                     si.setTotalPreviousYear(totalPrevYear);
                     totalPrevYearParent = totalPrevYearParent.add(totalPrevYear);
                 }
@@ -144,7 +147,7 @@ public class StatementIncomeReportService {
     }
 
 
-    private BigDecimal calculateTotalAmountForCriteria(List<AccountDTO> accountDTOS, List<Long> periodIds, List<AccountCriteriaDTO> accountCriteria) {
+    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS, List<Long> periodIds, List<AccountCriteriaDTO> accountCriteria) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
             //get account code from list all account
@@ -164,7 +167,7 @@ public class StatementIncomeReportService {
                             && (Objects.isNull(toAccountCode) || acc.getRefAccountCode() <= toAccountCode))
                     .map(AccountDTO::getId)
                     .collect(Collectors.toList());
-            List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(accountIds, periodIds);
+            List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
             BigDecimal totalPerCriteria = sumBalanceAccountHistory(accountCriteriaDTO.getType(), accountHistories);
             totalAmount = totalAmount.add(totalPerCriteria);
         }

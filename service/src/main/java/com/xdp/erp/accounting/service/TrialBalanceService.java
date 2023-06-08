@@ -59,7 +59,7 @@ public class TrialBalanceService {
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
 
-        List<AccountHistory> accountHistory = accountHistoryRepo.reportTrialBalance(accountIds, periodIds);
+        List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
         for (AccountDTO accountDTO : listAccount) {
 
