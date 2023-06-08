@@ -95,13 +95,40 @@ public class ExRateEvaluateService {
 
         ExRateEvaluate obj = ExRateEvaluate.of(cid, uid, exRateDTO);
 
-        //check create ERE
+        //check ERE existed
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
             var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getPeriodId());
             if(validERECreate.size() > 0){
                 throw new BusinessException(errorMessage("ERE_existed"));
             }
         }
+
+        //check use existed exchangeRate
+//        var currentExRateDTOList = ereRateRepo.getCurrentERERate(cid, request.getFiscalYearId(), request.getPeriodId());
+//        var currentRateIds = new HashSet<Long>();
+//        for (var currentRate : currentExRateDTOList) {
+//            currentRateIds.add(currentRate.getExchangeRateId());
+//        }
+//        var currentRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, currentRateIds.stream().collect(Collectors.toList()));
+//
+//        var fromCurrentCurrencyIds = new HashSet<Long>();
+//        for (var currentCurrency : currentRateDTO){
+//            fromCurrentCurrencyIds.add(currentCurrency.getFromCurrency());
+//        }
+//
+//        var requestRateIds = new HashSet<Long>();
+//        for (var requestRate : request.getExRateDTOList()) {
+//            requestRateIds.add(requestRate.getExchangeRateId());
+//        }
+//        var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
+
+
+//        var fromRequestCurrencyIds = new HashSet<Long>();
+//        for (var requestCurrency : requestRateDTO){
+//            fromRequestCurrencyIds.add(requestCurrency.getFromCurrency());
+//        }
+
+
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -697,18 +724,33 @@ public class ExRateEvaluateService {
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.rejected.v())) {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
+                //update exchange rate evaluate header
                 EREHeader.setApprovedBy(salePerson.getId());
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
-                var exchangeRateIds = new HashSet<Long>();
+//                var listERERateDTO = new ArrayList<ERERateDTO>();
+//
+//                for (var ereRateDTO : listERERate) {
+//                    ERERate ereRate = ERERate.of(cid, uid, ereRateDTO);
+//                    ereRate.setCompanyId(cid);
+//                    ereRate.setCreateBy(uid);
+//                    ereRate.setUpdateBy(uid);
+//                    ereRate.setStatus(ereRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereRateDTO.getStatus());
+//                    ereRate.setExRateEvaluateId(obj.getId());
+//
+//                    ereRate = ereRateRepo.save(ereRate);
+//
+//                    listERERate.add(ereRate.toDTO());
+//                    result.setExRateDTOList(listERERate);
+//                }
 
+                var exchangeRateIds = new HashSet<Long>();
                 for (var ereRate : listERERate) {
                     exchangeRateIds.add(ereRate.getExchangeRateId());
                 }
-
                 var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
 
                 var fromCurrencyIds = new HashSet<Long>();
