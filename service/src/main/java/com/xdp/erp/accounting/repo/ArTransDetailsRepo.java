@@ -39,4 +39,9 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("companyId") Long cid
             ,@Param("clearingStatus") Integer clearingStatus);
 
+    @Query(value = "select a " +
+            " from ArTransDetails a " +
+            " where a.status = 1 and a.companyId = :cid " +
+            " and a.customerId = :customerId")
+    List<ArTransDetails> findAllByCidAndCustomerId(Long cid, Long customerId);
 }

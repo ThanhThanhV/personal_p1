@@ -957,6 +957,59 @@ public class ApTransHeaderService {
 
         return result;
     }
+
+    public Page<ApVendorDTO> searchApCustomer(Long cid, String uid, Long vendorId, String search, Pageable pageable) {
+        List<ApVendorDTO> apVendorDTOS = new ArrayList<>();
+        List<VendorDTO> allVendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
+        List<VendorDTO> vendorDTOS = new ArrayList<>();
+        for (VendorDTO vendorDTO : allVendorDTOs) {
+            boolean isValid = false;
+            if (StringUtils.equals(search,"#") || StringUtils.contains(vendorDTO.getVendorCode().toLowerCase(), search.toLowerCase())) {
+                isValid = true;
+            }
+            if (isValid && vendorId != null && !vendorDTO.getId().equals(vendorId)) {
+                isValid = false;
+            }
+            if (isValid) {
+                vendorDTOS.add(vendorDTO);
+            }
+        }
+        for (VendorDTO vendorDTO : vendorDTOS) {
+            ApVendorDTO apVendorDTO = new ApVendorDTO();
+            apVendorDTO.setVendorId(vendorDTO.getId());
+            apVendorDTO.setVendorName(vendorDTO.getVendorName());
+            apVendorDTO.setVendorCode(vendorDTO.getVendorCode());
+            apVendorDTO.setAddress1(vendorDTO.getAddress1());
+            apVendorDTO.setAddress2(vendorDTO.getAddress2());
+            apVendorDTO.setContactName(vendorDTO.getContactName());
+            apVendorDTO.setTaxCode(vendorDTO.getTaxCode());
+            apVendorDTO.setContactPhone(vendorDTO.getContactPhone());
+
+            apVendorDTOS.add(apVendorDTO);
+        }
+        calculateArCustomer(apVendorDTOS, cid);
+        int start = (int) pageable.getOffset();
+
+        final int end = Math.min((start + pageable.getPageSize()), apVendorDTOS.size());
+
+        final Page<ApVendorDTO> result = new PageImpl<>(apVendorDTOS.subList(start, end), pageable, apVendorDTOS.size());
+
+        return result;
+    }
+
+    private void calculateArCustomer(List<ApVendorDTO> apVendorDTOS, Long cid) {
+        for (ApVendorDTO apVendorDTO : apVendorDTOS) {
+            List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCidAndVendorId(cid, apVendorDTO.getVendorId());
+            for (ApTransDetails apTransDetail : apTransDetails) {
+                if (apTransDetail.getRecordType().equals(Constants.AR_DOC_TYPE.downPayment.v())) {
+                    apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(apTransDetail.getLocalAmount()));
+                } else {
+                    apVendorDTO.setDept(apVendorDTO.getDept().add(apTransDetail.getLocalAmount()));
+                }
+            }
+            apVendorDTO.setDeptRemain(apVendorDTO.getDept().add(apVendorDTO.getDownPayment()));
+        }
+    }
 //
 //    public Page<ArDocument> searchAllDocument(Long cid, String uid, Long customerId, Date fromDate, Date toDate, String search, String transStageIds, Pageable pageable) {
 //
