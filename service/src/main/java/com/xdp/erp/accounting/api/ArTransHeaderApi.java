@@ -303,4 +303,26 @@ public class ArTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/search-ar-customer")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all ArTrans of customer"
+            , description = "Search all ArTrans of customer by customerCode or customerId "
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchArCustomer(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "search", defaultValue = "#", required = false) String search
+            , @RequestParam(value = "customerId", required = false) Long customerId
+            , Pageable pageable) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchArCustomer(cid, uid, customerId, search, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

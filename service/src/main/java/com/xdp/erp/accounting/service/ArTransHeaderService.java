@@ -1000,5 +1000,57 @@ public class ArTransHeaderService {
         return result;
     }
 
+    public Page<ArCustomerDTO> searchArCustomer(Long cid, String uid, Long customerId, String search, Pageable pageable) {
+        List<ArCustomerDTO> arCustomerDTOS = new ArrayList<>();
+        List<CustomerDTO> allCustomerDTO = erpMdModuleService.getAllCustomerByCid(cid, uid);
+        List<CustomerDTO> customerDTOS = new ArrayList<>();
+        for (CustomerDTO customerDTO : allCustomerDTO) {
+            boolean isValid = false;
+            if (StringUtils.equals(search,"#") || StringUtils.contains(customerDTO.getCustomerCode().toLowerCase(), search.toLowerCase())) {
+                isValid = true;
+            }
+            if (isValid && customerId != null && !customerDTO.getId().equals(customerId)) {
+                isValid = false;
+            }
+            if (isValid) {
+                customerDTOS.add(customerDTO);
+            }
+        }
+        for (CustomerDTO customerDTO : customerDTOS) {
+            ArCustomerDTO arCustomerDTO = new ArCustomerDTO();
+            arCustomerDTO.setCustomerId(customerDTO.getId());
+            arCustomerDTO.setCustomerName(customerDTO.getCustomerName());
+            arCustomerDTO.setCustomerCode(customerDTO.getCustomerCode());
+            arCustomerDTO.setAddress1(customerDTO.getAddress1());
+            arCustomerDTO.setAddress2(customerDTO.getAddress2());
+            arCustomerDTO.setContactName(customerDTO.getContactName());
+            arCustomerDTO.setTaxCode(customerDTO.getTaxCode());
+            arCustomerDTO.setContactPhone(customerDTO.getContactPhone());
+
+            arCustomerDTOS.add(arCustomerDTO);
+        }
+        calculateArCustomer(arCustomerDTOS, cid);
+        int start = (int) pageable.getOffset();
+
+        final int end = Math.min((start + pageable.getPageSize()), arCustomerDTOS.size());
+
+        final Page<ArCustomerDTO> result = new PageImpl<>(arCustomerDTOS.subList(start, end), pageable, arCustomerDTOS.size());
+
+        return result;
+    }
+
+    private void calculateArCustomer(List<ArCustomerDTO> arCustomerDTOS, Long cid) {
+        for (ArCustomerDTO arCustomerDTO : arCustomerDTOS) {
+            List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCidAndCustomerId(cid, arCustomerDTO.getCustomerId());
+            for (ArTransDetails arTransDetail : arTransDetails) {
+                if (arTransDetail.getRecordType().equals(Constants.AR_DOC_TYPE.downPayment.v())) {
+                    arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(arTransDetail.getLocalAmount()));
+                } else {
+                    arCustomerDTO.setDept(arCustomerDTO.getDept().add(arTransDetail.getLocalAmount()));
+                }
+            }
+            arCustomerDTO.setDeptRemain(arCustomerDTO.getDept().add(arCustomerDTO.getDownPayment()));
+        }
+    }
 }
 

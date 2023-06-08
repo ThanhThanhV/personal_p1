@@ -45,4 +45,10 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> listByClearingStatus(
             @Param("companyId") Long cid
             ,@Param("clearingStatus") Integer clearingStatus);
+
+    @Query(value = "select a " +
+            " from ApTransDetails a " +
+            " where a.status = 1 and a.companyId = :cid " +
+            " and a.vendorId = :vendorId")
+    List<ApTransDetails> findAllByCidAndVendorId(Long cid, Long vendorId);
 }

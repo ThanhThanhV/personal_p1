@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
@@ -817,5 +818,83 @@ public class ErpMdModuleService {
         result = body.getData();
 
         return result;
+    }
+
+    public List<CustomerDTO> getAllCustomerByCid(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+        headers.set("status", String.valueOf(Constants.STATE_ACTIVE));
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<CustomerDTO> customerDTOS = new ArrayList<>();
+        for (Map<String,Object> rs : result) {
+            CustomerDTO customerDTO = new CustomerDTO();
+            customerDTO.setCustomerCode((String) rs.get("customerCode"));
+            customerDTO.setCustomerName((String) rs.get("customerName"));
+            customerDTO.setId((Long) rs.get("id"));
+            customerDTO.setAddress1((String) rs.get("address1"));
+            customerDTO.setAddress2((String) rs.get("address2"));
+            customerDTO.setContactName((String) rs.get("contactName"));
+            customerDTO.setContactPhone((String) rs.get("contactPhone"));
+            customerDTO.setTaxCode((String) rs.get("taxCode"));
+
+            customerDTOS.add(customerDTO);
+        }
+        return customerDTOS;
+    }
+
+    public List<VendorDTO> getAllVendorByCid(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+        headers.set("status", String.valueOf(Constants.STATE_ACTIVE));
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<VendorDTO> vendorDTOS = new ArrayList<>();
+        for (Map<String,Object> rs : result) {
+            VendorDTO vendorDTO = new VendorDTO();
+            vendorDTO.setVendorCode((String) rs.get("vendorCode"));
+            vendorDTO.setVendorName((String) rs.get("vendorName"));
+            vendorDTO.setId((Long) rs.get("id"));
+            vendorDTO.setAddress1((String) rs.get("address1"));
+            vendorDTO.setAddress2((String) rs.get("address2"));
+            vendorDTO.setContactName((String) rs.get("contactName"));
+            vendorDTO.setContactPhone((String) rs.get("contactPhone"));
+            vendorDTO.setTaxCode((String) rs.get("taxCode"));
+
+            vendorDTOS.add(vendorDTO);
+        }
+        return vendorDTOS;
     }
 }

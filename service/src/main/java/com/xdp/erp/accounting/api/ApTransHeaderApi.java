@@ -334,4 +334,25 @@ public class ApTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/search-ap-vendor")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all ap trans vendor"
+            , description = "Search all ApTrans with vendorCode or vendorId "
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchApVendor(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "search", defaultValue = "#", required = false) String search
+            , @RequestParam(value = "vendorId", required = false) Long customerId
+            , Pageable pageable) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchApCustomer(cid, uid, customerId, search, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
