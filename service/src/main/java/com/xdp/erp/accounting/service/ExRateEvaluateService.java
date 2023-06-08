@@ -13,6 +13,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.Data;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang.ObjectUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
@@ -104,31 +105,20 @@ public class ExRateEvaluateService {
         }
 
         //check use existed exchangeRate
-//        var currentExRateDTOList = ereRateRepo.getCurrentERERate(cid, request.getFiscalYearId(), request.getPeriodId());
-//        var currentRateIds = new HashSet<Long>();
-//        for (var currentRate : currentExRateDTOList) {
-//            currentRateIds.add(currentRate.getExchangeRateId());
-//        }
-//        var currentRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, currentRateIds.stream().collect(Collectors.toList()));
-//
-//        var fromCurrentCurrencyIds = new HashSet<Long>();
-//        for (var currentCurrency : currentRateDTO){
-//            fromCurrentCurrencyIds.add(currentCurrency.getFromCurrency());
-//        }
-//
-//        var requestRateIds = new HashSet<Long>();
-//        for (var requestRate : request.getExRateDTOList()) {
-//            requestRateIds.add(requestRate.getExchangeRateId());
-//        }
-//        var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
+        var currentERERate = ereRateRepo.getCurrentERERate(cid, request.getFiscalYearId(), request.getPeriodId());
 
-
-//        var fromRequestCurrencyIds = new HashSet<Long>();
-//        for (var requestCurrency : requestRateDTO){
-//            fromRequestCurrencyIds.add(requestCurrency.getFromCurrency());
-//        }
-
-
+        var requestRateIds = new HashSet<Long>();
+        for (var requestRate : request.getExRateDTOList()) {
+            requestRateIds.add(requestRate.getExchangeRateId());
+        }
+        var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
+        for (var requestCurrency : requestRateDTO){
+            var currentRate = currentERERate.stream().filter(x -> x.getFromCurrencyId().equals(requestCurrency.getFromCurrency())).findFirst();
+            if (currentRate.isPresent()) {
+                ERERateDTO match = request.getExRateDTOList().stream().filter(x -> x.getExchangeRateId().equals(requestCurrency.getId())).findFirst().orElse(null);
+                match.setExchangeRateId(currentRate.get().getExchangeRateId());
+            }
+        }
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -236,7 +226,6 @@ public class ExRateEvaluateService {
 
                 //accountId
                 ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
-                // +Partner
 
                 //documentNumber
                 ereItem.setDocumentNumber(item.get("documentNumber").toString());
@@ -296,11 +285,7 @@ public class ExRateEvaluateService {
         var result = new ArrayList<EREPostingDTO>();
         var link = 0;
         var postingAccount = new AccountDTO();
-//        var diffExRateKey = "diffExRate";
-//        var transactionAmountKey = "transactionAmount";
-//        Map<String, Map<String,BigDecimal>> sumAccountAndCurrency = new HashMap<>();
 
-        //reEvaluateAccount
         Set<Long> reEvaluateAccountId = new HashSet<Long>(){{
             add(EREHeader.getReEvaluateAccountId());
         }};
@@ -731,27 +716,23 @@ public class ExRateEvaluateService {
 
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
-//                var listERERateDTO = new ArrayList<ERERateDTO>();
-//
-//                for (var ereRateDTO : listERERate) {
-//                    ERERate ereRate = ERERate.of(cid, uid, ereRateDTO);
-//                    ereRate.setCompanyId(cid);
-//                    ereRate.setCreateBy(uid);
-//                    ereRate.setUpdateBy(uid);
-//                    ereRate.setStatus(ereRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereRateDTO.getStatus());
-//                    ereRate.setExRateEvaluateId(obj.getId());
-//
-//                    ereRate = ereRateRepo.save(ereRate);
-//
-//                    listERERate.add(ereRate.toDTO());
-//                    result.setExRateDTOList(listERERate);
-//                }
-
                 var exchangeRateIds = new HashSet<Long>();
                 for (var ereRate : listERERate) {
                     exchangeRateIds.add(ereRate.getExchangeRateId());
                 }
                 var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
+
+                for (var obj : listERERate){
+                    var updateERERate = ereRateRepo.findByCompanyIdAndId(cid, obj.getId()).orElseThrow(() -> new EntityNotFoundException(ERERate.class, obj.getId()));
+
+                    var exchangeRate = listExchangeRateDTO.stream().filter(x -> x.getId().equals(obj.getExchangeRateId())).findFirst().orElse(null);
+                    if (exchangeRate != null) {
+                        updateERERate.setExchangeRate(exchangeRate.getExchangeRate());
+                        updateERERate.setFromCurrencyId(exchangeRate.getFromCurrency());
+                        updateERERate.setUpdateBy(uid);
+                        ereRateRepo.save(updateERERate);
+                    }
+                }
 
                 var fromCurrencyIds = new HashSet<Long>();
                 for (var exchangeRate : listExchangeRateDTO){
