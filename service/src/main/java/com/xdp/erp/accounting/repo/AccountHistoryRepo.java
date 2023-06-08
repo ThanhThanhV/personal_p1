@@ -44,19 +44,15 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     List<AccountHistory> listAccountHistoryByPeriod(@Param("companyId") Long cid,
                                                        @Param("periodId") Long periodId,
                                                        @Param("accountIds") List<Long> accountIds);
-    @Query(value = "select ah from AccountHistory ah " +
-            "where ah.periodId in (:periodIds) " +
-            "and ah.accountId in (:accountIds) ")
-    List<AccountHistory> reportTrialBalance(List<Long> accountIds, List<Long> periodIds);
 
     @Query(value = "select ah from AccountHistory ah " +
-            "where ah.periodId = :periodId " +
+            "where ah.status = 1 and ah.companyId = :cid and ah.periodId = :periodId " +
             "and ah.accountId in (:accountIds)")
-    List<AccountHistory> getAccountHistoryInRangeIdsAndPeriod(List<Long> accountIds, Long periodId);
+    List<AccountHistory> getAccountHistoryInRangeIdsAndPeriod(Long cid, List<Long> accountIds, Long periodId);
 
     @Query(value = "select ah from AccountHistory ah " +
-            "where (coalesce(:periodIds, null) is null or ah.periodId in (:periodIds)) " +
+            "where ah.status = 1 and ah.companyId = :cid and ah.periodId in (:periodIds) " +
             "and ah.accountId in (:accountIds)")
-    List<AccountHistory> getAccountHistoryInRangeIdsAndPeriodIds(List<Long> accountIds, List<Long> periodIds);
+    List<AccountHistory> getAccountHistoryInRangeIdsAndPeriodIds(Long cid, List<Long> accountIds, List<Long> periodIds);
 }
 
