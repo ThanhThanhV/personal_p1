@@ -11,6 +11,7 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
+import lombok.Data;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -94,13 +95,40 @@ public class ExRateEvaluateService {
 
         ExRateEvaluate obj = ExRateEvaluate.of(cid, uid, exRateDTO);
 
-        //check create ERE
+        //check ERE existed
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
             var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getPeriodId());
             if(validERECreate.size() > 0){
                 throw new BusinessException(errorMessage("ERE_existed"));
             }
         }
+
+        //check use existed exchangeRate
+//        var currentExRateDTOList = ereRateRepo.getCurrentERERate(cid, request.getFiscalYearId(), request.getPeriodId());
+//        var currentRateIds = new HashSet<Long>();
+//        for (var currentRate : currentExRateDTOList) {
+//            currentRateIds.add(currentRate.getExchangeRateId());
+//        }
+//        var currentRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, currentRateIds.stream().collect(Collectors.toList()));
+//
+//        var fromCurrentCurrencyIds = new HashSet<Long>();
+//        for (var currentCurrency : currentRateDTO){
+//            fromCurrentCurrencyIds.add(currentCurrency.getFromCurrency());
+//        }
+//
+//        var requestRateIds = new HashSet<Long>();
+//        for (var requestRate : request.getExRateDTOList()) {
+//            requestRateIds.add(requestRate.getExchangeRateId());
+//        }
+//        var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
+
+
+//        var fromRequestCurrencyIds = new HashSet<Long>();
+//        for (var requestCurrency : requestRateDTO){
+//            fromRequestCurrencyIds.add(requestCurrency.getFromCurrency());
+//        }
+
+
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -268,8 +296,9 @@ public class ExRateEvaluateService {
         var result = new ArrayList<EREPostingDTO>();
         var link = 0;
         var postingAccount = new AccountDTO();
-
-        Map<String, BigDecimal> sumDiffExRate = new HashMap<>();
+//        var diffExRateKey = "diffExRate";
+//        var transactionAmountKey = "transactionAmount";
+//        Map<String, Map<String,BigDecimal>> sumAccountAndCurrency = new HashMap<>();
 
         //reEvaluateAccount
         Set<Long> reEvaluateAccountId = new HashSet<Long>(){{
@@ -287,15 +316,29 @@ public class ExRateEvaluateService {
             var listPostingAccount = erpMdModuleService.listAccountByIds(cid, uid, postingAccountId );
             postingAccount = listPostingAccount.stream().filter(x -> x.getId().equals(accountingDeclaration.get().getPostingAccountId())).findFirst().orElseGet(() -> null);
         }
+        List<SumFromAccountAndCurrency> sumList = new ArrayList<>();
+        Set<String> sumListIds = new HashSet<>();
 
         for (var item : EREItems){
             String key = item.getAccountId() + "-" + item.getFromCurrencyId();
-            BigDecimal sum = sumDiffExRate.getOrDefault(key, BigDecimal.ZERO);
-            sumDiffExRate.put(key, sum.add(item.getDiffExRate()));
+            SumFromAccountAndCurrency sum;
+            if (sumListIds.contains(key)) {
+                //get sum in list by key
+                sum = sumList.stream().filter(x -> x.getKey().equals(key)).findFirst().orElseGet(() -> null);
+                sum.setDiffExRate(sum.getDiffExRate().add(item.getDiffExRate()));
+                sum.setTransactionAmount(sum.getTransactionAmount().add(item.getTransactionAmount()));
+            } else {
+                sum = new SumFromAccountAndCurrency();
+                sum.setKey(key);
+                sum.setDiffExRate(sum.getDiffExRate().add(item.getDiffExRate()));
+                sum.setTransactionAmount(sum.getTransactionAmount().add(item.getTransactionAmount()));
+                sumListIds.add(key);
+                sumList.add(sum);
+            }
         }
 
-        for (Map.Entry<String, BigDecimal> entry : sumDiffExRate.entrySet()) {
 
+        for (SumFromAccountAndCurrency entry : sumList) {
             var posting = new EREPosting();
             var cancelPosting = new EREPosting();
             var offSetPosting = new EREPosting();
@@ -310,7 +353,7 @@ public class ExRateEvaluateService {
                 posting.setFromCurrencyId(Long.parseLong(parts[1]));
             }
 
-            if (entry.getValue().compareTo(BigDecimal.ZERO) == 0) {
+            if (entry.getDiffExRate().compareTo(BigDecimal.ZERO) == 0) {
                 continue;
             }else {
                 link = link + 1;
@@ -322,13 +365,14 @@ public class ExRateEvaluateService {
 
             posting.setExchangeRateEvaluateId(EREHeader.getId());
 
-            if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+            if ((entry.diffExRate.compareTo(BigDecimal.ZERO) > 0 && entry.transactionAmount.compareTo(BigDecimal.ZERO) > 0) ||
+                    (entry.diffExRate.compareTo(BigDecimal.ZERO) < 0 && entry.transactionAmount.compareTo(BigDecimal.ZERO) < 0)) {
                 posting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-            } else if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
+            } else{
                 posting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
             }
             posting.setTransactionAmount(BigDecimal.ZERO);
-            posting.setLocalAmount(entry.getValue());
+            posting.setLocalAmount(entry.getDiffExRate());
             posting.setDocDate(EREHeader.getDocDate());
             posting.setPostingDate(EREHeader.getPostingDate());
             posting.setDescription("Exchange rate evaluation");
@@ -358,7 +402,7 @@ public class ExRateEvaluateService {
                 cancelPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             }
             cancelPosting.setTransactionAmount(BigDecimal.ZERO);
-            cancelPosting.setLocalAmount(entry.getValue());
+            cancelPosting.setLocalAmount(entry.getDiffExRate());
 
             Calendar doc = Calendar.getInstance();
             doc.setTime(EREHeader.getDocDate());
@@ -385,13 +429,15 @@ public class ExRateEvaluateService {
             offSetPosting.setAccountId(reEvaluateAccount.getId());
             offSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
 
-            if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
-                offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-            } else if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+            if ((entry.diffExRate.compareTo(BigDecimal.ZERO) > 0 && entry.transactionAmount.compareTo(BigDecimal.ZERO) > 0) ||
+                    (entry.diffExRate.compareTo(BigDecimal.ZERO) < 0 && entry.transactionAmount.compareTo(BigDecimal.ZERO) < 0)) {
                 offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+            } else{
+                offSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             }
+
             offSetPosting.setTransactionAmount(BigDecimal.ZERO);
-            offSetPosting.setLocalAmount(entry.getValue());
+            offSetPosting.setLocalAmount(entry.getDiffExRate());
             offSetPosting.setDocDate(EREHeader.getDocDate());
             offSetPosting.setPostingDate(EREHeader.getPostingDate());
             offSetPosting.setDescription("Exchange rate evaluation");
@@ -416,7 +462,7 @@ public class ExRateEvaluateService {
                 cancelOffSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             }
             cancelOffSetPosting.setTransactionAmount(BigDecimal.ZERO);
-            cancelOffSetPosting.setLocalAmount(entry.getValue());
+            cancelOffSetPosting.setLocalAmount(entry.getDiffExRate());
 
             Calendar doc1 = Calendar.getInstance();
             doc1.setTime(EREHeader.getDocDate());
@@ -678,18 +724,33 @@ public class ExRateEvaluateService {
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.rejected.v())) {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
+                //update exchange rate evaluate header
                 EREHeader.setApprovedBy(salePerson.getId());
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
-                var exchangeRateIds = new HashSet<Long>();
+//                var listERERateDTO = new ArrayList<ERERateDTO>();
+//
+//                for (var ereRateDTO : listERERate) {
+//                    ERERate ereRate = ERERate.of(cid, uid, ereRateDTO);
+//                    ereRate.setCompanyId(cid);
+//                    ereRate.setCreateBy(uid);
+//                    ereRate.setUpdateBy(uid);
+//                    ereRate.setStatus(ereRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereRateDTO.getStatus());
+//                    ereRate.setExRateEvaluateId(obj.getId());
+//
+//                    ereRate = ereRateRepo.save(ereRate);
+//
+//                    listERERate.add(ereRate.toDTO());
+//                    result.setExRateDTOList(listERERate);
+//                }
 
+                var exchangeRateIds = new HashSet<Long>();
                 for (var ereRate : listERERate) {
                     exchangeRateIds.add(ereRate.getExchangeRateId());
                 }
-
                 var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
 
                 var fromCurrencyIds = new HashSet<Long>();
@@ -822,4 +883,13 @@ public class ExRateEvaluateService {
         }
         return EREHeader.toDTO();
     }
+}
+
+@Data
+class SumFromAccountAndCurrency {
+    public String key;
+    public BigDecimal diffExRate = BigDecimal.ZERO;
+    public BigDecimal transactionAmount = BigDecimal.ZERO;
+
+    public SumFromAccountAndCurrency() {}
 }

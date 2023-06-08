@@ -301,7 +301,7 @@ public class CarryForwardService {
                         throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
                     }
                 }
-
+                //update accountHistory
                 var listCarryForwardItem = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 
                 if (!listCarryForwardItem.isEmpty()) {
@@ -309,48 +309,37 @@ public class CarryForwardService {
                         if (item.getLocalAmount().compareTo(BigDecimal.ZERO) != 0){
                             if (item.getAccountIdSender() != null) {
                                 AccountHistoryDTO accountHistoryDTO = new AccountHistoryDTO();
+
                                 accountHistoryDTO.setAccountId(item.getAccountIdSender());
                                 accountHistoryDTO.setPeriodId(carryForward.getPeriodId());
+
                                 if (item.getLocalAmount().negate().compareTo(BigDecimal.ZERO) > 0) {
                                     accountHistoryDTO.setDebitAmount(item.getLocalAmount().negate());
+                                    accountHistoryDTO.setCreditAmount(BigDecimal.ZERO);
                                 } else {
                                     accountHistoryDTO.setCreditAmount(item.getLocalAmount().negate());
+                                    accountHistoryDTO.setDebitAmount(BigDecimal.ZERO);
                                 }
                                 accountHistoryService.create(cid, uid, accountHistoryDTO);
                             }
                             if (item.getAccountIdReceiver() != null) {
                                 AccountHistoryDTO accountHistoryDTO = new AccountHistoryDTO();
+
                                 accountHistoryDTO.setAccountId(item.getAccountIdReceiver());
                                 accountHistoryDTO.setPeriodId(carryForward.getPeriodId());
+
                                 if (item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                                     accountHistoryDTO.setDebitAmount(item.getLocalAmount());
+                                    accountHistoryDTO.setCreditAmount(BigDecimal.ZERO);
                                 } else {
                                     accountHistoryDTO.setCreditAmount(item.getLocalAmount());
+                                    accountHistoryDTO.setDebitAmount(BigDecimal.ZERO);
                                 }
                                 accountHistoryService.create(cid, uid, accountHistoryDTO);
                             }
                         }
                     }
                 }
-
-                //update accountHistory
-//                var listAccountHistory = accountHistoryRepo.findByCompanyIdAndPeriodIdAndStatus(cid, carryForward.getPeriodId(), Constants.ENTITY_ACTIVE);
-//
-//                var listCFEndBalance = cfEndBalanceRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
-//
-//                for (var item : listCFEndBalance) {
-//
-//                    var accountHistory = listAccountHistory.stream().filter(x -> x.getAccountId().equals(item.getAccountId())).findFirst().orElse(new AccountHistory());
-//
-//
-//                    if (!accountHistory.isNew()) {
-//                        accountHistory.setEndBalance(item.getEndBalance());
-//                        accountHistory.setUpdateBy(uid);
-//
-//                        accountHistoryRepo.save(accountHistory);
-//                    }
-//
-//                }
 
                 //create transactionHeader
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
@@ -399,7 +388,7 @@ public class CarryForwardService {
 
                     // create transaction item
                     var listItemInSeq = carryForwardItemRepo.findByCompanyIdAndAndCarryForwardIdAndSequenceAndStatus(cid, carryForward.getId(), sequence, Constants.ENTITY_ACTIVE);
-                    BigDecimal totalLocalAmount = new BigDecimal("0.00");
+                    BigDecimal totalLocalAmount = BigDecimal.ZERO;
                     if (listItemInSeq.size() > 0) {
                         for (var item : listItemInSeq) {
                             if (item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
