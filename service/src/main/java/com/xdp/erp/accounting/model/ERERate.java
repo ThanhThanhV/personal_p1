@@ -10,6 +10,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Data
@@ -29,6 +30,13 @@ public class ERERate extends XDPBasePersistModel<Long> {
 
     @Column
     private Long exchangeRateId;
+
+    @Column
+    private Long fromCurrencyId;
+
+    @Column
+    private BigDecimal exchangeRate;
+
 
     public static ERERate of(Long cid, String uid, ERERateDTO request) {
         return ERERate.builder()
