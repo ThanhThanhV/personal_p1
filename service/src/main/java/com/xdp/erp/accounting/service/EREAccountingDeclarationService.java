@@ -130,6 +130,7 @@ public class EREAccountingDeclarationService {
             }
         }
 
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
 
