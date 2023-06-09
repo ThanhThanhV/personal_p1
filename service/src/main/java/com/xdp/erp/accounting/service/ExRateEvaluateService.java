@@ -332,7 +332,7 @@ public class ExRateEvaluateService {
             var cancelOffSetPosting = new EREPosting();
 
             String[] parts = entry.getKey().split("-");
-            if (accountingDeclaration != null){
+            if (accountingDeclaration.get().getPostingAccountId() != null){
                 posting.setAccountId(postingAccount.getId());
                 posting.setFromCurrencyId(postingAccount.getCurrencyId());
             }else{
@@ -375,7 +375,7 @@ public class ExRateEvaluateService {
             //==========================================================================================================
             cancelPosting.setExchangeRateEvaluateId(EREHeader.getId());
 
-            if (accountingDeclaration != null){
+            if (accountingDeclaration.get().getPostingAccountId() != null){
                 cancelPosting.setAccountId(postingAccount.getId());
                 cancelPosting.setFromCurrencyId(postingAccount.getCurrencyId());
             }else{
