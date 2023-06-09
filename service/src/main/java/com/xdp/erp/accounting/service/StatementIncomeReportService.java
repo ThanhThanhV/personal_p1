@@ -42,7 +42,7 @@ public class StatementIncomeReportService {
         }
         //Get all report criteria by reportId and cid
         List<ReportCriteriaDTO> reportCriteriaDTOS = erpMdModuleService.getReportCriteriaByReportId(uid, cid, reportId);
-        reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaName, collator));
+        reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaCode, collator));
         List<Long> reportCriteriaIds = reportCriteriaDTOS.stream().map(ReportCriteriaDTO::getId).collect(Collectors.toList());
 
         if(ObjectUtils.isEmpty(reportCriteriaIds)) {
