@@ -768,7 +768,11 @@ public class ExRateEvaluateService {
                             transHeader.setPeriodId(EREHeader.getPeriodId());
                         }else{
                             var futurePeriod = erpMdModuleService.getPeriodByDate(cid, uid, accountPosting.getPostingDate());
-                            transHeader.setPeriodId(futurePeriod.getId());
+                            if (futurePeriod != null) {
+                                transHeader.setPeriodId(futurePeriod.getId());
+                            }else {
+                                throw new BusinessException(errorMessage("future-period-not-found"));
+                            }
                         }
                         transHeader.setSobId(EREHeader.getSobId());
                         transHeader.setSalePersonId(salePerson.getId());
