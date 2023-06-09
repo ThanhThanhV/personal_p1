@@ -43,7 +43,7 @@ public class BalanceSheetReportService {
         }
         //Get all report criteria by reportId and cid
         List<ReportCriteriaDTO> reportCriteriaDTOS = erpMdModuleService.getReportCriteriaByReportId(uid, cid, reportId);
-        reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaName, collator));
+        reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaCode, collator));
         List<Long> reportCriteriaIds = reportCriteriaDTOS.stream().map(ReportCriteriaDTO::getId).collect(Collectors.toList());
 
         if(ObjectUtils.isEmpty(reportCriteriaIds)) {
@@ -73,6 +73,7 @@ public class BalanceSheetReportService {
                 balanceSheetDTO.setCriteriaCode(reportCriteriaDTO.getCriteriaCode());
                 balanceSheetDTO.setCriteriaName(reportCriteriaDTO.getCriteriaName());
                 balanceSheetDTO.setCriteriaDisclosure(reportCriteriaDTO.getDisclosure());
+                balanceSheetDTO.setIsNegative(reportCriteriaDTO.getIsNegative());
                 balanceSheetDTO.setChildBalanceSheetDTO(reportCriteriaDTOS.stream()
                         .filter(rc -> Objects.nonNull(rc.getParentId()) && rc.getParentId().equals(balanceSheetDTO.getCriteriaId()))
                         .map(rc2 -> {
@@ -81,6 +82,7 @@ public class BalanceSheetReportService {
                             child.setCriteriaCode(rc2.getCriteriaCode());
                             child.setCriteriaName(rc2.getCriteriaName());
                             child.setCriteriaDisclosure(rc2.getDisclosure());
+                            child.setIsNegative(rc2.getIsNegative());
                             return child;
                         }).collect(Collectors.toList()));
                 balanceSheetDTOList.add(balanceSheetDTO);

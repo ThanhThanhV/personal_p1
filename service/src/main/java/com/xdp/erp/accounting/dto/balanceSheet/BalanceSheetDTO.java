@@ -19,6 +19,7 @@ public class BalanceSheetDTO {
     private String criteriaDisclosure;
     private BigDecimal openBalance;
     private BigDecimal endBalance;
+    private Boolean isNegative;
     List<BalanceSheetDTO> childBalanceSheetDTO = null;
 
 }
