@@ -296,7 +296,7 @@ public class ExRateEvaluateService {
 
         //postingAccount
         var accountingDeclaration = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, EREHeader.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
-        if (accountingDeclaration != null){
+        if (accountingDeclaration != null && accountingDeclaration.get().getPostingAccountId() != null){
             Set<Long> postingAccountId = new HashSet<Long>(){{
                 add(accountingDeclaration.get().getPostingAccountId());
             }};
@@ -716,6 +716,7 @@ public class ExRateEvaluateService {
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
+                //Update exchange rate
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
                 var exchangeRateIds = new HashSet<Long>();
@@ -735,6 +736,7 @@ public class ExRateEvaluateService {
                         ereRateRepo.save(updateERERate);
                     }
                 }
+                //
 
                 var fromCurrencyIds = new HashSet<Long>();
                 for (var exchangeRate : listExchangeRateDTO){
