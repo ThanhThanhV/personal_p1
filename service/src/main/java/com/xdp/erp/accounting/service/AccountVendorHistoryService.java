@@ -121,7 +121,7 @@ public class AccountVendorHistoryService {
             obj.setCreateBy(uid);
             obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
-            obj = repo.save(obj);
+            obj = repo.saveAndFlush(obj);
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {

@@ -62,7 +62,7 @@ public class AccountCustomerHistoryApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
-            , @RequestParam(value = "customerIds", required = false) String customerIds
+            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
