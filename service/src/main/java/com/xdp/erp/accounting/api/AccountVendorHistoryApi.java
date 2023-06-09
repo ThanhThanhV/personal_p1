@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.List;
 @RestController
 @RequestMapping("account-vendor-history")
@@ -27,4 +28,28 @@ public class AccountVendorHistoryApi {
     private final AccountVendorHistoryService service;
 
     private final ErpMdModuleService erpMdModuleService;
+
+    @GetMapping("/list-trial-balance")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by Trial Balance Report"
+            , description = "List by Trial Balance Report"
+            , tags = { "ApPaymentHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "vendorIds", required = false) String vendorIds
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.listTrialBalance(cid, uid, vendorIds, accountIds, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

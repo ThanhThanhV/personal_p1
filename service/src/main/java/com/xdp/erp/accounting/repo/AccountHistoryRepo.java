@@ -27,17 +27,6 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     @Query(value = "select ah " +
             "from AccountHistory ah " +
             "where ah.companyId =:companyId " +
-            "and ah.accountId = :accountId " +
-            "and ah.sequence = " +
-            "(select max(t1.sequence) from AccountHistory t1 where t1.accountId = : accountId ) " +
-            "and ah.status = 1")
-    Optional<AccountHistory> getAccountHistoryBySequence(@Param("companyId") Long cid,
-                                                           @Param("accountId") Long accountId);
-
-
-    @Query(value = "select ah " +
-            "from AccountHistory ah " +
-            "where ah.companyId =:companyId " +
             "and ah.periodId = :periodId " +
             "and (ah.accountId in :accountIds or 0 in :accountIds) " +
             "and ah.status = 1")

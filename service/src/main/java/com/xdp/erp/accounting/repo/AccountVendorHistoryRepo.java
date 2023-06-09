@@ -25,10 +25,13 @@ public interface AccountVendorHistoryRepo extends BaseRepo<AccountVendorHistory,
     @Query(value = "select ah " +
             "from AccountVendorHistory ah " +
             "where ah.companyId =:companyId " +
-            "and ah.periodId = :periodId " +
+            "and (ah.periodId in :periodIds or 0 in :periodIds) " +
             "and (ah.accountId in :accountIds or 0 in :accountIds) " +
+            "and (ah.vendorId in :vendorIds or 0 in :vendorIds) " +
             "and ah.status = 1")
-    List<AccountHistory> listAccountVendorHistoryByPeriod(@Param("companyId") Long cid,
-                                                          @Param("periodId") Long periodId,
-                                                          @Param("accountIds") List<Long> accountIds);
+    List<AccountVendorHistory> listTrialBalance(@Param("companyId") Long cid
+            ,@Param("periodIds") List<Long> periodIds
+            ,@Param("accountIds") List<Long> accountIds
+            ,@Param("vendorIds") List<Long> vendorIds
+    );
 }

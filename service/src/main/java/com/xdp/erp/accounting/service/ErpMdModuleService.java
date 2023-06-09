@@ -306,8 +306,13 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public PeriodDTO getMaxBeforePeriod(Long cid, String uid, Long periodId) {
+    public List<PeriodDTO> getBetweenPeriod(Long cid, String uid, Date fromDate, Date toDate) {
 
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+
+        String fromDateParam = simpleDateFormat.format(fromDate);
+
+        String toDateParam = simpleDateFormat.format(toDate);
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -320,11 +325,11 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-max-before-period").queryParam("period", periodId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-between-period").queryParam("fromDate", fromDateParam).queryParam("toDate", toDateParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
-        PeriodDTO result = null;
+        List<PeriodDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
