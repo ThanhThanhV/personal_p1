@@ -16,10 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional
@@ -123,7 +120,7 @@ public class AccountCustomerHistoryService {
             obj.setCreateBy(uid);
             obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
-            obj = repo.save(obj);
+            obj = repo.saveAndFlush(obj);
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
@@ -221,6 +218,7 @@ public class AccountCustomerHistoryService {
         List<ARTrialBalanceReportDTO> result = new ArrayList<ARTrialBalanceReportDTO>();
 
         var listCustomerIds = new ArrayList<Long>();
+        var listCustomerIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
         var listPeriodIds = new ArrayList<Long>();
 
@@ -246,11 +244,15 @@ public class AccountCustomerHistoryService {
 
         var listAccCusHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
 
+        for (var accCusHistoryTemp : listAccCusHistory) {
+            listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
+        }
+
         for (var accountLine : listAccountIds) {
             var level = 0;
             var debitAmount = BigDecimal.ZERO;
             var creditAmount = BigDecimal.ZERO;
-            for (var customerLine : listCustomerIds) {
+            for (var customerLine : listCustomerIdsTemp) {
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 resultLine.setOpenCreditAmount(BigDecimal.ZERO);
                 resultLine.setOpenDebitAmount(BigDecimal.ZERO);
