@@ -107,16 +107,18 @@ public class ExRateEvaluateService {
         //check use existed exchangeRate
         var currentERERate = ereRateRepo.getCurrentERERate(cid, request.getFiscalYearId(), request.getPeriodId());
 
-        var requestRateIds = new HashSet<Long>();
-        for (var requestRate : request.getExRateDTOList()) {
-            requestRateIds.add(requestRate.getExchangeRateId());
-        }
-        var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
-        for (var requestCurrency : requestRateDTO){
-            var currentRate = currentERERate.stream().filter(x -> x.getFromCurrencyId().equals(requestCurrency.getFromCurrency())).findFirst();
-            if (currentRate.isPresent()) {
-                ERERateDTO match = request.getExRateDTOList().stream().filter(x -> x.getExchangeRateId().equals(requestCurrency.getId())).findFirst().orElse(null);
-                match.setExchangeRateId(currentRate.get().getExchangeRateId());
+        if(currentERERate.size() > 0){
+            var requestRateIds = new HashSet<Long>();
+            for (var requestRate : request.getExRateDTOList()) {
+                requestRateIds.add(requestRate.getExchangeRateId());
+            }
+            var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
+            for (var requestCurrency : requestRateDTO){
+                var currentRate = currentERERate.stream().filter(x -> x.getFromCurrencyId().equals(requestCurrency.getFromCurrency())).findFirst();
+                if (currentRate.isPresent()) {
+                    ERERateDTO match = request.getExRateDTOList().stream().filter(x -> x.getExchangeRateId().equals(requestCurrency.getId())).findFirst().orElse(null);
+                    match.setExchangeRateId(currentRate.get().getExchangeRateId());
+                }
             }
         }
 
