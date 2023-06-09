@@ -107,16 +107,18 @@ public class ExRateEvaluateService {
         //check use existed exchangeRate
         var currentERERate = ereRateRepo.getCurrentERERate(cid, request.getFiscalYearId(), request.getPeriodId());
 
-        var requestRateIds = new HashSet<Long>();
-        for (var requestRate : request.getExRateDTOList()) {
-            requestRateIds.add(requestRate.getExchangeRateId());
-        }
-        var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
-        for (var requestCurrency : requestRateDTO){
-            var currentRate = currentERERate.stream().filter(x -> x.getFromCurrencyId().equals(requestCurrency.getFromCurrency())).findFirst();
-            if (currentRate.isPresent()) {
-                ERERateDTO match = request.getExRateDTOList().stream().filter(x -> x.getExchangeRateId().equals(requestCurrency.getId())).findFirst().orElse(null);
-                match.setExchangeRateId(currentRate.get().getExchangeRateId());
+        if(currentERERate.size() > 0){
+            var requestRateIds = new HashSet<Long>();
+            for (var requestRate : request.getExRateDTOList()) {
+                requestRateIds.add(requestRate.getExchangeRateId());
+            }
+            var requestRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, requestRateIds.stream().collect(Collectors.toList()));
+            for (var requestCurrency : requestRateDTO){
+                var currentRate = currentERERate.stream().filter(x -> x.getFromCurrencyId().equals(requestCurrency.getFromCurrency())).findFirst();
+                if (currentRate.isPresent()) {
+                    ERERateDTO match = request.getExRateDTOList().stream().filter(x -> x.getExchangeRateId().equals(requestCurrency.getId())).findFirst().orElse(null);
+                    match.setExchangeRateId(currentRate.get().getExchangeRateId());
+                }
             }
         }
 
@@ -294,7 +296,7 @@ public class ExRateEvaluateService {
 
         //postingAccount
         var accountingDeclaration = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, EREHeader.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
-        if (accountingDeclaration != null){
+        if (accountingDeclaration != null && accountingDeclaration.get().getPostingAccountId() != null){
             Set<Long> postingAccountId = new HashSet<Long>(){{
                 add(accountingDeclaration.get().getPostingAccountId());
             }};
@@ -330,7 +332,7 @@ public class ExRateEvaluateService {
             var cancelOffSetPosting = new EREPosting();
 
             String[] parts = entry.getKey().split("-");
-            if (accountingDeclaration != null){
+            if (accountingDeclaration.get().getPostingAccountId() != null){
                 posting.setAccountId(postingAccount.getId());
                 posting.setFromCurrencyId(postingAccount.getCurrencyId());
             }else{
@@ -373,7 +375,7 @@ public class ExRateEvaluateService {
             //==========================================================================================================
             cancelPosting.setExchangeRateEvaluateId(EREHeader.getId());
 
-            if (accountingDeclaration != null){
+            if (accountingDeclaration.get().getPostingAccountId() != null){
                 cancelPosting.setAccountId(postingAccount.getId());
                 cancelPosting.setFromCurrencyId(postingAccount.getCurrencyId());
             }else{
@@ -714,6 +716,7 @@ public class ExRateEvaluateService {
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
+                //Update exchange rate
                 var listERERate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid,EREHeader.getId(),Constants.ENTITY_ACTIVE);
 
                 var exchangeRateIds = new HashSet<Long>();
@@ -733,6 +736,7 @@ public class ExRateEvaluateService {
                         ereRateRepo.save(updateERERate);
                     }
                 }
+                //
 
                 var fromCurrencyIds = new HashSet<Long>();
                 for (var exchangeRate : listExchangeRateDTO){
