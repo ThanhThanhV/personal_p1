@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.repo.*;
@@ -212,12 +213,16 @@ public class AccountVendorHistoryService {
         }
         listPeriodIds.add(toPeriodDTO.getId());
 
-        var listAccCusHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
+        var listAccVenHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
 
         for (var accountLine : listAccountIds) {
             var level = 0;
-            var debitAmount = BigDecimal.ZERO;
-            var creditAmount = BigDecimal.ZERO;
+            var sumDebitAmount = BigDecimal.ZERO;
+            var sumCreditAmount = BigDecimal.ZERO;
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
             for (var vendorLine : listVendorIds) {
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 resultLine.setOpenCreditAmount(BigDecimal.ZERO);
@@ -226,19 +231,29 @@ public class AccountVendorHistoryService {
                 resultLine.setCloseDebitAmount(BigDecimal.ZERO);
                 resultLine.setDebitAmount(BigDecimal.ZERO);
                 resultLine.setCreditAmount(BigDecimal.ZERO);
-                for (var accCusHistory : listAccCusHistory) {
-                    if (vendorLine.equals(accCusHistory.getVendorId()) && accountLine.equals(accCusHistory.getAccountId())) {
-                        debitAmount = debitAmount.add(accCusHistory.getDebitAmount());
-                        creditAmount = creditAmount.add(accCusHistory.getCreditAmount());
-                        if (accCusHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
-                            resultLine.setOpenDebitAmount(accCusHistory.getOpenDebitBalance());
-                            resultLine.setOpenCreditAmount(accCusHistory.getOpenCreditBalance());
+                var debitAmount = BigDecimal.ZERO;
+                var creditAmount = BigDecimal.ZERO;
+                for (var accVenHistory : listAccVenHistory) {
+                    if (vendorLine.equals(accVenHistory.getVendorId()) && accountLine.equals(accVenHistory.getAccountId())) {
+                        debitAmount = debitAmount.add(accVenHistory.getDebitAmount());
+                        creditAmount = creditAmount.add(accVenHistory.getCreditAmount());
+                        sumDebitAmount = sumDebitAmount.add(accVenHistory.getDebitAmount());
+                        sumCreditAmount = sumCreditAmount.add(accVenHistory.getCreditAmount());
+                        if (accVenHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
+                            resultLine.setOpenDebitAmount(accVenHistory.getOpenDebitBalance());
+                            resultLine.setOpenCreditAmount(accVenHistory.getOpenCreditBalance());
+                            sumOpenCreditAmount = sumOpenCreditAmount.add(accVenHistory.getOpenCreditBalance());
+                            sumOpenDebitAmount = sumOpenDebitAmount.add(accVenHistory.getOpenDebitBalance());
                         }
-                        if (accCusHistory.getPeriodId().equals(toPeriodDTO.getId())) {
-                            if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1)
-                                resultLine.setCloseDebitAmount(accCusHistory.getEndBalance());
-                            else if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1)
-                                resultLine.setCloseCreditAmount(accCusHistory.getEndBalance());
+                        if (accVenHistory.getPeriodId().equals(toPeriodDTO.getId())) {
+                            if (accVenHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                resultLine.setCloseDebitAmount(accVenHistory.getEndBalance());
+                                sumCloseDebitAmount = sumCloseDebitAmount.add(accVenHistory.getEndBalance());
+                            }
+                            else if (accVenHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                resultLine.setCloseCreditAmount(accVenHistory.getEndBalance());
+                                sumCloseCreditAmount = sumCloseCreditAmount.add(accVenHistory.getEndBalance());
+                            }
                         }
                     }
                 }
@@ -251,6 +266,19 @@ public class AccountVendorHistoryService {
                     resultLine.setCreditAmount(creditAmount);
                     result.add(resultLine);
                 }
+            }
+            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
+                resultLine.setLevel(0);
+                resultLine.setAccountId(accountLine);
+                resultLine.setVendorId(0L);
+                resultLine.setDebitAmount(sumDebitAmount);
+                resultLine.setCreditAmount(sumCreditAmount);
+                resultLine.setOpenDebitAmount(sumOpenDebitAmount);
+                resultLine.setOpenCreditAmount(sumOpenCreditAmount);
+                resultLine.setCloseDebitAmount(sumCloseDebitAmount);
+                resultLine.setCloseCreditAmount(sumCloseCreditAmount);
+                result.add(resultLine);
             }
         }
 

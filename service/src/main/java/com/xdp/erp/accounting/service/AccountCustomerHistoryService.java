@@ -250,8 +250,12 @@ public class AccountCustomerHistoryService {
 
         for (var accountLine : listAccountIds) {
             var level = 0;
-            var debitAmount = BigDecimal.ZERO;
-            var creditAmount = BigDecimal.ZERO;
+            var sumDebitAmount = BigDecimal.ZERO;
+            var sumCreditAmount = BigDecimal.ZERO;
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
             for (var customerLine : listCustomerIdsTemp) {
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 resultLine.setOpenCreditAmount(BigDecimal.ZERO);
@@ -260,19 +264,29 @@ public class AccountCustomerHistoryService {
                 resultLine.setCloseDebitAmount(BigDecimal.ZERO);
                 resultLine.setDebitAmount(BigDecimal.ZERO);
                 resultLine.setCreditAmount(BigDecimal.ZERO);
+                var debitAmount = BigDecimal.ZERO;
+                var creditAmount = BigDecimal.ZERO;
                 for (var accCusHistory : listAccCusHistory) {
                     if (customerLine.equals(accCusHistory.getCustomerId()) && accountLine.equals(accCusHistory.getAccountId())) {
                         debitAmount = debitAmount.add(accCusHistory.getDebitAmount());
                         creditAmount = creditAmount.add(accCusHistory.getCreditAmount());
+                        sumCreditAmount = sumCreditAmount.add(accCusHistory.getCreditAmount());
+                        sumDebitAmount = sumDebitAmount.add(accCusHistory.getDebitAmount());
                         if (accCusHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
                             resultLine.setOpenDebitAmount(accCusHistory.getOpenDebitBalance());
                             resultLine.setOpenCreditAmount(accCusHistory.getOpenCreditBalance());
+                            sumOpenCreditAmount = sumOpenCreditAmount.add(accCusHistory.getOpenCreditBalance());
+                            sumOpenDebitAmount = sumOpenDebitAmount.add(accCusHistory.getOpenDebitBalance());
                         }
                         if (accCusHistory.getPeriodId().equals(toPeriodDTO.getId())) {
-                            if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1)
+                            if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
                                 resultLine.setCloseDebitAmount(accCusHistory.getEndBalance());
-                            else if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1)
+                                sumCloseDebitAmount = sumCloseDebitAmount.add(accCusHistory.getEndBalance());
+                            }
+                            else if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
                                 resultLine.setCloseCreditAmount(accCusHistory.getEndBalance());
+                                sumCloseCreditAmount = sumCloseCreditAmount.add(accCusHistory.getEndBalance());
+                            }
                         }
                     }
                 }
@@ -285,6 +299,19 @@ public class AccountCustomerHistoryService {
                     resultLine.setCreditAmount(creditAmount);
                     result.add(resultLine);
                 }
+            }
+            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
+                resultLine.setLevel(0);
+                resultLine.setAccountId(accountLine);
+                resultLine.setCustomerId(0L);
+                resultLine.setDebitAmount(sumDebitAmount);
+                resultLine.setCreditAmount(sumCreditAmount);
+                resultLine.setOpenDebitAmount(sumOpenDebitAmount);
+                resultLine.setOpenCreditAmount(sumOpenCreditAmount);
+                resultLine.setCloseDebitAmount(sumCloseDebitAmount);
+                resultLine.setCloseCreditAmount(sumCloseCreditAmount);
+                result.add(resultLine);
             }
         }
 
