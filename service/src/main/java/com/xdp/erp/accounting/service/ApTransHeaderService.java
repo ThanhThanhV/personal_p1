@@ -958,7 +958,7 @@ public class ApTransHeaderService {
         return result;
     }
 
-    public Page<ApVendorDTO> searchApCustomer(Long cid, String uid, Long vendorId, String search, Pageable pageable) {
+    public Page<ApVendorDTO> searchApVendor(Long cid, String uid, Long vendorId, String search, Pageable pageable) {
         List<ApVendorDTO> apVendorDTOS = new ArrayList<>();
         List<VendorDTO> allVendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
         List<VendorDTO> vendorDTOS = new ArrayList<>();
