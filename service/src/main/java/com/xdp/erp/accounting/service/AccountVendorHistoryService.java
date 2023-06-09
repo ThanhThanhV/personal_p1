@@ -10,6 +10,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -55,7 +56,7 @@ public class AccountVendorHistoryService {
     public AccountVendorHistoryDTO create(Long cid, String uid, AccountVendorHistoryDTO request) {
         valid(request);
 
-        AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), request.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+        AccountVendorHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), request.getPeriodId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
 
         if (exists.isNew()) {
 
@@ -121,7 +122,7 @@ public class AccountVendorHistoryService {
             obj.setCreateBy(uid);
             obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
-            obj = repo.saveAndFlush(obj);
+            obj = repo.save(obj);
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
