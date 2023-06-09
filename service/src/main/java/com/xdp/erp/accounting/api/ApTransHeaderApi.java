@@ -1,11 +1,8 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
-import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.lib.annotation.ActionMapping;
@@ -350,7 +347,7 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "vendorId", required = false) Long customerId
             , Pageable pageable) {
         try{
-            return ResponseUtils.handlerSuccess(service.searchApCustomer(cid, uid, customerId, search, pageable));
+            return ResponseUtils.handlerSuccess(service.searchApVendor(cid, uid, customerId, search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
