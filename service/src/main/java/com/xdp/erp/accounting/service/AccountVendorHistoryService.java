@@ -15,10 +15,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional
@@ -190,6 +187,7 @@ public class AccountVendorHistoryService {
         List<APTrialBalanceReportDTO> result = new ArrayList<APTrialBalanceReportDTO>();
 
         var listVendorIds = new ArrayList<Long>();
+        var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
         var listPeriodIds = new ArrayList<Long>();
 
@@ -215,6 +213,10 @@ public class AccountVendorHistoryService {
 
         var listAccVenHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
 
+        for (var accVenHistoryTemp : listAccVenHistory) {
+            listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
+        }
+
         for (var accountLine : listAccountIds) {
             var level = 0;
             var sumDebitAmount = BigDecimal.ZERO;
@@ -223,7 +225,7 @@ public class AccountVendorHistoryService {
             var sumOpenCreditAmount = BigDecimal.ZERO;
             var sumCloseDebitAmount = BigDecimal.ZERO;
             var sumCloseCreditAmount = BigDecimal.ZERO;
-            for (var vendorLine : listVendorIds) {
+            for (var vendorLine : listVendorIdsTemp) {
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 resultLine.setOpenCreditAmount(BigDecimal.ZERO);
                 resultLine.setOpenDebitAmount(BigDecimal.ZERO);
