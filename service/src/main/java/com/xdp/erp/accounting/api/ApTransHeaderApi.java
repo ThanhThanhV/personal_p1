@@ -344,10 +344,10 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "search", defaultValue = "#", required = false) String search
-            , @RequestParam(value = "vendorId", required = false) Long customerId
+            , @RequestParam(value = "vendorIds", required = false) String vendorIdStr
             , Pageable pageable) {
         try{
-            return ResponseUtils.handlerSuccess(service.searchApVendor(cid, uid, customerId, search, pageable));
+            return ResponseUtils.handlerSuccess(service.searchApVendor(cid, uid, vendorIdStr, search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

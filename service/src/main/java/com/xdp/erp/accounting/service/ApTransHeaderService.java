@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
@@ -955,7 +956,11 @@ public class ApTransHeaderService {
         return result;
     }
 
-    public Page<ApVendorDTO> searchApVendor(Long cid, String uid, Long vendorId, String search, Pageable pageable) {
+    public Page<ApVendorDTO> searchApVendor(Long cid, String uid, String vendorIdStr, String search, Pageable pageable) {
+        List<Long> vendorIds = new ArrayList<>();
+        if(vendorIdStr != null && !vendorIdStr.isBlank()) {
+            vendorIds = Arrays.stream(vendorIdStr.split(",")).map(Long::parseLong).collect(Collectors.toList());
+        }
         List<ApVendorDTO> apVendorDTOS = new ArrayList<>();
         List<VendorDTO> allVendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
         List<VendorDTO> vendorDTOS = new ArrayList<>();
@@ -964,7 +969,7 @@ public class ApTransHeaderService {
             if (StringUtils.equals(search,"#") || StringUtils.contains(vendorDTO.getVendorCode().toLowerCase(), search.toLowerCase())) {
                 isValid = true;
             }
-            if (isValid && vendorId != null && !vendorDTO.getId().equals(vendorId)) {
+            if (isValid && !vendorIds.contains(vendorDTO.getId())) {
                 isValid = false;
             }
             if (isValid) {
