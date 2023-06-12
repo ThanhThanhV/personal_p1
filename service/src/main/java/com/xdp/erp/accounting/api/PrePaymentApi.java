@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
+
 @RestController
 @RequestMapping("prepayment")
 @RequiredArgsConstructor
@@ -41,22 +43,23 @@ public class PrePaymentApi {
         }
     }
 
-//    @PostMapping("/get-list")
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Create PrePayment"
-//            , description = "Create PrePayment"
-//            , tags = { "PrePayment" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity getList(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            ){
-//        try {
-//            return ResponseUtils.handlerSuccess(service.createPrepayment(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("/get-list")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getList(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
+            @RequestParam(value = "toDate", required = false) Date toDate){
+        try {
+            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
