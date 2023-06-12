@@ -316,10 +316,10 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "search", defaultValue = "#", required = false) String search
-            , @RequestParam(value = "customerId", required = false) Long customerId
+            , @RequestParam(value = "customerIds", required = false) String customerIdStr
             , Pageable pageable) {
         try{
-            return ResponseUtils.handlerSuccess(service.searchArCustomer(cid, uid, customerId, search, pageable));
+            return ResponseUtils.handlerSuccess(service.searchArCustomer(cid, uid, customerIdStr, search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
