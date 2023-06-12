@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.request;
+package com.xdp.erp.accounting.request.prePayment;
 
 import lombok.Data;
 
@@ -10,5 +10,5 @@ public class CreatePrePaymentSettingRequest {
     private Long acctReceived;
     private BigDecimal rateReceived;
     private BigDecimal amtReceived;
-    private Object allocation;
+    private PrePaymentAlloRequest allocationRequest;
 }

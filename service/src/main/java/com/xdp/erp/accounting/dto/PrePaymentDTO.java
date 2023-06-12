@@ -33,6 +33,8 @@ public class PrePaymentDTO {
 
     private BigDecimal allocationInit;
 
+    private BigDecimal allocationPerPeriod;
+
     private BigDecimal allocationAmt;
 
     private BigDecimal allocationRemain;

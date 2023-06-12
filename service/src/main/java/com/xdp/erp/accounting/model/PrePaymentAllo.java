@@ -27,24 +27,24 @@ public class PrePaymentAllo extends XDPBasePersistModel<Long> {
     @Column
     private Long prepaymentSettingId;
     @Column
-    private Long segment1_object_id;
+    private Long segment1ObjectId;
     @Column
-    private Long segment2_object_id;
+    private Long segment2ObjectId;
     @Column
-    private Long segment3_object_id;
+    private Long segment3ObjectId;
     @Column
-    private Long segment4_object_id;
+    private Long segment4ObjectId;
     @Column
-    private Long segment5_object_id;
+    private Long segment5ObjectId;
     @Column
-    private Long segment6_object_id;
+    private Long segment6ObjectId;
     @Column
-    private Long segment7_object_id;
+    private Long segment7ObjectId;
     @Column
-    private Long segment8_object_id;
+    private Long segment8ObjectId;
     @Column
-    private Long segment9_object_id;
+    private Long segment9ObjectId;
     @Column
-    private Long segment10_object_id;
+    private Long segment10ObjectId;
 }
 

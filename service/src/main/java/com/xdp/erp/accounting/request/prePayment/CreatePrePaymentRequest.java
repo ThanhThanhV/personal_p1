@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.request;
+package com.xdp.erp.accounting.request.prePayment;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

@@ -34,5 +34,7 @@ public class PrePaymentHis extends XDPBasePersistModel<Long> {
     private BigDecimal allowcationInit;
     @Column
     private BigDecimal allowcationAmt;
+    @Column
+    private BigDecimal allowcationRemain;
 }
 

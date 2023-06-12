@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.request.CreatePrePaymentRequest;
+import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -43,7 +43,7 @@ public class PrePaymentApi {
         }
     }
 
-    @PostMapping("/get-list")
+    @GetMapping("/get-list")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create PrePayment"
             , description = "Create PrePayment"
@@ -52,6 +52,26 @@ public class PrePaymentApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getList(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
+            @RequestParam(value = "toDate", required = false) Date toDate){
+        try {
+            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/allocate-period")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity allocatePeriod(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,

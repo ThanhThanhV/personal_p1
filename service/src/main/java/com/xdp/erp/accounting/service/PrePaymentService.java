@@ -2,25 +2,16 @@ package com.xdp.erp.accounting.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.PrePaymentDTO;
-import com.xdp.erp.accounting.model.PrePayment;
-import com.xdp.erp.accounting.model.PrePaymentHis;
-import com.xdp.erp.accounting.model.PrePaymentReference;
-import com.xdp.erp.accounting.model.PrePaymentSetting;
-import com.xdp.erp.accounting.repo.PrePaymentHisRepo;
-import com.xdp.erp.accounting.repo.PrePaymentReferenceRepo;
-import com.xdp.erp.accounting.repo.PrePaymentRepo;
-import com.xdp.erp.accounting.repo.PrePaymentSettingRepo;
-import com.xdp.erp.accounting.request.CreatePrePaymentRequest;
-import com.xdp.erp.accounting.request.CreatePrePaymentSettingRequest;
+import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
+import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Service
 public class PrePaymentService {
@@ -42,11 +33,14 @@ public class PrePaymentService {
 
     private final PrePaymentHisRepo prePaymentHisRepo;
 
-    public PrePaymentService(PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo, PrePaymentReferenceRepo prePaymentReferenceRepo, PrePaymentHisRepo prePaymentHisRepo) {
+    private final PrePaymentAlloRepo prePaymentAlloRepo;
+
+    public PrePaymentService(PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo, PrePaymentReferenceRepo prePaymentReferenceRepo, PrePaymentHisRepo prePaymentHisRepo, PrePaymentAlloRepo prePaymentAlloRepo) {
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
         this.prePaymentReferenceRepo = prePaymentReferenceRepo;
         this.prePaymentHisRepo = prePaymentHisRepo;
+        this.prePaymentAlloRepo = prePaymentAlloRepo;
     }
 
     @Transactional
@@ -80,9 +74,14 @@ public class PrePaymentService {
                 prePaymentSetting.setRateReceived(settingRequest.getRateReceived());
             }
             prePaymentSetting.setAcctReceived(settingRequest.getAcctReceived());
+
             prePaymentSetting.setCompanyId(cid);
             prePaymentSetting.setCreateBy(uid);
-            prePaymentSettingRepo.save(prePaymentSetting);
+            PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
+
+            PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
+            prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+            prePaymentAlloRepo.save(prePaymentAllo);
         }
 
         //create prepayment reference
@@ -99,13 +98,22 @@ public class PrePaymentService {
 
     public List<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Date toDate) {
         List<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate);
+        List<PrePaymentDTO> prepayments = new ArrayList<>();
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
-            BigDecimal allocationAmt = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), RoundingMode.UNNECESSARY);
-            prePaymentDTO.setAllocationAmt(allocationAmt);
+
+            BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), RoundingMode.UNNECESSARY);
+            prePaymentDTO.setAllocationAmt(allocationPerPeriod);
+
             List<PrePaymentHis> prePaymentHis = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
+            BigDecimal allocatedAmt = BigDecimal.ZERO;
+            allocatedAmt = prePaymentHis.stream().map(PrePaymentHis::getAllowcationAmt).reduce(allocatedAmt, BigDecimal::add);
+            prePaymentDTO.setAllocationAmt(allocatedAmt);
+
+            prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
+
+            prepayments.add(prePaymentDTO);
         }
-        List<PrePaymentDTO> prepayments = null;
         return prepayments;
     }
 }

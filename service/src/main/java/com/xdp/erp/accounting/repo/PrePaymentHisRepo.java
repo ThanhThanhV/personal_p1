@@ -10,6 +10,6 @@ import java.util.List;
 
 public interface PrePaymentHisRepo extends JpaRepository<PrePaymentHis, Long> {
 
-    @Query()
+    @Query(value = "select ph from PrePaymentHis ph where ph.prepaymentId = :id")
     List<PrePaymentHis> findByPrePaymentId(Long id);
 }
