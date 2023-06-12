@@ -162,11 +162,19 @@ public class StatementIncomeReportService {
                     .findFirst().orElse(new AccountDTO()).getRefAccountCode();
 
             //Get List accountIds in range from - to
-            List<Long> accountIds = accountDTOS.stream()
-                    .filter(acc -> (Objects.isNull(fromAccountCode) || fromAccountCode <= acc.getRefAccountCode())
-                            && (Objects.isNull(toAccountCode) || acc.getRefAccountCode() <= toAccountCode))
-                    .map(AccountDTO::getId)
-                    .collect(Collectors.toList());
+            List<Long> accountIds;
+            if (!Objects.isNull(toAccountCode)) {
+                accountIds = accountDTOS.stream()
+                        .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
+                                && acc.getRefAccountCode() <= toAccountCode))
+                        .map(AccountDTO::getId)
+                        .collect(Collectors.toList());
+            } else {
+                accountIds = accountDTOS.stream()
+                        .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
+                        .map(AccountDTO::getId)
+                        .collect(Collectors.toList());
+            }
             List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
             BigDecimal totalPerCriteria = sumBalanceAccountHistory(accountCriteriaDTO.getType(), accountHistories);
             totalAmount = totalAmount.add(totalPerCriteria);

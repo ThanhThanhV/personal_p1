@@ -757,7 +757,6 @@ public class ExRateEvaluateService {
                         transHeader.setApprovedDate(new Date());
                         transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
-
                         transHeader.setDescription("Exchange rate evaluate");
                         transHeader.setExchangeRateId(baseCurrency.getId());
                         transHeader.setExchangeRate(baseCurrency.getExchangeRate());
@@ -765,8 +764,15 @@ public class ExRateEvaluateService {
                         transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
                         transHeader.setDocDate(accountPosting.getDocDate());
                         transHeader.setPostingDate(accountPosting.getPostingDate());
-                        if (EREHeader != null) {
+                        if (accountPosting.getIsReverse() == 0) {
                             transHeader.setPeriodId(EREHeader.getPeriodId());
+                        }else{
+                            var futurePeriod = erpMdModuleService.getPeriodByDate(cid, uid, accountPosting.getPostingDate());
+                            if (futurePeriod != null) {
+                                transHeader.setPeriodId(futurePeriod.getId());
+                            }else {
+                                throw new BusinessException(errorMessage("future-period-not-found"));
+                            }
                         }
                         transHeader.setSobId(EREHeader.getSobId());
                         transHeader.setSalePersonId(salePerson.getId());

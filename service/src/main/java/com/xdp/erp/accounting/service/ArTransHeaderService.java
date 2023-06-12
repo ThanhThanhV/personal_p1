@@ -12,6 +12,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,7 @@ import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
@@ -997,7 +999,11 @@ public class ArTransHeaderService {
         return result;
     }
 
-    public Page<ArCustomerDTO> searchArCustomer(Long cid, String uid, Long customerId, String search, Pageable pageable) {
+    public Page<ArCustomerDTO> searchArCustomer(Long cid, String uid, String customerIdStr, String search, Pageable pageable) {
+        List<Long> customerIds = new ArrayList<>();
+        if(customerIdStr != null && !customerIdStr.isBlank()) {
+            customerIds = Arrays.stream(customerIdStr.split(",")).map(Long::parseLong).collect(Collectors.toList());
+        }
         List<ArCustomerDTO> arCustomerDTOS = new ArrayList<>();
         List<CustomerDTO> allCustomerDTO = erpMdModuleService.getAllCustomerByCid(cid, uid);
         List<CustomerDTO> customerDTOS = new ArrayList<>();
@@ -1006,7 +1012,7 @@ public class ArTransHeaderService {
             if (StringUtils.equals(search,"#") || StringUtils.contains(customerDTO.getCustomerCode().toLowerCase(), search.toLowerCase())) {
                 isValid = true;
             }
-            if (isValid && customerId != null && !customerDTO.getId().equals(customerId)) {
+            if (isValid && !ObjectUtils.isEmpty(customerIds) && !customerIds.contains(customerDTO.getId())) {
                 isValid = false;
             }
             if (isValid) {
