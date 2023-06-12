@@ -96,11 +96,14 @@ public class BalanceSheetReportService {
                         .filter(ac -> ac.getCriteriaId().equals(balanceSheetDTO.getCriteriaId()))
                         .collect(Collectors.toList());
                 //calculate open balance
-                BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO, accountCriteria);
+                BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
+                        accountCriteria, Constants.TYPE.openingBalance.v());
+
                 balanceSheetDTO.setOpenBalance(openBalance);
 
                 //calculate end balance
-                BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO, accountCriteria);
+                BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO,
+                        accountCriteria, Constants.TYPE.closingBalance.v());
                 balanceSheetDTO.setEndBalance(endBalance);
             } else {
                 //have children -> calculate by child account criteria
@@ -111,11 +114,13 @@ public class BalanceSheetReportService {
                     List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
                             .filter(ac -> ac.getCriteriaId().equals(bs.getCriteriaId()))
                             .collect(Collectors.toList());
-                    BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO, accountCriteriaEachChild);
+                    BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
+                            accountCriteriaEachChild, Constants.TYPE.openingBalance.v());
                     bs.setOpenBalance(openBalance);
                     openBalanceParent = openBalanceParent.add(openBalance);
 
-                    BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO, accountCriteriaEachChild);
+                    BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO,
+                            accountCriteriaEachChild, Constants.TYPE.closingBalance.v());
                     bs.setEndBalance(endBalance);
                     endBalanceParent = endBalanceParent.add(endBalance);
                 }
@@ -126,7 +131,8 @@ public class BalanceSheetReportService {
         return balanceSheetDTOList;
     }
 
-    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS, ExtendPeriodDTO periodDTO, List<AccountCriteriaDTO> accountCriteria) {
+    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS, ExtendPeriodDTO periodDTO,
+                                                       List<AccountCriteriaDTO> accountCriteria, Integer type) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
             //get account code from list all account
@@ -158,27 +164,20 @@ public class BalanceSheetReportService {
                         .collect(Collectors.toList());
             }
             List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriod(cid, accountIds, periodDTO.getId());
-            BigDecimal totalPerCriteria = sumBalanceAccountHistory(accountCriteriaDTO.getType(), accountHistories);
+            BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories);
             totalAmount = totalAmount.add(totalPerCriteria);
         }
         return totalAmount;
     }
 
-    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories){
+    private BigDecimal sumBalanceAccountHistory(int type, List<AccountHistory> accountHistories){
         BigDecimal totalBalance = BigDecimal.ZERO;
         for (AccountHistory ah : accountHistories) {
-            if (criteriaType == Constants.TYPE.openingBalance.v()) {
-                if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) >= 0) {
-                    totalBalance = totalBalance.add(ah.getPtdDebitBalance());
-                } else {
-                    totalBalance = totalBalance.add(ah.getPtdCreditBalance());
-                }
-            } else if (criteriaType == Constants.TYPE.closingBalance.v()) {
+            if (type == Constants.TYPE.openingBalance.v()) {
+                totalBalance = totalBalance.add(ah.getPtdDebitBalance());
+                totalBalance = totalBalance.add(ah.getPtdCreditBalance());
+            } else if (type == Constants.TYPE.closingBalance.v()) {
                 totalBalance = totalBalance.add(ah.getEndBalance());
-            } else if (criteriaType == Constants.TYPE.debtIncurred.v()) {
-                totalBalance = totalBalance.add(ah.getDebitAmount());
-            } else if (criteriaType == Constants.TYPE.creIncurred.v()) {
-                totalBalance = totalBalance.add(ah.getCreditAmount());
             }
         }
         return totalBalance;
