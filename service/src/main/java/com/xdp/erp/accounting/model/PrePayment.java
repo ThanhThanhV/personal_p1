@@ -28,7 +28,7 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column
     private String prepaymentCode;
     @Column
-    private Long prepaymentName;
+    private String prepaymentName;
     @Column
     private Integer prepaymentType;
     @Column
@@ -36,7 +36,7 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column
     private Date endDate;
     @Column
-    private Long exchangeRate;
+    private Long exchangeRateId;
     @Column(name = "prepayment_sumamt")
     private BigDecimal prepaymentSum;
     @Column
@@ -47,7 +47,7 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     private Long coaId;
     @Column
     private Integer allowStatus;
-    @Column
-    private Long cid;
+    @Column(name = "num_period")
+    private Integer numPeriodAllo;
 }
 
