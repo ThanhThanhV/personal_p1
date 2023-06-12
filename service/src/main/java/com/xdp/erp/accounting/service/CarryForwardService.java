@@ -88,6 +88,22 @@ public class CarryForwardService {
             }
         }
 
+        //valid create approved
+        var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, obj.getFiscalYearId());
+        List<Long> listPeriodId = new ArrayList<>();
+        if (!listPeriod.isEmpty()) {
+            for (var period : listPeriod) {
+                listPeriodId.add(period.getId());
+            }
+        }
+        if (!listPeriodId.isEmpty() && listPeriodId.indexOf(obj.getPeriodId()) > 0) {
+            Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(obj.getPeriodId()) - 1);
+            var cfBefore = repo.validCFApproved(cid, beforePeriodId, obj.getSobId()).orElse(new CarryForward());
+            if (cfBefore.isNew()) {
+                throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
+            }
+        }
+
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -286,21 +302,6 @@ public class CarryForwardService {
 
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-                //valid approved
-                var listPeriod = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, carryForward.getFiscalYearId());
-                List<Long> listPeriodId = new ArrayList<>();
-                if (!listPeriod.isEmpty()) {
-                    for (var period : listPeriod) {
-                        listPeriodId.add(period.getId());
-                    }
-                }
-                if (!listPeriodId.isEmpty() && listPeriodId.indexOf(carryForward.getPeriodId()) > 0) {
-                    Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(carryForward.getPeriodId()) - 1);
-                    var cfBefore = repo.validCFApproved(cid, beforePeriodId, carryForward.getSobId()).orElse(new CarryForward());
-                    if (cfBefore.isNew()) {
-                        throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
-                    }
-                }
                 //update accountHistory
                 var listCarryForwardItem = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 
