@@ -135,17 +135,28 @@ public class BalanceSheetReportService {
                             && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
                     .findFirst().orElse(new AccountDTO()).getRefAccountCode();
 
+            if (Objects.isNull(fromAccountCode)) {
+                throw new BusinessException("Not-found-account-code");
+            }
             Long toAccountCode = accountDTOS.stream()
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
                             && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
                     .findFirst().orElse(new AccountDTO()).getRefAccountCode();
 
             //Get List accountIds in range from - to
-            List<Long> accountIds = accountDTOS.stream()
-                    .filter(acc -> (Objects.isNull(fromAccountCode) || fromAccountCode <= acc.getRefAccountCode())
-                            && (Objects.isNull(toAccountCode) || acc.getRefAccountCode() <= toAccountCode))
-                    .map(AccountDTO::getId)
-                    .collect(Collectors.toList());
+            List<Long> accountIds;
+            if (!Objects.isNull(toAccountCode)) {
+                accountIds = accountDTOS.stream()
+                        .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
+                                && acc.getRefAccountCode() <= toAccountCode))
+                        .map(AccountDTO::getId)
+                        .collect(Collectors.toList());
+            } else {
+                accountIds = accountDTOS.stream()
+                        .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
+                        .map(AccountDTO::getId)
+                        .collect(Collectors.toList());
+            }
             List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriod(cid, accountIds, periodDTO.getId());
             BigDecimal totalPerCriteria = sumBalanceAccountHistory(accountCriteriaDTO.getType(), accountHistories);
             totalAmount = totalAmount.add(totalPerCriteria);
