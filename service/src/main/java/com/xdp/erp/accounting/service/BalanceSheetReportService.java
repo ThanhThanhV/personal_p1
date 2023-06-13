@@ -74,17 +74,7 @@ public class BalanceSheetReportService {
                 balanceSheetDTO.setCriteriaName(reportCriteriaDTO.getCriteriaName());
                 balanceSheetDTO.setCriteriaDisclosure(reportCriteriaDTO.getDisclosure());
                 balanceSheetDTO.setIsNegative(reportCriteriaDTO.getIsNegative());
-                balanceSheetDTO.setChildBalanceSheetDTO(reportCriteriaDTOS.stream()
-                        .filter(rc -> Objects.nonNull(rc.getParentId()) && rc.getParentId().equals(balanceSheetDTO.getCriteriaId()))
-                        .map(rc2 -> {
-                            BalanceSheetDTO child = new BalanceSheetDTO();
-                            child.setCriteriaId(rc2.getId());
-                            child.setCriteriaCode(rc2.getCriteriaCode());
-                            child.setCriteriaName(rc2.getCriteriaName());
-                            child.setCriteriaDisclosure(rc2.getDisclosure());
-                            child.setIsNegative(rc2.getIsNegative());
-                            return child;
-                        }).collect(Collectors.toList()));
+                setChildrenBalanceSheetDTO(balanceSheetDTO, reportCriteriaDTOS);
                 balanceSheetDTOList.add(balanceSheetDTO);
             }
         }
@@ -106,26 +96,10 @@ public class BalanceSheetReportService {
                         accountCriteria, Constants.TYPE.closingBalance.v());
                 balanceSheetDTO.setEndBalance(endBalance);
             } else {
-                //have children -> calculate by child account criteria
-                BigDecimal openBalanceParent = BigDecimal.ZERO;
-                BigDecimal endBalanceParent = BigDecimal.ZERO;
-                List<BalanceSheetDTO> childBalanceSheetDTO = balanceSheetDTO.getChildBalanceSheetDTO();
-                for (BalanceSheetDTO bs : childBalanceSheetDTO) {
-                    List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
-                            .filter(ac -> ac.getCriteriaId().equals(bs.getCriteriaId()))
-                            .collect(Collectors.toList());
-                    BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
-                            accountCriteriaEachChild, Constants.TYPE.openingBalance.v());
-                    bs.setOpenBalance(openBalance);
-                    openBalanceParent = openBalanceParent.add(openBalance);
-
-                    BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO,
-                            accountCriteriaEachChild, Constants.TYPE.closingBalance.v());
-                    bs.setEndBalance(endBalance);
-                    endBalanceParent = endBalanceParent.add(endBalance);
-                }
-                balanceSheetDTO.setOpenBalance(openBalanceParent);
-                balanceSheetDTO.setEndBalance(endBalanceParent);
+                getChildrenBalanceSheet(balanceSheetDTO,accountCriteriaDTOS, cid,
+                        accountDTOS, fromPeriodDTO, toPeriodDTO);
+                balanceSheetDTO.calculateOpenBalancesRecursive();
+                balanceSheetDTO.calculateEndBalancesRecursive();
             }
         }
         return balanceSheetDTOList;
@@ -181,5 +155,44 @@ public class BalanceSheetReportService {
             }
         }
         return totalBalance;
+    }
+
+    private void setChildrenBalanceSheetDTO(BalanceSheetDTO balanceSheetDTO, List<ReportCriteriaDTO> reportCriteriaDTOS) {
+        List<BalanceSheetDTO> childBalanceSheet = reportCriteriaDTOS.stream()
+                .filter(rc -> Objects.nonNull(rc.getParentId()) && rc.getParentId().equals(balanceSheetDTO.getCriteriaId()))
+                .map(rc2 -> {
+                    BalanceSheetDTO child = new BalanceSheetDTO();
+                    child.setCriteriaId(rc2.getId());
+                    child.setCriteriaCode(rc2.getCriteriaCode());
+                    child.setCriteriaName(rc2.getCriteriaName());
+                    child.setCriteriaDisclosure(rc2.getDisclosure());
+                    child.setIsNegative(rc2.getIsNegative());
+                    return child;
+                }).collect(Collectors.toList());
+        balanceSheetDTO.setChildBalanceSheetDTO(childBalanceSheet);
+        for (BalanceSheetDTO child : childBalanceSheet) {
+            setChildrenBalanceSheetDTO(child, reportCriteriaDTOS);
+        }
+    }
+
+    private BalanceSheetDTO getChildrenBalanceSheet(BalanceSheetDTO balanceSheetDTO, List<AccountCriteriaDTO> accountCriteriaDTOS,
+                                                    Long cid, List<AccountDTO> accountDTOS,
+                                                    ExtendPeriodDTO fromPeriodDTO, ExtendPeriodDTO toPeriodDTO) {
+        List<BalanceSheetDTO> childBalanceSheet = balanceSheetDTO.getChildBalanceSheetDTO();
+        for (BalanceSheetDTO child : childBalanceSheet) {
+            List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
+                    .filter(ac -> ac.getCriteriaId().equals(child.getCriteriaId()))
+                    .collect(Collectors.toList());
+            BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
+                    accountCriteriaEachChild, Constants.TYPE.openingBalance.v());
+            child.setOpenBalance(openBalance);
+
+            BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO,
+                    accountCriteriaEachChild, Constants.TYPE.closingBalance.v());
+            child.setEndBalance(endBalance);
+            getChildrenBalanceSheet(child, accountCriteriaDTOS, cid, accountDTOS, fromPeriodDTO,
+                    toPeriodDTO);
+        }
+        return balanceSheetDTO;
     }
 }
