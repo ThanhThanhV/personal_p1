@@ -174,6 +174,20 @@ public class GlTransHeaderService {
 
         var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
 
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (GlTransDetailsDTO glItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debit = debit.add(glItem.getTransactionAmount());
+            } else {
+                credit = credit.add(glItem.getTransactionAmount());
+            }
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+
         if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
             request.setDocumentNumber(obj.getDocumentNumber());
@@ -433,7 +447,6 @@ public class GlTransHeaderService {
     }
 
     public GlTransHeaderDTO editFrom(Long cid, String uid, CreateGlTransHeader request) {
-//        validateTransactionSequence(cid, request);
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new GlTransHeader());
 
@@ -511,22 +524,6 @@ public class GlTransHeaderService {
                     }
 
                     accountHistoryService.create(cid, uid, dto);
-
-
-//                    AccountHistoryBackdateDTO dto = new AccountHistoryBackdateDTO();
-//                    dto.setAccountId(item.getAccountId());
-//                    dto.setPeriodId(transactionHeader.getPeriodId());
-//                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(item.getTransactionAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                        dto.setCreditAmount(item.getTransactionAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    accountHistoryBackdateService.create(cid, uid, dto);
                 }
 
 
