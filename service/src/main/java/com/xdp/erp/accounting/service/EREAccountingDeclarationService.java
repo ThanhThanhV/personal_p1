@@ -90,6 +90,12 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
 
+//        var validUsingExRateEvaluate = repo.validUsingExRateEvaluate(cid, id);
+
+//        if (validUsingExRateEvaluate.size() > 0) {
+//            throw new BusinessException(errorMessage("ere-accounting-declaration-is-using"));
+//        }
+
         //validate account
         var listUpdateAccount = new ArrayList<Long>();
         for (var account : request.getEREAccountDTOList()) {

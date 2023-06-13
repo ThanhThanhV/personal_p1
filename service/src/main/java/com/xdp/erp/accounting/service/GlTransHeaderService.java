@@ -343,7 +343,6 @@ public class GlTransHeaderService {
 
             GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
-
             /**
              * create items from new transaction
              **/
