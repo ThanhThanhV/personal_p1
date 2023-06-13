@@ -1,25 +1,30 @@
 package com.xdp.erp.accounting.request.prePayment;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.xdp.erp.md.share.base.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
 @Data
-@AllArgsConstructor
+@SuperBuilder
 @NoArgsConstructor
-public class CreatePrePaymentRequest {
+@AllArgsConstructor
+public class CreatePrePaymentRequest extends XDPBaseDTO{
     private String prepaymentCode;
     private String prepaymentName;
     private Integer prepaymentType;
     private Long coaId;
     private Integer prepaymentMethod;
     private Long prepaymentAcct;
-    private Date startDate;
-    private Date endDate;
+    private String startDate;
+    private String endDate;
     private BigDecimal prepaymentSum;
     private Long exchangeRateId;
     private Integer numPeriods;

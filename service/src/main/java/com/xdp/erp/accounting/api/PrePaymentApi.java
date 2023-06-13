@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -24,7 +25,7 @@ public class PrePaymentApi {
 
     private final PrePaymentService service;
 
-    @PostMapping("/create")
+    @PostMapping(value = "/create",produces = "application/json")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create PrePayment"
             , description = "Create PrePayment"
@@ -44,9 +45,9 @@ public class PrePaymentApi {
     }
 
     @GetMapping("/get-list")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create PrePayment"
-            , description = "Create PrePayment"
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View PrePayment"
+            , description = "View PrePayment"
             , tags = { "PrePayment" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -74,10 +75,9 @@ public class PrePaymentApi {
     protected ResponseEntity allocatePeriod(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
-            @RequestParam(value = "toDate", required = false) Date toDate){
+            @RequestBody AllocatePeriodRequest request){
         try {
-            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate));
+            return ResponseUtils.handlerSuccess(service.viewAllocationPeriod(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

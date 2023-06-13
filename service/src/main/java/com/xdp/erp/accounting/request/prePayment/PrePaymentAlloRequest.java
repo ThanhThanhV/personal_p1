@@ -9,10 +9,11 @@ import javax.persistence.*;
 
 @Data
 @Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class PrePaymentAlloRequest{
     
-    private Long prepaymentSettingId;
-    
+
     private Long segment1ObjectId;
     
     private Long segment2ObjectId;
