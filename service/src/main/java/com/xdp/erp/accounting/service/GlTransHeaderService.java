@@ -337,20 +337,28 @@ public class GlTransHeaderService {
 
         }
 
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (GlTransDetailsDTO glItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debit = debit.add(glItem.getTransactionAmount());
+            } else {
+                credit = credit.add(glItem.getTransactionAmount());
+            }
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
 
         for (GlTransDetailsDTO item : request.getItems()) {
+
             item.setGlTransHeaderId(result.getId());
 
             GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
-            /**
-             * create items from new transaction
-             **/
-
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-
                 if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-
                     if (glTransDetails.getLocalAmount() != null) {
                         if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                             glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
@@ -361,13 +369,7 @@ public class GlTransHeaderService {
                         glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
-
             }
-
-            /**
-             * create items from old transaction
-             **/
-
             else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
                 //RecordType 1 -> 2 || RecordType 2 -> 1
                 if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -402,15 +404,12 @@ public class GlTransHeaderService {
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
             if (glTransDetails.getLocalAmount() != null) {
+                glTransDetails = glTransDetailsRepo.save(glTransDetails);
 
-
-                    glTransDetails = glTransDetailsRepo.save(glTransDetails);
-
-                    if (listAccountIdType1.contains(glTransDetails.getAccountId()) || listAccountIdType3.contains(glTransDetails.getAccountId())) {
-                        coElement.setTransactionItemId(glTransDetails.getId());
-                        coElementRepo.save(coElement);
-                    }
-
+                if (listAccountIdType1.contains(glTransDetails.getAccountId()) || listAccountIdType3.contains(glTransDetails.getAccountId())) {
+                    coElement.setTransactionItemId(glTransDetails.getId());
+                    coElementRepo.save(coElement);
+                }
             }
 
         }
