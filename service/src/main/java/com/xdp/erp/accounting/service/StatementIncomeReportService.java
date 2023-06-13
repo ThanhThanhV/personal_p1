@@ -89,6 +89,7 @@ public class StatementIncomeReportService {
                 statementIncomeDTO.setCriteriaCode(reportCriteriaDTO.getCriteriaCode());
                 statementIncomeDTO.setCriteriaName(reportCriteriaDTO.getCriteriaName());
                 statementIncomeDTO.setCriteriaDisclosure(reportCriteriaDTO.getDisclosure());
+                statementIncomeDTO.setIsNegative(reportCriteriaDTO.getIsNegative());
                 statementIncomeDTO.setChildStatementIncomeDTO(reportCriteriaDTOS.stream()
                         .filter(rc -> Objects.nonNull(rc.getParentId()) && rc.getParentId().equals(statementIncomeDTO.getCriteriaId()))
                         .map(rc2 -> {
@@ -97,6 +98,7 @@ public class StatementIncomeReportService {
                             child.setCriteriaCode(rc2.getCriteriaCode());
                             child.setCriteriaName(rc2.getCriteriaName());
                             child.setCriteriaDisclosure(rc2.getDisclosure());
+                            child.setIsNegative(rc2.getIsNegative());
                             return child;
                         }).collect(Collectors.toList()));
                 statementIncomeDTOS.add(statementIncomeDTO);
