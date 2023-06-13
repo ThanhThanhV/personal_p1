@@ -195,8 +195,6 @@ public class GlTransHeaderService {
                         if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                             glTransDetailsRepo.save(item);
                         }
-
-
                     }
 
                     for (var item : listItem) {
@@ -208,7 +206,6 @@ public class GlTransHeaderService {
                             item = glTransDetailsRepo.save(item);
                         }
                     }
-
 
                     for (var co : listCo) {
                         if (co.getTransactionItemId().equals(itemDTO.getId())) {
@@ -227,6 +224,18 @@ public class GlTransHeaderService {
 
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
+
+            for (var itemDTO : request.getItems()) {
+                for (var item : listItem) {
+                    if (item.getId().equals(itemDTO.getId())) {
+
+                        MapperUtils.copyWithoutAudit(itemDTO, item);
+
+                        item.setUpdateBy(uid);
+                        item = glTransDetailsRepo.save(item);
+                    }
+                }
+            }
 
         }
 
