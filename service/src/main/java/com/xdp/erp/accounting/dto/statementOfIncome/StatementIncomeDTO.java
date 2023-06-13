@@ -19,6 +19,7 @@ public class StatementIncomeDTO {
     private String criteriaDisclosure;
     private BigDecimal totalThisYear;
     private BigDecimal totalPreviousYear;
+    private Boolean isNegative;
     List<StatementIncomeDTO> childStatementIncomeDTO = null;
 
 }
