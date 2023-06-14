@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
 import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
@@ -90,17 +91,7 @@ public class StatementIncomeReportService {
                 statementIncomeDTO.setCriteriaName(reportCriteriaDTO.getCriteriaName());
                 statementIncomeDTO.setCriteriaDisclosure(reportCriteriaDTO.getDisclosure());
                 statementIncomeDTO.setIsNegative(reportCriteriaDTO.getIsNegative());
-                statementIncomeDTO.setChildStatementIncomeDTO(reportCriteriaDTOS.stream()
-                        .filter(rc -> Objects.nonNull(rc.getParentId()) && rc.getParentId().equals(statementIncomeDTO.getCriteriaId()))
-                        .map(rc2 -> {
-                            StatementIncomeDTO child = new StatementIncomeDTO();
-                            child.setCriteriaId(rc2.getId());
-                            child.setCriteriaCode(rc2.getCriteriaCode());
-                            child.setCriteriaName(rc2.getCriteriaName());
-                            child.setCriteriaDisclosure(rc2.getDisclosure());
-                            child.setIsNegative(rc2.getIsNegative());
-                            return child;
-                        }).collect(Collectors.toList()));
+                setChildrenStatementIncomeDTO(statementIncomeDTO, reportCriteriaDTOS);
                 statementIncomeDTOS.add(statementIncomeDTO);
             }
         }
@@ -121,27 +112,9 @@ public class StatementIncomeReportService {
                 statementIncomeDTO.setTotalPreviousYear(totalPrevYear);
             } else {
                 //have children -> calculate by child account criteria
-                BigDecimal totalThisYearParent = BigDecimal.ZERO;
-                BigDecimal totalPrevYearParent = BigDecimal.ZERO;
-
-                List<StatementIncomeDTO> childStatementIncomeDTO = statementIncomeDTO.getChildStatementIncomeDTO();
-                for (StatementIncomeDTO si : childStatementIncomeDTO) {
-                    List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
-                            .filter(ac -> ac.getCriteriaId().equals(si.getCriteriaId()))
-                            .collect(Collectors.toList());
-
-                    //calculate totalThisYear
-                    BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
-                    si.setTotalThisYear(totalThisYear);
-                    totalThisYearParent = totalThisYearParent.add(totalThisYear);
-
-                    //calculate totalPrevYear
-                    BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
-                    si.setTotalPreviousYear(totalPrevYear);
-                    totalPrevYearParent = totalPrevYearParent.add(totalPrevYear);
-                }
-                statementIncomeDTO.setTotalThisYear(totalThisYearParent);
-                statementIncomeDTO.setTotalPreviousYear(totalPrevYearParent);
+                getChildrenStatementIncome(statementIncomeDTO, accountCriteriaDTOS, cid, accountDTOS, periodIdsThisYear, periodIdsPrevYear);
+                statementIncomeDTO.calculateTotalThisYearRecursive();
+                statementIncomeDTO.calculateTotalPrevYearRecursive();
             }
 
         }
@@ -202,6 +175,51 @@ public class StatementIncomeReportService {
             }
         }
         return totalBalance;
+    }
+
+    private void setChildrenStatementIncomeDTO(StatementIncomeDTO statementIncomeDTO, List<ReportCriteriaDTO> reportCriteriaDTOS) {
+        List<StatementIncomeDTO> childStatementDTO = reportCriteriaDTOS.stream()
+                .filter(rc -> Objects.nonNull(rc.getParentId()) && rc.getParentId().equals(statementIncomeDTO.getCriteriaId()))
+                .map(rc2 -> {
+                    StatementIncomeDTO child = new StatementIncomeDTO();
+                    child.setCriteriaId(rc2.getId());
+                    child.setCriteriaCode(rc2.getCriteriaCode());
+                    child.setCriteriaName(rc2.getCriteriaName());
+                    child.setCriteriaDisclosure(rc2.getDisclosure());
+                    child.setIsNegative(rc2.getIsNegative());
+                    return child;
+                }).collect(Collectors.toList());
+        statementIncomeDTO.setChildStatementIncomeDTO(childStatementDTO);
+        for (StatementIncomeDTO child : childStatementDTO) {
+            setChildrenStatementIncomeDTO(child, reportCriteriaDTOS);
+        }
+    }
+
+    private StatementIncomeDTO getChildrenStatementIncome(StatementIncomeDTO statementIncomeDTO, List<AccountCriteriaDTO> accountCriteriaDTOS,
+                                                    Long cid, List<AccountDTO> accountDTOS,
+                                                    List<Long> periodIdsThisYear, List<Long> periodIdsPrevYear) {
+//        BigDecimal totalThisYearParent = BigDecimal.ZERO;
+//        BigDecimal totalPrevYearParent = BigDecimal.ZERO;
+        List<StatementIncomeDTO> childStatementIncomeDTO = statementIncomeDTO.getChildStatementIncomeDTO();
+        for (StatementIncomeDTO si : childStatementIncomeDTO) {
+            List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
+                    .filter(ac -> ac.getCriteriaId().equals(si.getCriteriaId()))
+                    .collect(Collectors.toList());
+
+            //calculate totalThisYear
+            BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
+            si.setTotalThisYear(totalThisYear);
+//            totalThisYearParent = totalThisYearParent.add(totalThisYear);
+
+            //calculate totalPrevYear
+            BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
+            si.setTotalPreviousYear(totalPrevYear);
+//            totalPrevYearParent = totalPrevYearParent.add(totalPrevYear);
+
+            getChildrenStatementIncome(si, accountCriteriaDTOS, cid, accountDTOS, periodIdsPrevYear,
+                    periodIdsPrevYear);
+        }
+        return statementIncomeDTO;
     }
 
 
