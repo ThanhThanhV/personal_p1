@@ -562,6 +562,8 @@ public class ArTransHeaderService {
 
         var arTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ArTransHeader());
 
+        var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             //change stage AP
@@ -637,22 +639,25 @@ public class ArTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
 
+                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
                    //Save account vendor history
-                    AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
-                    dtoCustomer.setAccountId(resultItemDTO.getAccountId());
-                    dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
-                    dtoCustomer.setCustomerId(arTransHeader.getCustomerId());
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
-                        dtoCustomer.setCreditAmount(BigDecimal.ZERO);
-                    }
+                    if (accountCustomer != null) {
+                        AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                        dtoCustomer.setAccountId(resultItemDTO.getAccountId());
+                        dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
+                        dtoCustomer.setCustomerId(arTransHeader.getCustomerId());
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                        }
 
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
-                        dtoCustomer.setDebitAmount(BigDecimal.ZERO);
-                    }
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                        }
 
-                    accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                        accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                    }
 
                     if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
