@@ -9,10 +9,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
-import com.xdp.erp.md.share.dto.CoElementDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.dto.PeriodDTO;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -244,7 +241,9 @@ public class PrePaymentService {
         createGlTransHeader.setPostingDate(settingDTO.getPostingDate());
         createGlTransHeader.setPeriodId(periodDTO.getId());
         //todo: call md get sobId
-        createGlTransHeader.setSobId(prePayment.getCoaId());
+        List<AccountClassDTO> accountClassDTOS = mdModuleService.getAllAccountClass(cid, uid);
+        AccountClassDTO accountClassDTO = accountClassDTOS.stream().filter(ac -> ac.getId().equals(prePayment.getCoaId())).findFirst().orElse(new AccountClassDTO());
+        createGlTransHeader.setSobId(accountClassDTO.getId());
         createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
 
         List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
