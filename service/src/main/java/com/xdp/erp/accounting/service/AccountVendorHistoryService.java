@@ -227,12 +227,6 @@ public class AccountVendorHistoryService {
             var sumCloseCreditAmount = BigDecimal.ZERO;
             for (var vendorLine : listVendorIdsTemp) {
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
-                resultLine.setOpenCreditAmount(BigDecimal.ZERO);
-                resultLine.setOpenDebitAmount(BigDecimal.ZERO);
-                resultLine.setCloseCreditAmount(BigDecimal.ZERO);
-                resultLine.setCloseDebitAmount(BigDecimal.ZERO);
-                resultLine.setDebitAmount(BigDecimal.ZERO);
-                resultLine.setCreditAmount(BigDecimal.ZERO);
                 var debitAmount = BigDecimal.ZERO;
                 var creditAmount = BigDecimal.ZERO;
                 for (var accVenHistory : listAccVenHistory) {
