@@ -1,11 +1,14 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.accounting.model.PrePaymentAllo;
+import com.xdp.erp.accounting.request.prePayment.PrePaymentAlloRequest;
 import jdk.jfr.Name;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Data
 @NoArgsConstructor
@@ -20,4 +23,7 @@ public class PrePaymentSettingDTO {
     private BigDecimal amtReceived;
     private BigDecimal rateReceived;
     private Integer daysAllotted;
+    private Date postingDate;
+    private PrePaymentAllo prePaymentAllo;
+
 }

@@ -9,4 +9,6 @@ import java.util.List;
 
 public interface PrePaymentAlloRepo extends JpaRepository<PrePaymentAllo, Long> {
 
+    @Query(value = "select pa from PrePaymentAllo pa where pa.prepaymentSettingId = :prePaymentSettingId")
+    PrePaymentAllo findByPrepaymentSettingId(Long prePaymentSettingId);
 }

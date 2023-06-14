@@ -9,7 +9,12 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
+import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
+import com.xdp.erp.md.share.request.CreateGlTransHeader;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +23,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
@@ -40,9 +43,14 @@ public class PrePaymentService {
 
     private final ErpMdModuleService mdModuleService;
 
+    private final GlTransHeaderService glTransHeaderService;
+
+    private final CoElementService coElementService;
+
+
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentReferenceRepo prePaymentReferenceRepo, PrePaymentHisRepo prePaymentHisRepo,
-                             PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService) {
+                             PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService, GlTransHeaderService glTransHeaderService, CoElementService coElementService) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -50,6 +58,8 @@ public class PrePaymentService {
         this.prePaymentHisRepo = prePaymentHisRepo;
         this.prePaymentAlloRepo = prePaymentAlloRepo;
         this.mdModuleService = mdModuleService;
+        this.glTransHeaderService = glTransHeaderService;
+        this.coElementService = coElementService;
     }
 
     @Transactional
@@ -157,6 +167,8 @@ public class PrePaymentService {
                     prePaymentSettingDTO.setAmtReceived(allocationPerPeriod);
                 }
             }
+            PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getPrePaymentSettingId());
+            prePaymentSettingDTO.setPrePaymentAllo(prePaymentAllo);
         }
         return prePaymentSettingDTOList;
     }
@@ -185,6 +197,7 @@ public class PrePaymentService {
         }
     }
 
+    @Transactional
     public void writeAllocationPeriod(Long cid, String uid, RecordPeriodicAllocationRequest request) {
         Calendar calendar = constructDate(request.getYear(), request.getMonth());
         Date date = calendar.getTime();
@@ -211,9 +224,89 @@ public class PrePaymentService {
             prePaymentHis.setUpdateBy(uid);
 
             prePaymentHisRepo.save(prePaymentHis);
+
+            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, request, prePayment, amtSetting, settingDTOS, periodDTO);
         }
     }
 
+    private GlTransHeaderDTO createGlTransHeader(Long cid, String uid, RecordPeriodicAllocationRequest request,
+                                                        PrePayment prePayment, BigDecimal amtSetting,
+                                                        List<PrePaymentSettingDTO> settingDTOS, PeriodDTO periodDTO) {
+        CreateGlTransHeader createGlTransHeader = new CreateGlTransHeader();
+        createGlTransHeader.setTransactionTypeId(request.getTransactionTypeId());
+        createGlTransHeader.setDocumentTypeId(request.getDocumentTypeId());
+        createGlTransHeader.setExchangeRateId(prePayment.getExchangeRateId());
+        createGlTransHeader.setDescription(prePayment.getPrepaymentName());
+        createGlTransHeader.setReferenceDocument(prePayment.getPrepaymentCode());
+        PrePaymentSettingDTO settingDTO = settingDTOS
+                .stream().filter(ps -> ps.getPrePaymentId().equals(prePayment.getId())).findFirst().orElse(null);
+        createGlTransHeader.setDocDate(settingDTO.getPostingDate()); //
+        createGlTransHeader.setPostingDate(settingDTO.getPostingDate());
+        createGlTransHeader.setPeriodId(periodDTO.getId());
+        //todo: call md get sobId
+        createGlTransHeader.setSobId(prePayment.getCoaId());
+        createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+
+        List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
+        GlTransDetailsDTO glTransDetailsDTO = new GlTransDetailsDTO();
+        glTransDetailsDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+        glTransDetailsDTO.setAccountId(prePayment.getPrepaymentAcct());
+        glTransDetailsDTO.setLocalAmount(amtSetting.multiply(BigDecimal.valueOf(-1)));
+        glTransDetailsDTO.setTransactionAmount(amtSetting.multiply(BigDecimal.valueOf(-1)));
+        transDetailsDTOS.add(glTransDetailsDTO);
+
+        for(PrePaymentSettingDTO prePaymentSettingDTO : settingDTOS) {
+            glTransDetailsDTO = new GlTransDetailsDTO();
+            glTransDetailsDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            glTransDetailsDTO.setAccountId(prePaymentSettingDTO.getAcctReceived());
+            glTransDetailsDTO.setLocalAmount(prePaymentSettingDTO.getAmtReceived());
+            glTransDetailsDTO.setTransactionAmount(prePaymentSettingDTO.getAmtReceived());
+
+            PrePaymentAllo prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
+            if (prePaymentAllo != null) {
+                glTransDetailsDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
+                glTransDetailsDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
+                glTransDetailsDTO.setSegment03(prePaymentAllo.getSegment3ObjectId());
+                glTransDetailsDTO.setSegment04(prePaymentAllo.getSegment4ObjectId());
+                glTransDetailsDTO.setSegment05(prePaymentAllo.getSegment5ObjectId());
+                glTransDetailsDTO.setSegment06(prePaymentAllo.getSegment6ObjectId());
+                glTransDetailsDTO.setSegment07(prePaymentAllo.getSegment7ObjectId());
+                glTransDetailsDTO.setSegment08(prePaymentAllo.getSegment8ObjectId());
+                glTransDetailsDTO.setSegment09(prePaymentAllo.getSegment9ObjectId());
+                glTransDetailsDTO.setSegment10(prePaymentAllo.getSegment10ObjectId());
+            }
+            transDetailsDTOS.add(glTransDetailsDTO);
+
+            createCoElement(cid, uid, prePaymentSettingDTO);
+        }
+        createGlTransHeader.setItems(transDetailsDTOS);
+        GlTransHeaderDTO transHeaderDTO = glTransHeaderService.create(cid, uid, createGlTransHeader);
+
+        return transHeaderDTO;
+    }
+
+    private void createCoElement(Long cid, String uid, PrePaymentSettingDTO prePaymentSettingDTO) {
+        if (prePaymentSettingDTO.getPrePaymentAllo() != null) {
+            CoElementDTO coElementDTO = new CoElementDTO();
+            coElementDTO.setAccountId(prePaymentSettingDTO.getAcctReceived());
+            coElementDTO.setLocalAmount(prePaymentSettingDTO.getAmtReceived());
+            coElementDTO.setOriginalAmount(prePaymentSettingDTO.getAmtReceived());
+            coElementDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            PrePaymentAllo prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
+            coElementDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
+            coElementDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
+            coElementDTO.setSegment03(prePaymentAllo.getSegment3ObjectId());
+            coElementDTO.setSegment04(prePaymentAllo.getSegment4ObjectId());
+            coElementDTO.setSegment05(prePaymentAllo.getSegment5ObjectId());
+            coElementDTO.setSegment06(prePaymentAllo.getSegment6ObjectId());
+            coElementDTO.setSegment07(prePaymentAllo.getSegment7ObjectId());
+            coElementDTO.setSegment08(prePaymentAllo.getSegment8ObjectId());
+            coElementDTO.setSegment09(prePaymentAllo.getSegment9ObjectId());
+            coElementDTO.setSegment10(prePaymentAllo.getSegment10ObjectId());
+
+            coElementService.create(cid, uid, coElementDTO);
+        }
+    }
     private void validateWritePrepaymentRequest(List<PrePayment> prePayments, List<PrePaymentSettingDTO> settingDTOS) {
         for (PrePayment prePayment : prePayments) {
             //so tien da phan bo
