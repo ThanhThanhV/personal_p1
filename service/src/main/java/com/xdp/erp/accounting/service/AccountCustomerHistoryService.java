@@ -182,14 +182,20 @@ public class AccountCustomerHistoryService {
         return obj.toDTO();
     }
 
-    public List<AccountCustomerHistoryDTO> getEndBalanceCreditManagement(Long cid, String uid, Long customerId, String accountIds) {
+    public List<AccountCustomerHistoryDTO> getEndBalanceCreditManagement(Long cid, String uid, Long customerId) {
 
         List<AccountCustomerHistoryDTO> result = new ArrayList<AccountCustomerHistoryDTO>();
 
         var listAccountIds = new ArrayList<Long>();
 
-        for (var accountId : accountIds.split(",")) {
-            listAccountIds.add(Long.parseLong(accountId));
+//        for (var accountId : accountIds.split(",")) {
+//            listAccountIds.add(Long.parseLong(accountId));
+//        }
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+        for (var account : listAccount) {
+            listAccountIds.add(account.getId());
         }
 
         Date date = new Date();
@@ -258,12 +264,6 @@ public class AccountCustomerHistoryService {
             var sumCloseCreditAmount = BigDecimal.ZERO;
             for (var customerLine : listCustomerIdsTemp) {
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
-                resultLine.setOpenCreditAmount(BigDecimal.ZERO);
-                resultLine.setOpenDebitAmount(BigDecimal.ZERO);
-                resultLine.setCloseCreditAmount(BigDecimal.ZERO);
-                resultLine.setCloseDebitAmount(BigDecimal.ZERO);
-                resultLine.setDebitAmount(BigDecimal.ZERO);
-                resultLine.setCreditAmount(BigDecimal.ZERO);
                 var debitAmount = BigDecimal.ZERO;
                 var creditAmount = BigDecimal.ZERO;
                 for (var accCusHistory : listAccCusHistory) {

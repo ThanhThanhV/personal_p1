@@ -41,10 +41,9 @@ public class AccountCustomerHistoryApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "CustomerId") @RequestParam Long customerId
-            , @RequestParam(value = "accountIds", required = false) String accountIds
     ){
         try {
-            return ResponseUtils.handlerSuccess(service.getEndBalanceCreditManagement(cid, uid, customerId, accountIds));
+            return ResponseUtils.handlerSuccess(service.getEndBalanceCreditManagement(cid, uid, customerId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

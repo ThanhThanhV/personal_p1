@@ -21,15 +21,15 @@ public class ARTrialBalanceReportDTO {
 
     private Long customerId;
 
-    private BigDecimal openDebitAmount;
+    private BigDecimal openDebitAmount = BigDecimal.ZERO;
 
-    private BigDecimal openCreditAmount;
+    private BigDecimal openCreditAmount = BigDecimal.ZERO;
 
-    private BigDecimal debitAmount;
+    private BigDecimal debitAmount = BigDecimal.ZERO;
 
-    private BigDecimal creditAmount;
+    private BigDecimal creditAmount = BigDecimal.ZERO;
 
-    private BigDecimal closeDebitAmount;
+    private BigDecimal closeDebitAmount = BigDecimal.ZERO;
 
-    private BigDecimal closeCreditAmount;
+    private BigDecimal closeCreditAmount = BigDecimal.ZERO;
 }
