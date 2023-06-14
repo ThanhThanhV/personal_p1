@@ -438,6 +438,19 @@ public class ApTransHeaderService {
 
         }
 
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (ApTransDetailDTO apItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debit = debit.add(apItem.getBaseAmount());
+            } else {
+                credit = credit.add(apItem.getBaseAmount());
+            }
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
