@@ -1,8 +1,9 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
-import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.ApAgedTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.ApTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
+import com.xdp.erp.accounting.dto.ArAgedTrialBalanceReportDTO;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.PeriodDTO;
@@ -11,7 +12,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -182,9 +182,9 @@ public class AccountVendorHistoryService {
         return obj.toDTO();
     }
 
-    public List<APTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ApTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
 
-        List<APTrialBalanceReportDTO> result = new ArrayList<APTrialBalanceReportDTO>();
+        List<ApTrialBalanceReportDTO> result = new ArrayList<ApTrialBalanceReportDTO>();
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -226,7 +226,7 @@ public class AccountVendorHistoryService {
             var sumCloseDebitAmount = BigDecimal.ZERO;
             var sumCloseCreditAmount = BigDecimal.ZERO;
             for (var vendorLine : listVendorIdsTemp) {
-                APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
+                ApTrialBalanceReportDTO resultLine = new ApTrialBalanceReportDTO();
                 var debitAmount = BigDecimal.ZERO;
                 var creditAmount = BigDecimal.ZERO;
                 for (var accVenHistory : listAccVenHistory) {
@@ -264,7 +264,7 @@ public class AccountVendorHistoryService {
                 }
             }
             if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
-                APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
+                ApTrialBalanceReportDTO resultLine = new ApTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);
                 resultLine.setVendorId(0L);

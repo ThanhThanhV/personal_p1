@@ -19,13 +19,13 @@ import java.util.List;
 @Service
 @Transactional
 @Log4j2
-public class ApTransDetailService {
+public class ApTransDetailsService {
 
     private final ApTransDetailsRepo repo;
 
     private final CoElementRepo coElementRepo;
 
-    public ApTransDetailService(ApTransDetailsRepo repo, CoElementRepo coElementRepo) {
+    public ApTransDetailsService(ApTransDetailsRepo repo, CoElementRepo coElementRepo) {
         this.repo = repo;
         this.coElementRepo = coElementRepo;
     }

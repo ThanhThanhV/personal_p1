@@ -53,7 +53,7 @@ public class AccountCustomerHistoryApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by Trial Balance Report"
             , description = "List by Trial Balance Report"
-            , tags = { "ArPaymentHeader"  }
+            , tags = { "AccountCustomerHistory"  }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))

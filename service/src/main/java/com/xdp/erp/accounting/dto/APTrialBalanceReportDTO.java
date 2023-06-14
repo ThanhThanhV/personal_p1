@@ -5,15 +5,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
 
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class APTrialBalanceReportDTO {
+public class ApTrialBalanceReportDTO {
 
     private Integer level;
 
