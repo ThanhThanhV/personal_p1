@@ -737,6 +737,13 @@ public class ApTransHeaderService {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
+                            var arTransHeaderCancel = arTransHeaderRepo.findByCompanyIdAndId(cid, arTransDetails.get().getArTransHeaderId());
+                            if (arTransHeaderCancel.isPresent()) {
+                                arTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                arTransHeaderCancel.get().setRootDocumentNumber(apTransHeader.getDocumentNumber());
+                                arTransHeaderCancel.get().setUpdateBy(uid);
+                                arTransHeaderRepo.save(arTransHeaderCancel.get());
+                            }
                             if (arTransDetails.get().getReferenceItemId() != null) {
                                 var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
                                 if (arTransDetailsRoot.isPresent()) {
@@ -746,13 +753,6 @@ public class ApTransHeaderService {
                                     arTransDetailsRepo.save(arTransDetailsRoot.get());
                                 }
                             }
-                            var arTransHeaderCancel = arTransHeaderRepo.findByCompanyIdAndId(cid, arTransDetails.get().getArTransHeaderId());
-                            if (arTransHeaderCancel.isPresent()) {
-                                arTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                arTransHeaderCancel.get().setRootDocumentNumber(apTransHeader.getDocumentNumber());
-                                arTransHeaderCancel.get().setUpdateBy(uid);
-                                arTransHeaderRepo.save(arTransHeaderCancel.get());
-                            }
                         }
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         if (apTransDetails.isPresent()) {
@@ -760,6 +760,13 @@ public class ApTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
+                            var apTransHeaderCancel = repo.findByCompanyIdAndId(cid, apTransDetails.get().getApTransHeaderId());
+                            if (apTransHeaderCancel.isPresent()) {
+                                apTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                apTransHeaderCancel.get().setRootDocumentNumber(apTransHeader.getDocumentNumber());
+                                apTransHeaderCancel.get().setUpdateBy(uid);
+                                repo.save(apTransHeaderCancel.get());
+                            }
                             if (apTransDetails.get().getReferenceItemId() != null) {
                                 var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
                                 if (apTransDetailsRoot.isPresent()) {
@@ -768,13 +775,6 @@ public class ApTransHeaderService {
                                     apTransDetailsRoot.get().setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransDetailsRoot.get());
                                 }
-                            }
-                            var apTransHeaderCancel = repo.findByCompanyIdAndId(cid, apTransDetails.get().getApTransHeaderId());
-                            if (apTransHeaderCancel.isPresent()) {
-                                apTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                apTransHeaderCancel.get().setRootDocumentNumber(apTransHeader.getDocumentNumber());
-                                apTransHeaderCancel.get().setUpdateBy(uid);
-                                repo.save(apTransHeaderCancel.get());
                             }
                         }
                     }
