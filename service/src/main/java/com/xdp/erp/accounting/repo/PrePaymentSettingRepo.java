@@ -11,10 +11,16 @@ import java.util.List;
 
 public interface PrePaymentSettingRepo extends JpaRepository<PrePaymentSetting, Long> {
 
-
-    @Query(value = "select new com.xdp.erp.accounting.dto.PrePaymentSettingDTO(ps.id, p.id, p.prepaymentCode, p.prepaymentName," +
-            "p.prepaymentAcct, ps.acctReceived, ps.amtReceived, ps.rateReceived) " +
-            "from PrePaymentSetting ps inner join PrePayment p on ps.prepaymentId = p.id " +
-            "and p.companyId = :cid and p.id = :prePaymentId")
-    List<PrePaymentSettingDTO> findByPrePaymentId(Long prePaymentId);
+    @Query("select new com.xdp.erp.accounting.dto.PrePaymentSettingDTO(ps.id, p.id, p.prepaymentCode, p.prepaymentName," +
+            "p.prepaymentAcct, ps.acctReceived, ps.amtReceived, ps.rateReceived, ps.daysAllotted) " +
+            "from PrePayment p inner join PrePaymentSetting ps on p.id = ps.prepaymentId " +
+            "WHERE p.companyId = :cid " +
+            "and p.id not in (select ph.prepaymentId from PrePaymentHis ph where ph.prepaymentId = p.id and ph.periodId = :periodId) " +
+            "and (DATE_PART('YEAR', CAST(p.startDate AS date)) < DATE_PART('YEAR', CAST(:date AS date)) " +
+            "or (DATE_PART('YEAR', CAST(p.startDate AS date)) = DATE_PART('YEAR', CAST(:date AS date)) " +
+            "and DATE_PART('MONTH', CAST(p.startDate AS date)) <= DATE_PART('MONTH', CAST(:date AS date)))) " +
+            "and (DATE_PART('YEAR', CAST(p.endDate AS date)) > DATE_PART('YEAR', CAST(:date AS date)) " +
+            "or (DATE_PART('YEAR', CAST(p.endDate AS date)) = DATE_PART('YEAR', CAST(:date AS date)) " +
+            "and DATE_PART('MONTH', CAST(p.endDate AS date)) >= DATE_PART('MONTH', CAST(:date AS date))))")
+    List<PrePaymentSettingDTO> findByDateBetweenStartAndEndDate(Long cid, Date date, Long periodId);
 }

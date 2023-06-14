@@ -31,5 +31,7 @@ public class PrePaymentSetting extends XDPBasePersistModel<Long> {
     private BigDecimal amtReceived;
     @Column
     private Long acctReceived;
+    @Column
+    private Integer daysAllotted;
 }
 

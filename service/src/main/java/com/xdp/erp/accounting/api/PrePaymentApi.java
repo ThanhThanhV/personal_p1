@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
+import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
@@ -16,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
+import java.util.List;
 
 @RestController
 @RequestMapping("prepayment")
@@ -64,7 +67,7 @@ public class PrePaymentApi {
         }
     }
 
-    @PostMapping("/allocate-period")
+    @PostMapping("/view-allocate-period")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create PrePayment"
             , description = "Create PrePayment"
@@ -78,6 +81,26 @@ public class PrePaymentApi {
             @RequestBody AllocatePeriodRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.viewAllocationPeriod(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/write-allocate-period")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity writeAllocatePeriod(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody RecordPeriodicAllocationRequest request){
+        try {
+            service.writeAllocationPeriod(cid, uid, request);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

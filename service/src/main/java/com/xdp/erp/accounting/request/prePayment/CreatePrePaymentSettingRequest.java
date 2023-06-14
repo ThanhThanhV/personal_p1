@@ -11,7 +11,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class CreatePrePaymentSettingRequest {
     private Long acctReceived;
-    private BigDecimal rateReceived;
-    private BigDecimal amtReceived;
+    private BigDecimal rateReceived = BigDecimal.ZERO;
+    private BigDecimal amtReceived = BigDecimal.ZERO;
     private PrePaymentAlloRequest allocationRequest;
+    private Integer daysAllotted;
 }

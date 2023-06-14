@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     @Query(value = "SELECT p FROM PrePayment p " +
@@ -32,4 +33,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "or (DATE_PART('YEAR', CAST(p.endDate AS date)) = DATE_PART('YEAR', CAST(:date AS date)) " +
             "and DATE_PART('MONTH', CAST(p.endDate AS date)) >= DATE_PART('MONTH', CAST(:date AS date))))")
     List<AllocationPrepaymentPeriodDTO> findByDateBetweenStartAndEndDate(Long cid, Date date);
+
+    @Query("select p from PrePayment p where p.id in :prePaymentIds")
+    List<PrePayment> findByIds(Set<Long> prePaymentIds);
 }
