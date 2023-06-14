@@ -31,7 +31,7 @@ public class ClearingHeaderService {
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    private final ApTransDetailService apTransDetailService;
+    private final ApTransDetailsService apTransDetailService;
 
     private final ApTransDetailsRepo apTransDetailsRepo;
 
@@ -39,7 +39,7 @@ public class ClearingHeaderService {
 
     private final ArTransDetailsRepo arTransDetailsRepo;
 
-    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo) {
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo) {
         this.repo = repo;
         this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
