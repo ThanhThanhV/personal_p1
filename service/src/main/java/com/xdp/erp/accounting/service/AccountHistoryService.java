@@ -137,6 +137,7 @@ public class AccountHistoryService {
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
             for (PeriodDTO period : afterDatePeriods) {
                 var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+//                var accountHistoryUpdate1 = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
 
                 if (accountHistoryUpdate.isNew() == false) {
                     if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
