@@ -1175,19 +1175,19 @@ public class ApTransHeaderService {
                         }
 
                         if (documentDetail.getDueDate() == null) {
-                            nonDueAmount = nonDueAmount.add(documentDetail.getBaseAmount());
+                            nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
                         } else if (diffDays >= 1 && diffDays <= 30) {
-                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getBaseAmount());
+                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
                         } else if (diffDays >= 31 && diffDays <= 60) {
-                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getBaseAmount());
+                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
                         } else if (diffDays >= 61) {
-                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getBaseAmount());
+                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getLocalAmount());
                         } else if (diffDays <= -1 && diffDays >= -30) {
-                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getBaseAmount());
+                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getLocalAmount());
                         } else if (diffDays <= -31 && diffDays >= -60) {
-                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getBaseAmount());
+                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getLocalAmount());
                         } else if (diffDays <= -61) {
-                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getBaseAmount());
+                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getLocalAmount());
                         }
                     }
 

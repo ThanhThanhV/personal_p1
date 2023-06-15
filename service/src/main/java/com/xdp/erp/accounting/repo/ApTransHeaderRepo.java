@@ -219,6 +219,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where ath.companyId = :companyId " +
             " and (ath.vendorId in :vendorIds or 0 in :vendorIds) " +
             " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
             " and (ath.id in :ids or 0 in :ids) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"

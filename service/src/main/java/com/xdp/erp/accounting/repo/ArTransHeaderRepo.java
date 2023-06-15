@@ -205,6 +205,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " where ath.companyId = :companyId " +
             " and (ath.customerId in :customerIds or 0 in :customerIds) " +
             " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
             " and (ath.id in :ids or 0 in :ids) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
