@@ -1,0 +1,108 @@
+package com.xdp.erp.accounting.api;
+
+import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
+import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
+import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
+import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
+import com.xdp.erp.accounting.service.PrePaymentService;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Date;
+import java.util.List;
+
+@RestController
+@RequestMapping("prepayment")
+@RequiredArgsConstructor
+@Tag(name = "PrePayment", description = "Prepayment API ")
+public class PrePaymentApi {
+
+    private final PrePaymentService service;
+
+    @PostMapping(value = "/create",produces = "application/json")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createPrePayment(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreatePrePaymentRequest request){
+        try {
+            return ResponseUtils.handlerSuccess(service.createPrepayment(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-list")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View PrePayment"
+            , description = "View PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getList(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
+            @RequestParam(value = "toDate", required = false) Date toDate){
+        try {
+            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/view-allocate-period")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity allocatePeriod(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody AllocatePeriodRequest request){
+        try {
+            return ResponseUtils.handlerSuccess(service.viewAllocationPeriod(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/write-allocate-period")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity writeAllocatePeriod(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody RecordPeriodicAllocationRequest request){
+        try {
+            service.writeAllocationPeriod(cid, uid, request);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+}
