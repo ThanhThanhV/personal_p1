@@ -78,6 +78,7 @@ public class PrePaymentService {
         prePayment.setPrepaymentSum(request.getPrepaymentSum());
         prePayment.setAllowStatus(1);
         prePayment.setNumPeriodAllo(request.getNumPeriods());
+        prePayment.setNumDayAllo(request.getNumDays());
         prePayment.setCompanyId(cid);
         prePayment.setCreateBy(uid);
         PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
@@ -139,9 +140,13 @@ public class PrePaymentService {
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
             //so tien phan bo theo ky
-
-            BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
-            prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
+            if (prePayment.getPrepaymentMethod() == 1) {
+                BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
+                prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
+            } else if (prePayment.getPrepaymentMethod() == 2) {
+                BigDecimal allocationPerDay = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumDayAllo()), 0, RoundingMode.UP);
+                prePaymentDTO.setAllocationPerDay(allocationPerDay);
+            }
 
             //so tien da phan bo
             List<PrePaymentHis> prePaymentHis = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
