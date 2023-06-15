@@ -293,43 +293,33 @@ public class AccountCustomerHistoryService {
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 var debitAmount = BigDecimal.ZERO;
                 var creditAmount = BigDecimal.ZERO;
+
+                if (lastFromAccountCustomerHistory.isNew() == false) {
+                    if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        resultLine.setOpenDebitAmount(lastFromAccountCustomerHistory.getEndBalance());
+                        sumOpenDebitAmount = sumOpenDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
+                    } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        resultLine.setOpenCreditAmount(lastFromAccountCustomerHistory.getEndBalance());
+                        sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
+                    }
+                }
+                if (lastToAccountCustomerHistory.isNew() == false) {
+                    if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        resultLine.setCloseDebitAmount(lastToAccountCustomerHistory.getEndBalance());
+                        sumCloseDebitAmount = sumCloseDebitAmount.add(lastToAccountCustomerHistory.getEndBalance());
+                    } else if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        resultLine.setCloseCreditAmount(lastToAccountCustomerHistory.getEndBalance());
+                        sumCloseCreditAmount = sumCloseCreditAmount.add(lastToAccountCustomerHistory.getEndBalance());
+                    }
+                }
+
                 for (var accCusHistory : listAccCusHistory) {
                     if (customerLine.equals(accCusHistory.getCustomerId()) && accountLine.equals(accCusHistory.getAccountId())) {
                         debitAmount = debitAmount.add(accCusHistory.getDebitAmount());
                         creditAmount = creditAmount.add(accCusHistory.getCreditAmount());
                         sumCreditAmount = sumCreditAmount.add(accCusHistory.getCreditAmount());
                         sumDebitAmount = sumDebitAmount.add(accCusHistory.getDebitAmount());
-//                        if (accCusHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
-                        if (lastFromAccountCustomerHistory.isNew() == false) {
-//                            resultLine.setOpenDebitAmount(accCusHistory.getOpenDebitBalance());
-//                            resultLine.setOpenCreditAmount(accCusHistory.getOpenCreditBalance());
-//                            sumOpenCreditAmount = sumOpenCreditAmount.add(accCusHistory.getOpenCreditBalance());
-//                            sumOpenDebitAmount = sumOpenDebitAmount.add(accCusHistory.getOpenDebitBalance());
-                            if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                resultLine.setOpenDebitAmount(lastFromAccountCustomerHistory.getEndBalance());
-                                sumOpenDebitAmount = sumOpenDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                            } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                resultLine.setOpenCreditAmount(lastFromAccountCustomerHistory.getEndBalance());
-                                sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                            }
-                        }
-//                        if (accCusHistory.getPeriodId().equals(toPeriodDTO.getId())) {
-                        if (lastToAccountCustomerHistory.isNew() == false) {
-//                            if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-//                                resultLine.setCloseDebitAmount(accCusHistory.getEndBalance());
-//                                sumCloseDebitAmount = sumCloseDebitAmount.add(accCusHistory.getEndBalance());
-//                            } else if (accCusHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-//                                resultLine.setCloseCreditAmount(accCusHistory.getEndBalance());
-//                                sumCloseCreditAmount = sumCloseCreditAmount.add(accCusHistory.getEndBalance());
-//                            }
-                            if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                resultLine.setCloseDebitAmount(lastToAccountCustomerHistory.getEndBalance());
-                                sumCloseDebitAmount = sumCloseDebitAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                            } else if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                resultLine.setCloseCreditAmount(lastToAccountCustomerHistory.getEndBalance());
-                                sumCloseCreditAmount = sumCloseCreditAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                            }
-                        }
+
                     }
                 }
                 if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
