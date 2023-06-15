@@ -154,7 +154,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Boolean isClearing;
 
     @Column
-    private Boolean isPaymentBlock;
+    private Boolean isPaymentBlock = false;
 
     @Column
     private Long clearingHeaderId;

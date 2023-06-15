@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 
-import com.xdp.erp.accounting.service.ApTransDetailService;
+import com.xdp.erp.accounting.service.ApTransDetailsService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Ap Trans Details", description = "Ap Trans Details ")
 public class ApTransDetailsApi {
 
-    private final ApTransDetailService service;
+    private final ApTransDetailsService service;
     @GetMapping("/list-by-header/{headerId}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Ap Trans Details by headerId "

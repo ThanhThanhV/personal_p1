@@ -5,9 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
 import java.math.BigDecimal;
-import java.util.Date;
 
 @Data
 @SuperBuilder

@@ -1,0 +1,34 @@
+package com.xdp.erp.accounting.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class PrePaymentAlloDTO {
+    private Long id;
+    
+    private Long prepaymentSettingId;
+    
+    private Long segment1ObjectId;
+    
+    private Long segment2ObjectId;
+    
+    private Long segment3ObjectId;
+    
+    private Long segment4ObjectId;
+    
+    private Long segment5ObjectId;
+    
+    private Long segment6ObjectId;
+    
+    private Long segment7ObjectId;
+    
+    private Long segment8ObjectId;
+    
+    private Long segment9ObjectId;
+    
+    private Long segment10ObjectId;
+}

@@ -24,7 +24,7 @@ public class ApAgedTrialBalanceReportDTO {
 
     private String description;
 
-    private String vendorId;
+    private Long vendorId;
 
     private Long accountId;
 

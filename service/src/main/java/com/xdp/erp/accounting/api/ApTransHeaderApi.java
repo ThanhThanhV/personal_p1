@@ -37,7 +37,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Ap Transaction with type"
             , description = "Search all Ap Transaction "
-            , tags = { "Transaction"  }
+            , tags = { "ApTransHeader"  }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -91,7 +91,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
             , description = "Search all Transaction "
-            , tags = { "Transaction"  }
+            , tags = { "ApTransHeader"  }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -112,7 +112,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -131,7 +131,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader "
             , description = "Create single Transaction"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -150,7 +150,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi ArTransHeader"
             , description = "Create multi ArTransHeader"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -169,7 +169,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Change Stage ArTransHeader "
             , description = "Change Stage ArTransHeader"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -188,7 +188,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Change Stage ArTransHeader "
             , description = "Change Stage ArTransHeader"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -234,7 +234,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by vendor Id"
             , description = "List by vendor Id "
-            , tags = { "ApPaymentHeader"  }
+            , tags = { "ApTransHeader"  }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -259,7 +259,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Update ArTransHeader by Id "
             , description = "Update single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -279,7 +279,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Transaction by Id "
             , description = "View single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -298,7 +298,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
             , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -317,7 +317,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
             , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = { "ApTransHeader" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -336,7 +336,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all ap trans vendor"
             , description = "Search all ApTrans with vendorCode or vendorId "
-            , tags = {"ArTransHeader"}
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -348,6 +348,30 @@ public class ApTransHeaderApi {
             , Pageable pageable) {
         try{
             return ResponseUtils.handlerSuccess(service.searchApVendor(cid, uid, vendorIdStr, search, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/list-aged-trial-balance")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by Aged Trial Balance Report"
+            , description = "List by Aged Trial Balance Report"
+            , tags = { "ApTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listAgedTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, vendorIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
