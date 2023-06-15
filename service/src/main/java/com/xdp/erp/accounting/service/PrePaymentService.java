@@ -78,6 +78,7 @@ public class PrePaymentService {
         prePayment.setPrepaymentSum(request.getPrepaymentSum());
         prePayment.setAllowStatus(1);
         prePayment.setNumPeriodAllo(request.getNumPeriods());
+        prePayment.setNumDayAllo(request.getNumDays());
         prePayment.setCompanyId(cid);
         prePayment.setCreateBy(uid);
         PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
@@ -139,9 +140,13 @@ public class PrePaymentService {
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
             //so tien phan bo theo ky
-
-            BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
-            prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
+            if (prePayment.getPrepaymentMethod() == 1) {
+                BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
+                prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
+            } else if (prePayment.getPrepaymentMethod() == 2) {
+                BigDecimal allocationPerDay = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumDayAllo()), 0, RoundingMode.UP);
+                prePaymentDTO.setAllocationPerDay(allocationPerDay);
+            }
 
             //so tien da phan bo
             List<PrePaymentHis> prePaymentHis = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
@@ -218,7 +223,7 @@ public class PrePaymentService {
         List<PrePaymentSettingDTO> settingDTOS = request.getPrePaymentSettings();
         Set<Long> prePaymentIds = settingDTOS.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.findByIds(prePaymentIds);
-        validateWritePrepaymentRequest(prePayments, settingDTOS);
+        prePayments = validateWritePrepaymentRequest(prePayments, settingDTOS);
 
         for (PrePayment prePayment : prePayments) {
             BigDecimal amtSetting = BigDecimal.ZERO;
@@ -319,24 +324,28 @@ public class PrePaymentService {
             coElementService.create(cid, uid, coElementDTO);
         }
     }
-    private void validateWritePrepaymentRequest(List<PrePayment> prePayments, List<PrePaymentSettingDTO> settingDTOS) {
+    private List<PrePayment> validateWritePrepaymentRequest(List<PrePayment> prePayments, List<PrePaymentSettingDTO> settingDTOS) {
+        List<PrePayment> prePaymentsValid = new ArrayList<>();
+        //validate so tien phan bo
         for (PrePayment prePayment : prePayments) {
             //so tien da phan bo
             List<PrePaymentHis> prePaymentHis = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
             BigDecimal allocatedAmt = BigDecimal.ZERO;
             allocatedAmt = prePaymentHis.stream().map(PrePaymentHis::getAllowcationAmt).reduce(allocatedAmt, BigDecimal::add);
-
             //so tien con lai
             BigDecimal allocatedRemain = prePayment.getPrepaymentSum().subtract(allocatedAmt);
-
-            BigDecimal amtSetting = BigDecimal.ZERO;
-            amtSetting = settingDTOS.stream()
-                    .filter(settingDTO -> settingDTO.getPrePaymentId().equals(prePayment.getId()))
-                    .map(PrePaymentSettingDTO::getAmtReceived).reduce(amtSetting, BigDecimal::add);
-            if (amtSetting.compareTo(allocatedRemain) > 0) {
-                throw new BusinessException("Total amount per setting must be less than prepayment sum remain");
+            if (allocatedRemain.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal amtSetting = BigDecimal.ZERO;
+                amtSetting = settingDTOS.stream()
+                        .filter(settingDTO -> settingDTO.getPrePaymentId().equals(prePayment.getId()))
+                        .map(PrePaymentSettingDTO::getAmtReceived).reduce(amtSetting, BigDecimal::add);
+                if (amtSetting.compareTo(allocatedRemain) > 0) {
+                    throw new BusinessException("Total amount per setting must be less than prepayment sum remain");
+                }
+                prePaymentsValid.add(prePayment);
             }
         }
+        return prePaymentsValid;
     }
 
     private BigDecimal calculateAllocationPerPeriod(PrePayment prePayment, Calendar calendar, PrePaymentSettingDTO prePaymentSettingDTO) {

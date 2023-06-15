@@ -29,6 +29,7 @@ public class CreatePrePaymentRequest{
     private BigDecimal prepaymentSum = BigDecimal.ZERO;
     private Long exchangeRateId;
     private Integer numPeriods;
+    private Integer numDays;
     private List<CreatePrePaymentSettingRequest> settingsRequest;
 
     private CreatePrePaymentReferenceRequest referenceRequest;
