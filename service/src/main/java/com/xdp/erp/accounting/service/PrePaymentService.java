@@ -70,8 +70,8 @@ public class PrePaymentService {
         prePayment.setPrepaymentType(request.getPrepaymentType());
         prePayment.setCoaId(request.getCoaId());
         prePayment.setSobId(request.getSobId());
-        prePayment.setEndDate(formatStringToDate(request.getEndDate()));
-        prePayment.setStartDate(formatStringToDate(request.getStartDate()));
+        prePayment.setStartDate(request.getStartDate());
+        prePayment.setEndDate(request.getEndDate());
         prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
         prePayment.setExchangeRateId(request.getExchangeRateId());
         prePayment.setPrepaymentAcct(request.getPrepaymentAcct());
@@ -196,22 +196,6 @@ public class PrePaymentService {
 
         return calendar;
     }
-
-    public Date formatStringToDate(String dateString) {
-        SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy/MM/dd");
-        SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-
-        try {
-            Date date = inputFormat.parse(dateString);
-            String formattedDate = outputFormat.format(date);
-
-            return outputFormat.parse(formattedDate);
-        } catch (ParseException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
     @Transactional
     public void writeAllocationPeriod(Long cid, String uid, RecordPeriodicAllocationRequest request) {
         Calendar calendar = constructDate(request.getYear(), request.getMonth());
