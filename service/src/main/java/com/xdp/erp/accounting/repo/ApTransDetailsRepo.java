@@ -20,14 +20,14 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId,
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long apTransId,
                                                                                         List<Long> accountIds, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long arTransId,
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long apTransId,
                                                                                      List<Long> accountIds, Integer status, Integer clearingStatus);
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatus(Long cid, Long arTransId,
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatus(Long cid, Long apTransId,
                                                                                                       List<Long> accountIds, Integer status, Integer clearingStatus);
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatus(Long cid, Long arTransId,
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatus(Long cid, Long apTransId,
                                                                                                    List<Long> accountIds, Integer status, Integer blockStatus, Integer clearingStatus);
 
     @Query(value = "select a " +
