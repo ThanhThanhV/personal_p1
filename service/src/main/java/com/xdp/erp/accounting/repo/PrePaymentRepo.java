@@ -8,11 +8,12 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     @Query(value = "SELECT p FROM PrePayment p " +
-            "WHERE (p.companyId = :cid) " +
+            "WHERE (p.companyId = :cid) and p.status = 1 " +
             "AND (:searchKey = '#' " +
             "   OR LOWER(p.prepaymentCode) LIKE LOWER(CONCAT('%', :searchKey, '%')) " +
             "   OR LOWER(p.prepaymentName) LIKE LOWER(CONCAT('%', :searchKey, '%'))) " +
@@ -21,10 +22,13 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
                                       @Param("searchKey") String searchKey,
                                       @Param("toDate") Date toDate);
 
-    @Query("select p from PrePayment p where p.id in :prePaymentIds")
-    List<PrePayment> findByIds(Set<Long> prePaymentIds);
+    @Query("select p from PrePayment p where p.companyId = :cid and p.status = 1 and p.id in :prePaymentIds")
+    List<PrePayment> findByIds(Long cid, Set<Long> prePaymentIds);
 
     @Query(value = "select case when count(p) > 0 then true else false end " +
-            "from PrePayment p where p.prepaymentCode = :prepaymentCode")
-    boolean existsByCode(String prepaymentCode);
+            "from PrePayment p where p.status = 1 and p.companyId = :cid and p.prepaymentCode = :prepaymentCode")
+    boolean existsByCode(Long cid, String prepaymentCode);
+
+    @Query("select p from PrePayment p where p.companyId = :cid and p.id = :prepaymentId and p.status = 1")
+    Optional<PrePayment> findByIdAndStatus(Long cid, Long prepaymentId);
 }

@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
@@ -19,8 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -62,7 +61,7 @@ public class PrePaymentService {
 
     @Transactional
     public PrePaymentDTO createPrepayment(Long cid, String uid, CreatePrePaymentRequest request) {
-        validatePrepayment(request);
+        validatePrepayment(cid,request);
         //create prepayment
         PrePayment prePayment = new PrePayment();
         prePayment.setPrepaymentName(request.getPrepaymentName());
@@ -76,7 +75,7 @@ public class PrePaymentService {
         prePayment.setExchangeRateId(request.getExchangeRateId());
         prePayment.setPrepaymentAcct(request.getPrepaymentAcct());
         prePayment.setPrepaymentSum(request.getPrepaymentSum());
-        prePayment.setAllowStatus(1);
+        prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
         prePayment.setNumPeriodAllo(request.getNumPeriods());
         prePayment.setNumDayAllo(request.getNumDays());
         prePayment.setCompanyId(cid);
@@ -115,19 +114,19 @@ public class PrePaymentService {
         return mapper.convertValue(savedPrePayment, PrePaymentDTO.class);
     }
 
-    private void validatePrepayment(CreatePrePaymentRequest request) {
-        if (prePaymentRepo.existsByCode(request.getPrepaymentCode())){
+    private void validatePrepayment(Long cid, CreatePrePaymentRequest request) {
+        if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())){
             throw new BusinessException("Prepayment code already exists");
         };
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         amtPerSetting = request.getSettingsRequest().stream()
                 .map(CreatePrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
-        if(request.getPrepaymentMethod() == 1) {
+        if(request.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.FULL_MONTH.v()) {
             BigDecimal amtPerPeriod = request.getPrepaymentSum().divide(BigDecimal.valueOf(request.getNumPeriods()), 0, RoundingMode.UP);
             if(amtPerSetting.compareTo(amtPerPeriod) > 0) {
                 throw new BusinessException("Total amount per setting must be less than prepayment per period");
             }
-        } else if (request.getPrepaymentMethod() == 2) {
+        } else if (request.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()){
             if(amtPerSetting.compareTo(request.getPrepaymentSum()) > 0) {
                 throw new BusinessException("Total amount per setting must be less than sum prepayment");
             }
@@ -140,10 +139,10 @@ public class PrePaymentService {
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
             //so tien phan bo theo ky
-            if (prePayment.getPrepaymentMethod() == 1) {
+            if (prePayment.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.FULL_MONTH.v()) {
                 BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
                 prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
-            } else if (prePayment.getPrepaymentMethod() == 2) {
+            } else if (prePayment.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()) {
                 BigDecimal allocationPerDay = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumDayAllo()), 0, RoundingMode.UP);
                 prePaymentDTO.setAllocationPerDay(allocationPerDay);
             }
@@ -168,11 +167,11 @@ public class PrePaymentService {
         PeriodDTO periodDTO = mdModuleService.getPeriodByDate(cid, uid, date);
         List<PrePaymentSettingDTO> prePaymentSettingDTOList = prePaymentSettingRepo.findByDateBetweenStartAndEndDate(cid, date, periodDTO.getId());
         Set<Long> prePaymentIds = prePaymentSettingDTOList.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
-        List<PrePayment> prePayments = prePaymentRepo.findByIds(prePaymentIds);
+        List<PrePayment> prePayments = prePaymentRepo.findByIds(cid, prePaymentIds);
         for (PrePaymentSettingDTO prePaymentSettingDTO : prePaymentSettingDTOList) {
             PrePayment prePayment = prePayments.stream().filter(p -> p.getId().equals(prePaymentSettingDTO.getPrePaymentId())).findFirst().orElse(null);
             if(prePayment != null) {
-                if(prePayment.getPrepaymentMethod() == 2) {
+                if(prePayment.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()) {
                     BigDecimal allocationPerPeriod = calculateAllocationPerPeriod(prePayment, calendar, prePaymentSettingDTO);
                     prePaymentSettingDTO.setAmtReceived(allocationPerPeriod);
                 }
@@ -206,7 +205,7 @@ public class PrePaymentService {
         }
         List<PrePaymentSettingDTO> settingDTOS = request.getPrePaymentSettings();
         Set<Long> prePaymentIds = settingDTOS.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
-        List<PrePayment> prePayments = prePaymentRepo.findByIds(prePaymentIds);
+        List<PrePayment> prePayments = prePaymentRepo.findByIds(cid, prePaymentIds);
         prePayments = validateWritePrepaymentRequest(prePayments, settingDTOS);
 
         for (PrePayment prePayment : prePayments) {
@@ -349,5 +348,30 @@ public class PrePaymentService {
         }
         BigDecimal result = allocationPerDay.multiply(BigDecimal.valueOf(allocationDays));
         return result;
+    }
+
+    @Transactional
+    public void deletePrepayment(Long cid, String uid, Long prepaymentId) {
+        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid,prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
+        if (prePaymentHisRepo.existByPrepaymentId(prepaymentId)) {
+            throw new BusinessException("Cannot delete because prepayment has been allocated");
+        };
+        prePayment.setStatus(Constants.ENTITY_INACTIVE);
+        prePaymentRepo.save(prePayment);
+        List<PrePaymentSetting> prePaymentSettings = prePaymentSettingRepo.findAllByPrePaymentId(prepaymentId);
+        for(PrePaymentSetting prePaymentSetting : prePaymentSettings) {
+            prePaymentSetting.setStatus(Constants.ENTITY_INACTIVE);
+            prePaymentSettingRepo.save(prePaymentSetting);
+        }
+    }
+
+    public void changeAllowStatus(Long cid, String uid, Long prepaymentId, Integer allowStatus) {
+        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid,prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
+        prePayment.setAllowStatus(allowStatus);
+        prePaymentRepo.save(prePayment);
+    }
+
+    public BigDecimal getAmountPrepaymentByDocumentId(Long cid, String uid, Long referenceId) {
+        return BigDecimal.ZERO;
     }
 }

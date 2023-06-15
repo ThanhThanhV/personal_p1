@@ -103,4 +103,65 @@ public class PrePaymentApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PutMapping("/delete/{prepaymentId}")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Delete allocate prePayment"
+            , description = "Delete allocate prePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity delete(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable(value = "prepaymentId") Long prepaymentId){
+        try {
+            service.deletePrepayment(cid, uid, prepaymentId);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/changeAllowStatus/{prepaymentId}")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change allow status of prepayment"
+            , description = "Change allow status of prepayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity changeAllowStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable(value = "prepaymentId") Long prepaymentId,
+            @RequestParam(value = "allowStatus") Integer allowStatus){
+        try {
+            service.changeAllowStatus(cid, uid, prepaymentId, allowStatus);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/getAmountPrepayment/{referenceId}")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Get Amount Prepayment By DocumentId"
+            , description = "Get Amount Prepayment By DocumentId"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAmountPrepaymentByDocumentId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable(value = "referenceId") Long referenceId){
+        try {
+            service.getAmountPrepaymentByDocumentId(cid, uid, referenceId);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
