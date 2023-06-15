@@ -24,7 +24,7 @@ public class PrePaymentSettingDTO {
     private BigDecimal rateReceived;
     private Integer daysAllotted;
     private Date postingDate;
-    private PrePaymentAllo prePaymentAllo;
+    private PrePaymentAlloDTO prePaymentAllo;
 
     public PrePaymentSettingDTO(Long prePaymentSettingId, Long prePaymentId, String prepaymentCode, String prepaymentName,
                                 Long prepaymentAcct, Long acctReceived, BigDecimal amtReceived, BigDecimal rateReceived,

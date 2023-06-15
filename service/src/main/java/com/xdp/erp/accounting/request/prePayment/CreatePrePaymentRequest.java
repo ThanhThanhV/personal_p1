@@ -16,7 +16,7 @@ import java.util.List;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreatePrePaymentRequest extends XDPBaseDTO{
+public class CreatePrePaymentRequest{
     private String prepaymentCode;
     private String prepaymentName;
     private Integer prepaymentType;
@@ -26,7 +26,7 @@ public class CreatePrePaymentRequest extends XDPBaseDTO{
     private Long prepaymentAcct;
     private String startDate;
     private String endDate;
-    private BigDecimal prepaymentSum;
+    private BigDecimal prepaymentSum = BigDecimal.ZERO;
     private Long exchangeRateId;
     private Integer numPeriods;
     private List<CreatePrePaymentSettingRequest> settingsRequest;

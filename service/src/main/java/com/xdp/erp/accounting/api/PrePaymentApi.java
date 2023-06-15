@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
 import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
@@ -18,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
-import java.util.List;
 
 @RestController
 @RequestMapping("prepayment")
@@ -69,8 +67,8 @@ public class PrePaymentApi {
 
     @PostMapping("/view-allocate-period")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create PrePayment"
-            , description = "Create PrePayment"
+    @Operation(summary = "View allocate prePayment by period"
+            , description = "View allocate prePayment by period"
             , tags = { "PrePayment" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -88,8 +86,8 @@ public class PrePaymentApi {
 
     @PostMapping("/write-allocate-period")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create PrePayment"
-            , description = "Create PrePayment"
+    @Operation(summary = "Write allocate prePayment by period"
+            , description = "Write allocate prePayment by period"
             , tags = { "PrePayment" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
