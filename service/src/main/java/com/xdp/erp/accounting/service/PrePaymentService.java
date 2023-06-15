@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
 import com.xdp.erp.accounting.dto.PrePaymentDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
 import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
@@ -95,8 +96,10 @@ public class PrePaymentService {
             PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
 
             PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
-            prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
-            prePaymentAlloRepo.save(prePaymentAllo);
+            if (prePaymentAllo != null) {
+                prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+                prePaymentAlloRepo.save(prePaymentAllo);
+            }
         }
 
         //create prepayment reference
@@ -112,6 +115,9 @@ public class PrePaymentService {
     }
 
     private void validatePrepayment(CreatePrePaymentRequest request) {
+        if (prePaymentRepo.existsByCode(request.getPrepaymentCode())){
+            throw new BusinessException("Prepayment code already exists");
+        };
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         amtPerSetting = request.getSettingsRequest().stream()
                 .map(CreatePrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
@@ -167,7 +173,8 @@ public class PrePaymentService {
                 }
             }
             PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getPrePaymentSettingId());
-            prePaymentSettingDTO.setPrePaymentAllo(prePaymentAllo);
+
+            prePaymentSettingDTO.setPrePaymentAllo(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
 
             calendar.set(Calendar.DAY_OF_MONTH, calendar.getActualMaximum(Calendar.DAY_OF_MONTH));
             Date lastDayOfMonth = calendar.getTime();
@@ -267,7 +274,7 @@ public class PrePaymentService {
             glTransDetailsDTO.setLocalAmount(prePaymentSettingDTO.getAmtReceived());
             glTransDetailsDTO.setTransactionAmount(prePaymentSettingDTO.getAmtReceived());
             glTransDetailsDTO.setDescription(prePayment.getPrepaymentName());
-            PrePaymentAllo prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
+            PrePaymentAlloDTO prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
             if (prePaymentAllo != null) {
                 glTransDetailsDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
                 glTransDetailsDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
@@ -297,7 +304,7 @@ public class PrePaymentService {
             coElementDTO.setLocalAmount(prePaymentSettingDTO.getAmtReceived());
             coElementDTO.setOriginalAmount(prePaymentSettingDTO.getAmtReceived());
             coElementDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-            PrePaymentAllo prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
+            PrePaymentAlloDTO prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
             coElementDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());
             coElementDTO.setSegment02(prePaymentAllo.getSegment2ObjectId());
             coElementDTO.setSegment03(prePaymentAllo.getSegment3ObjectId());

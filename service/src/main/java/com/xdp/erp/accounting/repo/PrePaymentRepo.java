@@ -23,4 +23,8 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
 
     @Query("select p from PrePayment p where p.id in :prePaymentIds")
     List<PrePayment> findByIds(Set<Long> prePaymentIds);
+
+    @Query(value = "select case when count(p) > 0 then true else false end " +
+            "from PrePayment p where p.prepaymentCode = :prepaymentCode")
+    boolean existsByCode(String prepaymentCode);
 }
