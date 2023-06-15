@@ -145,7 +145,7 @@ public class PrePaymentApi {
         }
     }
 
-    @PutMapping("/getAmountPrepayment/{referenceId}")
+    @GetMapping("/getAmountPrepayment/{referenceId}")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Get Amount Prepayment By DocumentId"
             , description = "Get Amount Prepayment By DocumentId"
