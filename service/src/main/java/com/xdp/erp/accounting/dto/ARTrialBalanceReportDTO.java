@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ArTrialBalanceReportDTO {
+public class ARTrialBalanceReportDTO {
 
     private Integer level;
 
