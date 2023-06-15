@@ -13,7 +13,6 @@ import java.util.Date;
 import java.util.List;
 
 @Data
-@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreatePrePaymentRequest{
@@ -24,8 +23,8 @@ public class CreatePrePaymentRequest{
     private Long sobId;
     private Integer prepaymentMethod;
     private Long prepaymentAcct;
-    private String startDate;
-    private String endDate;
+    private Date startDate;
+    private Date endDate;
     private BigDecimal prepaymentSum = BigDecimal.ZERO;
     private Long exchangeRateId;
     private Integer numPeriods;
