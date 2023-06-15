@@ -1075,15 +1075,17 @@ public class ArTransHeaderService {
         }
     }
 
-    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) throws ParseException {
 
         List<ArAgedTrialBalanceReportDTO> result = new ArrayList<ArAgedTrialBalanceReportDTO>();
 
-        if (toDate != null) {
+        Date toDateFilter = toDate;
+
+        if (toDateFilter != null) {
             Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
+            c.setTime(toDateFilter);
             c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
+            toDateFilter = c.getTime();
         }
 
         var listCustomerIds = new ArrayList<Long>();
@@ -1104,7 +1106,7 @@ public class ArTransHeaderService {
             listIds.add(accountDetail.getArTransHeaderId());
         }
 
-        var listDocument = repo.listByArReport(cid, listCustomerIds, listIds, fromDate, toDate);
+        var listDocument = repo.listByArReport(cid, listCustomerIds, listIds, fromDate, toDateFilter);
 
         for (var accountDetails : listAccountDetails) {
             var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getArTransHeaderId())).findFirst().orElse(null);
@@ -1132,23 +1134,30 @@ public class ArTransHeaderService {
                     var documentDetails = arTransDetailsRepo.findByCompanyIdAndAccountIdAndArTransHeaderId(cid, accountDetails.getAccountId(), document.getId());
 
                     for (var documentDetail : documentDetails) {
+
+                        //subtract Date
+                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+                        var diffDays = 0;
+                        if (documentDetail.getDueDate() != null) {
+                            Date dueDateCompare = sdformat.parse(sdformat.format(documentDetail.getDueDate()));
+                            Date toDateCompare = sdformat.parse(sdformat.format(toDate));
+                            var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
+                            diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
+                        }
+
                         if (documentDetail.getDueDate() == null) {
                             nonDueAmount = nonDueAmount.add(documentDetail.getBaseAmount());
-                        } else if (documentDetail.getDueDate().compareTo(toDate) >= 1
-                                && documentDetail.getDueDate().compareTo(toDate) <= 30 ) {
+                        } else if (diffDays >= 1 && diffDays <= 30) {
                             beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getBaseAmount());
-                        } else if (documentDetail.getDueDate().compareTo(toDate) >= 31
-                                && documentDetail.getDueDate().compareTo(toDate) <= 60 ) {
+                        } else if (diffDays >= 31 && diffDays <= 60) {
                             beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getBaseAmount());
-                        } else if (documentDetail.getDueDate().compareTo(toDate) >= 61) {
+                        } else if (diffDays >= 61) {
                             beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getBaseAmount());
-                        } else if (documentDetail.getDueDate().compareTo(toDate) <= -1
-                                && documentDetail.getDueDate().compareTo(toDate) >= -30 ) {
+                        } else if (diffDays <= -1 && diffDays >= -30) {
                             overDue1_30Amount = overDue1_30Amount.add(documentDetail.getBaseAmount());
-                        } else if (documentDetail.getDueDate().compareTo(toDate) <= -31
-                                && documentDetail.getDueDate().compareTo(toDate) >= -60 ) {
+                        } else if (diffDays <= -31 && diffDays >= -60) {
                             overDue31_60Amount = overDue31_60Amount.add(documentDetail.getBaseAmount());
-                        } else if (documentDetail.getDueDate().compareTo(toDate) <= -61) {
+                        } else if (diffDays <= -61) {
                             overDueOver60Amount = overDueOver60Amount.add(documentDetail.getBaseAmount());
                         }
                     }
