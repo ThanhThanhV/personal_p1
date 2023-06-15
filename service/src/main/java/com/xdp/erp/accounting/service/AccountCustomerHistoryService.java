@@ -273,17 +273,21 @@ public class AccountCustomerHistoryService {
             AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
             for (var customerLine : listCustomerIdsTemp) {
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    var lineFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
-                    if (lineFromAccountCustomerHistory.isNew() == false) {
-                        lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
-                        break;
+                    if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                        var lineFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                        if (lineFromAccountCustomerHistory.isNew() == false) {
+                            lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
+                            break;
+                        }
                     }
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
-                    var lineToAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
-                    if (lineToAccountCustomerHistory.isNew() == false) {
-                        lastToAccountCustomerHistory = lineToAccountCustomerHistory;
-                        break;
+                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
+                        var lineToAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                        if (lineToAccountCustomerHistory.isNew() == false) {
+                            lastToAccountCustomerHistory = lineToAccountCustomerHistory;
+                            break;
+                        }
                     }
                 }
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
