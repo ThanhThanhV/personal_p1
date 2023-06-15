@@ -1,0 +1,131 @@
+package com.xdp.erp.accounting.dto;
+
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
+import com.xdp.lib.utils.MapperUtils;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import javax.persistence.Column;
+import java.math.BigDecimal;
+import java.util.Date;
+import java.util.List;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ArTransDetailsDTO extends XDPBaseDTO {
+    private Long id;
+
+    private Long arTransHeaderId;
+
+    private Long accountId;
+
+    private Integer recordType;
+
+    private BigDecimal localAmount;
+
+    private BigDecimal baseAmount;
+
+    private String description;
+
+    private Integer clearingStatus;
+
+    private Integer blockStatus;
+
+    private Long customerId;
+
+    private String documentNumberHeader;
+
+    private Long referenceItemId;
+
+    private Date dueDate;
+
+    private Long vendorId;
+
+    private Boolean isMoney;
+
+    private Boolean isExchangeRateDiff;
+
+    private Long segment01 = 0L;
+
+    private Long segment02 = 0L;
+
+    private Long segment03 = 0L;
+
+    private Long segment04 = 0L;
+
+    private Long segment05 = 0L;
+
+    private Long segment06 = 0L;
+
+    private Long segment07 = 0L;
+
+    private Long segment08 = 0L;
+
+    private Long segment09 = 0L;
+
+    private Long segment10 = 0L;
+
+    public static ArTransDetailsDTO setSegment(ArTransDetails arTransDetails, CoElement coElement){
+        return ArTransDetailsDTO.builder()
+
+                .id(arTransDetails.getId())
+                .status(arTransDetails.getStatus())
+                .createBy(arTransDetails.getCreateBy())
+                .updateBy(arTransDetails.getUpdateBy())
+                .modifiedDate(arTransDetails.getModifiedDate())
+                .createDate(arTransDetails.getCreateDate())
+
+                .arTransHeaderId(arTransDetails.getArTransHeaderId())
+                .accountId(arTransDetails.getAccountId())
+                .recordType(arTransDetails.getRecordType())
+                .localAmount(arTransDetails.getLocalAmount())
+                .baseAmount(arTransDetails.getBaseAmount())
+                .description(arTransDetails.getDescription())
+                .clearingStatus(arTransDetails.getClearingStatus())
+                .blockStatus(arTransDetails.getBlockStatus())
+                .customerId(arTransDetails.getCustomerId())
+                .documentNumberHeader(arTransDetails.getDocumentNumberHeader())
+                .referenceItemId(arTransDetails.getReferenceItemId())
+                .dueDate(arTransDetails.getDueDate())
+                .vendorId(arTransDetails.getVendorId())
+                .dueDate(arTransDetails.getDueDate())
+                .isMoney(arTransDetails.getIsMoney())
+                .isExchangeRateDiff(arTransDetails.getIsExchangeRateDiff())
+
+                .segment01(coElement.getSegment01())
+                .segment02(coElement.getSegment02())
+                .segment03(coElement.getSegment03())
+                .segment04(coElement.getSegment04())
+                .segment05(coElement.getSegment05())
+                .segment06(coElement.getSegment06())
+                .segment07(coElement.getSegment07())
+                .segment08(coElement.getSegment08())
+                .segment09(coElement.getSegment09())
+                .segment10(coElement.getSegment10())
+
+                .build();
+
+    }
+
+    public static GlTransDetailsDTO toGlTransDetailsDTO(ArTransDetails request, GlTransHeaderDTO GlTransHeaderDTO){
+
+        GlTransDetailsDTO result = new GlTransDetailsDTO();
+
+        MapperUtils.copyWithoutAudit(request, result);
+        result.setTransactionAmount(request.getLocalAmount());
+        result.setGlTransHeaderId(GlTransHeaderDTO.getId());
+
+        return result;
+
+    }
+
+}
+

@@ -1,0 +1,133 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@Entity
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ApTransDetails extends XDPBasePersistModel<Long> {
+
+    @Id
+    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+
+    @Column
+    private Long apTransHeaderId;
+
+    @Column
+    private Long accountId;
+
+    @Column
+    private Integer recordType;
+
+    @Column
+    private BigDecimal localAmount;
+
+    @Column
+    private BigDecimal baseAmount;
+
+    @Column
+    private String description;
+
+    @Column
+    private String itemName;
+
+    @Column
+    private Integer clearingStatus;
+
+    @Column
+    private Integer blockStatus;
+
+    @Column
+    private Long vendorId;
+
+    @Column
+    private Long referenceItemId;
+
+    @Column
+    private Boolean isMoney;
+
+    @Column
+    private Boolean isExchangeRateDiff;
+
+    @Column
+    private String documentNumberHeader;
+
+    @Column
+    private Date dueDate;
+
+    @Column
+    private Long customerId;
+    public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
+        return ApTransDetails.builder()
+
+                .apTransHeaderId(request.getApTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
+                .vendorId(request.getVendorId())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
+                .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
+                .isExchangeRateDiff(request.getIsExchangeRateDiff())
+                .build();
+
+    }
+
+    public static ApTransDetailDTO toDTO(ApTransDetails request) {
+        return ApTransDetailDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .apTransHeaderId(request.getApTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
+                .vendorId(request.getVendorId())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
+                .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
+                .isExchangeRateDiff(request.getIsExchangeRateDiff())
+                .build();
+
+    }
+
+    public ApTransDetailDTO toDTO() {
+        return toDTO(this);
+    }
+}

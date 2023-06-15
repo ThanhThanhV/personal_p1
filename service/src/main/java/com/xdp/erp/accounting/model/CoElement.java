@@ -1,10 +1,10 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CoElementDTO;
-import com.xdp.erp.md.share.dto.TransactionItemDTO;
-import com.xdp.erp.md.share.request.CreateTransactionRequest;
-import com.xdp.erp.md.share.request.TransactionItem;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -17,7 +17,6 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
 import java.math.BigDecimal;
-import java.util.Date;
 
 @Entity
 @Data
@@ -30,6 +29,9 @@ public class CoElement extends XDPBasePersistModel<Long> {
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
+
+    @Column
+    private Long transactionItemId;
 
     @Column
     private Long transactionHeaderId;
@@ -49,31 +51,31 @@ public class CoElement extends XDPBasePersistModel<Long> {
     @Column
     private String description;
     
-    private Long segment01 = 0l;
+    private Long segment01;
     
-    private Long segment02 = 0l;
+    private Long segment02;
     
-    private Long segment03 = 0l;
+    private Long segment03;
     
-    private Long segment04 = 0l;
+    private Long segment04;
     
-    private Long segment05 = 0l;
+    private Long segment05;
     
-    private Long segment06 = 0l;
+    private Long segment06;
     
-    private Long segment07 = 0l;
+    private Long segment07;
     
-    private Long segment08 = 0l;
+    private Long segment08;
     
-    private Long segment09 = 0l;
+    private Long segment09;
     
-    private Long segment10 = 0l;
+    private Long segment10;
 
 
 
     public static CoElement of(Long cid, String uid, CoElementDTO request){
         CoElement object = CoElement.builder()
-                .transactionHeaderId(request.getTransactionHeaderId())
+
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .originalAmount(request.getOriginalAmount())
@@ -91,6 +93,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment09(request.getSegment09())
                 .segment10(request.getSegment10())
                 .build();
+
         object.setStatus(request.getStatus());
         return object;
     }
@@ -104,7 +107,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .id(request.getId())
                 .status(request.getStatus())
 
-                .transactionHeaderId(request.getTransactionHeaderId())
+
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .originalAmount(request.getOriginalAmount())
@@ -127,15 +130,58 @@ public class CoElement extends XDPBasePersistModel<Long> {
         return toDTO(this);
     }
 
-    public static CoElementDTO toDTOFromTransactionItem(Long cid, String uid, TransactionItemDTO item){
+    public static CoElementDTO toDTOFromTransDetailsDTO(Long cid, String uid, GlTransDetailsDTO item){
         return CoElementDTO.builder()
 
-                .transactionHeaderId(item.getTransactionHeaderId())
                 .accountId(item.getAccountId())
                 .recordType(item.getRecordType())
-                .originalAmount(item.getOriginalAmount())
+                .originalAmount(item.getTransactionAmount())
                 .localAmount(item.getLocalAmount())
                 .description(item.getDescription())
+                .segment01(item.getSegment01() == null ? 0l : item.getSegment01())
+                .segment02(item.getSegment02() == null ? 0l : item.getSegment02())
+                .segment03(item.getSegment03() == null ? 0l : item.getSegment03())
+                .segment04(item.getSegment04() == null ? 0l : item.getSegment04())
+                .segment05(item.getSegment05() == null ? 0l : item.getSegment05())
+                .segment06(item.getSegment06() == null ? 0l : item.getSegment06())
+                .segment07(item.getSegment07() == null ? 0l : item.getSegment07())
+                .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
+                .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
+                .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .build();
+    }
+
+    public static CoElementDTO toDTOFromArDetailsDTO(Long cid, String uid, ArTransDetailsDTO item){
+        return CoElementDTO.builder()
+
+                .accountId(item.getAccountId())
+                .recordType(item.getRecordType())
+                .originalAmount(item.getBaseAmount())
+                .localAmount(item.getLocalAmount())
+                .description(item.getDescription())
+
+                .segment01(item.getSegment01() == null ? 0l : item.getSegment01())
+                .segment02(item.getSegment02() == null ? 0l : item.getSegment02())
+                .segment03(item.getSegment03() == null ? 0l : item.getSegment03())
+                .segment04(item.getSegment04() == null ? 0l : item.getSegment04())
+                .segment05(item.getSegment05() == null ? 0l : item.getSegment05())
+                .segment06(item.getSegment06() == null ? 0l : item.getSegment06())
+                .segment07(item.getSegment07() == null ? 0l : item.getSegment07())
+                .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
+                .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
+                .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .build();
+    }
+
+    public static CoElementDTO toDTOFromApDetailsDTO(Long cid, String uid, ApTransDetailDTO item){
+        return CoElementDTO.builder()
+
+                .accountId(item.getAccountId())
+                .recordType(item.getRecordType())
+                .originalAmount(item.getBaseAmount())
+                .localAmount(item.getLocalAmount())
+                .description(item.getDescription())
+
                 .segment01(item.getSegment01() == null ? 0l : item.getSegment01())
                 .segment02(item.getSegment02() == null ? 0l : item.getSegment02())
                 .segment03(item.getSegment03() == null ? 0l : item.getSegment03())

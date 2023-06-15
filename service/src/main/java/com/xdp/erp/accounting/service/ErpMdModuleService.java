@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.request.CreateAccountForward;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,8 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.net.URI;
-import java.net.URISyntaxException;
+import java.text.SimpleDateFormat;
 import java.util.*;
 
 @Service
@@ -75,66 +76,856 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountDTO> listByReconAccountType(Long cid, String uid, Integer reconAccountType) {
 
-//    public OpportunityMobileDTO getInfoForOpp(String uid, Long cid, OpportunityMobileDTO request) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-by-recon-type").queryParam("reconAccountType", reconAccountType);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<CustomerDTO> listCustomerByIds(Long cid, String uid, Set<Long> customerIds) {
+
+
+        var customerIdsParam = String.join(",", customerIds.stream().map(String::valueOf).toArray(String[]::new));
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/search-by-ids").queryParam("ids", customerIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CustomerDTO>>>() {
+        };
+
+
+        List<CustomerDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<VendorDTO> findByVendorIds(Long cid, String uid, Set<Long> vendorIds) {
+
+        var vendorIdsParam = String.join(",", vendorIds.stream().map(String::valueOf).toArray(String[]::new));
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/search-by-ids").queryParam("ids", vendorIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
+        };
+
+        List<VendorDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<AccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
+
+        var accountIdsParam = String.join(",", accountIds.stream().map(String::valueOf).toArray(String[]::new));
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/search-by-ids").queryParam("ids", accountIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<ExchangeRateDTO> listExchangeRateByIds(Long cid, String uid, List<Long> exchangeRateIds) {
+
+        var exchangeRateIdsParam = String.join(",", exchangeRateIds.stream().map(String::valueOf).toArray(String[]::new));
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/searchByIds").queryParam("ids", exchangeRateIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
+        };
+
+
+        List<ExchangeRateDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+//    public PeriodDTO getPeriodByCurrentDate(Long cid, String uid, Long moduleId) {
 //
 //        RestTemplate restTemplate = new RestTemplate();
-//        Map<String, Object> map = new HashMap<>();
-//
 //
 //        final HttpHeaders headers = new HttpHeaders();
 //        headers.set("uid", uid);
 //        headers.set("cid", String.valueOf(cid));
 //        headers.set("key", UserServiceKey);
 //
-//        map.put("id", request.getId());
-//        map.put("employeeId", request.getEmployeeId());
-//        map.put("opportunityCode", request.getOpportunityCode());
-//        map.put("opportunityName", request.getOpportunityName());
-//        map.put("accountId", request.getAccountId());
-//        map.put("accountName", request.getAccountName());
-//        map.put("opportunityStageId", request.getOpportunityStageId());
-//        map.put("opportunityTypeId", request.getOpportunityTypeId());
-//        map.put("opportunityTypeName", request.getOpportunityTypeName());
-//        map.put("opportunityStageReasonName", request.getOpportunityStageReasonName());
-//        map.put("probability", request.getProbability());
-//        map.put("amount", request.getAmount());
-//        map.put("currencyExchangeRateId", request.getCurrencyExchangeRateId());
-//        map.put("description", request.getDescription());
-//        map.put("opportunityUUID", request.getOpportunityUUID());
-//        map.put("leadSourceId", request.getLeadSourceId());
-//        map.put("leadSourceName", request.getLeadSourceName());
-//        map.put("startDate", request.getStartDate());
-//        map.put("closeDate", request.getCloseDate());
-//        map.put("createBy", request.getCreateBy());
-//        map.put("updateBy", request.getUpdateBy());
-//        map.put("status", request.getStatus());
-//        map.put("createDate", request.getCreateDate());
-//        map.put("modifiedDate", request.getModifiedDate());
-//        map.put("priceId", request.getPriceId());
+//        Map<String, Object> map = new HashMap<>();
 //
 //        HttpEntity requestHttp = new HttpEntity<>(map, headers);
 //
-//        var responseType = new ParameterizedTypeReference<BaseResponse<OpportunityMobileDTO>>() {
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("moduleId", moduleId);
+//        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
 //        };
 //
 //
-//        OpportunityMobileDTO result = null;
+//        PeriodDTO result = null;
 //
-//        try {
-//            var response = restTemplate.exchange(new URI(UserServiceURL + "/sale-module-service/get-info-for-opp"), HttpMethod.POST, requestHttp, responseType).getBody();
-//            result = response.getData();
+//        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+//        var body = response.getBody();
+//        result = body.getData();
 //
-//
-//        } catch (URISyntaxException e) {
-//            throw new RuntimeException(e);
-//        }
 //
 //        return result;
-//
 //    }
 
+    public List<ExtendPeriodDTO>  getPeriodByFiscalYearId(Long cid, String uid, Long fiscalYearId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/fiscal-year/" + fiscalYearId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
+        };
 
 
+        List<ExtendPeriodDTO> result = null;
 
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<PeriodDTO> getBeforePeriod(Long cid, String uid, Long periodId) {
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-before-period").queryParam("period", periodId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
+        };
+
+        List<PeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<PeriodDTO> getBetweenPeriod(Long cid, String uid, Date fromDate, Date toDate) {
+
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+
+        String fromDateParam = simpleDateFormat.format(fromDate);
+
+        String toDateParam = simpleDateFormat.format(toDate);
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-between-period").queryParam("fromDate", fromDateParam).queryParam("toDate", toDateParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
+        };
+
+        List<PeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<PeriodDTO> getAfterPeriod(Long cid, String uid, Long periodId) {
+
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-after-period").queryParam("period", periodId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
+        };
+
+        List<PeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+
+    public PeriodDTO getPeriodByDate(Long cid, String uid, Date date) {
+
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+
+        String dateParam = simpleDateFormat.format(date);
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("date", dateParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
+        };
+
+        PeriodDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public PeriodDTO getPeriod(Long cid, String uid, Long periodId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/" + periodId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
+        };
+
+
+        PeriodDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<CreateAccountForward> getAccountRefBySobId(Long cid, String uid, Long sobId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-forward/account-forward-ref/" + sobId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CreateAccountForward>>>() {
+        };
+
+
+        List<CreateAccountForward> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public ExtendSalePersonDTO getSalePersonByUid(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/sale-person/get-by-uid");
+        var responseType = new ParameterizedTypeReference<BaseResponse<ExtendSalePersonDTO>>() {
+        };
+
+
+        ExtendSalePersonDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public DocumentTypeDTO getDocumentType(Long cid, String uid, Long documentTypeId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/document-type/" + documentTypeId.toString());
+        var responseType = new ParameterizedTypeReference<BaseResponse<DocumentTypeDTO>>() {
+        };
+
+
+        DocumentTypeDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<AccountDTO> listAccountBySobId(Long cid, String uid, Long sobId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/set-of-book").queryParam("sobId", sobId);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+
+    public ExchangeRateDTO getExchangeRate(Long cid, String uid, Long exchangeRateId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/" + exchangeRateId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<ExchangeRateDTO>>() {
+        };
+
+
+        ExchangeRateDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<AccountDTO> listByAccountCode(Long cid, String uid, String accountCode) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-by-code").queryParam("accountCode", accountCode);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<Map<String, Object>> getListAccountForward(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-forward/list");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<ExtendPeriodDTO> getPeriodByIdAndModuleId(Long cid, String uid, Long periodId, Long moduleId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/module").queryParam("periodId", periodId).queryParam("moduleId", moduleId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
+        };
+
+
+        List<ExtendPeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public ExchangeRateDTO getBaseExchangeRate(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-base-exchange-rate");
+        var responseType = new ParameterizedTypeReference<BaseResponse<ExchangeRateDTO>>() {
+        };
+
+        ExchangeRateDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public InvoiceFormatLogDTO createInvoiceFormatLog(Long cid, String uid, InvoiceFormatLogDTO dto) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("headerTransId", dto.getHeaderTransId());
+        map.put("invoiceFormatId", dto.getInvoiceFormatId());
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/invoice-format-log");
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<InvoiceFormatLogDTO>>() {
+        };
+
+        InvoiceFormatLogDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+
+        var body = response.getBody();
+
+        result = body.getData();
+
+        return result;
+
+    }
+
+    public DocumentTypeDTO  getDocumentTypeById(Long cid, String uid, Long documentTypeId) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/document-type/" + documentTypeId).queryParam("id", documentTypeId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<DocumentTypeDTO>>() {
+        };
+
+        DocumentTypeDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+
+    public List<ReportCriteriaDTO> getReportCriteriaByReportId(String uid, Long cid,Long reportId) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/report-criteria/get-by-report-id/" + reportId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<ReportCriteriaDTO> criteriaDTOS = new ArrayList<>();
+        for (Map<String,Object> rs : result) {
+            ReportCriteriaDTO criteriaDTO = new ReportCriteriaDTO();
+            criteriaDTO.setId((Long) rs.get("id"));
+            criteriaDTO.setDisclosure((String) rs.get("disclosure"));
+            criteriaDTO.setCriteriaName((String) rs.get("criteriaName"));
+            criteriaDTO.setCriteriaCode((String) rs.get("criteriaCode"));
+            criteriaDTO.setIsNegative((Boolean) rs.get("isNegative"));
+            criteriaDTO.setParentId((Long) rs.get("parentId"));
+//            criteriaDTO.setActivityType(rs.get("activityType"));
+            criteriaDTO.setStatus((Integer) rs.get("status"));
+            criteriaDTOS.add(criteriaDTO);
+        }
+        return criteriaDTOS;
+    }
+
+    public List<AccountCriteriaDTO> getAccountCriteriaByCriteriaReportIds(Long cid, List<Long> reportCriteriaIds) {
+        String reportCriteriaParam = String.join(",", reportCriteriaIds.stream().map(String::valueOf).toArray(String[]::new));
+
+        RestTemplate restTemplate = new RestTemplate();
+        final HttpHeaders headers = new HttpHeaders();
+
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-criteria/getByListCriteriaId").queryParam("ids",reportCriteriaParam);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountCriteriaDTO>>>() {
+        };
+
+        List<AccountCriteriaDTO> result;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+
+        var body = response.getBody();
+
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<AccountDTO> getAllAccountByCid(Long cid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/getAllByCid");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<SetOfBookDTO> getAllSobByCoaIds(Long cid, String uid, Set<Long> coaIds) {
+        String coaIdStr = String.join(",", coaIds.stream().map(String::valueOf).toArray(String[]::new));
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/set-of-book/get-by-coaIds").queryParam("coaIds",coaIdStr);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<SetOfBookDTO>>>() {
+        };
+
+        List<SetOfBookDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
+    }
+
+
+    public List<CustomerDTO> getAllCustomerByCid(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+        headers.set("status", String.valueOf(Constants.STATE_ACTIVE));
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<CustomerDTO> customerDTOS = new ArrayList<>();
+        for (Map<String,Object> rs : result) {
+            CustomerDTO customerDTO = new CustomerDTO();
+            customerDTO.setCustomerCode((String) rs.get("customerCode"));
+            customerDTO.setCustomerName((String) rs.get("customerName"));
+            customerDTO.setId((Long) rs.get("id"));
+            customerDTO.setAddress1((String) rs.get("address1"));
+            customerDTO.setAddress2((String) rs.get("address2"));
+            customerDTO.setContactName((String) rs.get("contactName"));
+            customerDTO.setContactPhone((String) rs.get("contactPhone"));
+            customerDTO.setTaxCode((String) rs.get("taxCode"));
+
+            customerDTOS.add(customerDTO);
+        }
+        return customerDTOS;
+    }
+
+    public List<VendorDTO> getAllVendorByCid(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+        headers.set("status", String.valueOf(Constants.STATE_ACTIVE));
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<VendorDTO> vendorDTOS = new ArrayList<>();
+        for (Map<String,Object> rs : result) {
+            VendorDTO vendorDTO = new VendorDTO();
+            vendorDTO.setVendorCode((String) rs.get("vendorCode"));
+            vendorDTO.setVendorName((String) rs.get("vendorName"));
+            vendorDTO.setId((Long) rs.get("id"));
+            vendorDTO.setAddress1((String) rs.get("address1"));
+            vendorDTO.setAddress2((String) rs.get("address2"));
+            vendorDTO.setContactName((String) rs.get("contactName"));
+            vendorDTO.setContactPhone((String) rs.get("contactPhone"));
+            vendorDTO.setTaxCode((String) rs.get("taxCode"));
+
+            vendorDTOS.add(vendorDTO);
+        }
+        return vendorDTOS;
+    }
 }

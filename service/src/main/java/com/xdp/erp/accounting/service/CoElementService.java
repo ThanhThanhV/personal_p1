@@ -11,6 +11,11 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 @Transactional
 @Log4j2
@@ -181,5 +186,23 @@ public class CoElementService {
     public CoElement findByCompanyIdAndId(Long cid, Long id) {
         CoElement obj = repo.findByCompanyIdAndId(cid, id).orElse(new CoElement());
         return obj;
+    }
+
+    public List<CoElementDTO> getAll(Long cid, Integer status){
+
+        var result = new ArrayList<CoElementDTO>();
+
+        List<CoElement> list = repo.findByCompanyIdAndStatus(cid, status);
+
+       for (var item : list){
+              result.add(item.toDTO());
+        }
+
+        return result;
+
+    }
+
+    public CoElement findByTransactionItemId(Long cid, Long id) {
+        return repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
     }
 }

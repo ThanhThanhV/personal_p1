@@ -1,0 +1,100 @@
+package com.xdp.erp.accounting.dto;
+
+import com.xdp.erp.accounting.model.ApTransHeader;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ApDocDTO {
+    private Long apHeaderId;
+
+    private Long transactionTypeId;
+
+    private String referenceDocument;
+
+    private Date docDate;
+
+    private Date baseLineDate;
+
+    private Long documentTypeId;
+
+    private Long invoiceId;
+
+    private String invoiceNumber;
+
+    private Integer transStage;
+
+    private String documentNumber;
+
+    private Date postingDate;
+
+    private Date dueDate;
+
+    private Long vendorId;
+
+    private String vendorCode;
+
+    private String vendorName;
+
+    private Long exchangeRateId;
+
+    private BigDecimal exchangeRate;
+
+    private Long termId;
+
+    private Long sobId;
+
+    private Long  accountId;
+
+    private String accountCode;
+
+    private String accountName;
+
+    private BigDecimal baseAmount;
+
+    private BigDecimal localAmount;
+
+    private String description;
+
+    private Integer apDocType;
+
+    private Integer clearingStatus;
+
+    private Long fromCurrencyId;
+
+    private Long itemId;
+
+    public static ApDocDTO ofFromTransHeader(ApTransHeader request){
+        return ApDocDTO.builder()
+
+                .apHeaderId(request.getId())
+                .documentTypeId(request.getDocumentTypeId())
+
+                .transStage(request.getTransStage())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .description(request.getDescription())
+                .termId(request.getTermId())
+                .sobId(request.getSobId())
+                .dueDate(request.getDueDate())
+                .vendorId(request.getVendorId())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
+                .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
+                .apDocType(request.getApType())
+                .baseLineDate(request.getBaseLineDate())
+                .transactionTypeId(request.getTransactionTypeId())
+                .fromCurrencyId(request.getFromCurrencyId())
+
+                .build();
+    }
+}

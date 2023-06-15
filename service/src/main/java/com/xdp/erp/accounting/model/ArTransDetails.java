@@ -1,0 +1,133 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.apache.kafka.common.protocol.types.Field;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ArTransDetails extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+    @Column
+    private Long arTransHeaderId;
+
+    @Column
+    private Long accountId;
+
+    @Column
+    private Integer recordType;
+
+    @Column
+    private BigDecimal localAmount;
+
+    @Column
+    private BigDecimal baseAmount;
+
+    @Column
+    private String description;
+
+    @Column
+    private Integer clearingStatus;
+
+    @Column
+    private Integer blockStatus;
+
+    @Column
+    private Long customerId;
+
+    @Column
+    private String documentNumberHeader;
+
+    @Column
+    private Long referenceItemId;
+
+    @Column
+    private Boolean isMoney;
+
+    @Column
+    private Boolean isExchangeRateDiff;
+
+    @Column
+    private Date dueDate;
+
+    @Column
+    private Long vendorId;
+
+    public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
+        return ArTransDetails.builder()
+
+                .arTransHeaderId(request.getArTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
+                .vendorId(request.getVendorId())
+                .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
+                .isExchangeRateDiff(request.getIsExchangeRateDiff())
+                .build();
+
+    }
+
+    public static ArTransDetailsDTO toDTO(ArTransDetails request){
+
+        return ArTransDetailsDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+
+                .arTransHeaderId(request.getArTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .baseAmount(request.getBaseAmount())
+                .description(request.getDescription())
+                .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
+                .vendorId(request.getVendorId())
+                .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
+                .isExchangeRateDiff(request.getIsExchangeRateDiff())
+                .build();
+    }
+
+    public ArTransDetailsDTO toDTO(){
+        return toDTO(this);
+    }
+
+}
+
