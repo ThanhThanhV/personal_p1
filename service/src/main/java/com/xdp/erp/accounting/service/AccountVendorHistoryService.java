@@ -1,10 +1,7 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ApAgedTrialBalanceReportDTO;
-import com.xdp.erp.accounting.dto.ApTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
-import com.xdp.erp.accounting.dto.ArAgedTrialBalanceReportDTO;
-import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.PeriodDTO;
@@ -183,9 +180,9 @@ public class AccountVendorHistoryService {
         return obj.toDTO();
     }
 
-    public List<ApTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
+    public List<APTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
 
-        List<ApTrialBalanceReportDTO> result = new ArrayList<ApTrialBalanceReportDTO>();
+        List<APTrialBalanceReportDTO> result = new ArrayList<APTrialBalanceReportDTO>();
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -253,7 +250,7 @@ public class AccountVendorHistoryService {
                         break;
                     }
                 }
-                ApTrialBalanceReportDTO resultLine = new ApTrialBalanceReportDTO();
+                APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 var debitAmount = BigDecimal.ZERO;
                 var creditAmount = BigDecimal.ZERO;
                 for (var accVenHistory : listAccVenHistory) {
@@ -307,7 +304,7 @@ public class AccountVendorHistoryService {
                 }
             }
             if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
-                ApTrialBalanceReportDTO resultLine = new ApTrialBalanceReportDTO();
+                APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);
                 resultLine.setVendorId(0L);

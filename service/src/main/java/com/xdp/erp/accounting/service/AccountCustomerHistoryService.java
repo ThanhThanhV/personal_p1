@@ -1,14 +1,9 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ArTrialBalanceReportDTO;
+import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
-import com.xdp.erp.accounting.dto.ArAgedTrialBalanceReportDTO;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
-import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.repo.AccountCustomerHistoryRepo;
-import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
-import com.xdp.erp.accounting.repo.ArTransHeaderRepo;
-import com.xdp.erp.accounting.repo.InvoiceRepo;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -19,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -222,9 +216,9 @@ public class AccountCustomerHistoryService {
         return result;
     }
 
-    public List<ArTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ARTrialBalanceReportDTO> listTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
 
-        List<ArTrialBalanceReportDTO> result = new ArrayList<ArTrialBalanceReportDTO>();
+        List<ARTrialBalanceReportDTO> result = new ArrayList<ARTrialBalanceReportDTO>();
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -292,7 +286,7 @@ public class AccountCustomerHistoryService {
                         break;
                     }
                 }
-                ArTrialBalanceReportDTO resultLine = new ArTrialBalanceReportDTO();
+                ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 var debitAmount = BigDecimal.ZERO;
                 var creditAmount = BigDecimal.ZERO;
                 for (var accCusHistory : listAccCusHistory) {
@@ -345,7 +339,7 @@ public class AccountCustomerHistoryService {
                 }
             }
             if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
-                ArTrialBalanceReportDTO resultLine = new ArTrialBalanceReportDTO();
+                ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);
                 resultLine.setCustomerId(0L);
