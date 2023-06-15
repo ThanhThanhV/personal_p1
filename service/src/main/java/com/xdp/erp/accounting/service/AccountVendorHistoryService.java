@@ -237,17 +237,21 @@ public class AccountVendorHistoryService {
             AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
             for (var vendorLine : listVendorIdsTemp) {
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                    if (lineFromAccountVendorHistory.isNew() == false) {
-                        lastFromAccountVendorHistory = lineFromAccountVendorHistory;
-                        break;
+                    if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                        var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                        if (lineFromAccountVendorHistory.isNew() == false) {
+                            lastFromAccountVendorHistory = lineFromAccountVendorHistory;
+                            break;
+                        }
                     }
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
-                    var lineToAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                    if (lineToAccountVendorHistory.isNew() == false) {
-                        lastToAccountVendorHistory = lineToAccountVendorHistory;
-                        break;
+                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
+                        var lineToAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                        if (lineToAccountVendorHistory.isNew() == false) {
+                            lastToAccountVendorHistory = lineToAccountVendorHistory;
+                            break;
+                        }
                     }
                 }
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
