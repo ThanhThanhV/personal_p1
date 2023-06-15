@@ -97,9 +97,9 @@ public class StatementIncomeReportService {
         }
 
         for (StatementIncomeDTO statementIncomeDTO : statementIncomeDTOS) {
-            List<AccountCriteriaDTO> accountCriteria = new ArrayList<>();
             //no child -> calculate by its account criteria
             if (ObjectUtils.isEmpty(statementIncomeDTO.getChildStatementIncomeDTO())) {
+                List<AccountCriteriaDTO> accountCriteria = new ArrayList<>();
                 accountCriteria = accountCriteriaDTOS.stream()
                         .filter(ac -> ac.getCriteriaId().equals(statementIncomeDTO.getCriteriaId()))
                         .collect(Collectors.toList());
@@ -216,7 +216,7 @@ public class StatementIncomeReportService {
             si.setTotalPreviousYear(totalPrevYear);
 //            totalPrevYearParent = totalPrevYearParent.add(totalPrevYear);
 
-            getChildrenStatementIncome(si, accountCriteriaDTOS, cid, accountDTOS, periodIdsPrevYear,
+            getChildrenStatementIncome(si, accountCriteriaDTOS, cid, accountDTOS, periodIdsThisYear,
                     periodIdsPrevYear);
         }
         return statementIncomeDTO;
