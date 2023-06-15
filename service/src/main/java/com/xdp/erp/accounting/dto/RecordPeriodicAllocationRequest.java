@@ -14,5 +14,6 @@ public class RecordPeriodicAllocationRequest {
     private Integer year;
     private Long transactionTypeId;
     private Long documentTypeId;
+    private Long invoiceFormatId;
     List<PrePaymentSettingDTO> prePaymentSettings;
 }

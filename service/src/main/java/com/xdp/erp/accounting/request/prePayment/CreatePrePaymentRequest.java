@@ -21,6 +21,7 @@ public class CreatePrePaymentRequest extends XDPBaseDTO{
     private String prepaymentName;
     private Integer prepaymentType;
     private Long coaId;
+    private Long sobId;
     private Integer prepaymentMethod;
     private Long prepaymentAcct;
     private String startDate;

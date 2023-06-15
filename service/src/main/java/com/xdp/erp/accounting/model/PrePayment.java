@@ -46,6 +46,8 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column
     private Long coaId;
     @Column
+    private Long sobId;
+    @Column
     private Integer allowStatus;
     @Column(name = "num_period")
     private Integer numPeriodAllo;

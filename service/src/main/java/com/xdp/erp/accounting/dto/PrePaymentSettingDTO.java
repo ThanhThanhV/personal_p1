@@ -26,4 +26,17 @@ public class PrePaymentSettingDTO {
     private Date postingDate;
     private PrePaymentAllo prePaymentAllo;
 
+    public PrePaymentSettingDTO(Long prePaymentSettingId, Long prePaymentId, String prepaymentCode, String prepaymentName,
+                                Long prepaymentAcct, Long acctReceived, BigDecimal amtReceived, BigDecimal rateReceived,
+                                Integer daysAllotted) {
+        this.prePaymentSettingId = prePaymentSettingId;
+        this.prePaymentId = prePaymentId;
+        this.prepaymentCode = prepaymentCode;
+        this.prepaymentName = prepaymentName;
+        this.prepaymentAcct = prepaymentAcct;
+        this.acctReceived = acctReceived;
+        this.amtReceived = amtReceived;
+        this.rateReceived = rateReceived;
+        this.daysAllotted = daysAllotted;
+    }
 }

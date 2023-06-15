@@ -68,6 +68,7 @@ public class PrePaymentService {
         prePayment.setPrepaymentCode(request.getPrepaymentCode());
         prePayment.setPrepaymentType(request.getPrepaymentType());
         prePayment.setCoaId(request.getCoaId());
+        prePayment.setSobId(request.getSobId());
         prePayment.setEndDate(formatStringToDate(request.getEndDate()));
         prePayment.setStartDate(formatStringToDate(request.getStartDate()));
         prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
@@ -132,6 +133,7 @@ public class PrePaymentService {
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
             //so tien phan bo theo ky
+
             BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
             prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
 
@@ -166,6 +168,10 @@ public class PrePaymentService {
             }
             PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getPrePaymentSettingId());
             prePaymentSettingDTO.setPrePaymentAllo(prePaymentAllo);
+
+            calendar.set(Calendar.DAY_OF_MONTH, calendar.getActualMaximum(Calendar.DAY_OF_MONTH));
+            Date lastDayOfMonth = calendar.getTime();
+            prePaymentSettingDTO.setPostingDate(lastDayOfMonth);
         }
         return prePaymentSettingDTOList;
     }
@@ -206,6 +212,7 @@ public class PrePaymentService {
         Set<Long> prePaymentIds = settingDTOS.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.findByIds(prePaymentIds);
         validateWritePrepaymentRequest(prePayments, settingDTOS);
+
         for (PrePayment prePayment : prePayments) {
             BigDecimal amtSetting = BigDecimal.ZERO;
             amtSetting = settingDTOS.stream()
@@ -235,16 +242,15 @@ public class PrePaymentService {
         createGlTransHeader.setExchangeRateId(prePayment.getExchangeRateId());
         createGlTransHeader.setDescription(prePayment.getPrepaymentName());
         createGlTransHeader.setReferenceDocument(prePayment.getPrepaymentCode());
+        createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v());
         PrePaymentSettingDTO settingDTO = settingDTOS
                 .stream().filter(ps -> ps.getPrePaymentId().equals(prePayment.getId())).findFirst().orElse(null);
         createGlTransHeader.setDocDate(settingDTO.getPostingDate()); //
         createGlTransHeader.setPostingDate(settingDTO.getPostingDate());
         createGlTransHeader.setPeriodId(periodDTO.getId());
-        //todo: call md get sobId
-        List<AccountClassDTO> accountClassDTOS = mdModuleService.getAllAccountClass(cid, uid);
-        AccountClassDTO accountClassDTO = accountClassDTOS.stream().filter(ac -> ac.getId().equals(prePayment.getCoaId())).findFirst().orElse(new AccountClassDTO());
-        createGlTransHeader.setSobId(accountClassDTO.getId());
+        createGlTransHeader.setSobId(prePayment.getSobId());
         createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        createGlTransHeader.setInvoiceFormatId(request.getInvoiceFormatId());
 
         List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
         GlTransDetailsDTO glTransDetailsDTO = new GlTransDetailsDTO();
@@ -260,7 +266,7 @@ public class PrePaymentService {
             glTransDetailsDTO.setAccountId(prePaymentSettingDTO.getAcctReceived());
             glTransDetailsDTO.setLocalAmount(prePaymentSettingDTO.getAmtReceived());
             glTransDetailsDTO.setTransactionAmount(prePaymentSettingDTO.getAmtReceived());
-
+            glTransDetailsDTO.setDescription(prePayment.getPrepaymentName());
             PrePaymentAllo prePaymentAllo = prePaymentSettingDTO.getPrePaymentAllo();
             if (prePaymentAllo != null) {
                 glTransDetailsDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());

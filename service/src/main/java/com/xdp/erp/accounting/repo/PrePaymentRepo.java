@@ -21,19 +21,6 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
                                       @Param("searchKey") String searchKey,
                                       @Param("toDate") Date toDate);
 
-    @Query("select new com.xdp.erp.accounting.dto.AllocationPrepaymentPeriodDTO(p.id, p.prepaymentCode, p.prepaymentName," +
-            "p.prepaymentType, p.prepaymentMethod, p.startDate, p.endDate, p.exchangeRateId, p.prepaymentSum, " +
-            "p.allowStatus, p.numPeriodAllo, p.prepaymentAcct) " +
-            "from PrePayment p " +
-            "WHERE p.companyId = :cid and " +
-            "(DATE_PART('YEAR', CAST(p.startDate AS date)) < DATE_PART('YEAR', CAST(:date AS date)) " +
-            "or (DATE_PART('YEAR', CAST(p.startDate AS date)) = DATE_PART('YEAR', CAST(:date AS date)) " +
-            "and DATE_PART('MONTH', CAST(p.startDate AS date)) <= DATE_PART('MONTH', CAST(:date AS date)))) " +
-            "and (DATE_PART('YEAR', CAST(p.endDate AS date)) > DATE_PART('YEAR', CAST(:date AS date)) " +
-            "or (DATE_PART('YEAR', CAST(p.endDate AS date)) = DATE_PART('YEAR', CAST(:date AS date)) " +
-            "and DATE_PART('MONTH', CAST(p.endDate AS date)) >= DATE_PART('MONTH', CAST(:date AS date))))")
-    List<AllocationPrepaymentPeriodDTO> findByDateBetweenStartAndEndDate(Long cid, Date date);
-
     @Query("select p from PrePayment p where p.id in :prePaymentIds")
     List<PrePayment> findByIds(Set<Long> prePaymentIds);
 }
