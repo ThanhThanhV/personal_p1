@@ -8,10 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
@@ -215,5 +212,22 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("documentNumber") String documentNumber
             , @Param("vendorId") Long vendorId
+    );
+
+    @Query(value = "select ath " +
+            " from ApTransHeader ath " +
+            " where ath.companyId = :companyId " +
+            " and (ath.vendorId in :vendorIds or 0 in :vendorIds) " +
+            " and ath.status = 1" +
+            " and (ath.id in :ids or 0 in :ids) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+    List<ApTransHeader> listByApReport(
+            @Param("companyId") Long cid
+            , @Param("vendorIds") List<Long> vendorIds
+            , @Param("ids") HashSet<Long> ids
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
     );
 }

@@ -396,6 +396,20 @@ public class ArTransHeaderService {
 
         }
 
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (ArTransDetailsDTO arItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debit = debit.add(arItem.getBaseAmount());
+            } else {
+                credit = credit.add(arItem.getBaseAmount());
+            }
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+
 
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
@@ -562,6 +576,8 @@ public class ArTransHeaderService {
 
         var arTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ArTransHeader());
 
+        var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             //change stage AP
@@ -637,22 +653,25 @@ public class ArTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
 
+                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
                    //Save account vendor history
-                    AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
-                    dtoCustomer.setAccountId(resultItemDTO.getAccountId());
-                    dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
-                    dtoCustomer.setCustomerId(arTransHeader.getCustomerId());
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
-                        dtoCustomer.setCreditAmount(BigDecimal.ZERO);
-                    }
+                    if (accountCustomer != null) {
+                        AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                        dtoCustomer.setAccountId(resultItemDTO.getAccountId());
+                        dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
+                        dtoCustomer.setCustomerId(arTransHeader.getCustomerId());
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                        }
 
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
-                        dtoCustomer.setDebitAmount(BigDecimal.ZERO);
-                    }
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                        }
 
-                    accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                        accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                    }
 
                     if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
@@ -682,6 +701,13 @@ public class ArTransHeaderService {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
+                            var arTransHeaderCancel = repo.findByCompanyIdAndId(cid, arTransDetails.get().getArTransHeaderId());
+                            if (arTransHeaderCancel.isPresent()) {
+                                arTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                arTransHeaderCancel.get().setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                arTransHeaderCancel.get().setUpdateBy(uid);
+                                repo.save(arTransHeaderCancel.get());
+                            }
                             if (arTransDetails.get().getReferenceItemId() != null) {
                                 var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
                                 if (arTransDetailsRoot.isPresent()) {
@@ -689,13 +715,6 @@ public class ArTransHeaderService {
                                     arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     arTransDetailsRoot.get().setUpdateBy(uid);
                                     arTransDetailsRepo.save(arTransDetailsRoot.get());
-                                }
-                                var arTransHeaderCancel = repo.findByCompanyIdAndId(cid, arTransDetails.get().getArTransHeaderId());
-                                if (arTransHeaderCancel.isPresent()) {
-                                    arTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                    arTransHeaderCancel.get().setRootDocumentNumber(arTransHeader.getDocumentNumber());
-                                    arTransHeaderCancel.get().setUpdateBy(uid);
-                                    repo.save(arTransHeaderCancel.get());
                                 }
                             }
                         }
@@ -705,6 +724,13 @@ public class ArTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
+                            var apTransHeaderCancel = apTransHeaderRepo.findByCompanyIdAndId(cid, apTransDetails.get().getApTransHeaderId());
+                            if (apTransHeaderCancel.isPresent()) {
+                                apTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                apTransHeaderCancel.get().setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                apTransHeaderCancel.get().setUpdateBy(uid);
+                                apTransHeaderRepo.save(apTransHeaderCancel.get());
+                            }
                             if (apTransDetails.get().getReferenceItemId() != null) {
                                 var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
                                 if (apTransDetailsRoot.isPresent()) {
@@ -712,13 +738,6 @@ public class ArTransHeaderService {
                                     apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     apTransDetailsRoot.get().setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransDetailsRoot.get());
-                                }
-                                var apTransHeaderCancel = apTransHeaderRepo.findByCompanyIdAndId(cid, apTransDetails.get().getApTransHeaderId());
-                                if (apTransHeaderCancel.isPresent()) {
-                                    apTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                    apTransHeaderCancel.get().setRootDocumentNumber(arTransHeader.getDocumentNumber());
-                                    apTransHeaderCancel.get().setUpdateBy(uid);
-                                    apTransHeaderRepo.save(apTransHeaderCancel.get());
                                 }
                             }
                         }
@@ -1054,6 +1073,112 @@ public class ArTransHeaderService {
             }
             arCustomerDTO.setDeptRemain(arCustomerDTO.getDept().add(arCustomerDTO.getDownPayment()));
         }
+    }
+
+    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+
+        List<ArAgedTrialBalanceReportDTO> result = new ArrayList<ArAgedTrialBalanceReportDTO>();
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listCustomerIds = new ArrayList<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listIds = new HashSet<Long>();
+
+        for (String customer : customerIds.split(",")) {
+            listCustomerIds.add(Long.parseLong(customer));
+        }
+
+        for (String account : accountIds.split(",")) {
+            listAccountIds.add(Long.parseLong(account));
+        }
+
+        var listAccountDetails = arTransDetailsRepo.findByCompanyIdAndAccountIdInAndClearingStatus(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN);
+
+        for (var accountDetail : listAccountDetails) {
+            listIds.add(accountDetail.getArTransHeaderId());
+        }
+
+        var listDocument = repo.listByArReport(cid, listCustomerIds, listIds, fromDate, toDate);
+
+        for (var accountDetails : listAccountDetails) {
+            var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getArTransHeaderId())).findFirst().orElse(null);
+
+            if (document != null) {
+                var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
+                if (duplicateResult != null) {
+                    break;
+                } else {
+                    var nonDueAmount = BigDecimal.ZERO;
+                    var totalDebitAmount = BigDecimal.ZERO;
+                    var beforeDue1_30Amount = BigDecimal.ZERO;
+                    var beforeDue31_60Amount = BigDecimal.ZERO;
+                    var beforeDueOver60Amount = BigDecimal.ZERO;
+                    var beforeDueTotalAmount = BigDecimal.ZERO;
+                    var overDue1_30Amount = BigDecimal.ZERO;
+                    var overDue31_60Amount = BigDecimal.ZERO;
+                    var overDueOver60Amount = BigDecimal.ZERO;
+                    var overDueTotalAmount = BigDecimal.ZERO;
+
+                    var resultLine = new ArAgedTrialBalanceReportDTO();
+
+                    var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
+
+                    var documentDetails = arTransDetailsRepo.findByCompanyIdAndAccountIdAndArTransHeaderId(cid, accountDetails.getAccountId(), document.getId());
+
+                    for (var documentDetail : documentDetails) {
+                        if (documentDetail.getDueDate() == null) {
+                            nonDueAmount = nonDueAmount.add(documentDetail.getBaseAmount());
+                        } else if (documentDetail.getDueDate().compareTo(toDate) >= 1
+                                && documentDetail.getDueDate().compareTo(toDate) <= 30 ) {
+                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getBaseAmount());
+                        } else if (documentDetail.getDueDate().compareTo(toDate) >= 31
+                                && documentDetail.getDueDate().compareTo(toDate) <= 60 ) {
+                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getBaseAmount());
+                        } else if (documentDetail.getDueDate().compareTo(toDate) >= 61) {
+                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getBaseAmount());
+                        } else if (documentDetail.getDueDate().compareTo(toDate) <= -1
+                                && documentDetail.getDueDate().compareTo(toDate) >= -30 ) {
+                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getBaseAmount());
+                        } else if (documentDetail.getDueDate().compareTo(toDate) <= -31
+                                && documentDetail.getDueDate().compareTo(toDate) >= -60 ) {
+                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getBaseAmount());
+                        } else if (documentDetail.getDueDate().compareTo(toDate) <= -61) {
+                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getBaseAmount());
+                        }
+                    }
+
+                    beforeDueTotalAmount = beforeDue1_30Amount.add(beforeDue31_60Amount).add(beforeDueOver60Amount);
+                    overDueTotalAmount = overDue1_30Amount.add(overDue31_60Amount).add(overDueOver60Amount);
+                    totalDebitAmount = nonDueAmount.add(beforeDueTotalAmount).add(overDueTotalAmount);
+
+                    resultLine.setPostingDate(document.getPostingDate());
+                    resultLine.setDocumentNumber(document.getDocumentNumber());
+                    resultLine.setBillingDate(document.getDocDate());
+                    resultLine.setInvoiceNumber(invoice.get().getInvoiceNumber());
+                    resultLine.setDescription(document.getDescription());
+                    resultLine.setCustomerId(document.getCustomerId());
+                    resultLine.setAccountId(accountDetails.getAccountId());
+                    resultLine.setNonDueAmount(nonDueAmount);
+                    resultLine.setTotalDebitAmount(totalDebitAmount);
+                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount);
+                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount);
+                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount);
+                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount);
+                    resultLine.setOverDue1_30Amount(overDue1_30Amount);
+                    resultLine.setOverDue31_60Amount(overDue31_60Amount);
+                    resultLine.setOverDueOver60Amount(overDueOver60Amount);
+                    resultLine.setOverDueTotalAmount(overDueTotalAmount);
+                    result.add(resultLine);
+                }
+            }
+        }
+        return result;
     }
 }
 
