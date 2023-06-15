@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -14,6 +15,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
 
     Optional<ArTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
+
+    List<ArTransHeader> findByCompanyIdAndCustomerIdAndStatus(Long cid, Long customerId, Integer status);
 
     List<ArTransHeader> findByTransStage(Integer stage);
 

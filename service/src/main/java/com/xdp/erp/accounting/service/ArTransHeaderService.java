@@ -1051,7 +1051,7 @@ public class ArTransHeaderService {
 
             arCustomerDTOS.add(arCustomerDTO);
         }
-        calculateArCustomer(arCustomerDTOS, cid);
+        calculateArCustomer(arCustomerDTOS, cid, uid);
         int start = (int) pageable.getOffset();
 
         final int end = Math.min((start + pageable.getPageSize()), arCustomerDTOS.size());
@@ -1061,17 +1061,31 @@ public class ArTransHeaderService {
         return result;
     }
 
-    private void calculateArCustomer(List<ArCustomerDTO> arCustomerDTOS, Long cid) {
+    private void calculateArCustomer(List<ArCustomerDTO> arCustomerDTOS, Long cid, String uid) {
+        var listAccountIds = new ArrayList<Long>();
+
+        var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+        for (var account : listAccount) {
+            listAccountIds.add(account.getId());
+        }
+
         for (ArCustomerDTO arCustomerDTO : arCustomerDTOS) {
-            List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCidAndCustomerId(cid, arCustomerDTO.getCustomerId());
-            for (ArTransDetails arTransDetail : arTransDetails) {
-                if (arTransDetail.getRecordType().equals(Constants.AR_DOC_TYPE.downPayment.v())) {
-                    arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(arTransDetail.getLocalAmount()));
-                } else {
-                    arCustomerDTO.setDept(arCustomerDTO.getDept().add(arTransDetail.getLocalAmount()));
+            List<ArTransHeader> arTransHeaders = repo.findByCompanyIdAndCustomerIdAndStatus(cid, arCustomerDTO.getCustomerId(), Constants.ENTITY_ACTIVE);
+
+            for (ArTransHeader arTransHeader : arTransHeaders) {
+
+                List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+
+                for (ArTransDetails arTransDetail : arTransDetails) {
+                    if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
+                        arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(arTransDetail.getLocalAmount()));
+                    } else {
+                        arCustomerDTO.setDept(arCustomerDTO.getDept().add(arTransDetail.getLocalAmount()));
+                    }
                 }
             }
-            arCustomerDTO.setDeptRemain(arCustomerDTO.getDept().add(arCustomerDTO.getDownPayment()));
+            arCustomerDTO.setDeptRemain(arCustomerDTO.getDownPayment().add(arCustomerDTO.getDept()));
         }
     }
 
