@@ -269,9 +269,9 @@ public class AccountCustomerHistoryService {
             var sumOpenCreditAmount = BigDecimal.ZERO;
             var sumCloseDebitAmount = BigDecimal.ZERO;
             var sumCloseCreditAmount = BigDecimal.ZERO;
-            AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
-            AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
             for (var customerLine : listCustomerIdsTemp) {
+                AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
+                AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
                     if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());

@@ -233,9 +233,9 @@ public class AccountVendorHistoryService {
             var sumOpenCreditAmount = BigDecimal.ZERO;
             var sumCloseDebitAmount = BigDecimal.ZERO;
             var sumCloseCreditAmount = BigDecimal.ZERO;
-            AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
-            AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
             for (var vendorLine : listVendorIdsTemp) {
+                AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
+                AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
                     if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
