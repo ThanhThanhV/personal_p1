@@ -80,7 +80,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " and c.carryForwardStage = 3"
     )
 
-    Optional<CarryForward> validCFApproved (
+    List<CarryForward> validCFApproved (
             @Param("companyId") Long companyId,
             @Param("periodId") Long periodId,
             @Param("sobId") Long sobId
