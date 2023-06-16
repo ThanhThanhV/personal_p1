@@ -75,7 +75,6 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     @Query(value = " select t1.id as transactionItemId" +
             ", t2.id as transactionHeaderId " +
             ", t1.accountId as accountId " +
-            //NCC/KH
             ", t2.documentNumber as documentNumber " +
             ", t2.documentTypeId as documentTypeId " +
             ", t1.transactionAmount as transactionAmount " +
@@ -89,6 +88,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
+            + " and t2.funcType <> 2"
             + " and t2.id not in (select t4.transactionHeaderId " +
             "                     from ExRateEvaluate t3" +
             "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
