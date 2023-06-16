@@ -828,10 +828,10 @@ public class ExRateEvaluateService {
                                 offSetTransDetail.setStatus(Constants.ENTITY_ACTIVE);
                                 offSetTransDetail.setGlTransHeaderId(transHeader.getId());
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
-                                if (accountPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                                    transDetail.setLocalAmount(accountPosting.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                                    transDetail.setLocalAmount(offSetTransDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                                 }else {
-                                    transDetail.setLocalAmount(accountPosting.getLocalAmount());
+                                    transDetail.setLocalAmount(offSetTransDetail.getLocalAmount());
                                 }
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
