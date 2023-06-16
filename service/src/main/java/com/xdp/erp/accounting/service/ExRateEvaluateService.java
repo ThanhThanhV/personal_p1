@@ -805,9 +805,13 @@ public class ExRateEvaluateService {
                         transDetail.setStatus(Constants.ENTITY_ACTIVE);
                         transDetail.setGlTransHeaderId(transHeader.getId());
                         transDetail.setRecordType(accountPosting.getRecordType());
+                        if (accountPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            transDetail.setLocalAmount(accountPosting.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }else {
+                            transDetail.setLocalAmount(accountPosting.getLocalAmount());
+                        }
                         transDetail.setAccountId(accountPosting.getAccountId());
                         transDetail.setTransactionAmount(accountPosting.getTransactionAmount());
-                        transDetail.setLocalAmount(accountPosting.getLocalAmount());
                         transDetail.setDescription(accountPosting.getDescription());
                         glTransDetailsRepo.save(transDetail);
 
@@ -822,9 +826,13 @@ public class ExRateEvaluateService {
                                 offSetTransDetail.setStatus(Constants.ENTITY_ACTIVE);
                                 offSetTransDetail.setGlTransHeaderId(transHeader.getId());
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
+                                if (accountPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                                    transDetail.setLocalAmount(accountPosting.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                }else {
+                                    transDetail.setLocalAmount(accountPosting.getLocalAmount());
+                                }
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
-                                offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
                                 offSetTransDetail.setDescription(offSetAccount.getDescription());
                                 glTransDetailsRepo.save(offSetTransDetail);
                             }
