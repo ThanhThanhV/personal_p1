@@ -503,7 +503,7 @@ public class ArTransHeaderService {
             if (request.getArDocType() == Constants.AR_DOC_TYPE.customerInvoice.v()) {
                 transDetail.setDueDate(request.getDueDate());
             }
-            transDetail.setCustomerId(request.getCustomerId());
+            transDetail.setCustomerId(item.getCustomerId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
