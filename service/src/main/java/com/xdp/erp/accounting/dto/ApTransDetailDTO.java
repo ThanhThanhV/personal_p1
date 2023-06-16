@@ -32,6 +32,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private BigDecimal baseAmount;
 
+    private BigDecimal transferAmount;
+
     private String description;
 
     private Integer clearingStatus;
@@ -87,6 +89,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .recordType(apTransDetails.getRecordType())
                 .localAmount(apTransDetails.getLocalAmount())
                 .baseAmount(apTransDetails.getBaseAmount())
+                .transferAmount(apTransDetails.getTransferAmount())
                 .description(apTransDetails.getDescription())
                 .clearingStatus(apTransDetails.getClearingStatus())
                 .blockStatus(apTransDetails.getBlockStatus())
