@@ -15,6 +15,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
+    Optional<ApTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
+
     List<ApTransHeader> findByTransStage(Integer stage);
 
     List<ApTransHeader> findByCompanyIdAndVendorIdAndStatus(Long cid, Long vendorId, Integer status);
