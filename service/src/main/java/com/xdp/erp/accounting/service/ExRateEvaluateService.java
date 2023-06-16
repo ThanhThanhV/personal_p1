@@ -98,7 +98,7 @@ public class ExRateEvaluateService {
 
         //check ERE existed
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
-            var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getPeriodId());
+            var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getAccountingDeclarationId(), obj.getPeriodId());
             if(validERECreate.size() > 0){
                 throw new BusinessException(errorMessage("ERE_existed"));
             }

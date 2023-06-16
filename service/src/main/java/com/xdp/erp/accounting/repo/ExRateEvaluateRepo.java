@@ -61,12 +61,14 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " where t1.companyId = :companyId " +
             " and t1.status = 1" +
             " and t1.fiscalYearId = :fiscalYearId" +
+            " and t1.accountingDeclarationId = :accountingDeclarationId" +
             " and t1.periodId = :periodId" +
             " and t1.exRateEvaluateStage in (1,2)"
     )
     List<ExRateEvaluate> validERECreate(
             @Param("companyId") Long cid
             ,@Param("fiscalYearId") Long fiscalYearId
+            ,@Param("accountingDeclarationId") Long accountingDeclarationId
             ,@Param("periodId") Long periodId
     );
 
