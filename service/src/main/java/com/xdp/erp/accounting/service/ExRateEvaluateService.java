@@ -829,9 +829,9 @@ public class ExRateEvaluateService {
                                 offSetTransDetail.setGlTransHeaderId(transHeader.getId());
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
                                 if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                                    transDetail.setLocalAmount(offSetTransDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                    offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                                 }else {
-                                    transDetail.setLocalAmount(offSetTransDetail.getLocalAmount());
+                                    offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
                                 }
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
