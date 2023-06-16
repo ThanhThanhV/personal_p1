@@ -1086,11 +1086,31 @@ public class ArTransHeaderService {
 
                 List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
 
-                for (ArTransDetails arTransDetail : arTransDetails) {
-                    if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
-                        arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(arTransDetail.getLocalAmount()));
+                var amount = BigDecimal.ZERO;
+                var amountPrepaid = BigDecimal.ZERO;
+                var amountTotalPayment = BigDecimal.ZERO;
+
+                for (var paymentDetails : arTransDetails) {
+                    if (paymentDetails.getDocumentNumberHeader() != null) {
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
+                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        }
                     } else {
-                        arCustomerDTO.setDept(arCustomerDTO.getDept().add(arTransDetail.getLocalAmount()));
+                        amount = amount.add(paymentDetails.getLocalAmount());
+                    }
+                }
+
+                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                    arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(amountPrepaid));
+                    arCustomerDTO.setDept(arCustomerDTO.getDept().add(amountTotalPayment.add(amount)));
+                } else {
+                    if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
+                        arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(amount));
+                    } else {
+                        arCustomerDTO.setDept(arCustomerDTO.getDept().add(amount));
                     }
                 }
             }
