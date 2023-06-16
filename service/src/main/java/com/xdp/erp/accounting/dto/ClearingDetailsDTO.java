@@ -30,6 +30,8 @@ public class ClearingDetailsDTO extends XDPBaseDTO {
 
     private BigDecimal localAmount;
 
+    private BigDecimal transferAmount;
+
     private String description;
 
     private Long referenceItemId;
