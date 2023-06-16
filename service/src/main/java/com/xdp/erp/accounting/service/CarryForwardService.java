@@ -98,8 +98,8 @@ public class CarryForwardService {
         }
         if (!listPeriodId.isEmpty() && listPeriodId.indexOf(obj.getPeriodId()) > 0) {
             Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(obj.getPeriodId()) - 1);
-            var cfBefore = repo.validCFApproved(cid, beforePeriodId, obj.getSobId()).orElse(new CarryForward());
-            if (cfBefore.isNew()) {
+            var cfBefore = repo.validCFApproved(cid, beforePeriodId, obj.getSobId());
+            if (cfBefore.size() == 0) {
                 throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
             }
         }
