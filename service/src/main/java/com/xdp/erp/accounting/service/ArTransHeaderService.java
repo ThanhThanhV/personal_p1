@@ -1154,7 +1154,7 @@ public class ArTransHeaderService {
 
                     var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
 
-                    var documentDetails = arTransDetailsRepo.findByCompanyIdAndAccountIdAndArTransHeaderId(cid, accountDetails.getAccountId(), document.getId());
+                    var documentDetails = arTransDetailsRepo.findByCompanyIdAndAccountIdAndArTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
 
                     for (var documentDetail : documentDetails) {
 

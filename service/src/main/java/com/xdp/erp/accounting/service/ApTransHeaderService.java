@@ -1112,7 +1112,7 @@ public class ApTransHeaderService {
 
                     var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
 
-                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderId(cid, accountDetails.getAccountId(), document.getId());
+                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
 
                     for (var documentDetail : documentDetails) {
 
