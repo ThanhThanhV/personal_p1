@@ -704,7 +704,7 @@ public class ExRateEvaluateService {
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var EREHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ExRateEvaluate());
-        var baseCurrency = erpMdModuleService.getBaseExchangeRate(cid, uid);
+//        var baseCurrency = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
         if (!request.getStage().equals(EREHeader.getExRateEvaluateStage())) {
             if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.reviewed.v())) {
@@ -737,7 +737,7 @@ public class ExRateEvaluateService {
                         ereRateRepo.save(updateERERate);
                     }
                 }
-                //
+
 
                 var fromCurrencyIds = new HashSet<Long>();
                 for (var exchangeRate : listExchangeRateDTO){
@@ -759,12 +759,14 @@ public class ExRateEvaluateService {
                         transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
                         transHeader.setDescription("Exchange rate evaluate");
-                        transHeader.setExchangeRateId(baseCurrency.getId());
-                        transHeader.setExchangeRate(baseCurrency.getExchangeRate());
+                        var exchangeRate = listExchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(currencyId)).findFirst().orElse(null);
+                        transHeader.setExchangeRateId(exchangeRate.getId());
+                        transHeader.setExchangeRate(exchangeRate.getExchangeRate());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
                         transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
                         transHeader.setDocDate(accountPosting.getDocDate());
                         transHeader.setPostingDate(accountPosting.getPostingDate());
+
                         if (accountPosting.getIsReverse() == 0) {
                             transHeader.setPeriodId(EREHeader.getPeriodId());
                         }else{
