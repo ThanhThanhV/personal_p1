@@ -91,7 +91,9 @@ public class TrialBalanceService {
                     .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
                             && ah.getPeriodId().equals(fromPeriodDTO.getId()))
                     .findFirst().orElse(null);
-            accountHistoryFromPeriod = getAccountHistoryInPeriod(accountHistoryFromPeriod, accountDTO, cid, beforePeriod);
+            if(accountHistoryFromPeriod == null) {
+                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO, cid, beforePeriod);
+            }
             if(accountHistoryFromPeriod != null){
                 if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
                     ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
@@ -148,17 +150,14 @@ public class TrialBalanceService {
         return trialBalanceDTO;
     }
 
-    private AccountHistory getAccountHistoryInPeriod(AccountHistory accountHistory,
-                                                           AccountDTO accountDTO, Long cid,
+    private AccountHistory getAccountHistoryInBeforePeriod(AccountDTO accountDTO, Long cid,
                                                            List<PeriodDTO> listBeforeFromPeriod) {
-        if(accountHistory == null){
-            if(!listBeforeFromPeriod.isEmpty()) {
-                PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
-                listBeforeFromPeriod.remove(beforePeriodDTO);
-                accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
-                getAccountHistoryInPeriod(accountHistory, accountDTO, cid, listBeforeFromPeriod);
-            }
-        }
+        AccountHistory accountHistory;
+        do {
+            PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
+            listBeforeFromPeriod.remove(beforePeriodDTO);
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
+        } while (accountHistory == null && !listBeforeFromPeriod.isEmpty());
         return accountHistory;
     }
 }
