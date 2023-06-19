@@ -1190,7 +1190,7 @@ public class ArTransHeaderService {
 
                         if (documentDetail.getDueDate() == null) {
                             nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 1 && diffDays <= 30) {
+                        } else if (diffDays >= 0 && diffDays <= 30) {
                             beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
                         } else if (diffDays >= 31 && diffDays <= 60) {
                             beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
