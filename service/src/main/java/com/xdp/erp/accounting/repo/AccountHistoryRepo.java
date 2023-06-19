@@ -43,5 +43,10 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
             "where ah.status = 1 and ah.companyId = :cid and ah.periodId in (:periodIds) " +
             "and ah.accountId in (:accountIds)")
     List<AccountHistory> getAccountHistoryInRangeIdsAndPeriodIds(Long cid, List<Long> accountIds, List<Long> periodIds);
+
+    @Query(value = "select ah from AccountHistory ah " +
+            "where ah.status = 1 and ah.companyId = :cid and ah.periodId = :periodId " +
+            "and ah.accountId = :accountId")
+    List<AccountHistory> getAccountHistoryByIdAndPeriodId(Long cid, Long accountId, Long periodId);
 }
 
