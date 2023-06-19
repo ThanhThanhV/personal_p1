@@ -5,6 +5,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,4 +25,18 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
     List<GlTransDetails> getAll(
             @Param("companyId") Long cid
             ,@Param("status") Integer status);
+
+
+    @Query(value = "select t1" +
+            " from GlTransDetails t1 " +
+            " where (t1.companyId = :companyId)" +
+            " and t1.status = 1 " +
+            " and t1.glTransHeaderId = :glTransHeaderId " +
+            " and t1.id not in :inactiveIds "
+    )
+    List<GlTransDetails> getInactiveGldetails(
+            @Param("companyId") Long companyId,
+            @Param("glTransHeaderId") Long glTransHeaderId,
+            @Param("inactiveIds") ArrayList<Long> inactiveIds
+    );
 }
