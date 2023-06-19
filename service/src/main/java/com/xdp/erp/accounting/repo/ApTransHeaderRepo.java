@@ -183,7 +183,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.internalUnit as internalUnit " +
             ", a.approveBy as approveBy " +
             ", a.approveDate as approveDate " +
-            ", a.apType as apType " +
+            ", a.apDocType as apDocType " +
             ", a.vatTaxId as vatTaxId " +
             ", a.citTaxId as citTaxId " +
             ", a.status as status " +
