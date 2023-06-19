@@ -1,13 +1,9 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
-import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
-import com.xdp.erp.md.share.dto.AccountCriteriaDTO;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
-import com.xdp.erp.md.share.dto.ReportCriteriaDTO;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
@@ -63,6 +59,11 @@ public class BalanceSheetReportService {
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
 
+        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+        listBeforeFromPeriod.remove(0);
+
         //Calculate criteria
         List<BalanceSheetDTO> balanceSheetDTOList = new ArrayList<>();
         //Find parent-child criteria
@@ -89,18 +90,18 @@ public class BalanceSheetReportService {
                         .filter(ac -> ac.getCriteriaId().equals(balanceSheetDTO.getCriteriaId()))
                         .collect(Collectors.toList());
                 //calculate open balance
-                BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
-                        accountCriteria, Constants.TYPE.openingBalance.v());
+                BigDecimal openBalance = calculateTotalOpenAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
+                        accountCriteria, Constants.TYPE.openingBalance.v(), listBeforeFromPeriod);
 
                 balanceSheetDTO.setOpenBalance(openBalance);
 
                 //calculate end balance
-                BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO,
+                BigDecimal endBalance = calculateTotalEndAmountForCriteria(cid, accountDTOS, toPeriodDTO,
                         accountCriteria, Constants.TYPE.closingBalance.v());
                 balanceSheetDTO.setEndBalance(endBalance);
             } else {
                 getChildrenBalanceSheet(balanceSheetDTO,accountCriteriaDTOS, cid,
-                        accountDTOS, fromPeriodDTO, toPeriodDTO);
+                        accountDTOS, fromPeriodDTO, toPeriodDTO, listBeforeFromPeriod);
                 balanceSheetDTO.calculateOpenBalancesRecursive();
                 balanceSheetDTO.calculateEndBalancesRecursive();
             }
@@ -108,43 +109,84 @@ public class BalanceSheetReportService {
         return balanceSheetDTOList;
     }
 
-    private BigDecimal calculateTotalAmountForCriteria(Long cid, List<AccountDTO> accountDTOS, ExtendPeriodDTO periodDTO,
-                                                       List<AccountCriteriaDTO> accountCriteria, Integer type) {
+    private BigDecimal calculateTotalOpenAmountForCriteria(Long cid, List<AccountDTO> accountDTOS,
+                                                           ExtendPeriodDTO fromPeriodDTO,
+                                                           List<AccountCriteriaDTO> accountCriteria, Integer type,
+                                                           List<PeriodDTO> listBeforeFromPeriod) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
             //get account code from list all account
-            Long fromAccountCode = accountDTOS.stream()
-                    .filter(acc -> Objects.nonNull(accountCriteriaDTO.getFromAccountId())
-                            && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-
-            if (Objects.isNull(fromAccountCode)) {
-                throw new BusinessException("Not-found-account-code");
+            List<Long> accountIds = getAccountIdsInPeriod(accountDTOS, accountCriteriaDTO);
+            List<AccountHistory> accountHistories = new ArrayList<>();
+            for (Long id : accountIds) {
+                AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, id, fromPeriodDTO.getId());
+                accountHistory = getAccountHistoryInPeriod(accountHistory, id, cid, listBeforeFromPeriod);
+                if(accountHistory != null) {
+                    accountHistories.add(accountHistory);
+                }
             }
-            Long toAccountCode = accountDTOS.stream()
-                    .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
-                            && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
-                    .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-
-            //Get List accountIds in range from - to
-            List<Long> accountIds;
-            if (!Objects.isNull(toAccountCode)) {
-                accountIds = accountDTOS.stream()
-                        .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
-                                && acc.getRefAccountCode() <= toAccountCode))
-                        .map(AccountDTO::getId)
-                        .collect(Collectors.toList());
-            } else {
-                accountIds = accountDTOS.stream()
-                        .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
-                        .map(AccountDTO::getId)
-                        .collect(Collectors.toList());
-            }
-            List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriod(cid, accountIds, periodDTO.getId());
             BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories);
             totalAmount = totalAmount.add(totalPerCriteria);
         }
         return totalAmount;
+    }
+
+    private AccountHistory getAccountHistoryInPeriod(AccountHistory accountHistory,
+                                                     Long accountId, Long cid,
+                                                     List<PeriodDTO> listBeforeFromPeriod) {
+        if(accountHistory == null){
+            if(!listBeforeFromPeriod.isEmpty()) {
+                PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
+                listBeforeFromPeriod.remove(beforePeriodDTO);
+                accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid,accountId, beforePeriodDTO.getId());
+                getAccountHistoryInPeriod(accountHistory, accountId, cid, listBeforeFromPeriod);
+            }
+        }
+        return accountHistory;
+    }
+    private BigDecimal calculateTotalEndAmountForCriteria(Long cid, List<AccountDTO> accountDTOS,
+                                                          ExtendPeriodDTO toPeriodDTO,
+                                                          List<AccountCriteriaDTO> accountCriteria, Integer type) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (AccountCriteriaDTO accountCriteriaDTO : accountCriteria) {
+            //get account code from list all account
+            List<Long> accountIds = getAccountIdsInPeriod(accountDTOS, accountCriteriaDTO);
+            List<AccountHistory> accountHistories = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriod(cid, accountIds, toPeriodDTO.getId());
+            BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories);
+            totalAmount = totalAmount.add(totalPerCriteria);
+        }
+        return totalAmount;
+    }
+    private List<Long> getAccountIdsInPeriod(List<AccountDTO> accountDTOS, AccountCriteriaDTO accountCriteriaDTO){
+        //get account code from list all account
+        Long fromAccountCode = accountDTOS.stream()
+                .filter(acc -> Objects.nonNull(accountCriteriaDTO.getFromAccountId())
+                        && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
+                .findFirst().orElse(new AccountDTO()).getRefAccountCode();
+
+        if (Objects.isNull(fromAccountCode)) {
+            throw new BusinessException("Not-found-account-code");
+        }
+        Long toAccountCode = accountDTOS.stream()
+                .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
+                        && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
+                .findFirst().orElse(new AccountDTO()).getRefAccountCode();
+
+        //Get List accountIds in range from - to
+        List<Long> accountIds;
+        if (!Objects.isNull(toAccountCode)) {
+            accountIds = accountDTOS.stream()
+                    .filter(acc -> (fromAccountCode <= acc.getRefAccountCode()
+                            && acc.getRefAccountCode() <= toAccountCode))
+                    .map(AccountDTO::getId)
+                    .collect(Collectors.toList());
+        } else {
+            accountIds = accountDTOS.stream()
+                    .filter(acc -> fromAccountCode.equals(acc.getRefAccountCode()))
+                    .map(AccountDTO::getId)
+                    .collect(Collectors.toList());
+        }
+        return accountIds;
     }
 
     private BigDecimal sumBalanceAccountHistory(int type, List<AccountHistory> accountHistories){
@@ -183,21 +225,22 @@ public class BalanceSheetReportService {
 
     private BalanceSheetDTO getChildrenBalanceSheet(BalanceSheetDTO balanceSheetDTO, List<AccountCriteriaDTO> accountCriteriaDTOS,
                                                     Long cid, List<AccountDTO> accountDTOS,
-                                                    ExtendPeriodDTO fromPeriodDTO, ExtendPeriodDTO toPeriodDTO) {
+                                                    ExtendPeriodDTO fromPeriodDTO,
+                                                    ExtendPeriodDTO toPeriodDTO, List<PeriodDTO> listBeforeFromPeriod) {
         List<BalanceSheetDTO> childBalanceSheet = balanceSheetDTO.getChildBalanceSheetDTO();
         for (BalanceSheetDTO child : childBalanceSheet) {
             List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
                     .filter(ac -> ac.getCriteriaId().equals(child.getCriteriaId()))
                     .collect(Collectors.toList());
-            BigDecimal openBalance = calculateTotalAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
-                    accountCriteriaEachChild, Constants.TYPE.openingBalance.v());
+            BigDecimal openBalance = calculateTotalOpenAmountForCriteria(cid, accountDTOS, fromPeriodDTO,
+                    accountCriteriaEachChild, Constants.TYPE.openingBalance.v(), listBeforeFromPeriod);
             child.setOpenBalance(openBalance);
 
-            BigDecimal endBalance = calculateTotalAmountForCriteria(cid, accountDTOS, toPeriodDTO,
+            BigDecimal endBalance = calculateTotalEndAmountForCriteria(cid, accountDTOS, toPeriodDTO,
                     accountCriteriaEachChild, Constants.TYPE.closingBalance.v());
             child.setEndBalance(endBalance);
             getChildrenBalanceSheet(child, accountCriteriaDTOS, cid, accountDTOS, fromPeriodDTO,
-                    toPeriodDTO);
+                    toPeriodDTO, listBeforeFromPeriod);
         }
         return balanceSheetDTO;
     }
