@@ -207,6 +207,16 @@ public class GlTransHeaderService {
                 if (existItems.isNew()) {
                     GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
                     item.setGlTransHeaderId(obj.getId());
+
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        if (item.getLocalAmount().compareTo(BigDecimal.ZERO) != 0 && item.getLocalAmount() != null) {
+                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                        if (item.getTransactionAmount().compareTo(BigDecimal.ZERO) != 0 && item.getTransactionAmount() != null) {
+                            item.setTransactionAmount(item.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
                     item.setCompanyId(cid);
                     item.setCreateBy(uid);
                     item.setUpdateBy(uid);
@@ -217,6 +227,16 @@ public class GlTransHeaderService {
                     }
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
+
+                    if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        if (existItems.getLocalAmount().compareTo(BigDecimal.ZERO) != 0 && existItems.getLocalAmount() != null) {
+                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                        if (existItems.getTransactionAmount().compareTo(BigDecimal.ZERO) != 0 && existItems.getTransactionAmount() != null) {
+                            existItems.setTransactionAmount(existItems.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
                     existItems.setUpdateBy(uid);
                     existItems = glTransDetailsRepo.save(existItems);
                 }
@@ -370,13 +390,11 @@ public class GlTransHeaderService {
 
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
                 if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                    if (glTransDetails.getLocalAmount() != null) {
-                        if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                        }
+                    if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                        glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
 
-                    if (glTransDetails.getTransactionAmount() != null){
+                    if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) != 0) {
                         glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
