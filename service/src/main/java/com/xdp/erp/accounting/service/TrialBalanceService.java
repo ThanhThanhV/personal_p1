@@ -110,17 +110,6 @@ public class TrialBalanceService {
             }
             for (AccountHistory ah : accountHistory) {
                 if (ah.getAccountId().equals(accountDTO.getId())) {
-                    //Ky cuoi
-                    if(ah.getPeriodId().equals(toPeriodDTO.getId())) {
-                        if (ah.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
-                            endDebitAmount = endDebitAmount.add(ah.getEndBalance());
-                            totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
-                        } else {
-                            endCreditAmount = endCreditAmount.add(ah.getEndBalance());
-                            totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
-                        }
-                    }
-
                     //Phat sinh no
                     debitAmount = debitAmount.add(ah.getDebitAmount());
                     creditAmount = creditAmount.add(ah.getCreditAmount());
@@ -129,6 +118,12 @@ public class TrialBalanceService {
                     totalDebitAmount = totalDebitAmount.add(debitAmount);
                     totalCreditAmount = totalCreditAmount.add(creditAmount);
                 }
+            }
+            BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
+            if(endBalance.compareTo(BigDecimal.ZERO) > 0) {
+                endDebitAmount = endBalance;
+            } else {
+                endCreditAmount = endBalance;
             }
             accountTrial.setPtdDebitAmount(ptdDebitAmount);
             accountTrial.setPtdCreditAmount(ptdCreditAmount);
