@@ -91,18 +91,20 @@ public class TrialBalanceService {
                     .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
                             && ah.getPeriodId().equals(fromPeriodDTO.getId()))
                     .findFirst().orElse(null);
-            getAccountHistoryInPeriod(accountHistoryFromPeriod, accountDTO, cid, beforePeriod);
+            accountHistoryFromPeriod = getAccountHistoryInPeriod(accountHistoryFromPeriod, accountDTO, cid, beforePeriod);
             if(accountHistoryFromPeriod != null){
                 if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
                     ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
                     ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
                 } else {
-                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
-                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
-
+                    if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
+                        ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
+                        totalPtdDebitAmount = totalPtdDebitAmount.add(endDebitAmount);
+                    } else {
+                        ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
+                        totalPtdCreditAmount = totalPtdCreditAmount.add(endDebitAmount);
+                    }
                 }
-                totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
-                totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
             }
             for (AccountHistory ah : accountHistory) {
                 if (ah.getAccountId().equals(accountDTO.getId())) {
@@ -146,7 +148,7 @@ public class TrialBalanceService {
         return trialBalanceDTO;
     }
 
-    private void getAccountHistoryInPeriod(AccountHistory accountHistory,
+    private AccountHistory getAccountHistoryInPeriod(AccountHistory accountHistory,
                                                            AccountDTO accountDTO, Long cid,
                                                            List<PeriodDTO> listBeforeFromPeriod) {
         if(accountHistory == null){
@@ -157,5 +159,6 @@ public class TrialBalanceService {
                 getAccountHistoryInPeriod(accountHistory, accountDTO, cid, listBeforeFromPeriod);
             }
         }
+        return accountHistory;
     }
 }
