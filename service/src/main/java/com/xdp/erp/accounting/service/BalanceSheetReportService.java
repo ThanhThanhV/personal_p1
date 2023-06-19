@@ -120,7 +120,9 @@ public class BalanceSheetReportService {
             List<AccountHistory> accountHistories = new ArrayList<>();
             for (Long id : accountIds) {
                 AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, id, fromPeriodDTO.getId());
-                accountHistory = getAccountHistoryInPeriod(accountHistory, id, cid, listBeforeFromPeriod);
+                if(accountHistory != null) {
+                    accountHistory = getAccountHistoryInBeforePeriod(id, cid, listBeforeFromPeriod);
+                }
                 if(accountHistory != null) {
                     accountHistories.add(accountHistory);
                 }
@@ -131,17 +133,14 @@ public class BalanceSheetReportService {
         return totalAmount;
     }
 
-    private AccountHistory getAccountHistoryInPeriod(AccountHistory accountHistory,
-                                                     Long accountId, Long cid,
-                                                     List<PeriodDTO> listBeforeFromPeriod) {
-        if(accountHistory == null){
-            if(!listBeforeFromPeriod.isEmpty()) {
-                PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
-                listBeforeFromPeriod.remove(beforePeriodDTO);
-                accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid,accountId, beforePeriodDTO.getId());
-                getAccountHistoryInPeriod(accountHistory, accountId, cid, listBeforeFromPeriod);
-            }
-        }
+    private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
+                                                           List<PeriodDTO> listBeforeFromPeriod) {
+        AccountHistory accountHistory;
+        do {
+            PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
+            listBeforeFromPeriod.remove(beforePeriodDTO);
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, beforePeriodDTO.getId());
+        } while (accountHistory == null && !listBeforeFromPeriod.isEmpty());
         return accountHistory;
     }
     private BigDecimal calculateTotalEndAmountForCriteria(Long cid, List<AccountDTO> accountDTOS,
