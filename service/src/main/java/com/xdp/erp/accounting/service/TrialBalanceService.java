@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
@@ -40,10 +41,16 @@ public class TrialBalanceService {
             periodDTOS = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
         }
         ExtendPeriodDTO fromPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(fromPeriod)).findFirst().orElse(null);
+
         ExtendPeriodDTO toPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(toPeriod)).findFirst().orElse(null);
         if (Objects.isNull(fromPeriodDTO) || Objects.isNull(toPeriodDTO)) {
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
+
+        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
         List<Long> periodIds = periodDTOS.stream()
                 .filter(p -> p.getStartDate().getTime() >= fromPeriodDTO.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTO.getEndDate().getTime())
                 .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
@@ -76,16 +83,26 @@ public class TrialBalanceService {
 
             BigDecimal endDebitAmount = BigDecimal.ZERO;
             BigDecimal endCreditAmount = BigDecimal.ZERO;
+
+            //ky dau
+            List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
+            beforePeriod.remove(0);
+            List<AccountHistory> accountHistories = accountHistory.stream()
+                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId()) && ah.getPeriodId().equals(fromPeriodDTO.getId()))
+                    .collect(Collectors.toList());
+            getAccountHistoryInPeriod(accountHistories, accountDTO, cid, beforePeriod);
+
+            for (AccountHistory ah : accountHistories) {
+                if(ah.getPeriodId().equals(fromPeriodDTO.getId())) {
+                    ptdDebitAmount = ptdDebitAmount.add(ah.getPtdDebitBalance());
+                    ptdCreditAmount = ptdCreditAmount.add(ah.getPtdCreditBalance());
+
+                    totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
+                    totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
+                }
+            }
             for (AccountHistory ah : accountHistory) {
                 if (ah.getAccountId().equals(accountDTO.getId())) {
-                    //Ky dau
-                    if(ah.getPeriodId().equals(fromPeriodDTO.getId())) {
-                        ptdDebitAmount = ptdDebitAmount.add(ah.getPtdDebitBalance());
-                        ptdCreditAmount = ptdCreditAmount.add(ah.getPtdCreditBalance());
-
-                        totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
-                        totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
-                    }
                     //Ky cuoi
                     if(ah.getPeriodId().equals(toPeriodDTO.getId())) {
                         if (ah.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
@@ -124,5 +141,23 @@ public class TrialBalanceService {
         trialBalanceDTO.setTotalEndDebitAmount(totalEndDebitAmount);
         trialBalanceDTO.setTotalEndCreditAmount(totalEndCreditAmount);
         return trialBalanceDTO;
+    }
+
+    private void getAccountHistoryInPeriod(List<AccountHistory> accountHistories,
+                                                           AccountDTO accountDTO, Long cid,
+                                                           List<PeriodDTO> listBeforeFromPeriod) {
+//        List<AccountHistory> accountHistoryList;
+//        accountHistoryList = accountHistories.stream()
+//                .filter(ah -> ah.getAccountId().equals(accountDTO.getId()) && ah.getPeriodId().equals(fromPeriodDTO.getId()))
+//                .collect(Collectors.toList());
+        if(accountHistories.isEmpty()){
+            if(!listBeforeFromPeriod.isEmpty()) {
+                PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
+                listBeforeFromPeriod.remove(beforePeriodDTO);
+                List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
+                getAccountHistoryInPeriod(accountHistory, accountDTO, cid, listBeforeFromPeriod);
+            }
+        }
+//        return accountHistories;
     }
 }
