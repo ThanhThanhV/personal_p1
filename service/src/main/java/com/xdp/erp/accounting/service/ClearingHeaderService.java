@@ -35,19 +35,25 @@ public class ClearingHeaderService {
 
     private final ApTransDetailsRepo apTransDetailsRepo;
 
+    private final ApTransHeaderRepo apTransHeaderRepo;
+
     private final ArTransDetailsService arTransDetailService;
 
     private final ArTransDetailsRepo arTransDetailsRepo;
 
-    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo) {
+    private final ArTransHeaderRepo arTransHeaderRepo;
+
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo) {
         this.repo = repo;
         this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.createInvoiceFormatService = createInvoiceFormatService;
         this.apTransDetailService = apTransDetailService;
         this.apTransDetailsRepo = apTransDetailsRepo;
+        this.apTransHeaderRepo = apTransHeaderRepo;
         this.arTransDetailService = arTransDetailService;
         this.arTransDetailsRepo = arTransDetailsRepo;
+        this.arTransHeaderRepo = arTransHeaderRepo;
     }
 
 
@@ -483,7 +489,7 @@ public class ClearingHeaderService {
                 var clearingDocDTO = new ClearingDocDTO();
                 //clearingHeaderId
                 clearingDocDTO.setClearingHeaderId(Long.parseLong(clearingTrans.get("clearingHeaderId").toString()));
-                //clearingDeatailsId
+                //clearingDetailsId
                 clearingDocDTO.setClearingDetailsId(Long.parseLong(clearingTrans.get("clearingDetailsId").toString()));
                 //clearingStatus
                 clearingDocDTO.setClearingStatus(Integer.parseInt(clearingTrans.get("clearingStatus").toString()));
