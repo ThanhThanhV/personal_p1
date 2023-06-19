@@ -583,7 +583,7 @@ public class ArTransHeaderService {
             //change stage AP
             if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.postWithClearing.v()) {
                 var apTransHeader = apTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, arTransHeader.getClearingHeaderId()).orElse(new ApTransHeader());
-                if (apTransHeader.getTransStage() != Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
+                if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
                     apTransHeader.setTransStage(request.getStage());
                     apTransHeader.setUpdateBy(uid);
                     apTransHeaderRepo.save(apTransHeader);
