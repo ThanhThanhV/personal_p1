@@ -98,6 +98,8 @@ public class TrialBalanceService {
                 if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
                     ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
                     ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
+                    totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
+                    totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
                 } else {
                     if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
                         ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
