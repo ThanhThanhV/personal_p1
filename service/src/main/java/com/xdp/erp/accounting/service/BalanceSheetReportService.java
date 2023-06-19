@@ -120,7 +120,7 @@ public class BalanceSheetReportService {
             List<AccountHistory> accountHistories = new ArrayList<>();
             for (Long id : accountIds) {
                 AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, id, fromPeriodDTO.getId());
-                if(accountHistory != null) {
+                if(accountHistory == null) {
                     accountHistory = getAccountHistoryInBeforePeriod(id, cid, listBeforeFromPeriod);
                 }
                 if(accountHistory != null) {
