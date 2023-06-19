@@ -193,7 +193,9 @@ public class GlTransHeaderService {
             //inactive items
             var inactiveIds = new ArrayList<Long>();
             for (var item : request.getItems()) {
-                inactiveIds.add(item.getId());
+                if (item.getId()!=null){
+                    inactiveIds.add(item.getId());
+                }
             }
             var listInactiveItems = glTransDetailsRepo.getInactiveGldetails(cid, obj.getId(),inactiveIds);
             for (var item : listInactiveItems) {
