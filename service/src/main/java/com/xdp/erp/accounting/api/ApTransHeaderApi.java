@@ -98,9 +98,9 @@ public class ApTransHeaderApi {
     protected ResponseEntity list(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "CustomerId") @RequestParam(value = "customerId", defaultValue = "0") Long customerId) {
+            , @Parameter(description = "VendorId") @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId) {
         try{
-            List<Map<String, Object>> results = service.list(cid, uid, customerId);
+            List<Map<String, Object>> results = service.list(cid, uid, vendorId);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
