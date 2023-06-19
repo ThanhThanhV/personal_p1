@@ -744,6 +744,7 @@ public class ExRateEvaluateService {
                     fromCurrencyIds.add(exchangeRate.getFromCurrency());
                 }
 
+                Long  editFromId = null;
                 for (var currencyId : fromCurrencyIds) {
                     var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId(), currencyId);
                     //GLHeader
@@ -758,21 +759,23 @@ public class ExRateEvaluateService {
                         transHeader.setApprovedDate(new Date());
                         transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
-                        transHeader.setDescription("Exchange rate evaluate");
                         var exchangeRate = listExchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(currencyId)).findFirst().orElse(null);
                         transHeader.setExchangeRateId(exchangeRate.getId());
                         transHeader.setExchangeRate(exchangeRate.getExchangeRate());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-                        transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
+                        transHeader.setReferenceDocument(null);
                         transHeader.setDocDate(accountPosting.getDocDate());
                         transHeader.setPostingDate(accountPosting.getPostingDate());
 
                         if (accountPosting.getIsReverse() == 0) {
                             transHeader.setPeriodId(EREHeader.getPeriodId());
+                            transHeader.setDescription("Exchange rate evaluate");
                         }else{
                             var futurePeriod = erpMdModuleService.getPeriodByDate(cid, uid, accountPosting.getPostingDate());
                             if (futurePeriod != null) {
+                                transHeader.setEditFromId(editFromId);
                                 transHeader.setPeriodId(futurePeriod.getId());
+                                transHeader.setDescription("Cancel exchange rate evaluate");
                             }else {
                                 throw new BusinessException(errorMessage("future-period-not-found"));
                             }
@@ -794,6 +797,11 @@ public class ExRateEvaluateService {
                         transHeader.setFiscalYearId(EREHeader.getFiscalYearId());
                         transHeader = glTransHeaderRepo.save(transHeader);
 
+                        if (accountPosting.getIsReverse() == 0) {
+                            editFromId = transHeader.getId();
+                        }else {
+                            editFromId = null;
+                        }
                         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, transHeader.getId(), EREHeader.getInvoiceFormatId());
                         transHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
                         transHeader = glTransHeaderRepo.save(transHeader);
