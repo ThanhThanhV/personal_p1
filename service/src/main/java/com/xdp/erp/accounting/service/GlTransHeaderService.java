@@ -189,47 +189,44 @@ public class GlTransHeaderService {
         }
 
         if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
-
-            request.setDocumentNumber(obj.getDocumentNumber());
-            request.setTransactionStage(obj.getTransactionStage());
-
             MapperUtils.copyWithoutAudit(request, obj);
+            //inactive items
+            var inactiveIds = new ArrayList<Long>();
+            for (var item : request.getItems()) {
+                inactiveIds.add(item.getId());
+            }
+            var listInactiveItems = glTransDetailsRepo.getInactiveGldetails(cid, obj.getId(),inactiveIds);
+            for (var item : listInactiveItems) {
+                item.setStatus(Constants.ENTITY_INACTIVE);
+                item.setUpdateBy(uid);
+                glTransDetailsRepo.save(item);
+            }
 
-            if (listItem.size() > 0) {
-                for (var itemDTO : request.getItems()) {
+            for (var itemDTO : request.getItems()) {
+                var existItems = glTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new GlTransDetails());
+                if (existItems.isNew()) {
+                    GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
+                    item.setGlTransHeaderId(obj.getId());
+                    item.setCompanyId(cid);
+                    item.setCreateBy(uid);
+                    item.setUpdateBy(uid);
+                    item.setStatus(Constants.ENTITY_ACTIVE);
 
-                    if (itemDTO.getId() == null) {
-                        GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
-                        item.setGlTransHeaderId(obj.getId());
-                        item.setCompanyId(cid);
-                        item.setCreateBy(uid);
-                        item.setUpdateBy(uid);
-                        item.setStatus(Constants.ENTITY_ACTIVE);
-
-                        if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            glTransDetailsRepo.save(item);
-                        }
+                    if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                        glTransDetailsRepo.save(item);
                     }
+                } else {
+                    MapperUtils.copyWithoutAudit(itemDTO, existItems);
+                    existItems.setUpdateBy(uid);
+                    existItems = glTransDetailsRepo.save(existItems);
+                }
 
-                    for (var item : listItem) {
-                        if (item.getId().equals(itemDTO.getId())) {
-
-                            MapperUtils.copyWithoutAudit(itemDTO, item);
-
-                            item.setUpdateBy(uid);
-                            item = glTransDetailsRepo.save(item);
-                        }
-                    }
-
-                    for (var co : listCo) {
-                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
-
-                            MapperUtils.copyWithoutAudit(itemDTO, co);
-                            co.setUpdateBy(uid);
-                            coElementRepo.save(co);
-
-                            break;
-                        }
+                for (var co : listCo) {
+                    if (co.getTransactionItemId().equals(itemDTO.getId())) {
+                        MapperUtils.copyWithoutAudit(itemDTO, co);
+                        co.setUpdateBy(uid);
+                        coElementRepo.save(co);
+                        break;
                     }
                 }
             }
