@@ -763,7 +763,10 @@ public class ErpMdModuleService {
             criteriaDTO.setDisclosure((String) rs.get("disclosure"));
             criteriaDTO.setCriteriaName((String) rs.get("criteriaName"));
             criteriaDTO.setCriteriaCode((String) rs.get("criteriaCode"));
-            criteriaDTO.setIsNegative((Boolean) rs.get("isNegative"));
+            criteriaDTO.setIsBold((Boolean) rs.get("isBold"));
+            criteriaDTO.setIsItalic((Boolean) rs.get("isItalic"));
+            criteriaDTO.setBsType((Integer) rs.get("bsType"));
+            criteriaDTO.setPnlType((Integer) rs.get("pnlType"));
             criteriaDTO.setParentId((Long) rs.get("parentId"));
 //            criteriaDTO.setActivityType(rs.get("activityType"));
             criteriaDTO.setStatus((Integer) rs.get("status"));

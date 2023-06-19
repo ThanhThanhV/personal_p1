@@ -73,7 +73,10 @@ public class BalanceSheetReportService {
                 balanceSheetDTO.setCriteriaCode(reportCriteriaDTO.getCriteriaCode());
                 balanceSheetDTO.setCriteriaName(reportCriteriaDTO.getCriteriaName());
                 balanceSheetDTO.setCriteriaDisclosure(reportCriteriaDTO.getDisclosure());
-                balanceSheetDTO.setIsNegative(reportCriteriaDTO.getIsNegative());
+                balanceSheetDTO.setIsBold(reportCriteriaDTO.getIsBold());
+                balanceSheetDTO.setIsItalic(reportCriteriaDTO.getIsItalic());
+                balanceSheetDTO.setBsType(reportCriteriaDTO.getBsType());
+                balanceSheetDTO.setPnlType(reportCriteriaDTO.getPnlType());
                 setChildrenBalanceSheetDTO(balanceSheetDTO, reportCriteriaDTOS);
                 balanceSheetDTOList.add(balanceSheetDTO);
             }
@@ -166,7 +169,10 @@ public class BalanceSheetReportService {
                     child.setCriteriaCode(rc2.getCriteriaCode());
                     child.setCriteriaName(rc2.getCriteriaName());
                     child.setCriteriaDisclosure(rc2.getDisclosure());
-                    child.setIsNegative(rc2.getIsNegative());
+                    child.setIsBold(rc2.getIsBold());
+                    child.setIsItalic(rc2.getIsItalic());
+                    child.setBsType(rc2.getBsType());
+                    child.setPnlType(rc2.getPnlType());
                     return child;
                 }).collect(Collectors.toList());
         balanceSheetDTO.setChildBalanceSheetDTO(childBalanceSheet);

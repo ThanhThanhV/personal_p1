@@ -18,8 +18,13 @@ public class BalanceSheetDTO {
     private String criteriaCode;
     private String criteriaDisclosure;
     private BigDecimal openBalance = BigDecimal.ZERO;
-    private BigDecimal endBalance =  BigDecimal.ZERO;
-    private Boolean isNegative;
+    private BigDecimal endBalance = BigDecimal.ZERO;
+
+    private Integer bsType;
+    private Integer pnlType;
+
+    private Boolean isBold = false;
+    private Boolean isItalic = false;
     List<BalanceSheetDTO> childBalanceSheetDTO = null;
 
     public BigDecimal calculateOpenBalance() {

@@ -20,7 +20,12 @@ public class StatementIncomeDTO {
     private String criteriaDisclosure;
     private BigDecimal totalThisYear = BigDecimal.ZERO;
     private BigDecimal totalPreviousYear = BigDecimal.ZERO;
-    private Boolean isNegative;
+
+    private Integer bsType;
+    private Integer pnlType;
+
+    private Boolean isBold = false;
+    private Boolean isItalic = false;
     List<StatementIncomeDTO> childStatementIncomeDTO = null;
 
     public BigDecimal calculateTotalThisYear() {

@@ -87,19 +87,22 @@ public class TrialBalanceService {
             //ky dau
             List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
             beforePeriod.remove(0);
-            List<AccountHistory> accountHistories = accountHistory.stream()
-                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId()) && ah.getPeriodId().equals(fromPeriodDTO.getId()))
-                    .collect(Collectors.toList());
-            getAccountHistoryInPeriod(accountHistories, accountDTO, cid, beforePeriod);
+            AccountHistory accountHistoryFromPeriod = accountHistory.stream()
+                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
+                            && ah.getPeriodId().equals(fromPeriodDTO.getId()))
+                    .findFirst().orElse(null);
+            getAccountHistoryInPeriod(accountHistoryFromPeriod, accountDTO, cid, beforePeriod);
+            if(accountHistoryFromPeriod != null){
+                if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
+                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
+                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
+                } else {
+                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
+                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
 
-            for (AccountHistory ah : accountHistories) {
-                if(ah.getPeriodId().equals(fromPeriodDTO.getId())) {
-                    ptdDebitAmount = ptdDebitAmount.add(ah.getPtdDebitBalance());
-                    ptdCreditAmount = ptdCreditAmount.add(ah.getPtdCreditBalance());
-
-                    totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
-                    totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
                 }
+                totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
+                totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
             }
             for (AccountHistory ah : accountHistory) {
                 if (ah.getAccountId().equals(accountDTO.getId())) {
@@ -143,21 +146,16 @@ public class TrialBalanceService {
         return trialBalanceDTO;
     }
 
-    private void getAccountHistoryInPeriod(List<AccountHistory> accountHistories,
+    private void getAccountHistoryInPeriod(AccountHistory accountHistory,
                                                            AccountDTO accountDTO, Long cid,
                                                            List<PeriodDTO> listBeforeFromPeriod) {
-//        List<AccountHistory> accountHistoryList;
-//        accountHistoryList = accountHistories.stream()
-//                .filter(ah -> ah.getAccountId().equals(accountDTO.getId()) && ah.getPeriodId().equals(fromPeriodDTO.getId()))
-//                .collect(Collectors.toList());
-        if(accountHistories.isEmpty()){
+        if(accountHistory == null){
             if(!listBeforeFromPeriod.isEmpty()) {
                 PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
                 listBeforeFromPeriod.remove(beforePeriodDTO);
-                List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
+                accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
                 getAccountHistoryInPeriod(accountHistory, accountDTO, cid, listBeforeFromPeriod);
             }
         }
-//        return accountHistories;
     }
 }
