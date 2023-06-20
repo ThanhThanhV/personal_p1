@@ -744,7 +744,7 @@ public class ExRateEvaluateService {
                     fromCurrencyIds.add(exchangeRate.getFromCurrency());
                 }
 
-                Long  editFromId = null;
+                Long editFromId = null;
                 for (var currencyId : fromCurrencyIds) {
                     var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId(), currencyId);
                     //GLHeader
