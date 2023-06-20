@@ -1136,7 +1136,7 @@ public class ArTransHeaderService {
         }
     }
 
-    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) throws ParseException {
+    public List<ArAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date toDate) throws ParseException {
 
         List<ArAgedTrialBalanceReportDTO> result = new ArrayList<ArAgedTrialBalanceReportDTO>();
 
@@ -1167,7 +1167,7 @@ public class ArTransHeaderService {
             listIds.add(accountDetail.getArTransHeaderId());
         }
 
-        var listDocument = repo.listByArReport(cid, listCustomerIds, listIds, fromDate, toDateFilter);
+        var listDocument = repo.listByArReport(cid, listCustomerIds, listIds, toDateFilter);
 
         for (var accountDetails : listAccountDetails) {
             var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getArTransHeaderId())).findFirst().orElse(null);
