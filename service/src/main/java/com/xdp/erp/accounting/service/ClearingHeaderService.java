@@ -338,7 +338,7 @@ public class ClearingHeaderService {
 
     }
 
-    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId) throws ParseException {
+    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -375,7 +375,7 @@ public class ClearingHeaderService {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
-        var listClearingTrans = repo.listByCustomerId(cid, customerIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate); //byType
+        var listClearingTrans = repo.listByCustomerId(cid, customerIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
@@ -438,14 +438,19 @@ public class ClearingHeaderService {
                 if(clearingTrans.get("exchangeRateId") != null) {
                     clearingDocDTO.setExchangeRateId(Long.parseLong(clearingTrans.get("exchangeRateId").toString()));
                 }
-              result.add(clearingDocDTO);
+                if (debitStatus == null) {
+                    result.add(clearingDocDTO);
+                }
+                else if (debitStatus == clearingDocDTO.getDebitStatus() && clearingDocDTO.getClearingStatus() == Constants.CONTRA_STATUS_OPEN) {
+                    result.add(clearingDocDTO);
+                }
             }
         }
 
         return result;
     }
 
-    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId) throws ParseException {
+    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -482,7 +487,7 @@ public class ClearingHeaderService {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
-        var listClearingTrans = repo.listByVendorId(cid, vendorIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate); //byType
+        var listClearingTrans = repo.listByVendorId(cid, vendorIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
@@ -545,7 +550,12 @@ public class ClearingHeaderService {
                 if(clearingTrans.get("exchangeRateId") != null) {
                     clearingDocDTO.setExchangeRateId(Long.parseLong(clearingTrans.get("exchangeRateId").toString()));
                 }
-                result.add(clearingDocDTO);
+                if (debitStatus == null) {
+                    result.add(clearingDocDTO);
+                }
+                else if (debitStatus == clearingDocDTO.getDebitStatus() && clearingDocDTO.getClearingStatus() == Constants.CONTRA_STATUS_OPEN) {
+                    result.add(clearingDocDTO);
+                }
             }
         }
 

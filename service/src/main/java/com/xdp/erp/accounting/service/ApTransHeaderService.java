@@ -56,11 +56,13 @@ public class ApTransHeaderService {
 
     private final AccountVendorHistoryService accountVendorHistoryService;
 
+    private final AccountCustomerHistoryService accountCustomerHistoryService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -73,6 +75,7 @@ public class ApTransHeaderService {
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.accountVendorHistoryService = accountVendorHistoryService;
+        this.accountCustomerHistoryService = accountCustomerHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
@@ -617,6 +620,8 @@ public class ApTransHeaderService {
 
         var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
+        var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
         if (apTransHeader.isNew()) {
             throw new BusinessException("cant find ap trans header");
         }
@@ -717,7 +722,7 @@ public class ApTransHeaderService {
                         AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
                         dtoVendor.setAccountId(resultItemDTO.getAccountId());
                         dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
-                        dtoVendor.setVendorId(apTransHeader.getVendorId());
+                        dtoVendor.setVendorId(apDetails.getVendorId());
                         if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             dtoVendor.setDebitAmount(resultItemDTO.getTransactionAmount());
                             dtoVendor.setCreditAmount(BigDecimal.ZERO);
@@ -729,6 +734,26 @@ public class ApTransHeaderService {
                         }
 
                         accountVendorHistoryService.create(cid, uid, dtoVendor);
+                    }
+
+                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
+                    //Save account customer history
+                    if (accountCustomer != null) {
+                        AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                        dtoCustomer.setAccountId(resultItemDTO.getAccountId());
+                        dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
+                        dtoCustomer.setCustomerId(apDetails.getCustomerId());
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
 
                     if (apDetails.getReferenceItemId() != null && apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
@@ -1094,7 +1119,7 @@ public class ApTransHeaderService {
         }
     }
 
-    public List<ApAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) throws ParseException {
+    public List<ApAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date toDate) throws ParseException {
 
         List<ApAgedTrialBalanceReportDTO> result = new ArrayList<ApAgedTrialBalanceReportDTO>();
 
@@ -1125,7 +1150,7 @@ public class ApTransHeaderService {
             listIds.add(accountDetail.getApTransHeaderId());
         }
 
-        var listDocument = repo.listByApReport(cid, listVendorIds, listIds, fromDate, toDateFilter);
+        var listDocument = repo.listByApReport(cid, listVendorIds, listIds, toDateFilter);
 
         for (var accountDetails : listAccountDetails) {
             var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getApTransHeaderId())).findFirst().orElse(null);
@@ -1206,6 +1231,8 @@ public class ApTransHeaderService {
                 }
             }
         }
+
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
         return result;
     }
 }

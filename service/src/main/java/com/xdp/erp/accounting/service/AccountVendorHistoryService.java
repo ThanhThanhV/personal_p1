@@ -199,7 +199,7 @@ public class AccountVendorHistoryService {
 
         var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
-        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
 
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
@@ -208,7 +208,7 @@ public class AccountVendorHistoryService {
 
         var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
 
-        var listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, toPeriodDTO.getId());
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
 
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
@@ -249,7 +249,7 @@ public class AccountVendorHistoryService {
                 AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
                 AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                         if (lineFromAccountVendorHistory.isNew() == false) {
                             lastFromAccountVendorHistory = lineFromAccountVendorHistory;
@@ -295,23 +295,25 @@ public class AccountVendorHistoryService {
                         creditAmount = creditAmount.add(accVenHistory.getCreditAmount());
                         sumDebitAmount = sumDebitAmount.add(accVenHistory.getDebitAmount());
                         sumCreditAmount = sumCreditAmount.add(accVenHistory.getCreditAmount());
-                        sumCloseCreditAmount = sumCloseCreditAmount.add(accVenHistory.getCreditAmount());
-                        sumCloseDebitAmount = sumCloseDebitAmount.add(accVenHistory.getDebitAmount());
                     }
                 }
-//                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
+                        || resultLine.getOpenDebitAmount().compareTo(BigDecimal.ZERO) != 0 || resultLine.getOpenCreditAmount().compareTo(BigDecimal.ZERO) != 0
+                        || resultLine.getCloseDebitAmount().compareTo(BigDecimal.ZERO) != 0 || resultLine.getCloseCreditAmount().compareTo(BigDecimal.ZERO) != 0
+                ) {
                     level++;
                     resultLine.setLevel(level);
                     resultLine.setAccountId(accountLine);
                     resultLine.setVendorId(vendorLine);
                     resultLine.setDebitAmount(debitAmount);
                     resultLine.setCreditAmount(creditAmount);
-                    resultLine.setCloseDebitAmount(sumCloseDebitAmount);
-                    resultLine.setCloseCreditAmount(sumCloseCreditAmount);
                     result.add(resultLine);
-//                }
+                }
             }
-//            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumOpenDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumOpenCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumCloseDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCloseCreditAmount.compareTo(BigDecimal.ZERO) != 0
+            ) {
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);
@@ -323,7 +325,7 @@ public class AccountVendorHistoryService {
                 resultLine.setCloseDebitAmount(sumCloseDebitAmount);
                 resultLine.setCloseCreditAmount(sumCloseCreditAmount);
                 result.add(resultLine);
-//            }
+            }
         }
 
         return result;

@@ -52,6 +52,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (clh.fromCurrencyId = :currencyId or 0 = :currencyId) " +
             " and clh.status = 1" +
             " and clh.transStage = 3" +
+            " and (cld.recordType = :recordType or 0 = :recordType)" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
@@ -64,6 +65,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("currencyId") Long currencyId
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+            , @Param("recordType") Integer recordType
     );
 
     @Query(value = "select clh.id as clearingHeaderId " +
@@ -92,6 +94,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (clh.fromCurrencyId = :currencyId or 0 = :currencyId) " +
             " and clh.status = 1" +
             " and clh.transStage = 3" +
+            " and (cld.recordType = :recordType or 0 = :recordType)" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
@@ -104,5 +107,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("currencyId") Long currencyId
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+            , @Param("recordType") Integer recordType
     );
 }
