@@ -1217,16 +1217,16 @@ public class ApTransHeaderService {
                     resultLine.setDescription(document.getDescription());
                     resultLine.setVendorId(document.getVendorId());
                     resultLine.setAccountId(accountDetails.getAccountId());
-                    resultLine.setNonDueAmount(nonDueAmount);
-                    resultLine.setTotalDebitAmount(totalDebitAmount);
-                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount);
-                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount);
-                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount);
-                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount);
-                    resultLine.setOverDue1_30Amount(overDue1_30Amount);
-                    resultLine.setOverDue31_60Amount(overDue31_60Amount);
-                    resultLine.setOverDueOver60Amount(overDueOver60Amount);
-                    resultLine.setOverDueTotalAmount(overDueTotalAmount);
+                    resultLine.setNonDueAmount(nonDueAmount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setTotalDebitAmount(totalDebitAmount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setOverDue1_30Amount(overDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setOverDue31_60Amount(overDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setOverDueOver60Amount(overDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
+                    resultLine.setOverDueTotalAmount(overDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
                     result.add(resultLine);
                 }
             }
