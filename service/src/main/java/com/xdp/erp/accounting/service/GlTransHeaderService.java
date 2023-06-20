@@ -71,6 +71,7 @@ public class GlTransHeaderService {
             obj.setEditFromId(request.getEditFromId());
         }
 
+
         obj.setCompanyId(salePersonDTO.getCompanyCodeId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
@@ -85,6 +86,8 @@ public class GlTransHeaderService {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
+        obj.setFuncId(obj.getId());
+        obj.setFuncType(Constants.FUNC_TYPE.gl.v());
 
         obj = repo.save(obj);
 
