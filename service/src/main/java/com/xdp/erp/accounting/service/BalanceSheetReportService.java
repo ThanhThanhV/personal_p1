@@ -59,13 +59,15 @@ public class BalanceSheetReportService {
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
 
-        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        List<PeriodDTO> listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, toPeriodDTO.getId());
         //sort Date desc in array
-        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
-        listBeforeFromPeriod.remove(0);
+        listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        List<PeriodDTO> listBeforeToPeriod = periodDTOS.stream()
-                .filter(p -> p.getEndDate().compareTo(toPeriodDTO.getStartDate()) < 0).collect(Collectors.toList());
+        List<PeriodDTO> listBeforeFromPeriod = listBeforeToPeriod.stream()
+                .filter(p -> p.getEndDate().compareTo(toPeriodDTO.getStartDate()) < 0)
+                .sorted(Comparator.comparing(PeriodDTO::getStartDate).reversed()).collect(Collectors.toList());
+
+        listBeforeToPeriod.remove(0);
 
         //Calculate criteria
         List<BalanceSheetDTO> balanceSheetDTOList = new ArrayList<>();
