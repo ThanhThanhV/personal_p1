@@ -282,13 +282,13 @@ public class AccountCustomerHistoryService {
                     }
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
-                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
-                        var lineToAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
-                        if (lineToAccountCustomerHistory.isNew() == false) {
-                            lastToAccountCustomerHistory = lineToAccountCustomerHistory;
-                            break;
-                        }
+//                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
+                    var lineToAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                    if (lineToAccountCustomerHistory.isNew() == false) {
+                        lastToAccountCustomerHistory = lineToAccountCustomerHistory;
+                        break;
                     }
+//                }
                 }
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 var debitAmount = BigDecimal.ZERO;
@@ -303,6 +303,7 @@ public class AccountCustomerHistoryService {
                         sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
                     }
                 }
+
                 if (lastToAccountCustomerHistory.isNew() == false) {
                     if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
                         resultLine.setCloseDebitAmount(lastToAccountCustomerHistory.getEndBalance());
@@ -319,7 +320,6 @@ public class AccountCustomerHistoryService {
                         creditAmount = creditAmount.add(accCusHistory.getCreditAmount());
                         sumCreditAmount = sumCreditAmount.add(accCusHistory.getCreditAmount());
                         sumDebitAmount = sumDebitAmount.add(accCusHistory.getDebitAmount());
-
                     }
                 }
                 if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
