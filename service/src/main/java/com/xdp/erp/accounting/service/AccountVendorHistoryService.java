@@ -299,7 +299,10 @@ public class AccountVendorHistoryService {
                         sumCloseDebitAmount = sumCloseDebitAmount.add(accVenHistory.getDebitAmount());
                     }
                 }
-//                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
+                        || resultLine.getOpenDebitAmount().compareTo(BigDecimal.ZERO) != 0 || resultLine.getOpenCreditAmount().compareTo(BigDecimal.ZERO) != 0
+                        || resultLine.getCloseDebitAmount().compareTo(BigDecimal.ZERO) != 0 || resultLine.getCloseCreditAmount().compareTo(BigDecimal.ZERO) != 0
+                ) {
                     level++;
                     resultLine.setLevel(level);
                     resultLine.setAccountId(accountLine);
@@ -309,9 +312,12 @@ public class AccountVendorHistoryService {
                     resultLine.setCloseDebitAmount(sumCloseDebitAmount);
                     resultLine.setCloseCreditAmount(sumCloseCreditAmount);
                     result.add(resultLine);
-//                }
+                }
             }
-//            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumOpenDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumOpenCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumCloseDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCloseCreditAmount.compareTo(BigDecimal.ZERO) != 0
+            ) {
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);
@@ -323,7 +329,7 @@ public class AccountVendorHistoryService {
                 resultLine.setCloseDebitAmount(sumCloseDebitAmount);
                 resultLine.setCloseCreditAmount(sumCloseCreditAmount);
                 result.add(resultLine);
-//            }
+            }
         }
 
         return result;
