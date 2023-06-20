@@ -22,6 +22,9 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "from GlTransHeader th left join OffsettingAccountHeader oah on oah.transHeaderId = th.id " +
             "where th.companyId = :cid and th.status = 1 " +
             "and th.transactionStage = :stage " +
+            "and (coalesce(:documentTypeId, null) is null or th.documentTypeId = :documentTypeId)" +
+            "and (coalesce(:offsetStatus, null) is null or oah.offsetStatus = :offsetStatus)" +
+            "and (coalesce(:createdBy, null) is null or th.createBy = :createdBy)" +
             "and (:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%'))) " +
             "and (coalesce(:documentNumber, null) is null or th.documentNumber = :documentNumber) " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
@@ -30,6 +33,9 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
                                                        Date fromDate, Date toDate,
                                                        Integer stage,
                                                        String documentNumber,
+                                                       Long documentTypeId,
+                                                       Integer offsetStatus,
+                                                       String createdBy,
                                                        Pageable pageable);
     @Query(value = "select " +
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(oah.id, th.id, th.documentNumber, " +

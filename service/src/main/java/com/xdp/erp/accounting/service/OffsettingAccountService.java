@@ -51,9 +51,14 @@ public class OffsettingAccountService {
 
     public Page<DocumentOffsettingDTO> viewDocumentOffsetting(Long cid, String uid, String key,
                                                         Date fromDate, Date toDate,
-                                                        String documentNumber, Pageable pageable) {
+                                                        String documentNumber,
+                                                        Long documentTypeId,
+                                                        Integer offsetStatus,
+                                                        String createdBy,
+                                                        Pageable pageable) {
         Page<DocumentOffsettingDTO> documentOffsettingDTOS = offsettingHeaderRepo
-                .viewDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber, pageable);
+                .viewDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber,
+                        documentTypeId, offsetStatus, createdBy,  pageable);
         return documentOffsettingDTOS;
     }
 
