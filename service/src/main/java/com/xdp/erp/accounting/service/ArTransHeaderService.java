@@ -55,9 +55,11 @@ public class ArTransHeaderService {
 
     private final AccountCustomerHistoryService accountCustomerHistoryService;
 
+    private final AccountVendorHistoryService accountVendorHistoryService;
+
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -70,6 +72,7 @@ public class ArTransHeaderService {
         this.glTransDetailsService = glTransDetailsService;
         this.accountHistoryService = accountHistoryService;
         this.accountCustomerHistoryService = accountCustomerHistoryService;
+        this.accountVendorHistoryService = accountVendorHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
@@ -578,6 +581,8 @@ public class ArTransHeaderService {
 
         var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
+        var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
             //change stage AP
@@ -663,12 +668,12 @@ public class ArTransHeaderService {
                     accountHistoryService.create(cid, uid, dto);
 
                     var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
-                   //Save account vendor history
+                   //Save account customer history
                     if (accountCustomer != null) {
                         AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
                         dtoCustomer.setAccountId(resultItemDTO.getAccountId());
                         dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
-                        dtoCustomer.setCustomerId(arTransHeader.getCustomerId());
+                        dtoCustomer.setCustomerId(arDetails.getCustomerId());
                         if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
                             dtoCustomer.setCreditAmount(BigDecimal.ZERO);
@@ -680,6 +685,26 @@ public class ArTransHeaderService {
                         }
 
                         accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                    }
+
+                    var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
+                    //Save account vendor history
+                    if (accountVendor != null) {
+                        AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
+                        dtoVendor.setAccountId(resultItemDTO.getAccountId());
+                        dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
+                        dtoVendor.setVendorId(arDetails.getVendorId());
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoVendor.setDebitAmount(resultItemDTO.getTransactionAmount());
+                            dtoVendor.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoVendor.setCreditAmount(resultItemDTO.getTransactionAmount());
+                            dtoVendor.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountVendorHistoryService.create(cid, uid, dtoVendor);
                     }
 
                     if (arDetails.getReferenceItemId() != null && arTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
