@@ -60,6 +60,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.approvedBy as approvedBy " +
             ", th.approvedDate as approvedDate " +
             ", th.periodId as periodId " +
+            ", th.moduleId as moduleId " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
