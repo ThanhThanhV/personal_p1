@@ -98,15 +98,11 @@ public class TrialBalanceService {
                 if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
                     ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
                     ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
-                    totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
-                    totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
                 } else {
                     if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
                         ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
-                        totalPtdDebitAmount = totalPtdDebitAmount.add(endDebitAmount);
                     } else {
                         ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
-                        totalPtdCreditAmount = totalPtdCreditAmount.add(endDebitAmount);
                     }
                 }
             }
@@ -114,20 +110,15 @@ public class TrialBalanceService {
                 if (ah.getAccountId().equals(accountDTO.getId())) {
                     //Phat sinh no
                     debitAmount = debitAmount.add(ah.getDebitAmount());
-                    creditAmount = creditAmount.add(ah.getCreditAmount());
-
                     //phat sinh co
-                    totalDebitAmount = totalDebitAmount.add(debitAmount);
-                    totalCreditAmount = totalCreditAmount.add(creditAmount);
+                    creditAmount = creditAmount.add(ah.getCreditAmount());
                 }
             }
             BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
             if(endBalance.compareTo(BigDecimal.ZERO) > 0) {
                 endDebitAmount = endBalance;
-                totalEndDebitAmount = totalEndDebitAmount.add(endBalance);
             } else {
                 endCreditAmount = endBalance;
-                totalEndCreditAmount = totalEndCreditAmount.add(endBalance);
             }
             accountTrial.setPtdDebitAmount(ptdDebitAmount);
             accountTrial.setPtdCreditAmount(ptdCreditAmount);
@@ -135,6 +126,13 @@ public class TrialBalanceService {
             accountTrial.setCreditAmount(creditAmount);
             accountTrial.setEndDebitAmount(endDebitAmount);
             accountTrial.setEndCreditAmount(endCreditAmount);
+
+            totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
+            totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
+            totalCreditAmount = totalCreditAmount.add(creditAmount);
+            totalDebitAmount = totalDebitAmount.add(debitAmount);
+            totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
+            totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
 
             accountTrialBalanceDTOS.add(accountTrial);
         }
