@@ -264,6 +264,15 @@ public class GlTransHeaderService {
 
                         MapperUtils.copyWithoutAudit(itemDTO, item);
 
+                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            if (item.getLocalAmount().compareTo(BigDecimal.ZERO) != 0 && item.getLocalAmount() != null) {
+                                item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (item.getTransactionAmount().compareTo(BigDecimal.ZERO) != 0 && item.getTransactionAmount() != null) {
+                                item.setTransactionAmount(item.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                        }
+
                         item.setUpdateBy(uid);
                         item = glTransDetailsRepo.save(item);
                     }
