@@ -441,7 +441,7 @@ public class ClearingHeaderService {
                 if (debitStatus == null) {
                     result.add(clearingDocDTO);
                 }
-                else if (debitStatus == clearingDocDTO.getDebitStatus()) {
+                else if (debitStatus == clearingDocDTO.getDebitStatus() && clearingDocDTO.getClearingStatus() == Constants.CONTRA_STATUS_OPEN) {
                     result.add(clearingDocDTO);
                 }
             }
@@ -553,7 +553,7 @@ public class ClearingHeaderService {
                 if (debitStatus == null) {
                     result.add(clearingDocDTO);
                 }
-                else if (debitStatus == clearingDocDTO.getDebitStatus()) {
+                else if (debitStatus == clearingDocDTO.getDebitStatus() && clearingDocDTO.getClearingStatus() == Constants.CONTRA_STATUS_OPEN) {
                     result.add(clearingDocDTO);
                 }
             }
