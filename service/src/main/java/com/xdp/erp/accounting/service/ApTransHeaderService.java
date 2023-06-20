@@ -1206,6 +1206,7 @@ public class ApTransHeaderService {
                 }
             }
         }
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).reversed());
         return result;
     }
 }
