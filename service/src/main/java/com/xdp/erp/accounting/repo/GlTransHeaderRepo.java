@@ -140,5 +140,4 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("funcType" ) Integer funcType
             , Pageable pageable
     );
-
 }

@@ -1,0 +1,211 @@
+package com.xdp.erp.accounting.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
+import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
+import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.model.OffsettingAccountHeader;
+import com.xdp.erp.accounting.model.OffsettingAccountItem;
+import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
+import com.xdp.erp.accounting.repo.OffsettingHeaderRepo;
+import com.xdp.erp.accounting.repo.OffsettingItemRepo;
+import com.xdp.erp.accounting.request.OffsettingAccountItemRequest;
+import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class OffsettingAccountService {
+    private final GlTransHeaderRepo transHeaderRepo;
+
+    private final GlTransDetailsRepo transDetailsRepo;
+
+    private final OffsettingHeaderRepo offsettingHeaderRepo;
+
+    private final OffsettingItemRepo offsettingItemRepo;
+
+    private final ErpMdModuleService mdModuleService;
+
+    private final ObjectMapper objectMapper;
+
+    public OffsettingAccountService(GlTransHeaderRepo transHeaderRepo, GlTransDetailsRepo transDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpMdModuleService mdModuleService, ObjectMapper objectMapper) {
+        this.transHeaderRepo = transHeaderRepo;
+        this.transDetailsRepo = transDetailsRepo;
+        this.offsettingHeaderRepo = offsettingHeaderRepo;
+        this.offsettingItemRepo = offsettingItemRepo;
+        this.mdModuleService = mdModuleService;
+        this.objectMapper = objectMapper;
+    }
+
+    public Page<DocumentOffsettingDTO> viewDocumentOffsetting(Long cid, String uid, String key,
+                                                        Date fromDate, Date toDate,
+                                                        String documentNumber, Pageable pageable) {
+        Page<DocumentOffsettingDTO> documentOffsettingDTOS = offsettingHeaderRepo
+                .viewDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber, pageable);
+        return documentOffsettingDTOS;
+    }
+
+    public DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, String uid, Long transHeaderId) {
+        DocumentOffsettingDTO documentOffsettingDTO = offsettingHeaderRepo
+                .getDocumentOffsettingDetail(cid, transHeaderId, Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+        List<GlTransDetails> transDetailsDTOList = transDetailsRepo
+                .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
+        List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
+                .map(glTransDetails -> objectMapper.convertValue(glTransDetails, GlTransDetailsDTO.class))
+                .collect(Collectors.toList());
+        documentOffsettingDTO.setTransDetailsDTOList(transDetailsDTOS);
+
+        List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
+                .findByOffsettingAccountId(cid, documentOffsettingDTO.getOffsettingId(), Constants.ENTITY_ACTIVE);
+
+        List<OffsettingAccountItemDTO> offsettingAccountItemDTOs = offsettingAccountItems.stream()
+                .map(dto -> objectMapper.convertValue(dto, OffsettingAccountItemDTO.class))
+                .collect(Collectors.toList());
+        documentOffsettingDTO.setOffsettingAccountItemDTOS(offsettingAccountItemDTOs);
+        return documentOffsettingDTO;
+    }
+
+    @Transactional
+    public DocumentOffsettingDTO offsettingDocument(Long cid, String uid, OffsettingDocumentRequest offsettingRequest) {
+        GlTransHeader glTransHeader = transHeaderRepo.findByCompanyIdAndId(cid, offsettingRequest.getTransHeaderId())
+                .orElseThrow(() -> new BusinessException("Transaction header not found"));
+
+        if(offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(offsettingRequest.getTransHeaderId(), 1)) {
+            throw new BusinessException("Offsetting already exist");
+        }
+        List<GlTransDetails> transDetailsDTOList = transDetailsRepo
+                .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
+
+        List<Long> creditAccounts = transDetailsDTOList.stream()
+                .filter(glDetail -> glDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT))
+                .map(GlTransDetails::getAccountId)
+                .collect(Collectors.toList());
+
+        List<Long> debitAccounts = transDetailsDTOList.stream()
+                .filter(glDetail -> glDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
+                .map(GlTransDetails::getAccountId)
+                .collect(Collectors.toList());
+
+        List<OffsettingAccountItemRequest> offsettingAccountItems = offsettingRequest.getOffsettingAccountItems();
+
+        offsettingAccountItems.forEach(o -> {
+            if(!creditAccounts.contains(o.getCreditAcct()) || !debitAccounts.contains(o.getDebitAcct())) {
+                throw new BusinessException("Invalid offsetting account");
+            }
+        });
+
+        validateTotalAmount(transDetailsDTOList, offsettingAccountItems);
+
+        validateAmountPerAccount(transDetailsDTOList, creditAccounts, debitAccounts, offsettingAccountItems);
+
+
+        OffsettingAccountHeader offsettingAccountHeader = new OffsettingAccountHeader();
+        offsettingAccountHeader.setTransHeaderId(glTransHeader.getId());
+        offsettingAccountHeader.setOffsetStatus(1);
+        offsettingAccountHeader.setCompanyId(cid);
+        offsettingAccountHeader.setCreateBy(uid);
+
+        OffsettingAccountHeader savedOffsetting = offsettingHeaderRepo.save(offsettingAccountHeader);
+
+        for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
+            OffsettingAccountItem offsettingAccountItem = new OffsettingAccountItem();
+            offsettingAccountItem.setOffsetHeaderId(savedOffsetting.getId());
+            offsettingAccountItem.setCreditAcct(itemRequest.getCreditAcct());
+            offsettingAccountItem.setDebitAcct(itemRequest.getDebitAcct());
+            offsettingAccountItem.setLocalAmount(itemRequest.getLocalAmount());
+            offsettingAccountItem.setTransactionAmount(itemRequest.getTransactionAmount());
+            offsettingAccountItem.setCompanyId(cid);
+            offsettingAccountItem.setCreateBy(uid);
+            offsettingItemRepo.save(offsettingAccountItem);
+        }
+        return null;
+    }
+
+    private void validateTotalAmount(List<GlTransDetails> transDetailsDTOList, List<OffsettingAccountItemRequest> offsettingAccountItems) {
+        BigDecimal totalDebit = transDetailsDTOList.stream()
+                .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
+                .map(GlTransDetails::getLocalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalDebitRequest = BigDecimal.ZERO;
+        for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
+            totalDebitRequest = totalDebitRequest.add(itemRequest.getLocalAmount());
+        }
+        if(totalDebitRequest.compareTo(totalDebit) != 0) {
+            throw new BusinessException("Invalid offsetting local amount");
+        }
+
+        BigDecimal totalTransAmount = transDetailsDTOList.stream()
+                .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
+                .map(GlTransDetails::getTransactionAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalTransAmountRequest = BigDecimal.ZERO;
+        for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
+            totalTransAmountRequest = totalTransAmountRequest.add(itemRequest.getTransactionAmount());
+        }
+        if(totalTransAmount.compareTo(totalTransAmountRequest) != 0) {
+            throw new BusinessException("Invalid offsetting transaction amount");
+        }
+
+
+
+    }
+
+    private void validateAmountPerAccount(List<GlTransDetails> transDetailsDTOList, List<Long> creditAccounts, List<Long> debitAccounts, List<OffsettingAccountItemRequest> offsettingAccountItems) {
+        Map<Long, BigDecimal> amountRequestPerAccount = new HashMap<>();
+
+        for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
+            //tk no
+            if(amountRequestPerAccount.containsKey(itemRequest.getDebitAcct())) {
+                amountRequestPerAccount.put(itemRequest.getDebitAcct(), amountRequestPerAccount.get(itemRequest.getDebitAcct()).add(itemRequest.getLocalAmount()));
+            } else {
+                amountRequestPerAccount.put(itemRequest.getDebitAcct(), itemRequest.getLocalAmount());
+            }
+            //tk co
+            if(amountRequestPerAccount.containsKey(itemRequest.getCreditAcct())) {
+                amountRequestPerAccount.put(itemRequest.getCreditAcct(), amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount()));
+            } else {
+                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount());
+            }
+        }
+
+        Map<Long, BigDecimal> amountTransDetailPerAccount = new HashMap<>();
+
+        for (GlTransDetails dt : transDetailsDTOList) {
+            BigDecimal localAmount = dt.getLocalAmount();
+            if(dt.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                localAmount = localAmount.multiply(new BigDecimal(-1));
+            }
+
+            if(amountTransDetailPerAccount.containsKey(dt.getAccountId())) {
+                amountTransDetailPerAccount.put(dt.getAccountId(), amountTransDetailPerAccount.get(dt.getAccountId()).add(localAmount));
+            } else {
+                amountTransDetailPerAccount.put(dt.getAccountId(), localAmount);
+            }
+        }
+
+        Set<Long> accountIds = new HashSet<>();
+        accountIds.addAll(debitAccounts);
+        accountIds.addAll(creditAccounts);
+
+        for(Long accountId : accountIds) {
+            if(amountTransDetailPerAccount.get(accountId).compareTo(amountRequestPerAccount.get(accountId)) != 0) {
+                throw new BusinessException("Invalid offsetting amount");
+            }
+        }
+    }
+}
