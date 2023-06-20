@@ -249,7 +249,7 @@ public class AccountVendorHistoryService {
                 AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
                 AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                         if (lineFromAccountVendorHistory.isNew() == false) {
                             lastFromAccountVendorHistory = lineFromAccountVendorHistory;
@@ -295,8 +295,6 @@ public class AccountVendorHistoryService {
                         creditAmount = creditAmount.add(accVenHistory.getCreditAmount());
                         sumDebitAmount = sumDebitAmount.add(accVenHistory.getDebitAmount());
                         sumCreditAmount = sumCreditAmount.add(accVenHistory.getCreditAmount());
-                        sumCloseCreditAmount = sumCloseCreditAmount.add(accVenHistory.getCreditAmount());
-                        sumCloseDebitAmount = sumCloseDebitAmount.add(accVenHistory.getDebitAmount());
                     }
                 }
                 if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
@@ -309,8 +307,6 @@ public class AccountVendorHistoryService {
                     resultLine.setVendorId(vendorLine);
                     resultLine.setDebitAmount(debitAmount);
                     resultLine.setCreditAmount(creditAmount);
-                    resultLine.setCloseDebitAmount(sumCloseDebitAmount);
-                    resultLine.setCloseCreditAmount(sumCloseCreditAmount);
                     result.add(resultLine);
                 }
             }
