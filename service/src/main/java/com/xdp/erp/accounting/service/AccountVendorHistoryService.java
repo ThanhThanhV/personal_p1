@@ -221,13 +221,19 @@ public class AccountVendorHistoryService {
 
         var listAccVenHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
 
+        var listVendor = erpMdModuleService.listVendor(cid, uid);
+
         if (listAccVenHistory.size() > 0) {
             for (var accVenHistoryTemp : listAccVenHistory) {
                 listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
             }
-        } else {
+        } else if (listVendorIds.size() > 0 && listVendorIds.get(0) != 0) {
             for (var vendorId : listVendorIds) {
                 listVendorIdsTemp.add(vendorId);
+            }
+        } else {
+            for (var vendor : listVendor) {
+                listVendorIdsTemp.add(vendor.getId());
             }
         }
 

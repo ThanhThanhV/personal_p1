@@ -257,13 +257,19 @@ public class AccountCustomerHistoryService {
 
         var listAccCusHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
 
+        var listCustomer = erpMdModuleService.listCustomer(cid, uid);
+
         if (listAccCusHistory.size() > 0) {
             for (var accCusHistoryTemp : listAccCusHistory) {
                 listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
             }
-        } else {
+        } else if (listCustomerIds.size() > 0 && listCustomerIds.get(0) != 0) {
             for (var customerId : listCustomerIds) {
                 listCustomerIdsTemp.add(customerId);
+            }
+        } else {
+            for (var customer : listCustomer) {
+                listCustomerIdsTemp.add(customer.getId());
             }
         }
 
