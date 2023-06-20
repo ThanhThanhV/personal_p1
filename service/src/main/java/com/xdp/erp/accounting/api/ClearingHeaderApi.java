@@ -142,7 +142,7 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "recordType", required = false) Integer recordType
+            , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
@@ -170,7 +170,7 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "recordType", required = false) Integer recordType
+            , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
             , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
