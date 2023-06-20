@@ -57,14 +57,6 @@ public class TrialBalanceService {
 
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
-        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
-
-        BigDecimal totalDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalCreditAmount = BigDecimal.ZERO;
-
-        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
 
         List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
@@ -127,14 +119,26 @@ public class TrialBalanceService {
             accountTrial.setEndDebitAmount(endDebitAmount);
             accountTrial.setEndCreditAmount(endCreditAmount);
 
-            totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
-            totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
-            totalCreditAmount = totalCreditAmount.add(creditAmount);
-            totalDebitAmount = totalDebitAmount.add(debitAmount);
-            totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
-            totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
 
             accountTrialBalanceDTOS.add(accountTrial);
+        }
+
+        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
+
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
+
+        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
+
+        for(AccountTrialBalanceDTO accountTrialDTO : accountTrialBalanceDTOS) {
+            totalPtdDebitAmount = totalPtdDebitAmount.add(accountTrialDTO.getPtdDebitAmount());
+            totalPtdCreditAmount = totalPtdCreditAmount.add(accountTrialDTO.getPtdCreditAmount());
+            totalCreditAmount = totalCreditAmount.add(accountTrialDTO.getCreditAmount());
+            totalDebitAmount = totalDebitAmount.add(accountTrialDTO.getDebitAmount());
+            totalEndDebitAmount = totalEndDebitAmount.add(accountTrialDTO.getEndDebitAmount());
+            totalEndCreditAmount = totalEndCreditAmount.add(accountTrialDTO.getEndCreditAmount());
         }
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
