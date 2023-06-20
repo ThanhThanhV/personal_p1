@@ -1206,7 +1206,8 @@ public class ApTransHeaderService {
                 }
             }
         }
-        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).reversed());
+
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
         return result;
     }
 }

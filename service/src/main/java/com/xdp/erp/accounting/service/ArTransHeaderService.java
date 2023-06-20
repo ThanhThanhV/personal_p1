@@ -1248,8 +1248,8 @@ public class ArTransHeaderService {
                 }
             }
         }
-        //sort Date desc in array
-        result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId).reversed());
+
+        result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId).thenComparing(ArAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ArAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ArAgedTrialBalanceReportDTO::getBillingDate));
         return result;
     }
 }
