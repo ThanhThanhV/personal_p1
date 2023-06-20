@@ -366,12 +366,12 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
+//            , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, vendorIds, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, vendorIds, accountIds, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -1094,7 +1094,7 @@ public class ApTransHeaderService {
         }
     }
 
-    public List<ApAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) throws ParseException {
+    public List<ApAgedTrialBalanceReportDTO> listAgedTrialBalance(Long cid, String uid, String vendorIds, String accountIds, Date toDate) throws ParseException {
 
         List<ApAgedTrialBalanceReportDTO> result = new ArrayList<ApAgedTrialBalanceReportDTO>();
 
@@ -1125,7 +1125,7 @@ public class ApTransHeaderService {
             listIds.add(accountDetail.getApTransHeaderId());
         }
 
-        var listDocument = repo.listByApReport(cid, listVendorIds, listIds, fromDate, toDateFilter);
+        var listDocument = repo.listByApReport(cid, listVendorIds, listIds, toDateFilter);
 
         for (var accountDetails : listAccountDetails) {
             var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getApTransHeaderId())).findFirst().orElse(null);

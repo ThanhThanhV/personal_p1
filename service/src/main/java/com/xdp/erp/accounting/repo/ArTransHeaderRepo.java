@@ -212,14 +212,14 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
             " and (ath.id in :ids or 0 in :ids) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+//            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
     List<ArTransHeader> listByArReport(
             @Param("companyId") Long cid
             , @Param("customerIds") List<Long> customerIds
             , @Param("ids") HashSet<Long> ids
-            , @Param("fromDate") Date fromDate
+//            , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
     );
 
