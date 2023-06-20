@@ -159,7 +159,7 @@ public class BalanceSheetReportService {
             List<Long> accountIds = getAccountIdsInCriteria(accountDTOS, accountCriteriaDTO);
             List<AccountHistory> accountHistories = new ArrayList<>();
             for (Long id : accountIds) {
-                //ky dau
+                //ky cuoi
                 AccountHistory accountHistoryFromPeriod = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, id, toPeriodDTO.getId());
                 if(accountHistoryFromPeriod == null) {
                     accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(id, cid, listBeforeToPeriod);

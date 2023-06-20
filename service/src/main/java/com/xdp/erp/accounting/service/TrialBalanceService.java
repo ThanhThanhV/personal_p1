@@ -124,8 +124,10 @@ public class TrialBalanceService {
             BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
             if(endBalance.compareTo(BigDecimal.ZERO) > 0) {
                 endDebitAmount = endBalance;
+                totalEndDebitAmount = totalEndDebitAmount.add(endBalance);
             } else {
                 endCreditAmount = endBalance;
+                totalEndCreditAmount = totalEndCreditAmount.add(endBalance);
             }
             accountTrial.setPtdDebitAmount(ptdDebitAmount);
             accountTrial.setPtdCreditAmount(ptdCreditAmount);
