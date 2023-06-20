@@ -142,10 +142,12 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "recordType", required = false) Integer recordType
+            , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, fromDate, toDate, clearingStatus, currencyId));
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -168,10 +170,12 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "recordType", required = false) Integer recordType
+            , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, fromDate, toDate, clearingStatus, currencyId));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, vendorIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
