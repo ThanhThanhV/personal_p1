@@ -136,6 +136,62 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<CustomerDTO> listCustomer(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CustomerDTO>>>() {
+        };
+
+
+        List<CustomerDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<VendorDTO> listVendor(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
+        };
+
+
+        List<VendorDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public List<VendorDTO> findByVendorIds(Long cid, String uid, Set<Long> vendorIds) {
 
         var vendorIdsParam = String.join(",", vendorIds.stream().map(String::valueOf).toArray(String[]::new));
