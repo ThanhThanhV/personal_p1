@@ -396,6 +396,36 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<PeriodDTO> getBeforePeriodByDate(Long cid, String uid, Date date) {
+
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+
+        String dateParam = simpleDateFormat.format(date);
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-before-period-by-date").queryParam("startDate", dateParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
+        };
+
+        List<PeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
     public PeriodDTO getPeriod(Long cid, String uid, Long periodId) {
 
         RestTemplate restTemplate = new RestTemplate();

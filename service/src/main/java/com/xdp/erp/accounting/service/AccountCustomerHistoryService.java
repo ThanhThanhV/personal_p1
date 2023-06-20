@@ -235,7 +235,7 @@ public class AccountCustomerHistoryService {
 
         var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
-        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
 
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
@@ -244,7 +244,7 @@ public class AccountCustomerHistoryService {
 
         var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
 
-        var listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, toPeriodDTO.getId());
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
 
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
@@ -257,9 +257,16 @@ public class AccountCustomerHistoryService {
 
         var listAccCusHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
 
-        for (var accCusHistoryTemp : listAccCusHistory) {
-            listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
+        if (listAccCusHistory.size() > 0) {
+            for (var accCusHistoryTemp : listAccCusHistory) {
+                listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
+            }
+        } else {
+            for (var customerId : listCustomerIds) {
+                listCustomerIdsTemp.add(customerId);
+            }
         }
+
 
         for (var accountLine : listAccountIds) {
             var level = 0;
@@ -273,7 +280,7 @@ public class AccountCustomerHistoryService {
                 AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
                 AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                         if (lineFromAccountCustomerHistory.isNew() == false) {
                             lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
@@ -322,7 +329,7 @@ public class AccountCustomerHistoryService {
                         sumDebitAmount = sumDebitAmount.add(accCusHistory.getDebitAmount());
                     }
                 }
-                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
+//                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
                     level++;
                     resultLine.setLevel(level);
                     resultLine.setAccountId(accountLine);
@@ -330,9 +337,9 @@ public class AccountCustomerHistoryService {
                     resultLine.setDebitAmount(debitAmount);
                     resultLine.setCreditAmount(creditAmount);
                     result.add(resultLine);
-                }
+//                }
             }
-            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+//            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);
@@ -344,7 +351,7 @@ public class AccountCustomerHistoryService {
                 resultLine.setCloseDebitAmount(sumCloseDebitAmount);
                 resultLine.setCloseCreditAmount(sumCloseCreditAmount);
                 result.add(resultLine);
-            }
+//            }
         }
 
         return result;
