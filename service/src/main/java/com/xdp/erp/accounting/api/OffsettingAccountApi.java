@@ -39,10 +39,14 @@ public class OffsettingAccountApi {
                                              @RequestParam(value = "fromDate", required = false) Date fromDate,
                                              @RequestParam(value = "toDate", required = false) Date toDate,
                                              @RequestParam(value = "documentNumber", required = false) String documentNumber,
+                                             @RequestParam(value = "documentTypeId", required = false) Long documentTypeId,
+                                             @RequestParam(value = "offsetStatus", required = false) Integer offsetStatus,
+                                             @RequestParam(value = "createdBy", required = false) String createdBy,
                                              Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.viewDocumentOffsetting(cid, uid, key, fromDate, toDate, documentNumber, pageable));
+            return ResponseUtils.handlerSuccess(service.viewDocumentOffsetting(cid, uid, key, fromDate, toDate,
+                    documentNumber, documentTypeId, offsetStatus, createdBy, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
