@@ -6,6 +6,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -54,4 +55,17 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             " where a.status = 1 and a.companyId = :cid " +
             " and a.vendorId = :vendorId")
     List<ApTransDetails> findAllByCidAndVendorId(Long cid, Long vendorId);
+
+    @Query(value = "select t1" +
+            " from ApTransDetails t1 " +
+            " where (t1.companyId = :companyId)" +
+            " and t1.status = 1 " +
+            " and t1.apTransHeaderId = :apTransHeaderId " +
+            " and t1.id not in :inactiveIds "
+    )
+    List<ApTransDetails> getInactiveApdetails(
+            @Param("companyId") Long companyId,
+            @Param("apTransHeaderId") Long apTransHeaderId,
+            @Param("inactiveIds") ArrayList<Long> inactiveIds
+    );
 }
