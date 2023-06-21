@@ -224,8 +224,18 @@ public class GlTransHeaderService {
                     item.setUpdateBy(uid);
                     item.setStatus(Constants.ENTITY_ACTIVE);
 
+                    CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
+                    CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                    coElement.setCompanyId(cid);
+                    coElement.setCreateBy(uid);
+                    coElement.setUpdateBy(uid);
+                    coElement.setStatus(Constants.ENTITY_ACTIVE);
+
                     if (itemDTO.getLocalAmount() != null){
                         glTransDetailsRepo.save(item);
+                        coElement.setTransactionItemId(item.getId());
+                        coElementRepo.save(coElement);
                     }
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
