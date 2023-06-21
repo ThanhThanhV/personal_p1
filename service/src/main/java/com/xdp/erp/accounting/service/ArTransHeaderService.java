@@ -900,33 +900,7 @@ public class ArTransHeaderService {
             var result = repo.save(arTransHeader);
 
             return result.toDTO();
-
         }
-
-        return arTransHeader.toDTO();
-
-    }
-
-
-    public ArTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, ArTransHeaderDTO request) {
-
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-
-        var arTransHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
-
-        if (arTransHeader.isNew()) {
-            throw new BusinessException("transaction-header-not-found");
-        }
-
-        MapperUtils.copyWithoutAudit(request, arTransHeader);
-
-        arTransHeader.setSalePersonId(salePersonDTO.getId());
-        arTransHeader.setCompanyId(cid);
-        arTransHeader.setCreateBy(uid);
-        arTransHeader.setUpdateBy(uid);
-        arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-        arTransHeader = repo.save(arTransHeader);
-
         return arTransHeader.toDTO();
 
     }

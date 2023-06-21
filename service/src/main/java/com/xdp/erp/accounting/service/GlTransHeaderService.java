@@ -468,8 +468,6 @@ public class GlTransHeaderService {
     }
 
     public List<GlTransHeaderDTO> createMulti(Long cid, String uid, List<CreateGlTransHeader> requestDTOs) {
-//        validateTransactionSequence(cid, request);
-
         var result = new ArrayList<GlTransHeaderDTO>();
 
         for (CreateGlTransHeader request : requestDTOs) {
@@ -571,37 +569,12 @@ public class GlTransHeaderService {
 
             transactionHeader.setUpdateBy(uid);
 
-
             var result = repo.save(transactionHeader);
 
             return result.toDTO();
         }
 
         return transactionHeader.toDTO();
-
-    }
-
-    public GlTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, GlTransHeaderDTO request) {
-
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-
-        var transactionHeader = repo.findByCompanyIdAndId(cid, id).orElse(new GlTransHeader());
-
-        if (transactionHeader.isNew()) {
-            throw new BusinessException("transaction-header-not-found");
-        }
-
-        MapperUtils.copyWithoutAudit(request, transactionHeader);
-
-        transactionHeader.setSalePersonId(salePersonDTO.getId());
-        transactionHeader.setCompanyId(cid);
-        transactionHeader.setCreateBy(uid);
-        transactionHeader.setUpdateBy(uid);
-        transactionHeader.setStatus(Constants.ENTITY_ACTIVE);
-        transactionHeader = repo.save(transactionHeader);
-
-        return transactionHeader.toDTO();
-
     }
 
     public List<GlTransHeaderDTO> getAll(Long cid, Integer status){
