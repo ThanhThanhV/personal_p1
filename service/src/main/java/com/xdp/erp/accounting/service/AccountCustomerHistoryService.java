@@ -249,11 +249,17 @@ public class AccountCustomerHistoryService {
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        listPeriodIds.add(fromPeriodDTO.getId());
-        for (var period : betweenPeriodDTO) {
-            listPeriodIds.add(period.getId());
+//        for (var periodBefore : listBeforeFromPeriod) {
+//            listPeriodIds.add(periodBefore.getId());
+//        }
+//
+//        for (var period : betweenPeriodDTO) {
+//            listPeriodIds.add(period.getId());
+//        }
+
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
         }
-        listPeriodIds.add(toPeriodDTO.getId());
 
         var listAccCusHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
 
