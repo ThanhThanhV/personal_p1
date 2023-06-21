@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.BalanceSheetReportService;
+import com.xdp.erp.accounting.service.ReportDetailAccountService;
 import com.xdp.erp.accounting.service.StatementIncomeReportService;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
+
 @RestController
 @RequestMapping("gl-report")
 @RequiredArgsConstructor
@@ -26,6 +29,8 @@ public class ReportApi {
     private final BalanceSheetReportService balanceSheetService;
 
     private final StatementIncomeReportService statementIncomeService;
+
+    private final ReportDetailAccountService reportDetailAccountService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -93,6 +98,27 @@ public class ReportApi {
             return ResponseUtils.handlerSuccess(statementIncomeService.reportStatementIncome(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
                     prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/report-detail-account")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report detail account"
+            , description = "View report detail account"
+            , tags = { "Report detail account" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getDetailReportAccount(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                   @RequestParam(value = "fromDate") Date fromDate,
+                                                   @RequestParam(value = "toDate") Date toDate,
+                                                   @RequestParam(value = "accountId") Long accountId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
