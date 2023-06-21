@@ -279,62 +279,64 @@ public class ApTransHeaderService {
             //inactive items
             var inactiveIds = new ArrayList<Long>();
             for (var item : request.getItems()) {
-                if (item.getId()!=null){
+                if (item.getId() != null) {
                     inactiveIds.add(item.getId());
                 }
             }
-            var listInactiveItems = apTransDetailsRepo.getInactiveApdetails(cid, obj.getId(),inactiveIds);
+            var listInactiveItems = apTransDetailsRepo.getInactiveApdetails(cid, obj.getId(), inactiveIds);
             for (var item : listInactiveItems) {
                 item.setStatus(Constants.ENTITY_INACTIVE);
                 item.setUpdateBy(uid);
                 apTransDetailsRepo.save(item);
             }
 
-            if (listItem.size() > 0) {
-                for (var itemDTO : request.getItems()) {
+            for (var itemDTO : request.getItems()) {
 
-                    if (itemDTO.getId() == null) {
-                        ApTransDetails item = ApTransDetails.of(cid, uid, itemDTO);
-                        item.setVendorId(obj.getVendorId());
-                        item.setApTransHeaderId(obj.getId());
-                        item.setCompanyId(cid);
-                        item.setCreateBy(uid);
-                        item.setUpdateBy(uid);
-                        item.setStatus(Constants.ENTITY_ACTIVE);
+                var existItems = apTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new ApTransDetails());
+                if (existItems.isNew()) {
+                    ApTransDetails item = ApTransDetails.of(cid, uid, itemDTO);
+                    item.setApTransHeaderId(obj.getId());
 
-                        if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            apTransDetailsRepo.save(item);
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        if (item.getLocalAmount() != null) {
+                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                         }
-
-                    }
-
-                    for (var item : listItem) {
-                        if (item.getId().equals(itemDTO.getId())) {
-
-                            MapperUtils.copyWithoutAudit(itemDTO, item);
-
-                            if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                item.setUpdateBy(uid);
-                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                                    item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                }
-                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                                    item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                                }
-
-                                item = apTransDetailsRepo.save(item);
-
-                                ApTransDetails finalItem = item;
-                                var co = listCo.stream().filter(x -> x.getTransactionItemId().equals(finalItem.getId())).findFirst().orElse(new CoElement());
-                                MapperUtils.copyWithoutAudit(itemDTO, co);
-                                co.setUpdateBy(uid);
-                                coElementRepo.save(co);
-                            }
-
-                            break;
+                        if (item.getBaseAmount() != null) {
+                            item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
 
+                    item.setCompanyId(cid);
+                    item.setCreateBy(uid);
+                    item.setUpdateBy(uid);
+                    item.setStatus(Constants.ENTITY_ACTIVE);
+
+                    if (itemDTO.getLocalAmount() != null) {
+                        apTransDetailsRepo.save(item);
+                    }
+                } else {
+                    MapperUtils.copyWithoutAudit(itemDTO, existItems);
+
+                    if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        if (existItems.getLocalAmount() != null) {
+                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                        if (existItems.getBaseAmount() != null) {
+                            existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
+                    existItems.setUpdateBy(uid);
+                    existItems = apTransDetailsRepo.save(existItems);
+                }
+
+                for (var co : listCo) {
+                    if (co.getTransactionItemId().equals(itemDTO.getId())) {
+                        MapperUtils.copyWithoutAudit(itemDTO, co);
+                        co.setUpdateBy(uid);
+                        coElementRepo.save(co);
+                        break;
+                    }
                 }
             }
 
@@ -343,25 +345,24 @@ public class ApTransHeaderService {
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setIsPaymentBlock(request.getIsPaymentBlock());
             obj.setDescription(request.getDescription());
-            if (listItem.size() > 0) {
-                for (var itemDTO : request.getItems()) {
-                    for (var item : listItem) {
-                        if (item.getId().equals(itemDTO.getId())) {
 
-                            MapperUtils.copyWithoutAudit(itemDTO, item);
+            for (var itemDTO : request.getItems()) {
+                for (var item : listItem) {
+                    if (item.getId().equals(itemDTO.getId())) {
 
-                            if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        MapperUtils.copyWithoutAudit(itemDTO, item);
+
+                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            if (item.getLocalAmount() != null) {
                                 item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             }
-                            if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                            if (item.getBaseAmount() != null) {
                                 item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
-
-                            item.setUpdateBy(uid);
-                            item.setDescription(itemDTO.getDescription());
-                            item = apTransDetailsRepo.save(item);
-                            break;
                         }
+
+                        item.setUpdateBy(uid);
+                        item = apTransDetailsRepo.save(item);
                     }
                 }
             }
