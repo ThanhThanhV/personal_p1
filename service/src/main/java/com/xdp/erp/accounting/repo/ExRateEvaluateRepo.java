@@ -88,7 +88,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
-            + " and (t2.funcType <> 2 or t2.funcType is null)"
+            + " and t2.funcType <> 2"
             + " and t2.id not in (select t4.transactionHeaderId " +
             "                     from ExRateEvaluate t3" +
             "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
