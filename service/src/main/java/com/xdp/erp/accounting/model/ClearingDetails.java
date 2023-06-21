@@ -37,6 +37,8 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
 
     private BigDecimal localAmount;
 
+    private BigDecimal transferAmount;
+
     private String description;
 
     private Long referenceItemId;
@@ -66,6 +68,7 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .baseAmount(request.getBaseAmount())
                 .localAmount(request.getLocalAmount())
+                .transferAmount(request.getTransferAmount())
                 .dueDate(request.getDueDate())
                 .description(request.getDescription())
 
@@ -90,6 +93,7 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .recordType(request.getRecordType())
                 .baseAmount(request.getBaseAmount())
                 .localAmount(request.getLocalAmount())
+                .transferAmount(request.getTransferAmount())
                 .clearingStatus(request.getClearingStatus())
                 .customerId(request.getCustomerId())
                 .vendorId(request.getVendorId())

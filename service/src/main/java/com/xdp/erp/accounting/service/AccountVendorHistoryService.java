@@ -199,7 +199,7 @@ public class AccountVendorHistoryService {
 
         var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
-        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
 
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
@@ -208,21 +208,39 @@ public class AccountVendorHistoryService {
 
         var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
 
-        var listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, toPeriodDTO.getId());
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
 
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        listPeriodIds.add(fromPeriodDTO.getId());
-        for (var period : betweenPeriodDTO) {
-            listPeriodIds.add(period.getId());
+//        for (var periodBefore : listBeforeFromPeriod) {
+//            listPeriodIds.add(periodBefore.getId());
+//        }
+//
+//        for (var period : betweenPeriodDTO) {
+//            listPeriodIds.add(period.getId());
+//        }
+
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
         }
-        listPeriodIds.add(toPeriodDTO.getId());
 
         var listAccVenHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
 
-        for (var accVenHistoryTemp : listAccVenHistory) {
-            listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
+        var listVendor = erpMdModuleService.listVendor(cid, uid);
+
+        if (listAccVenHistory.size() > 0) {
+            for (var accVenHistoryTemp : listAccVenHistory) {
+                listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
+            }
+        } else if (listVendorIds.size() > 0 && listVendorIds.get(0) != 0) {
+            for (var vendorId : listVendorIds) {
+                listVendorIdsTemp.add(vendorId);
+            }
+        } else {
+            for (var vendor : listVendor) {
+                listVendorIdsTemp.add(vendor.getId());
+            }
         }
 
         for (var accountLine : listAccountIds) {
@@ -233,11 +251,11 @@ public class AccountVendorHistoryService {
             var sumOpenCreditAmount = BigDecimal.ZERO;
             var sumCloseDebitAmount = BigDecimal.ZERO;
             var sumCloseCreditAmount = BigDecimal.ZERO;
-            AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
-            AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
             for (var vendorLine : listVendorIdsTemp) {
+                AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
+                AccountVendorHistory lastToAccountVendorHistory = new AccountVendorHistory();
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                         if (lineFromAccountVendorHistory.isNew() == false) {
                             lastFromAccountVendorHistory = lineFromAccountVendorHistory;
@@ -246,13 +264,13 @@ public class AccountVendorHistoryService {
                     }
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
-                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
-                        var lineToAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                        if (lineToAccountVendorHistory.isNew() == false) {
-                            lastToAccountVendorHistory = lineToAccountVendorHistory;
-                            break;
-                        }
+//                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
+                    var lineToAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                    if (lineToAccountVendorHistory.isNew() == false) {
+                        lastToAccountVendorHistory = lineToAccountVendorHistory;
+                        break;
                     }
+//                    }
                 }
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 var debitAmount = BigDecimal.ZERO;
@@ -285,7 +303,10 @@ public class AccountVendorHistoryService {
                         sumCreditAmount = sumCreditAmount.add(accVenHistory.getCreditAmount());
                     }
                 }
-                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
+                        || resultLine.getOpenDebitAmount().compareTo(BigDecimal.ZERO) != 0 || resultLine.getOpenCreditAmount().compareTo(BigDecimal.ZERO) != 0
+                        || resultLine.getCloseDebitAmount().compareTo(BigDecimal.ZERO) != 0 || resultLine.getCloseCreditAmount().compareTo(BigDecimal.ZERO) != 0
+                ) {
                     level++;
                     resultLine.setLevel(level);
                     resultLine.setAccountId(accountLine);
@@ -295,7 +316,10 @@ public class AccountVendorHistoryService {
                     result.add(resultLine);
                 }
             }
-            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+            if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumOpenDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumOpenCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumCloseDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCloseCreditAmount.compareTo(BigDecimal.ZERO) != 0
+            ) {
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
                 resultLine.setLevel(0);
                 resultLine.setAccountId(accountLine);

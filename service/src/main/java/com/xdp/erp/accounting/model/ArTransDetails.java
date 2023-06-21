@@ -45,6 +45,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private BigDecimal baseAmount;
 
     @Column
+    private BigDecimal transferAmount;
+
+    @Column
     private String description;
 
     @Column
@@ -82,6 +85,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .recordType(request.getRecordType())
                 .localAmount(request.getLocalAmount())
                 .baseAmount(request.getBaseAmount())
+                .transferAmount(request.getTransferAmount())
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
                 .blockStatus(request.getBlockStatus())
@@ -112,6 +116,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .recordType(request.getRecordType())
                 .localAmount(request.getLocalAmount())
                 .baseAmount(request.getBaseAmount())
+                .transferAmount(request.getTransferAmount())
                 .description(request.getDescription())
                 .clearingStatus(request.getClearingStatus())
                 .blockStatus(request.getBlockStatus())

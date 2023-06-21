@@ -136,6 +136,62 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<CustomerDTO> listCustomer(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CustomerDTO>>>() {
+        };
+
+
+        List<CustomerDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<VendorDTO> listVendor(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
+        };
+
+
+        List<VendorDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public List<VendorDTO> findByVendorIds(Long cid, String uid, Set<Long> vendorIds) {
 
         var vendorIdsParam = String.join(",", vendorIds.stream().map(String::valueOf).toArray(String[]::new));
@@ -388,6 +444,36 @@ public class ErpMdModuleService {
         };
 
         PeriodDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<PeriodDTO> getBeforePeriodByDate(Long cid, String uid, Date date) {
+
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+
+        String dateParam = simpleDateFormat.format(date);
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-before-period-by-date").queryParam("startDate", dateParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
+        };
+
+        List<PeriodDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -763,7 +849,10 @@ public class ErpMdModuleService {
             criteriaDTO.setDisclosure((String) rs.get("disclosure"));
             criteriaDTO.setCriteriaName((String) rs.get("criteriaName"));
             criteriaDTO.setCriteriaCode((String) rs.get("criteriaCode"));
-            criteriaDTO.setIsNegative((Boolean) rs.get("isNegative"));
+            criteriaDTO.setIsBold((Boolean) rs.get("isBold"));
+            criteriaDTO.setIsItalic((Boolean) rs.get("isItalic"));
+            criteriaDTO.setBsType((Integer) rs.get("bsType"));
+            criteriaDTO.setPnlType((Integer) rs.get("pnlType"));
             criteriaDTO.setParentId((Long) rs.get("parentId"));
 //            criteriaDTO.setActivityType(rs.get("activityType"));
             criteriaDTO.setStatus((Integer) rs.get("status"));

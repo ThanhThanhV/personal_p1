@@ -43,6 +43,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             ", clh.exchangeRateId as exchangeRateId " +
             " from ArTransHeader clh " +
             " inner join ArTransDetails cld on cld.arTransHeaderId = clh.id " +
+            " and (clh.customerId in :customerIds or 0 in :customerIds) " +
             " and (cld.customerId in :customerIds or 0 in :customerIds) " +
 //            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
 //            " and cld.clearingStatus in :clearingStatus or -1 = :clearingStatus " +
@@ -52,6 +53,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (clh.fromCurrencyId = :currencyId or 0 = :currencyId) " +
             " and clh.status = 1" +
             " and clh.transStage = 3" +
+            " and (cld.recordType = :recordType or 0 = :recordType)" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
@@ -64,6 +66,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("currencyId") Long currencyId
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+            , @Param("recordType") Integer recordType
     );
 
     @Query(value = "select clh.id as clearingHeaderId " +
@@ -83,6 +86,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             ", clh.exchangeRateId as exchangeRateId " +
             " from ApTransHeader clh " +
             " inner join ApTransDetails cld on cld.apTransHeaderId = clh.id " +
+            " and (clh.vendorId in :vendorIds or 0 in :vendorIds) " +
             " and (cld.vendorId in :vendorIds or 0 in :vendorIds) " +
 //            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
 //            " and cld.clearingStatus in :clearingStatus or 0 = :clearingStatus " +
@@ -92,6 +96,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (clh.fromCurrencyId = :currencyId or 0 = :currencyId) " +
             " and clh.status = 1" +
             " and clh.transStage = 3" +
+            " and (cld.recordType = :recordType or 0 = :recordType)" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
@@ -104,5 +109,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("currencyId") Long currencyId
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+            , @Param("recordType") Integer recordType
     );
 }

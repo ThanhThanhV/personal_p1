@@ -25,8 +25,6 @@ public class EREPostingDTO extends XDPBaseDTO {
 
     private Long fromCurrencyId;
 
-    private Long partnerId;
-
     private Integer recordType;
 
     private BigDecimal transactionAmount;

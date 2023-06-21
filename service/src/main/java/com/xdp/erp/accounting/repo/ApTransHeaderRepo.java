@@ -15,7 +15,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
+    Optional<ApTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
+
     List<ApTransHeader> findByTransStage(Integer stage);
+
+    List<ApTransHeader> findByCompanyIdAndVendorIdAndStatus(Long cid, Long vendorId, Integer status);
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
@@ -179,7 +183,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.internalUnit as internalUnit " +
             ", a.approveBy as approveBy " +
             ", a.approveDate as approveDate " +
-            ", a.apType as apType " +
+            ", a.apDocType as apDocType " +
             ", a.vatTaxId as vatTaxId " +
             ", a.citTaxId as citTaxId " +
             ", a.status as status " +
@@ -222,14 +226,14 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
             " and (ath.id in :ids or 0 in :ids) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+//            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
     List<ApTransHeader> listByApReport(
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorIds
             , @Param("ids") HashSet<Long> ids
-            , @Param("fromDate") Date fromDate
+//            , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
     );
 }

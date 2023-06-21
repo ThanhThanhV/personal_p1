@@ -61,19 +61,20 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " where t1.companyId = :companyId " +
             " and t1.status = 1" +
             " and t1.fiscalYearId = :fiscalYearId" +
+            " and t1.accountingDeclarationId = :accountingDeclarationId" +
             " and t1.periodId = :periodId" +
             " and t1.exRateEvaluateStage in (1,2)"
     )
     List<ExRateEvaluate> validERECreate(
             @Param("companyId") Long cid
             ,@Param("fiscalYearId") Long fiscalYearId
+            ,@Param("accountingDeclarationId") Long accountingDeclarationId
             ,@Param("periodId") Long periodId
     );
 
     @Query(value = " select t1.id as transactionItemId" +
             ", t2.id as transactionHeaderId " +
             ", t1.accountId as accountId " +
-            //NCC/KH
             ", t2.documentNumber as documentNumber " +
             ", t2.documentTypeId as documentTypeId " +
             ", t1.transactionAmount as transactionAmount " +
@@ -87,6 +88,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
+            + " and t2.funcType <> 2"
             + " and t2.id not in (select t4.transactionHeaderId " +
             "                     from ExRateEvaluate t3" +
             "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +

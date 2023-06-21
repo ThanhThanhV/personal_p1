@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
@@ -40,24 +41,22 @@ public class TrialBalanceService {
             periodDTOS = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, fiscalYearId);
         }
         ExtendPeriodDTO fromPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(fromPeriod)).findFirst().orElse(null);
+
         ExtendPeriodDTO toPeriodDTO = periodDTOS.stream().filter(p -> p.getId().equals(toPeriod)).findFirst().orElse(null);
         if (Objects.isNull(fromPeriodDTO) || Objects.isNull(toPeriodDTO)) {
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
+
+        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
         List<Long> periodIds = periodDTOS.stream()
                 .filter(p -> p.getStartDate().getTime() >= fromPeriodDTO.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTO.getEndDate().getTime())
                 .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
 
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
-        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
-
-        BigDecimal totalDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalCreditAmount = BigDecimal.ZERO;
-
-        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
 
         List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
@@ -76,35 +75,42 @@ public class TrialBalanceService {
 
             BigDecimal endDebitAmount = BigDecimal.ZERO;
             BigDecimal endCreditAmount = BigDecimal.ZERO;
+
+            //ky dau
+            List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
+            beforePeriod.remove(0);
+            AccountHistory accountHistoryFromPeriod = accountHistory.stream()
+                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
+                            && ah.getPeriodId().equals(fromPeriodDTO.getId()))
+                    .findFirst().orElse(null);
+            if(accountHistoryFromPeriod == null) {
+                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO, cid, beforePeriod);
+            }
+            if(accountHistoryFromPeriod != null){
+                if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
+                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
+                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
+                } else {
+                    if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
+                        ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
+                    } else {
+                        ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
+                    }
+                }
+            }
             for (AccountHistory ah : accountHistory) {
                 if (ah.getAccountId().equals(accountDTO.getId())) {
-                    //Ky dau
-                    if(ah.getPeriodId().equals(fromPeriodDTO.getId())) {
-                        ptdDebitAmount = ptdDebitAmount.add(ah.getPtdDebitBalance());
-                        ptdCreditAmount = ptdCreditAmount.add(ah.getPtdCreditBalance());
-
-                        totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
-                        totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
-                    }
-                    //Ky cuoi
-                    if(ah.getPeriodId().equals(toPeriodDTO.getId())) {
-                        if (ah.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
-                            endDebitAmount = endDebitAmount.add(ah.getEndBalance());
-                            totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
-                        } else {
-                            endCreditAmount = endCreditAmount.add(ah.getEndBalance());
-                            totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
-                        }
-                    }
-
                     //Phat sinh no
                     debitAmount = debitAmount.add(ah.getDebitAmount());
-                    creditAmount = creditAmount.add(ah.getCreditAmount());
-
                     //phat sinh co
-                    totalDebitAmount = totalDebitAmount.add(debitAmount);
-                    totalCreditAmount = totalCreditAmount.add(creditAmount);
+                    creditAmount = creditAmount.add(ah.getCreditAmount());
                 }
+            }
+            BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
+            if(endBalance.compareTo(BigDecimal.ZERO) > 0) {
+                endDebitAmount = endBalance;
+            } else {
+                endCreditAmount = endBalance;
             }
             accountTrial.setPtdDebitAmount(ptdDebitAmount);
             accountTrial.setPtdCreditAmount(ptdCreditAmount);
@@ -113,7 +119,26 @@ public class TrialBalanceService {
             accountTrial.setEndDebitAmount(endDebitAmount);
             accountTrial.setEndCreditAmount(endCreditAmount);
 
+
             accountTrialBalanceDTOS.add(accountTrial);
+        }
+
+        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
+
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
+
+        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
+
+        for(AccountTrialBalanceDTO accountTrialDTO : accountTrialBalanceDTOS) {
+            totalPtdDebitAmount = totalPtdDebitAmount.add(accountTrialDTO.getPtdDebitAmount());
+            totalPtdCreditAmount = totalPtdCreditAmount.add(accountTrialDTO.getPtdCreditAmount());
+            totalCreditAmount = totalCreditAmount.add(accountTrialDTO.getCreditAmount());
+            totalDebitAmount = totalDebitAmount.add(accountTrialDTO.getDebitAmount());
+            totalEndDebitAmount = totalEndDebitAmount.add(accountTrialDTO.getEndDebitAmount());
+            totalEndCreditAmount = totalEndCreditAmount.add(accountTrialDTO.getEndCreditAmount());
         }
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
@@ -124,5 +149,16 @@ public class TrialBalanceService {
         trialBalanceDTO.setTotalEndDebitAmount(totalEndDebitAmount);
         trialBalanceDTO.setTotalEndCreditAmount(totalEndCreditAmount);
         return trialBalanceDTO;
+    }
+
+    private AccountHistory getAccountHistoryInBeforePeriod(AccountDTO accountDTO, Long cid,
+                                                           List<PeriodDTO> listBeforeFromPeriod) {
+        AccountHistory accountHistory;
+        do {
+            PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
+            listBeforeFromPeriod.remove(beforePeriodDTO);
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
+        } while (accountHistory == null && !listBeforeFromPeriod.isEmpty());
+        return accountHistory;
     }
 }

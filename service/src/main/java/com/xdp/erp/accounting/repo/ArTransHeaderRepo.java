@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -14,6 +15,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
 
     Optional<ArTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
+    Optional<ArTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
+
+    List<ArTransHeader> findByCompanyIdAndCustomerIdAndStatus(Long cid, Long customerId, Integer status);
 
     List<ArTransHeader> findByTransStage(Integer stage);
 
@@ -208,14 +212,14 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
             " and (ath.id in :ids or 0 in :ids) " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+//            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
     List<ArTransHeader> listByArReport(
             @Param("companyId") Long cid
             , @Param("customerIds") List<Long> customerIds
             , @Param("ids") HashSet<Long> ids
-            , @Param("fromDate") Date fromDate
+//            , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
     );
 

@@ -98,7 +98,7 @@ public class ExRateEvaluateService {
 
         //check ERE existed
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
-            var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getPeriodId());
+            var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getAccountingDeclarationId(), obj.getPeriodId());
             if(validERECreate.size() > 0){
                 throw new BusinessException(errorMessage("ERE_existed"));
             }
@@ -288,11 +288,11 @@ public class ExRateEvaluateService {
         var link = 0;
         var postingAccount = new AccountDTO();
 
-        Set<Long> reEvaluateAccountId = new HashSet<Long>(){{
-            add(EREHeader.getReEvaluateAccountId());
-        }};
-        var listAccount = erpMdModuleService.listAccountByIds(cid, uid, reEvaluateAccountId );
-        var reEvaluateAccount = listAccount.stream().filter(x -> x.getId().equals(EREHeader.getReEvaluateAccountId())).findFirst().orElseGet(() -> null);
+//        Set<Long> reEvaluateAccountId = new HashSet<Long>(){{
+//            add(EREHeader.getReEvaluateAccountId());
+//        }};
+//        var listAccount = erpMdModuleService.listAccountByIds(cid, uid, reEvaluateAccountId );
+//        var reEvaluateAccount = listAccount.stream().filter(x -> x.getId().equals(EREHeader.getReEvaluateAccountId())).findFirst().orElseGet(() -> null);
 
         //postingAccount
         var accountingDeclaration = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, EREHeader.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
@@ -413,8 +413,8 @@ public class ExRateEvaluateService {
             erePostingRepo.save(cancelPosting);
             //==========================================================================================================
             offSetPosting.setExchangeRateEvaluateId(EREHeader.getId());
-            offSetPosting.setAccountId(reEvaluateAccount.getId());
-            offSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
+            offSetPosting.setAccountId(EREHeader.getReEvaluateAccountId());
+//            offSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
 
             if ((entry.diffExRate.compareTo(BigDecimal.ZERO) > 0 && entry.transactionAmount.compareTo(BigDecimal.ZERO) > 0) ||
                     (entry.diffExRate.compareTo(BigDecimal.ZERO) < 0 && entry.transactionAmount.compareTo(BigDecimal.ZERO) < 0)) {
@@ -440,8 +440,8 @@ public class ExRateEvaluateService {
             //==========================================================================================================
 
             cancelOffSetPosting.setExchangeRateEvaluateId(EREHeader.getId());
-            cancelOffSetPosting.setAccountId(reEvaluateAccount.getId());
-            cancelOffSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
+            cancelOffSetPosting.setAccountId(EREHeader.getReEvaluateAccountId());
+//            cancelOffSetPosting.setFromCurrencyId(reEvaluateAccount.getCurrencyId());
 
             if (offSetPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 cancelOffSetPosting.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
@@ -704,7 +704,6 @@ public class ExRateEvaluateService {
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var EREHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ExRateEvaluate());
-        var baseCurrency = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
         if (!request.getStage().equals(EREHeader.getExRateEvaluateStage())) {
             if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.reviewed.v())) {
@@ -737,13 +736,14 @@ public class ExRateEvaluateService {
                         ereRateRepo.save(updateERERate);
                     }
                 }
-                //
+
 
                 var fromCurrencyIds = new HashSet<Long>();
                 for (var exchangeRate : listExchangeRateDTO){
                     fromCurrencyIds.add(exchangeRate.getFromCurrency());
                 }
 
+                Long editFromId = null;
                 for (var currencyId : fromCurrencyIds) {
                     var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId(), currencyId);
                     //GLHeader
@@ -758,19 +758,23 @@ public class ExRateEvaluateService {
                         transHeader.setApprovedDate(new Date());
                         transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
-                        transHeader.setDescription("Exchange rate evaluate");
-                        transHeader.setExchangeRateId(baseCurrency.getId());
-                        transHeader.setExchangeRate(baseCurrency.getExchangeRate());
+                        var exchangeRate = listExchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(currencyId)).findFirst().orElse(null);
+                        transHeader.setExchangeRateId(exchangeRate.getId());
+                        transHeader.setExchangeRate(exchangeRate.getExchangeRate());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-                        transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
+                        transHeader.setReferenceDocument(null);
                         transHeader.setDocDate(accountPosting.getDocDate());
                         transHeader.setPostingDate(accountPosting.getPostingDate());
+
                         if (accountPosting.getIsReverse() == 0) {
                             transHeader.setPeriodId(EREHeader.getPeriodId());
+                            transHeader.setDescription("Exchange rate evaluate");
                         }else{
                             var futurePeriod = erpMdModuleService.getPeriodByDate(cid, uid, accountPosting.getPostingDate());
                             if (futurePeriod != null) {
+                                transHeader.setEditFromId(editFromId);
                                 transHeader.setPeriodId(futurePeriod.getId());
+                                transHeader.setDescription("Cancel exchange rate evaluate");
                             }else {
                                 throw new BusinessException(errorMessage("future-period-not-found"));
                             }
@@ -792,6 +796,11 @@ public class ExRateEvaluateService {
                         transHeader.setFiscalYearId(EREHeader.getFiscalYearId());
                         transHeader = glTransHeaderRepo.save(transHeader);
 
+                        if (accountPosting.getIsReverse() == 0) {
+                            editFromId = transHeader.getId();
+                        }else {
+                            editFromId = null;
+                        }
                         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, transHeader.getId(), EREHeader.getInvoiceFormatId());
                         transHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
                         transHeader = glTransHeaderRepo.save(transHeader);
@@ -805,9 +814,14 @@ public class ExRateEvaluateService {
                         transDetail.setStatus(Constants.ENTITY_ACTIVE);
                         transDetail.setGlTransHeaderId(transHeader.getId());
                         transDetail.setRecordType(accountPosting.getRecordType());
+                        accountPosting.setLocalAmount(accountPosting.getLocalAmount().abs());
+                        if (accountPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            transDetail.setLocalAmount(accountPosting.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }else {
+                            transDetail.setLocalAmount(accountPosting.getLocalAmount());
+                        }
                         transDetail.setAccountId(accountPosting.getAccountId());
                         transDetail.setTransactionAmount(accountPosting.getTransactionAmount());
-                        transDetail.setLocalAmount(accountPosting.getLocalAmount());
                         transDetail.setDescription(accountPosting.getDescription());
                         glTransDetailsRepo.save(transDetail);
 
@@ -822,9 +836,14 @@ public class ExRateEvaluateService {
                                 offSetTransDetail.setStatus(Constants.ENTITY_ACTIVE);
                                 offSetTransDetail.setGlTransHeaderId(transHeader.getId());
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
+                                offSetAccount.setLocalAmount(offSetAccount.getLocalAmount().abs());
+                                if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                                    offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                                }else {
+                                    offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
+                                }
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
-                                offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
                                 offSetTransDetail.setDescription(offSetAccount.getDescription());
                                 glTransDetailsRepo.save(offSetTransDetail);
                             }

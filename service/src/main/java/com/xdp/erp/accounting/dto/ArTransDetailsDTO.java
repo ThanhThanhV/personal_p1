@@ -33,6 +33,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private BigDecimal baseAmount;
 
+    private BigDecimal transferAmount;
+
     private String description;
 
     private Integer clearingStatus;
@@ -88,6 +90,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .recordType(arTransDetails.getRecordType())
                 .localAmount(arTransDetails.getLocalAmount())
                 .baseAmount(arTransDetails.getBaseAmount())
+                .transferAmount(arTransDetails.getTransferAmount())
                 .description(arTransDetails.getDescription())
                 .clearingStatus(arTransDetails.getClearingStatus())
                 .blockStatus(arTransDetails.getBlockStatus())
@@ -120,6 +123,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
         GlTransDetailsDTO result = new GlTransDetailsDTO();
 
         MapperUtils.copyWithoutAudit(request, result);
+        result.setLocalAmount(request.getBaseAmount());
         result.setTransactionAmount(request.getLocalAmount());
         result.setGlTransHeaderId(GlTransHeaderDTO.getId());
 

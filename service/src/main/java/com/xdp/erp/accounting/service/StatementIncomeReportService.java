@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
 import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
@@ -90,7 +89,11 @@ public class StatementIncomeReportService {
                 statementIncomeDTO.setCriteriaCode(reportCriteriaDTO.getCriteriaCode());
                 statementIncomeDTO.setCriteriaName(reportCriteriaDTO.getCriteriaName());
                 statementIncomeDTO.setCriteriaDisclosure(reportCriteriaDTO.getDisclosure());
-                statementIncomeDTO.setIsNegative(reportCriteriaDTO.getIsNegative());
+
+                statementIncomeDTO.setIsBold(reportCriteriaDTO.getIsBold());
+                statementIncomeDTO.setIsItalic(reportCriteriaDTO.getIsItalic());
+                statementIncomeDTO.setBsType(reportCriteriaDTO.getBsType());
+                statementIncomeDTO.setPnlType(reportCriteriaDTO.getPnlType());
                 setChildrenStatementIncomeDTO(statementIncomeDTO, reportCriteriaDTOS);
                 statementIncomeDTOS.add(statementIncomeDTO);
             }
@@ -186,7 +189,10 @@ public class StatementIncomeReportService {
                     child.setCriteriaCode(rc2.getCriteriaCode());
                     child.setCriteriaName(rc2.getCriteriaName());
                     child.setCriteriaDisclosure(rc2.getDisclosure());
-                    child.setIsNegative(rc2.getIsNegative());
+                    child.setIsBold(rc2.getIsBold());
+                    child.setIsItalic(rc2.getIsItalic());
+                    child.setBsType(rc2.getBsType());
+                    child.setPnlType(rc2.getPnlType());
                     return child;
                 }).collect(Collectors.toList());
         statementIncomeDTO.setChildStatementIncomeDTO(childStatementDTO);

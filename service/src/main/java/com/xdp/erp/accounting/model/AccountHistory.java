@@ -68,7 +68,7 @@ public class AccountHistory extends XDPBasePersistModel<Long> {
                 .ptdDebitBalance(request.getPtdDebitBalance())
                 .endBalance(request.getEndBalance())
                 .debitAmount(request.getDebitAmount())
-                .creditAmount(request.getDebitAmount())
+                .creditAmount(request.getCreditAmount())
                 .build();
     }
 
