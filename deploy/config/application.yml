@@ -26,8 +26,8 @@ spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: xdp
+    password: gjEyCJRruMz28kw96OWXy5JBN9pOROXT
   flyway:
     schemas:
       - erp_accounting_service
@@ -41,7 +41,7 @@ spring:
 eventuatelocal:
   zookeeper:
     connection:
-      string: ${ZOOKEEPER_URL}
+      string: 172.16.101.36:2181
 management:
   endpoints:
     enabled-by-default: false
