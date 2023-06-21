@@ -40,18 +40,15 @@ public class CarryForwardService {
 
     private final AccountHistoryService accountHistoryService;
 
-    private final CFEndBalanceRepo cfEndBalanceRepo;
-
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, AccountHistoryService accountHistoryService, CFEndBalanceRepo cfEndBalanceRepo, CreateInvoiceFormatService createInvoiceFormatService) {
+    public CarryForwardService(CarryForwardRepo repo, ErpMdModuleService erpMdModuleService, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, CarryForwardItemRepo carryForwardItemRepo, AccountHistoryRepo accountHistoryRepo, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.glTransHeaderRepo = glTransHeaderRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.carryForwardItemRepo = carryForwardItemRepo;
         this.accountHistoryService = accountHistoryService;
-        this.cfEndBalanceRepo = cfEndBalanceRepo;
         this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
