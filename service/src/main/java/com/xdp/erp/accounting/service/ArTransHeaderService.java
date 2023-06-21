@@ -245,62 +245,64 @@ public class ArTransHeaderService {
             //inactive items
             var inactiveIds = new ArrayList<Long>();
             for (var item : request.getItems()) {
-                if (item.getId()!=null){
+                if (item.getId() != null) {
                     inactiveIds.add(item.getId());
                 }
             }
-            var listInactiveItems = arTransDetailsRepo.getInactiveArdetails(cid, obj.getId(),inactiveIds);
+            var listInactiveItems = arTransDetailsRepo.getInactiveArdetails(cid, obj.getId(), inactiveIds);
             for (var item : listInactiveItems) {
                 item.setStatus(Constants.ENTITY_INACTIVE);
                 item.setUpdateBy(uid);
                 arTransDetailsRepo.save(item);
             }
 
-            if (listItem.size() > 0) {
-                for (var itemDTO : request.getItems()) {
+            for (var itemDTO : request.getItems()) {
 
-                    if (itemDTO.getId() == null) {
-                        ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
-                        item.setCustomerId(obj.getCustomerId());
-                        item.setArTransHeaderId(obj.getId());
-                        item.setCompanyId(cid);
-                        item.setCreateBy(uid);
-                        item.setUpdateBy(uid);
-                        item.setStatus(Constants.ENTITY_ACTIVE);
+                var existItems = arTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new ArTransDetails());
+                if (existItems.isNew()) {
+                    ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
+                    item.setArTransHeaderId(obj.getId());
 
-                        if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            arTransDetailsRepo.save(item);
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        if (item.getLocalAmount() != null) {
+                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                         }
-
-                    }
-
-                    for (var item : listItem) {
-                        if (item.getId().equals(itemDTO.getId())) {
-
-                            MapperUtils.copyWithoutAudit(itemDTO, item);
-
-                            if (itemDTO.getLocalAmount() != null || itemDTO.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                item.setUpdateBy(uid);
-                                if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                                    item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                }
-                                if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                                    item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                                }
-
-                                item = arTransDetailsRepo.save(item);
-
-                                ArTransDetails finalItem = item;
-                                var co = listCo.stream().filter(x -> x.getTransactionItemId().equals(finalItem.getId())).findFirst().orElse(new CoElement());
-                                MapperUtils.copyWithoutAudit(itemDTO, co);
-                                co.setUpdateBy(uid);
-                                coElementRepo.save(co);
-                            }
-
-                            break;
+                        if (item.getBaseAmount() != null) {
+                            item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
 
+                    item.setCompanyId(cid);
+                    item.setCreateBy(uid);
+                    item.setUpdateBy(uid);
+                    item.setStatus(Constants.ENTITY_ACTIVE);
+
+                    if (itemDTO.getLocalAmount() != null) {
+                        arTransDetailsRepo.save(item);
+                    }
+                } else {
+                    MapperUtils.copyWithoutAudit(itemDTO, existItems);
+
+                    if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        if (existItems.getLocalAmount() != null) {
+                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                        if (existItems.getBaseAmount() != null) {
+                            existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
+                    existItems.setUpdateBy(uid);
+                    existItems = arTransDetailsRepo.save(existItems);
+                }
+
+                for (var co : listCo) {
+                    if (co.getTransactionItemId().equals(itemDTO.getId())) {
+                        MapperUtils.copyWithoutAudit(itemDTO, co);
+                        co.setUpdateBy(uid);
+                        coElementRepo.save(co);
+                        break;
+                    }
                 }
             }
 
@@ -308,25 +310,24 @@ public class ArTransHeaderService {
 
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
-            if (listItem.size() > 0) {
-                for (var itemDTO : request.getItems()) {
-                    for (var item : listItem) {
-                        if (item.getId().equals(itemDTO.getId())) {
 
-                            MapperUtils.copyWithoutAudit(itemDTO, item);
+            for (var itemDTO : request.getItems()) {
+                for (var item : listItem) {
+                    if (item.getId().equals(itemDTO.getId())) {
 
-                            if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        MapperUtils.copyWithoutAudit(itemDTO, item);
+
+                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            if (item.getLocalAmount() != null) {
                                 item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             }
-                            if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                            if (item.getBaseAmount() != null) {
                                 item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
-
-                            item.setUpdateBy(uid);
-                            item.setDescription(itemDTO.getDescription());
-                            item = arTransDetailsRepo.save(item);
-                            break;
                         }
+
+                        item.setUpdateBy(uid);
+                        item = arTransDetailsRepo.save(item);
                     }
                 }
             }
@@ -706,7 +707,7 @@ public class ArTransHeaderService {
                     accountHistoryService.create(cid, uid, dto);
 
                     var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
-                   //Save account customer history
+                    //Save account customer history
                     if (accountCustomer != null) {
                         AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
                         dtoCustomer.setAccountId(resultItemDTO.getAccountId());
@@ -1110,7 +1111,7 @@ public class ArTransHeaderService {
 
     public Page<ArCustomerDTO> searchArCustomer(Long cid, String uid, String customerIdStr, String search, Pageable pageable) {
         List<Long> customerIds = new ArrayList<>();
-        if(customerIdStr != null && !customerIdStr.isBlank()) {
+        if (customerIdStr != null && !customerIdStr.isBlank()) {
             customerIds = Arrays.stream(customerIdStr.split(",")).map(Long::parseLong).collect(Collectors.toList());
         }
         List<ArCustomerDTO> arCustomerDTOS = new ArrayList<>();
@@ -1118,7 +1119,7 @@ public class ArTransHeaderService {
         List<CustomerDTO> customerDTOS = new ArrayList<>();
         for (CustomerDTO customerDTO : allCustomerDTO) {
             boolean isValid = false;
-            if (StringUtils.equals(search,"#") || StringUtils.contains(customerDTO.getCustomerCode().toLowerCase(), search.toLowerCase())) {
+            if (StringUtils.equals(search, "#") || StringUtils.contains(customerDTO.getCustomerCode().toLowerCase(), search.toLowerCase())) {
                 isValid = true;
             }
             if (isValid && !ObjectUtils.isEmpty(customerIds) && !customerIds.contains(customerDTO.getId())) {
