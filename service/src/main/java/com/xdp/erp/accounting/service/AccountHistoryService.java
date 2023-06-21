@@ -2,11 +2,8 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
-import com.xdp.erp.accounting.model.CFEndBalance;
 import com.xdp.erp.accounting.model.CarryForward;
-import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
-import com.xdp.erp.accounting.repo.CFEndBalanceRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
@@ -19,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -30,15 +26,12 @@ public class AccountHistoryService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    private final CFEndBalanceRepo cfEndBalanceRepo;
-
     private final CarryForwardRepo carryForwardRepo;
 
 
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CFEndBalanceRepo cfEndBalanceRepo, CarryForwardRepo carryForwardRepo) {
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CarryForwardRepo carryForwardRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
-        this.cfEndBalanceRepo = cfEndBalanceRepo;
         this.carryForwardRepo = carryForwardRepo;
     }
 
@@ -250,27 +243,6 @@ public class AccountHistoryService {
         }
 
         return result;
-
-
     }
 
-
-    public List<CFEndBalance> saveAmount(Long cid, String uid, Long carryForwardId, List<UpdateAccountHistoryDTO> dtos) {
-
-
-        var result = new ArrayList<CFEndBalance>();
-
-        for (var dto : dtos) {
-
-            var cfEndBalance = CFEndBalance.of(cid, uid, dto);
-            cfEndBalance.setCarryForwardId(carryForwardId);
-            cfEndBalance.setStatus(Constants.ENTITY_ACTIVE);
-            cfEndBalance = cfEndBalanceRepo.save(cfEndBalance);
-            result.add(cfEndBalance);
-
-        }
-
-        return result;
-
-    }
 }

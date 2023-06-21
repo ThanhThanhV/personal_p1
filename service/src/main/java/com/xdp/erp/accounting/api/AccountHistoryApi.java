@@ -70,25 +70,6 @@ public class AccountHistoryApi {
     private final AccountHistoryService service;
 
     private final ErpMdModuleService erpMdModuleService;
-    
-//    @PostMapping()
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Create single AccountHistory"
-//            , description = "Create single AccountHistory"
-//            , tags = { "AccountHistory" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity create(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody AccountHistoryDTO dto) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.create(cid, uid, dto));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
@@ -150,24 +131,5 @@ public class AccountHistoryApi {
         }
     }
 
-    @PostMapping("/save-end-balance")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "save end balance of account history after forward"
-            , description = "save end balance of account history after forward"
-            , tags = { "AccountHistory" }
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getByAccountId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "carryForwardId") Long carryForwardId
-            , @RequestBody List<UpdateAccountHistoryDTO> dtos){
-        try {
-            return ResponseUtils.handlerSuccess(service.saveAmount(cid, uid, carryForwardId, dtos));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
 
 }
