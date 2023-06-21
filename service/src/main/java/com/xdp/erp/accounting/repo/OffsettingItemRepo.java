@@ -1,14 +1,28 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.OffsettingAccountHeader;
+import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Date;
 import java.util.List;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
     @Query(value = "select oai from OffsettingAccountItem oai " +
             "where oai.companyId = :cid and oai.offsetHeaderId = :offsettingId and oai.status = :status")
     List<OffsettingAccountItem> findByOffsettingAccountId(Long cid, Long offsettingId, int status);
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
+            "th.postingDate, th.docDate, th.documentTypeId, th.documentNumber, th.description, oai.localAmount," +
+            "oai.creditAcct, oai.debitAcct) " +
+            "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
+            "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
+            "where th.companyId = :cid and oah.offsetStatus = 1 " +
+            "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
+            "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +
+            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) ")
+    List<DetailAccountDTO> findForReportDetailAccount(Long cid,
+                                                      Date fromDate, Date toDate,
+                                                      Long accountId);
 }
