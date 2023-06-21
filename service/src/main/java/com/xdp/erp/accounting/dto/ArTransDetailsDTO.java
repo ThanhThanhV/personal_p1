@@ -123,6 +123,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
         GlTransDetailsDTO result = new GlTransDetailsDTO();
 
         MapperUtils.copyWithoutAudit(request, result);
+        result.setLocalAmount(request.getBaseAmount());
         result.setTransactionAmount(request.getLocalAmount());
         result.setGlTransHeaderId(GlTransHeaderDTO.getId());
 

@@ -213,11 +213,17 @@ public class AccountVendorHistoryService {
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        listPeriodIds.add(fromPeriodDTO.getId());
-        for (var period : betweenPeriodDTO) {
-            listPeriodIds.add(period.getId());
+//        for (var periodBefore : listBeforeFromPeriod) {
+//            listPeriodIds.add(periodBefore.getId());
+//        }
+//
+//        for (var period : betweenPeriodDTO) {
+//            listPeriodIds.add(period.getId());
+//        }
+
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
         }
-        listPeriodIds.add(toPeriodDTO.getId());
 
         var listAccVenHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
 
