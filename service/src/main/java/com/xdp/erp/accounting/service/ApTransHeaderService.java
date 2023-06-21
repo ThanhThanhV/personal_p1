@@ -255,12 +255,41 @@ public class ApTransHeaderService {
 
         var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listDetailsIds);
 
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (ApTransDetailDTO apItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debit = debit.add(apItem.getLocalAmount());
+            } else {
+                credit = credit.add(apItem.getLocalAmount());
+            }
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+
         if (obj.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
 
             request.setDocumentNumber(obj.getDocumentNumber());
 //            request.setTransStage(obj.getTransStage());
 
             MapperUtils.copyWithoutAudit(request, obj);
+
+            //inactive items
+            var inactiveIds = new ArrayList<Long>();
+            for (var item : request.getItems()) {
+                if (item.getId()!=null){
+                    inactiveIds.add(item.getId());
+                }
+            }
+            var listInactiveItems = apTransDetailsRepo.getInactiveApdetails(cid, obj.getId(),inactiveIds);
+            for (var item : listInactiveItems) {
+                item.setStatus(Constants.ENTITY_INACTIVE);
+                item.setUpdateBy(uid);
+                apTransDetailsRepo.save(item);
+            }
+
             if (listItem.size() > 0) {
                 for (var itemDTO : request.getItems()) {
 
@@ -320,6 +349,15 @@ public class ApTransHeaderService {
                         if (item.getId().equals(itemDTO.getId())) {
 
                             MapperUtils.copyWithoutAudit(itemDTO, item);
+
+                            if ((item.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                                item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if ((item.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && item.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                                item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+
+                            item.setUpdateBy(uid);
                             item.setDescription(itemDTO.getDescription());
                             item = apTransDetailsRepo.save(item);
                             break;
