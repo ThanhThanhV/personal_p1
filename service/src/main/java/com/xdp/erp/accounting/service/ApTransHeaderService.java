@@ -953,36 +953,10 @@ public class ApTransHeaderService {
             var result = repo.save(apTransHeader);
 
             return result.toDTO();
-
         }
-
         return apTransHeader.toDTO();
-
     }
 
-
-    public ApTransHeaderDTO updateTransHeader(Long cid, String uid, Long id, ApTransHeaderDTO request) {
-
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-
-        var apTransHeader = repo.findByCompanyIdAndId(cid, id).orElse(new ApTransHeader());
-
-        if (apTransHeader.isNew()) {
-            throw new BusinessException("transaction-header-not-found");
-        }
-
-        MapperUtils.copyWithoutAudit(request, apTransHeader);
-
-        apTransHeader.setSalePersonId(salePersonDTO.getId());
-        apTransHeader.setCompanyId(cid);
-        apTransHeader.setCreateBy(uid);
-        apTransHeader.setUpdateBy(uid);
-        apTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-        apTransHeader = repo.save(apTransHeader);
-
-        return apTransHeader.toDTO();
-
-    }
 
     public List<ApDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Long currencyId, Date toDate) throws ParseException {
 
