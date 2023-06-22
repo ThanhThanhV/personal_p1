@@ -754,12 +754,12 @@ public class ApTransHeaderService {
                     dto.setPeriodId(glHeaderDTO.getPeriodId());
 
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dto.setDebitAmount(resultItemDTO.getTransactionAmount());
+                        dto.setDebitAmount(resultItemDTO.getLocalAmount());
                         dto.setCreditAmount(BigDecimal.ZERO);
                     }
 
                     if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        dto.setCreditAmount(resultItemDTO.getTransactionAmount());
+                        dto.setCreditAmount(resultItemDTO.getLocalAmount());
                         dto.setDebitAmount(BigDecimal.ZERO);
                     }
 
@@ -773,12 +773,12 @@ public class ApTransHeaderService {
                         dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
                         dtoVendor.setVendorId(apDetails.getVendorId());
                         if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            dtoVendor.setDebitAmount(resultItemDTO.getTransactionAmount());
+                            dtoVendor.setDebitAmount(resultItemDTO.getLocalAmount());
                             dtoVendor.setCreditAmount(BigDecimal.ZERO);
                         }
 
                         if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            dtoVendor.setCreditAmount(resultItemDTO.getTransactionAmount());
+                            dtoVendor.setCreditAmount(resultItemDTO.getLocalAmount());
                             dtoVendor.setDebitAmount(BigDecimal.ZERO);
                         }
 
@@ -793,12 +793,12 @@ public class ApTransHeaderService {
                         dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
                         dtoCustomer.setCustomerId(apDetails.getCustomerId());
                         if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            dtoCustomer.setDebitAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setDebitAmount(resultItemDTO.getLocalAmount());
                             dtoCustomer.setCreditAmount(BigDecimal.ZERO);
                         }
 
                         if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            dtoCustomer.setCreditAmount(resultItemDTO.getTransactionAmount());
+                            dtoCustomer.setCreditAmount(resultItemDTO.getLocalAmount());
                             dtoCustomer.setDebitAmount(BigDecimal.ZERO);
                         }
 
