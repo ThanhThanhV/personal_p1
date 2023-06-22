@@ -833,12 +833,12 @@ public class ApTransHeaderService {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
-                            var arTransHeaderCancel = arTransHeaderRepo.findByCompanyIdAndId(cid, arTransDetails.get().getArTransHeaderId());
-                            if (arTransHeaderCancel.isPresent()) {
-                                arTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                arTransHeaderCancel.get().setRootDocumentNumber(apTransHeader.getDocumentNumber());
-                                arTransHeaderCancel.get().setUpdateBy(uid);
-                                arTransHeaderRepo.save(arTransHeaderCancel.get());
+                            var arTransHeaderCancels = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, arTransDetails.get().getDocumentNumberHeader());
+                            for (var arTransHeaderCancel : arTransHeaderCancels) {
+                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                arTransHeaderCancel.setRootDocumentNumber(apTransHeader.getDocumentNumber());
+                                arTransHeaderCancel.setUpdateBy(uid);
+                                arTransHeaderRepo.save(arTransHeaderCancel);
                             }
                             var arTransDetailOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransDetails.get().getArTransHeaderId(), Constants.ENTITY_ACTIVE);
                             for (var arTransDetailOther : arTransDetailOthers) {
@@ -865,12 +865,12 @@ public class ApTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                            var apTransHeaderCancel = repo.findByCompanyIdAndId(cid, apTransDetails.get().getApTransHeaderId());
-                            if (apTransHeaderCancel.isPresent()) {
-                                apTransHeaderCancel.get().setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                apTransHeaderCancel.get().setRootDocumentNumber(apTransHeader.getDocumentNumber());
-                                apTransHeaderCancel.get().setUpdateBy(uid);
-                                repo.save(apTransHeaderCancel.get());
+                            var apTransHeaderCancels = repo.findByCompanyIdAndDocumentNumber(cid, apTransDetails.get().getDocumentNumberHeader());
+                            for (var apTransHeaderCancel : apTransHeaderCancels) {
+                                apTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                apTransHeaderCancel.setRootDocumentNumber(apTransHeader.getDocumentNumber());
+                                apTransHeaderCancel.setUpdateBy(uid);
+                                repo.save(apTransHeaderCancel);
                             }
                             var apTransDetailOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransDetails.get().getApTransHeaderId(), Constants.ENTITY_ACTIVE);
                             for (var apTransDetailOther : apTransDetailOthers) {
@@ -1256,6 +1256,24 @@ public class ApTransHeaderService {
         }
 
         result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
+//        //sum total by CompanyId
+//        var _atNewCompanyId = 0L;
+//        var resultTotal = new ApAgedTrialBalanceReportDTO();
+//        for (var item : result) {
+//            if (_atNewCompanyId != item.getVendorId()) {
+//                _atNewCompanyId = item.getVendorId();
+//                resultTotal.setNonDueAmount(resultTotal.getNonDueAmount().add(item.getNonDueAmount()));
+//                resultTotal.setTotalDebitAmount(resultTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
+//                resultTotal.setBeforeDue1_30Amount(resultTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
+//                resultTotal.setBeforeDue31_60Amount(resultTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
+//                resultTotal.setBeforeDueOver60Amount(resultTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
+//                resultTotal.setBeforeDueTotalAmount(resultTotal.getBeforeDueTotalAmount().add(item.getBeforeDueTotalAmount()));
+//                resultTotal.setOverDue1_30Amount(resultTotal.getOverDue1_30Amount().add(item.getOverDue1_30Amount()));
+//                resultTotal.setOverDue31_60Amount(resultTotal.getOverDue31_60Amount().add(item.getOverDue31_60Amount()));
+//                resultTotal.setOverDueOver60Amount(resultTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
+//                resultTotal.setOverDueTotalAmount(resultTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
+//            }
+//        }
         return result;
     }
 }
