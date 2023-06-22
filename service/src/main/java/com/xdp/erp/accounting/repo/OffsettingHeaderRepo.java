@@ -11,10 +11,6 @@ import java.util.Date;
 
 public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHeader, Long> {
 
-    @Query(value = "select oah from " +
-            "OffsettingAccountHeader oah where oah.transHeaderId = :transHeaderId")
-    OffsettingAccountHeader getByTransHeaderId(Long transHeaderId);
-
     @Query(value = "select " +
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(oah.id, th.id, th.documentNumber, " +
             "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, th.description," +
@@ -49,4 +45,8 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
     @Query(value = "select case when count(oah) > 0 then true else false end from OffsettingAccountHeader oah " +
             "where oah.transHeaderId = :transHeaderId and oah.offsetStatus = :offsetStatus")
     boolean existByTransHeaderIdAndOffsetStatus(Long transHeaderId, Integer offsetStatus);
+
+    @Query(value = "select oah from OffsettingAccountHeader oah " +
+            "where oah.companyId = :cid and oah.transHeaderId = :transHeaderId")
+    OffsettingAccountHeader findByCompanyIdAndTransHeaderId(Long cid, Long transHeaderId);
 }

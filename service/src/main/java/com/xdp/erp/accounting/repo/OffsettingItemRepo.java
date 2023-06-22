@@ -10,8 +10,9 @@ import java.util.List;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
     @Query(value = "select oai from OffsettingAccountItem oai " +
-            "where oai.companyId = :cid and oai.offsetHeaderId = :offsettingId and oai.status = :status")
-    List<OffsettingAccountItem> findByOffsettingAccountId(Long cid, Long offsettingId, int status);
+            "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
+            "where oah.offsetStatus = 1 and oai.companyId = :cid and oai.offsetHeaderId = :offsettingId")
+    List<OffsettingAccountItem> findByOffsettingAccountId(Long cid, Long offsettingId);
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
             "th.postingDate, th.docDate, th.documentTypeId, th.documentNumber, th.description, oai.localAmount," +
