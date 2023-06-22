@@ -1256,24 +1256,35 @@ public class ApTransHeaderService {
         }
 
         result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
-//        //sum total by CompanyId
-//        var _atNewCompanyId = 0L;
-//        var resultTotal = new ApAgedTrialBalanceReportDTO();
-//        for (var item : result) {
-//            if (_atNewCompanyId != item.getVendorId()) {
-//                _atNewCompanyId = item.getVendorId();
-//                resultTotal.setNonDueAmount(resultTotal.getNonDueAmount().add(item.getNonDueAmount()));
-//                resultTotal.setTotalDebitAmount(resultTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
-//                resultTotal.setBeforeDue1_30Amount(resultTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
-//                resultTotal.setBeforeDue31_60Amount(resultTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
-//                resultTotal.setBeforeDueOver60Amount(resultTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
-//                resultTotal.setBeforeDueTotalAmount(resultTotal.getBeforeDueTotalAmount().add(item.getBeforeDueTotalAmount()));
-//                resultTotal.setOverDue1_30Amount(resultTotal.getOverDue1_30Amount().add(item.getOverDue1_30Amount()));
-//                resultTotal.setOverDue31_60Amount(resultTotal.getOverDue31_60Amount().add(item.getOverDue31_60Amount()));
-//                resultTotal.setOverDueOver60Amount(resultTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
-//                resultTotal.setOverDueTotalAmount(resultTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
-//            }
-//        }
+        //sum total by CompanyId
+        var _atNewCompanyId = 0L;
+        var resultLineTotal = new ApAgedTrialBalanceReportDTO();
+        //clone arraylist
+        var resultTotal = new ArrayList<ApAgedTrialBalanceReportDTO>();
+        resultTotal.addAll(result);
+
+        for (var item : resultTotal) {
+            if (item.getVendorId().compareTo(_atNewCompanyId) != 0) {
+                if (_atNewCompanyId != 0L) {
+                    result.add(resultLineTotal);
+                    resultLineTotal = new ApAgedTrialBalanceReportDTO();
+                }
+                _atNewCompanyId = item.getVendorId();
+            }
+            resultLineTotal.setVendorId(item.getVendorId());
+            resultLineTotal.setDocumentNumber("Total");
+            resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
+            resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
+            resultLineTotal.setBeforeDue1_30Amount(resultLineTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
+            resultLineTotal.setBeforeDue31_60Amount(resultLineTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
+            resultLineTotal.setBeforeDueOver60Amount(resultLineTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
+            resultLineTotal.setBeforeDueTotalAmount(resultLineTotal.getBeforeDueTotalAmount().add(item.getBeforeDueTotalAmount()));
+            resultLineTotal.setOverDue1_30Amount(resultLineTotal.getOverDue1_30Amount().add(item.getOverDue1_30Amount()));
+            resultLineTotal.setOverDue31_60Amount(resultLineTotal.getOverDue31_60Amount().add(item.getOverDue31_60Amount()));
+            resultLineTotal.setOverDueOver60Amount(resultLineTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
+            resultLineTotal.setOverDueTotalAmount(resultLineTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
+        }
+        result.add(resultLineTotal);
         return result;
     }
 }
