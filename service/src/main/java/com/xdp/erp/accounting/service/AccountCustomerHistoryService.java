@@ -262,8 +262,14 @@ public class AccountCustomerHistoryService {
             listPeriodIds.add(periodBeforeTo.getId());
         }
 
+        if (fromPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(fromPeriodDTO.getId());
+        }
         for (var periodBetween : betweenPeriodDTO) {
             listBetweenPeriodIds.add(periodBetween.getId());
+        }
+        if (toPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(toPeriodDTO.getId());
         }
 
         var listAccCusHistory = repo.listTrialBalance(cid, listBetweenPeriodIds, listAccountIds, listCustomerIds);
