@@ -188,6 +188,7 @@ public class AccountVendorHistoryService {
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
         var listPeriodIds = new ArrayList<Long>();
+        var listBetweenPeriodIds = new ArrayList<Long>();
 
         for (String vendor : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(vendor));
@@ -225,12 +226,18 @@ public class AccountVendorHistoryService {
             listPeriodIds.add(periodBeforeTo.getId());
         }
 
-        var listAccVenHistory = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
+        for (var periodBetween : betweenPeriodDTO) {
+            listBetweenPeriodIds.add(periodBetween.getId());
+        }
+
+        var listAccVenHistory = repo.listTrialBalance(cid, listBetweenPeriodIds, listAccountIds, listVendorIds);
+
+        var listAccVenHistoryBefore = repo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
 
         var listVendor = erpMdModuleService.listVendor(cid, uid);
 
-        if (listAccVenHistory.size() > 0) {
-            for (var accVenHistoryTemp : listAccVenHistory) {
+        if (listAccVenHistoryBefore.size() > 0) {
+            for (var accVenHistoryTemp : listAccVenHistoryBefore) {
                 listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
             }
         } else if (listVendorIds.size() > 0 && listVendorIds.get(0) != 0) {
