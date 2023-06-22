@@ -150,7 +150,7 @@ public class ReportApi {
         }
     }
 
-    @GetMapping("/report-cash-flow-direct")
+    @GetMapping("/report-cash-flow-indirect")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report cash flow indirect"
             , description = "View report cash flow indirect"
