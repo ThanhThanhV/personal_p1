@@ -757,7 +757,7 @@ public class ExRateEvaluateService {
                         transHeader.setExchangeRateId(exchangeRate.getId());
                         transHeader.setExchangeRate(exchangeRate.getExchangeRate());
                         transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-                        transHeader.setReferenceDocument(null);
+                        transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
                         transHeader.setDocDate(accountPosting.getDocDate());
                         transHeader.setPostingDate(accountPosting.getPostingDate());
 
