@@ -74,7 +74,7 @@ public class OffsettingAccountService {
         documentOffsettingDTO.setTransDetailsDTOList(transDetailsDTOS);
 
         List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
-                .findByOffsettingAccountId(cid, documentOffsettingDTO.getOffsettingId(), Constants.ENTITY_ACTIVE);
+                .findByOffsettingAccountId(cid, documentOffsettingDTO.getOffsettingId());
 
         List<OffsettingAccountItemDTO> offsettingAccountItemDTOs = offsettingAccountItems.stream()
                 .map(dto -> objectMapper.convertValue(dto, OffsettingAccountItemDTO.class))
@@ -212,5 +212,16 @@ public class OffsettingAccountService {
                 throw new BusinessException("Invalid offsetting amount");
             }
         }
+    }
+
+    @Transactional
+    public void deleteOffsettingDocument(Long cid, String uid, Long transHeaderId) {
+        OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo.findByCompanyIdAndTransHeaderId(cid, transHeaderId);
+        if(offsettingAccountHeader == null) {
+            throw new BusinessException("Offsetting not found");
+        }
+        offsettingAccountHeader.setOffsetStatus(0);
+        offsettingAccountHeader.setUpdateBy(uid);
+        offsettingHeaderRepo.save(offsettingAccountHeader);
     }
 }

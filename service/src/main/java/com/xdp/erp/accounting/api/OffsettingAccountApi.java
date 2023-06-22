@@ -87,4 +87,23 @@ public class OffsettingAccountApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PutMapping("/updateOffsetStatus/{transHeaderId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Delete Document Offsetting"
+            , description = "Delete Document Offsetting"
+            , tags = { "Document Offsetting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity deleteOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @PathVariable(value = "transHeaderId") Long transHeaderId) {
+        try {
+            service.deleteOffsettingDocument(cid, uid, transHeaderId);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
