@@ -49,13 +49,12 @@ public class ReportDetailAccountService {
         for(DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
             if(detailAccountDTO.getCreditAccountId().equals(accountId)) {
                 detailAccountDTO.setOffsetAccountId(detailAccountDTO.getDebitAccountId());
-                detailAccountDTO.setCreditAmount(detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1)));
+                detailAccountDTO.setDebitAmount(detailAccountDTO.getLocalAmount());
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
             } else if(detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 detailAccountDTO.setOffsetAccountId(detailAccountDTO.getCreditAccountId());
-                detailAccountDTO.setDebitAmount(detailAccountDTO.getLocalAmount());
-
+                detailAccountDTO.setCreditAmount(detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1)));
                 totalDebitAmount = totalDebitAmount.add(detailAccountDTO.getDebitAmount());
             }
             balance = balance.add(detailAccountDTO.getCreditAmount()).add(detailAccountDTO.getDebitAmount());
