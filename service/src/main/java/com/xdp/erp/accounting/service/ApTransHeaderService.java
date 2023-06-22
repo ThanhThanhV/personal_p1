@@ -833,7 +833,7 @@ public class ApTransHeaderService {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
-                            var arTransHeaderCancels = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, arTransDetails.get().getDocumentNumberHeader());
+                            var arTransHeaderCancels = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
                             for (var arTransHeaderCancel : arTransHeaderCancels) {
                                 arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
                                 arTransHeaderCancel.setRootDocumentNumber(apTransHeader.getDocumentNumber());
@@ -865,7 +865,7 @@ public class ApTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                            var apTransHeaderCancels = repo.findByCompanyIdAndDocumentNumber(cid, apTransDetails.get().getDocumentNumberHeader());
+                            var apTransHeaderCancels = repo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
                             for (var apTransHeaderCancel : apTransHeaderCancels) {
                                 apTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
                                 apTransHeaderCancel.setRootDocumentNumber(apTransHeader.getDocumentNumber());
