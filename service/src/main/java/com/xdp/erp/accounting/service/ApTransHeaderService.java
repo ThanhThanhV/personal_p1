@@ -1284,7 +1284,9 @@ public class ApTransHeaderService {
             resultLineTotal.setOverDueOver60Amount(resultLineTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
             resultLineTotal.setOverDueTotalAmount(resultLineTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
         }
-        result.add(resultLineTotal);
+        if (resultLineTotal.getVendorId() != null) {
+            result.add(resultLineTotal);
+        }
         return result;
     }
 }
