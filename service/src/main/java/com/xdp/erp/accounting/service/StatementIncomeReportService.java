@@ -164,7 +164,7 @@ public class StatementIncomeReportService {
         BigDecimal totalBalance = BigDecimal.ZERO;
         for (AccountHistory ah : accountHistories) {
             if (criteriaType == Constants.TYPE.openingBalance.v()) {
-                if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) >= 0) {
+                if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) > 0) {
                     totalBalance = totalBalance.add(ah.getPtdDebitBalance());
                 } else {
                     totalBalance = totalBalance.add(ah.getPtdCreditBalance());
