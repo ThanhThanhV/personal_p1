@@ -112,13 +112,13 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " where t1.companyId = :companyId " +
             " and t1.periodId = :periodId" +
             " and t1.status = 1" +
-            " and t1.accountId in :accountsId" +
+            " and t1.accountId = :accountsId" +
             " and t1.endBalance <> 0"
     )
-    List<AccountHistory> getListAccountHis(
+    Optional<AccountHistory> getAccountHis(
             @Param("companyId") Long cid
             ,@Param("periodId") Long periodId,
-            @Param("accountsId") HashSet<Long> accountsId
+            @Param("accountsId") Long accountsId
     );
 
 }

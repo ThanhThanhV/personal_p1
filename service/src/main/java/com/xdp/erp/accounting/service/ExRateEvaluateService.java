@@ -190,22 +190,16 @@ public class ExRateEvaluateService {
         }
 
         //Period
-        var listPeriod = erpMdModuleService.getBeforePeriod(cid, uid, EREHeader.getPeriodId());
-        var periodIdsQuery = new HashSet<Long>();
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, EREHeader.getPostingDate());
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        for (var period : listPeriod){
+        var periodIdsQuery = new HashSet<Long>();
+        for (var period : listBeforeFromPeriod){
             periodIdsQuery.add(period.getId());
         }
 
-        //Account
-        var accountIdsQuery = new HashSet<Long>();
-        var listAccounts = repo.getListAccountHis(cid,EREHeader.getPeriodId(),accountsId);
-        for (var account : listAccounts){
-            accountIdsQuery.add(account.getAccountId());
-        }
-
         //Get transaction to evaluate
-        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountIdsQuery, periodIdsQuery);
+        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
 
         if (itemsData == null || itemsData.isEmpty()) {
             throw new BusinessException(errorMessage("no-transactions-found"));
@@ -280,6 +274,7 @@ public class ExRateEvaluateService {
                 result.add(ereItem.toDTO());
             }
             return result;
+
         }
     }
 
