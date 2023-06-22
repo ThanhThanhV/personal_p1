@@ -25,4 +25,9 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
     List<DetailAccountDTO> findForReportDetailAccount(Long cid,
                                                       Date fromDate, Date toDate,
                                                       Long accountId);
+
+    @Query(value = "select oai from OffsettingAccountItem oai inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
+            "inner join GlTransHeader th on oah.transHeaderId = th.id where th.companyId = :cid and oah.offsetStatus = 1 " +
+            "and th.postingDate >= :startDate and th.postingDate <= :endDate")
+    List<OffsettingAccountItem> findOffsettingAccountInRange(Long cid, Date startDate, Date endDate);
 }

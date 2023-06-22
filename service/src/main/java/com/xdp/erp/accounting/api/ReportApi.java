@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.service.BalanceSheetReportService;
-import com.xdp.erp.accounting.service.ReportDetailAccountService;
-import com.xdp.erp.accounting.service.StatementIncomeReportService;
-import com.xdp.erp.accounting.service.TrialBalanceService;
+import com.xdp.erp.accounting.service.*;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -31,6 +28,8 @@ public class ReportApi {
     private final StatementIncomeReportService statementIncomeService;
 
     private final ReportDetailAccountService reportDetailAccountService;
+
+    private final ReportCashFlowService reportCashFlowService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -119,6 +118,60 @@ public class ReportApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/report-cash-flow-direct")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report cash flow direct"
+            , description = "View report cash flow direct"
+            , tags = {"Report cash flow direct"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getCashFlow(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                         @Parameter(description = "Id of User") @RequestHeader String uid,
+                                         @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                         @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                         @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                         @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
+                                         @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
+                                         @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                         @RequestParam(value = "reportId") Long reportId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportCashFlowService.reportCashFlowService(cid, uid, reportId,
+                    thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/report-cash-flow-direct")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report cash flow indirect"
+            , description = "View report cash flow indirect"
+            , tags = {"Report cash flow indirect"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                         @Parameter(description = "Id of User") @RequestHeader String uid,
+                                         @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                         @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                         @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                         @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
+                                         @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
+                                         @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                         @RequestParam(value = "reportId") Long reportId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportCashFlowService.reportCashFlowService(cid, uid, reportId,
+                    thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
