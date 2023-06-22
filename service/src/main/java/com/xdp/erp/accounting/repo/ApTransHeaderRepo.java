@@ -13,6 +13,8 @@ import java.util.*;
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
+
+    List<ApTransHeader> findByCompanyIdAndDocumentNumber(long cid, String documentNumber);
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
