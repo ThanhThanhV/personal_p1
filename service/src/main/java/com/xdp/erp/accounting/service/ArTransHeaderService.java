@@ -1298,6 +1298,35 @@ public class ArTransHeaderService {
         }
 
         result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId).thenComparing(ArAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ArAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ArAgedTrialBalanceReportDTO::getBillingDate));
+        //sum total by CompanyId
+        var _atNewCompanyId = 0L;
+        var resultLineTotal = new ArAgedTrialBalanceReportDTO();
+        //clone arraylist
+        var resultTotal = new ArrayList<ArAgedTrialBalanceReportDTO>();
+        resultTotal.addAll(result);
+
+        for (var item : result) {
+            if (item.getCustomerId().compareTo(_atNewCompanyId) != 0) {
+                if (_atNewCompanyId != 0L) {
+                    result.add(resultLineTotal);
+                    resultLineTotal = new ArAgedTrialBalanceReportDTO();
+                }
+                _atNewCompanyId = item.getCustomerId();
+            }
+            resultLineTotal.setCustomerId(item.getCustomerId());
+            resultLineTotal.setDocumentNumber("Total");
+            resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
+            resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
+            resultLineTotal.setBeforeDue1_30Amount(resultLineTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
+            resultLineTotal.setBeforeDue31_60Amount(resultLineTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
+            resultLineTotal.setBeforeDueOver60Amount(resultLineTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
+            resultLineTotal.setBeforeDueTotalAmount(resultLineTotal.getBeforeDueTotalAmount().add(item.getBeforeDueTotalAmount()));
+            resultLineTotal.setOverDue1_30Amount(resultLineTotal.getOverDue1_30Amount().add(item.getOverDue1_30Amount()));
+            resultLineTotal.setOverDue31_60Amount(resultLineTotal.getOverDue31_60Amount().add(item.getOverDue31_60Amount()));
+            resultLineTotal.setOverDueOver60Amount(resultLineTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
+            resultLineTotal.setOverDueTotalAmount(resultLineTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
+        }
+        result.add(resultLineTotal);
         return result;
     }
 }
