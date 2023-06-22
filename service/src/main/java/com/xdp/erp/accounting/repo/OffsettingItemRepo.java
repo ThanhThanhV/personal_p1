@@ -22,7 +22,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +
-            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) ")
+            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) order by th.postingDate asc")
     List<DetailAccountDTO> findForReportDetailAccount(Long cid,
                                                       Date fromDate, Date toDate,
                                                       Long accountId);
