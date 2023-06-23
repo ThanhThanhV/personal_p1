@@ -112,9 +112,9 @@ public class OffsettingAccountService {
             }
         });
 
-        validateTotalAmount(transDetailsDTOList, offsettingAccountItems);
+        validateTotalAmount(transDetailsDTOList, offsettingAccountItems, glTransHeader.getPostingType());
 
-        validateAmountPerAccount(transDetailsDTOList, creditAccounts, debitAccounts, offsettingAccountItems);
+        validateAmountPerAccount(transDetailsDTOList, creditAccounts, debitAccounts, offsettingAccountItems, glTransHeader.getPostingType());
 
 
         OffsettingAccountHeader offsettingAccountHeader = new OffsettingAccountHeader();
@@ -139,11 +139,15 @@ public class OffsettingAccountService {
         return null;
     }
 
-    private void validateTotalAmount(List<GlTransDetails> transDetailsDTOList, List<OffsettingAccountItemRequest> offsettingAccountItems) {
+    private void validateTotalAmount(List<GlTransDetails> transDetailsDTOList,
+                                     List<OffsettingAccountItemRequest> offsettingAccountItems,
+                                     int postingType) {
         BigDecimal totalDebit = transDetailsDTOList.stream()
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getLocalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        totalDebit = negateValue(totalDebit, postingType);
+
 
         BigDecimal totalDebitRequest = BigDecimal.ZERO;
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
@@ -157,6 +161,7 @@ public class OffsettingAccountService {
                 .filter(glTransDetails -> glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
                 .map(GlTransDetails::getTransactionAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        totalTransAmount = negateValue(totalTransAmount, postingType);
 
         BigDecimal totalTransAmountRequest = BigDecimal.ZERO;
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
@@ -165,12 +170,20 @@ public class OffsettingAccountService {
         if(totalTransAmount.compareTo(totalTransAmountRequest) != 0) {
             throw new BusinessException("Invalid offsetting transaction amount");
         }
-
-
-
     }
 
-    private void validateAmountPerAccount(List<GlTransDetails> transDetailsDTOList, List<Long> creditAccounts, List<Long> debitAccounts, List<OffsettingAccountItemRequest> offsettingAccountItems) {
+    private BigDecimal negateValue(BigDecimal value, int postingType) {
+        if(postingType == Constants.TRANSACTION_POSTING_TYPE.invert.v()
+                || postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()) {
+            return value.negate();
+        }
+        return value;
+    }
+
+    private void validateAmountPerAccount(List<GlTransDetails> transDetailsDTOList, List<Long> creditAccounts,
+                                          List<Long> debitAccounts,
+                                          List<OffsettingAccountItemRequest> offsettingAccountItems,
+                                          int postingType) {
         Map<Long, BigDecimal> amountRequestPerAccount = new HashMap<>();
 
         for (OffsettingAccountItemRequest itemRequest : offsettingAccountItems) {
@@ -182,9 +195,10 @@ public class OffsettingAccountService {
             }
             //tk co
             if(amountRequestPerAccount.containsKey(itemRequest.getCreditAcct())) {
-                amountRequestPerAccount.put(itemRequest.getCreditAcct(), amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount()));
+                amountRequestPerAccount.put(itemRequest.getCreditAcct(),
+                        amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount().negate()));
             } else {
-                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount());
+                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount().negate());
             }
         }
 
@@ -192,9 +206,7 @@ public class OffsettingAccountService {
 
         for (GlTransDetails dt : transDetailsDTOList) {
             BigDecimal localAmount = dt.getLocalAmount();
-            if(dt.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                localAmount = localAmount.multiply(new BigDecimal(-1));
-            }
+            localAmount = negateValue(localAmount, postingType);
 
             if(amountTransDetailPerAccount.containsKey(dt.getAccountId())) {
                 amountTransDetailPerAccount.put(dt.getAccountId(), amountTransDetailPerAccount.get(dt.getAccountId()).add(localAmount));
