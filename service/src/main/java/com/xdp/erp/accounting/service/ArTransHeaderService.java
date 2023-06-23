@@ -1305,7 +1305,7 @@ public class ArTransHeaderService {
         var resultTotal = new ArrayList<ArAgedTrialBalanceReportDTO>();
         resultTotal.addAll(result);
 
-        for (var item : result) {
+        for (var item : resultTotal) {
             if (item.getCustomerId().compareTo(_atNewCompanyId) != 0) {
                 if (_atNewCompanyId != 0L) {
                     result.add(resultLineTotal);

@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
@@ -1287,6 +1288,92 @@ public class ApTransHeaderService {
         if (resultLineTotal.getVendorId() != null) {
             result.add(resultLineTotal);
         }
+        return result;
+    }
+
+    public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(Long cid, String uid, Date fromDate, Date toDate) {
+
+        var result = new ArrayList<ListOfInvoiceDocumentsReportDTO>();
+
+        var listVendor = erpMdModuleService.listVendor(cid, uid);
+
+        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "2");
+
+        var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
+
+        //remove account null in listTaxCoa
+        listTaxCoa.removeIf(x -> x.getPurchaseAccountId() == null);
+
+        if (toDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDate);
+            c.add(Calendar.DATE, 1);
+            toDate = c.getTime();
+        }
+
+        var listTaxCategory = new ArrayList<Integer>();
+        for (var taxCategory : ConstantsAccounting.TAX_CATEGORY) {
+            listTaxCategory.add(taxCategory);
+        }
+
+        var listDocument = repo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
+
+        for (var taxCategory : listTaxCategory) {
+
+            var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
+            var level = 0;
+            var sumRevenueAmount = BigDecimal.ZERO;
+
+            var sumGTGTAmount = BigDecimal.ZERO;
+
+            for (var document : listDocumentReport) {
+
+                var vendor = listVendor.stream().filter(x -> x.getId().equals(document.get("vendorId"))).findFirst();
+
+                Long apTransHeaderId = Long.parseLong(document.get("apTransHeaderId").toString());
+
+                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+
+                var resultLine = new ListOfInvoiceDocumentsReportDTO();
+
+                level++;
+                resultLine.setLevel(level);
+                resultLine.setApTransHeaderId(apTransHeaderId);
+                resultLine.setDocumentNumber(document.get("documentNumber").toString());
+                resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
+                resultLine.setInvoiceDate((Date) document.get("invoiceDate"));
+                resultLine.setVendorId(Long.parseLong(document.get("vendorId").toString()));
+                resultLine.setSalesPersonName(vendor.get().getVendorName());
+                resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                if (document.get("noted") != null) {
+                    resultLine.setNoted(document.get("noted").toString());
+                }
+                resultLine.setTaxCategoryId(Integer.parseInt(document.get("taxCategoryId").toString()));
+
+                for (var itemDetail : listDetails) {
+                    var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+                    if (revenueAccount.isPresent()) {
+                        resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().add(itemDetail.getLocalAmount()));
+                        sumRevenueAmount = sumRevenueAmount.add(itemDetail.getLocalAmount());
+                    }
+
+                    var taxAccount = listTaxCoa.stream().filter(x -> x.getPurchaseAccountId().equals(itemDetail.getAccountId())).findFirst();
+                    if (taxAccount.isPresent()) {
+                        resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().add(itemDetail.getLocalAmount()));
+                        sumGTGTAmount = sumGTGTAmount.add(itemDetail.getLocalAmount());
+                    }
+                }
+
+                result.add(resultLine);
+            }
+
+            ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
+            resultLine.setLevel(0);
+            resultLine.setRevenueNonTax(sumRevenueAmount);
+            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+            result.add(resultLine);
+        }
+
         return result;
     }
 }
