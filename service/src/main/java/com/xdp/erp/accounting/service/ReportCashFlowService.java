@@ -242,10 +242,14 @@ public class ReportCashFlowService {
     private BigDecimal sumDebitCreditOffset(int type, List<OffsettingAccountItem> validOffsettingItem) {
         BigDecimal total = BigDecimal.ZERO;
         for (OffsettingAccountItem item : validOffsettingItem) {
+            BigDecimal localAmount = item.getLocalAmount();
             if (type == Constants.TYPE.debtIncurred.v()) {
-                total = total.add(item.getLocalAmount());
+                localAmount = negateValue(localAmount, item.getPostingType());
+                total = total.add(localAmount);
             } else if (type == Constants.TYPE.creIncurred.v()) {
-                total = total.add(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                localAmount = localAmount.negate();
+                negateValue(localAmount, item.getPostingType());
+                total = total.add(localAmount);
             }
         }
         return total;
@@ -350,6 +354,14 @@ public class ReportCashFlowService {
                     listBeforeToPeriodThisYear, listBeforeFromPeriodPrevYear, listBeforeToPeriodPrevYear, offsettingAccountItemsThisYear, offsettingAccountItemsPrevYear);
         }
         return reportCashFlowDTO;
+    }
+
+    private BigDecimal negateValue(BigDecimal value, int postingType) {
+        if(postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()
+                || postingType == Constants.TRANSACTION_POSTING_TYPE.invert.v()) {
+            return value.negate();
+        }
+        return value;
     }
 
 

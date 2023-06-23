@@ -37,5 +37,8 @@ public class OffsettingAccountItem extends XDPBasePersistModel<Long> {
     @Column
     private BigDecimal transactionAmount;
 
+    @Column
+    private Integer postingType;
+
 }
 

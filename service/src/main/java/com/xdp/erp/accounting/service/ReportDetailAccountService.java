@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.reportDetailAccount.ReportDetailAccountDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.PeriodDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -47,15 +48,19 @@ public class ReportDetailAccountService {
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
         for(DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
+            BigDecimal localAmount = detailAccountDTO.getLocalAmount();
             if(detailAccountDTO.getCreditAccountId().equals(accountId)) {
                 detailAccountDTO.setOffsetAccountId(detailAccountDTO.getDebitAccountId());
-                detailAccountDTO.setCreditAmount(detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1)));
+                localAmount = localAmount.negate();
+                localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
+                detailAccountDTO.setCreditAmount(localAmount);
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
             } else if(detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 detailAccountDTO.setOffsetAccountId(detailAccountDTO.getCreditAccountId());
-                detailAccountDTO.setDebitAmount(detailAccountDTO.getLocalAmount());
+                localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
 
+                detailAccountDTO.setDebitAmount(localAmount);
                 totalDebitAmount = totalDebitAmount.add(detailAccountDTO.getDebitAmount());
             }
             balance = balance.add(detailAccountDTO.getCreditAmount()).add(detailAccountDTO.getDebitAmount());
@@ -78,5 +83,13 @@ public class ReportDetailAccountService {
             accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, beforePeriodDTO.getId());
         } while (accountHistory == null && !periodDTOS.isEmpty());
         return accountHistory;
+    }
+
+    private BigDecimal negateValue(BigDecimal value, int postingType) {
+        if(postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()
+          || postingType == Constants.TRANSACTION_POSTING_TYPE.invert.v()) {
+            return value.negate();
+        }
+        return value;
     }
 }

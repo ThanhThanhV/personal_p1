@@ -21,6 +21,8 @@ public class DetailAccountDTO {
     private Long creditAccountId;
     private Long debitAccountId;
 
+    private Integer postingType;
+
     private BigDecimal debitAmount = BigDecimal.ZERO;
     private BigDecimal creditAmount = BigDecimal.ZERO;
     private Long offsetAccountId;
@@ -28,7 +30,8 @@ public class DetailAccountDTO {
 
     public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
                             Long docTypeId, String documentNumber, String description,
-                            BigDecimal localAmount, Long creditAccountId, Long debitAccountId) {
+                            BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
+                            Integer postingType) {
         this.transHeaderId = transHeaderId;
         this.postingDate = postingDate;
         this.docDate = docDate;
@@ -38,5 +41,6 @@ public class DetailAccountDTO {
         this.localAmount = localAmount;
         this.creditAccountId = creditAccountId;
         this.debitAccountId = debitAccountId;
+        this.postingType = postingType;
     }
 }
