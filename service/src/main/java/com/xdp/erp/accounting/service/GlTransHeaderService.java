@@ -99,6 +99,7 @@ public class GlTransHeaderService {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
+        var exchangeRateIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
@@ -119,8 +120,15 @@ public class GlTransHeaderService {
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
         }
+        if (currencyIdsToQuery.size() > 0) {
+            List<ExchangeRateDTO> exchangeRateDTOS = erpMdModuleService.getExchangeRateByCurrencyIds(cid, uid, currencyIdsToQuery);
+            for (ExchangeRateDTO exchangeRateDTO : exchangeRateDTOS) {
+                exchangeRateIdsToQuery.add(exchangeRateDTO.getId());
+            }
+        }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
         
         return result;
     }

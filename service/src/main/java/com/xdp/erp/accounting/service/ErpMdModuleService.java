@@ -269,13 +269,38 @@ public class ErpMdModuleService {
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
         };
 
-
         List<ExchangeRateDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
 
+        return result;
+    }
+
+    public List<ExchangeRateDTO> getExchangeRateByCurrencyIds(Long cid, String uid, List<Long> currencyIds) {
+
+        var currencyIdsParam = String.join(",", currencyIds.stream().map(String::valueOf).toArray(String[]::new));
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-exchange-rate-by-currency").queryParam("currencyIds", currencyIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {};
+
+        List<ExchangeRateDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
 
         return result;
     }
