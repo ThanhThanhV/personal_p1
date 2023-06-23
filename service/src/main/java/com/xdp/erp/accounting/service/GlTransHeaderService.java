@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
@@ -94,18 +95,18 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
-        var exchangeRateIdsToQuery = new ArrayList<Long>();
+        var currencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
 
-        for (String x : exchangeRateIds.split(",")) {
-            exchangeRateIdsToQuery.add(Long.parseLong(x));
+        for (String x : currencyIds.split(",")) {
+            currencyIdsToQuery.add(Long.parseLong(x));
         }
 
         for (String x : transactionStages.split(",")) {
@@ -119,8 +120,8 @@ public class GlTransHeaderService {
             toDate = c.getTime();
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
-
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        
         return result;
     }
 
