@@ -127,7 +127,6 @@ public class GlTransHeaderService {
             }
         }
 
-
         var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
         
         return result;
