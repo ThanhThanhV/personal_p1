@@ -376,4 +376,26 @@ public class ApTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/list-of-invoice-documents")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List of invoice documents Report"
+            , description = "List of invoice documents Report"
+            , tags = { "ApTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listOfInvoiceDocuments(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.listOfInvoiceDocumentsReport(cid, uid, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

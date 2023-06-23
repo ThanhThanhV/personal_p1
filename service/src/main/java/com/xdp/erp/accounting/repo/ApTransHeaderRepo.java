@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ListOfInvoiceDocumentsReportDTO;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
@@ -15,6 +16,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumber(long cid, String documentNumber);
+
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
@@ -57,7 +59,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where (a.companyId = :companyId) " +
             " and (a.status = 1) " +
             " and (a.vendorId in :vendorIds or 0 in :vendorIds) " +
-            " and a.apDocType in :types "+
+            " and a.apDocType in :types " +
             " and a.transStage = 3" +
             " and a.isPaymentBlock = false" +
             " and (a.fromCurrencyId = :currencyId or 0 = :currencyId) " +
@@ -136,9 +138,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
             , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
-            , @Param("vendorId" ) Long vendorId
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("vendorId") Long vendorId
             , Pageable pageable
     );
 
@@ -201,8 +203,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     )
     List<Map<String, Object>> list(
-            @Param("companyId" ) Long cid
-            , @Param("vendorId" ) Long vendorId
+            @Param("companyId") Long cid
+            , @Param("vendorId") Long vendorId
     );
 
     @Query(value = "select ath.id as id " +
@@ -237,5 +239,35 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("ids") HashSet<Long> ids
 //            , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
+    );
+
+    @Query(value = "select ath.id as apTransHeaderId " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.docDate as invoiceDate " +
+            ", i.invoiceNumber as invoiceNumber " +
+            ", i.taxCategory as taxCategoryId " +
+            ", ath.vendorId as vendorId " +
+            " from ApTransHeader ath " +
+            " inner join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
+            " where ath.companyId = :companyId " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
+            " and ath.apDocType = 1" +
+            " and (i.taxCategory in :listTaxCategory or 0 in :listTaxCategory) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+//    List<ListOfInvoiceDocumentsReportDTO> listByApListOfDocumentReport(
+//            @Param("companyId") Long cid
+//            , @Param("fromDate") Date fromDate
+//            , @Param("toDate") Date toDate
+//            , @Param("listTaxCategory") List<Integer> listTaxCategory
+//    );
+    List<Map<String, Object>> listByApListOfDocumentReport(
+            @Param("companyId") Long cid
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("listTaxCategory") List<Integer> listTaxCategory
     );
 }
