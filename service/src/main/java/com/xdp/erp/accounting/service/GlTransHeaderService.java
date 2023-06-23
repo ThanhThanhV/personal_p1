@@ -120,9 +120,9 @@ public class GlTransHeaderService {
             toDate = c.getTime();
         }
 
-        var searchData = repo.search(cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
         
-        return searchData;
+        return result;
     }
 
     public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer funcType, Pageable pageable) {
