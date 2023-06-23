@@ -134,6 +134,7 @@ public class OffsettingAccountService {
             offsettingAccountItem.setTransactionAmount(itemRequest.getTransactionAmount());
             offsettingAccountItem.setCompanyId(cid);
             offsettingAccountItem.setCreateBy(uid);
+            offsettingAccountItem.setPostingType(glTransHeader.getPostingType());
             offsettingItemRepo.save(offsettingAccountItem);
         }
         return null;

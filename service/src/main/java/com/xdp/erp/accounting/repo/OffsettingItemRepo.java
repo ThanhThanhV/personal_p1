@@ -16,7 +16,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
             "th.postingDate, th.docDate, th.documentTypeId, th.documentNumber, th.description, oai.localAmount," +
-            "oai.creditAcct, oai.debitAcct) " +
+            "oai.creditAcct, oai.debitAcct, th.postingType) " +
             "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
             "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
