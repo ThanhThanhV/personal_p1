@@ -44,13 +44,13 @@ public class GlTransHeaderApi {
 
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
-            , @RequestParam(value = "exchangeRateIds", defaultValue = "0") String exchangeRateIds
+            , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
         try{
-            Page<Map<String, Object>> results = service.search(cid, uid, search, transactionTypeIds, exchangeRateIds, transactionStages, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, search, transactionTypeIds, currencyIds, transactionStages, fromDate, toDate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
