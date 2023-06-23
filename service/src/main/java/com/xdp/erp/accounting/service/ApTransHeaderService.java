@@ -1181,7 +1181,7 @@ public class ApTransHeaderService {
             if (document != null) {
                 var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
                 if (duplicateResult != null) {
-                    break;
+//                    break;
                 } else {
                     var nonDueAmount = BigDecimal.ZERO;
                     var totalDebitAmount = BigDecimal.ZERO;
