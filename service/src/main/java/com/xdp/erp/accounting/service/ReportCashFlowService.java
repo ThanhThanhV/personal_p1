@@ -357,8 +357,7 @@ public class ReportCashFlowService {
     }
 
     private BigDecimal negateValue(BigDecimal value, int postingType) {
-        if(postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()
-                || postingType == Constants.TRANSACTION_POSTING_TYPE.invert.v()) {
+        if(postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()) {
             return value.negate();
         }
         return value;
