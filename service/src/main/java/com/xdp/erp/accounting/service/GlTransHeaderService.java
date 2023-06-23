@@ -72,7 +72,6 @@ public class GlTransHeaderService {
             obj.setEditFromId(request.getEditFromId());
         }
 
-
         obj.setCompanyId(salePersonDTO.getCompanyCodeId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
@@ -298,7 +297,8 @@ public class GlTransHeaderService {
             }
 
         }
-
+        obj.setFuncId(obj.getId());
+        obj.setFuncType(Constants.FUNC_TYPE.gl.v());
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
@@ -373,7 +373,6 @@ public class GlTransHeaderService {
 
         GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
         var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
-
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
