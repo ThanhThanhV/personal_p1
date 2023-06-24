@@ -258,12 +258,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
-//    List<ListOfInvoiceDocumentsReportDTO> listByApListOfDocumentReport(
-//            @Param("companyId") Long cid
-//            , @Param("fromDate") Date fromDate
-//            , @Param("toDate") Date toDate
-//            , @Param("listTaxCategory") List<Integer> listTaxCategory
-//    );
+
     List<Map<String, Object>> listByApListOfDocumentReport(
             @Param("companyId") Long cid
             , @Param("fromDate") Date fromDate

@@ -225,4 +225,31 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("toDate") Date toDate
     );
 
+    @Query(value = "select ath.id as arTransHeaderId " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.docDate as invoiceDate " +
+            ", i.invoiceNumber as invoiceNumber " +
+            ", i.invoiceFormat as invoiceFormat " +
+            ", i.invoiceSign as invoiceSign " +
+            ", ath.customerId as customerId " +
+            ", ath.taxId as taxId " +
+            " from ArTransHeader ath " +
+            " inner join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
+            " where ath.companyId = :companyId " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
+            " and ath.arDocType = 1" +
+            " and (ath.taxId in :listTaxIds or 0 in :listTaxIds) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+
+    List<Map<String, Object>> SalesInvoiceListReport(
+            @Param("companyId") Long cid
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("listTaxIds") List<Long> listTaxIds
+    );
+
 }
