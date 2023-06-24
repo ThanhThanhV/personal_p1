@@ -16,7 +16,17 @@ public class SalesInvoiceListReportDTO {
 
     private Integer level;
 
+    private Long arTransHeaderId;
+
+    private String documentNumber;
+
+    private Long customerId;
+
     private String invoiceNumber;
+
+    private String invoiceFormat;
+
+    private String invoiceSign;
 
     private Date invoiceDate;
 
@@ -30,6 +40,6 @@ public class SalesInvoiceListReportDTO {
 
     private String noted;
 
-    private Integer taxCategoryId;
+    private Long taxId;
 
 }

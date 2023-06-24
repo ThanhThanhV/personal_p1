@@ -349,4 +349,25 @@ public class ArTransHeaderApi {
         }
     }
 
+    @GetMapping("/sales-invoice-list")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Sales invoice list Report"
+            , description = "Sales invoice list Report"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity selesInvoiceList(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.salesInvoiceListReport(cid, uid, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

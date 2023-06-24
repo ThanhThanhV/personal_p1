@@ -1340,7 +1340,9 @@ public class ApTransHeaderService {
                 resultLine.setLevel(level);
                 resultLine.setApTransHeaderId(apTransHeaderId);
                 resultLine.setDocumentNumber(document.get("documentNumber").toString());
-                resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
+                if (document.get("invoiceNumber") != null) {
+                    resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
+                }
                 resultLine.setInvoiceDate((Date) document.get("invoiceDate"));
                 resultLine.setVendorId(Long.parseLong(document.get("vendorId").toString()));
                 resultLine.setSalesPersonName(vendor.get().getVendorName());
