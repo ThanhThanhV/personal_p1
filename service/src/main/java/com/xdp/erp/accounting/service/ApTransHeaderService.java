@@ -1371,6 +1371,7 @@ public class ApTransHeaderService {
             resultLine.setLevel(0);
             resultLine.setRevenueNonTax(sumRevenueAmount);
             resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+            resultLine.setTaxCategoryId(taxCategory);
             result.add(resultLine);
         }
 
