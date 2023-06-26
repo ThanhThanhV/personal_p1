@@ -1297,7 +1297,7 @@ public class ApTransHeaderService {
 
         var listVendor = erpMdModuleService.listVendor(cid, uid);
 
-        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "2");
+        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "1");
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
