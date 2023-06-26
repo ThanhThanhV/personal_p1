@@ -1366,6 +1366,10 @@ public class ArTransHeaderService {
 
         var listDocument = repo.SalesInvoiceListReport(cid, fromDate, toDate, listTaxIds);
 
+        if (listDocument.size() == 0) {
+            throw new BusinessException(errorMessage("no_data_in_period"));
+        }
+
         for (var taxId : listTaxIds) {
 
             var listDocumentReport = listDocument.stream().filter(x -> x.get("taxId").equals(taxId)).collect(Collectors.toList());
