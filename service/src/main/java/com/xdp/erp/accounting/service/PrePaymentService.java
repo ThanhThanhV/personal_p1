@@ -280,7 +280,7 @@ public class PrePaymentService {
             createCoElement(cid, uid, prePaymentSettingDTO);
         }
         createGlTransHeader.setItems(transDetailsDTOS);
-        GlTransHeaderDTO transHeaderDTO = glTransHeaderService.create(cid, uid, createGlTransHeader);
+        GlTransHeaderDTO transHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
 
         return transHeaderDTO;
     }
