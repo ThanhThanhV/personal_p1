@@ -19,7 +19,7 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "where th.companyId = :cid and th.status = 1 " +
             "and th.transactionStage = :stage " +
             "and (coalesce(:documentTypeId, null) is null or th.documentTypeId = :documentTypeId)" +
-            "and (coalesce(:offsetStatus, null) is null or oah.offsetStatus = :offsetStatus)" +
+            "and (coalesce(:offsetStatus, null) is null or coalesce(oah.offsetStatus, 0) = :offsetStatus)" +
             "and (coalesce(:createdBy, null) is null or th.createBy = :createdBy)" +
             "and (:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%'))) " +
             "and (coalesce(:documentNumber, null) is null or th.documentNumber = :documentNumber) " +

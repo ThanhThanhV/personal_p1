@@ -15,6 +15,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -60,6 +61,8 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeaderDTO createSingleTransactionHeader(Long cid, String uid, GlTransHeaderDTO request) {
+
+
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         GlTransHeader obj = GlTransHeader.of(cid, uid, request);
@@ -368,6 +371,135 @@ public class GlTransHeaderService {
         return result;
     }
 
+    @Transactional
+    public GlTransHeaderDTO createGeneralLedger(Long cid, String uid, CreateGlTransHeader request) {
+
+        //validate trans request
+        validateCreateGlTransRequest(request);
+
+        //create transaction header
+        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
+        GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
+
+        if (request.getTransactionStage() == null) {
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        }
+
+        if (request.getEditFromId() != null) {
+            glTransHeader.setEditFromId(request.getEditFromId());
+        }
+
+        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setUpdateBy(uid);
+        glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        glTransHeader.setFuncId(glTransHeader.getId());
+        glTransHeader.setFuncType(Constants.FUNC_TYPE.gl.v());
+
+        glTransHeader = repo.save(glTransHeader);
+
+        //create invoiceFormatLog
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            glTransHeader = repo.save(glTransHeader);
+        }
+
+        //create glTransDetails
+        List<Integer> accountType = new ArrayList<>();
+        accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
+        accountType.add(Constants.ACCOUNT_TYPE_BALANCE_SHEET);
+        accountType.add(Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
+        String accountTypeStr = accountType.stream()
+                .map(Object::toString)
+                .collect(Collectors.joining(","));
+
+        List<AccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
+
+        List<Long> accountsRevenueCost = new ArrayList<>();
+        List<Long> accountsBalanceSheet = new ArrayList<>();
+        List<Long> accountsExpense = new ArrayList<>();
+
+        for (AccountDTO accountDTO : listAccountByType) {
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                accountsRevenueCost.add(accountDTO.getId());
+            }
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                accountsBalanceSheet.add(accountDTO.getId());
+            }
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                accountsExpense.add(accountDTO.getId());
+            }
+        }
+        for (GlTransDetailsDTO item : request.getItems()) {
+            item.setGlTransHeaderId(glTransHeader.getId());
+            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item);
+
+            //create coElement
+            item.setId(glTransDetails.getId());
+            createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
+
+        }
+        return glTransHeader.toDTO();
+    }
+
+    private GlTransDetails createTransDetail(Long cid, String uid, Integer postingType,
+                                             GlTransDetailsDTO item) {
+        GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
+
+        if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                if (glTransDetails.getLocalAmount() != null) {
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                }
+
+                if (glTransDetails.getTransactionAmount() != null) {
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+                }
+            }
+        }
+        else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+            //RecordType 1 -> 2 || RecordType 2 -> 1
+            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+            }else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            }
+
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+            //RecordType 1 -> - || RecordType 2 -> +
+            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+            }
+
+        }
+        glTransDetails.setCompanyId(cid);
+        glTransDetails.setCreateBy(uid);
+        glTransDetails.setUpdateBy(uid);
+        glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
+        glTransDetails = glTransDetailsRepo.save(glTransDetails);
+        return glTransDetails;
+    }
+
+    private void createCoElement(Long cid, String uid, GlTransDetailsDTO item,
+                                 List<Long> accountsRevenueCost, List<Long> accountsExpense) {
+        CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
+        CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+        coElement.setCompanyId(cid);
+        coElement.setCreateBy(uid);
+        coElement.setUpdateBy(uid);
+        coElement.setStatus(Constants.ENTITY_INACTIVE);
+
+        if (accountsRevenueCost.contains(item.getAccountId())
+                || accountsExpense.contains(item.getAccountId())) {
+            coElement.setTransactionItemId(item.getId());
+            coElementRepo.save(coElement);
+        }
+    }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
 
@@ -474,31 +606,44 @@ public class GlTransHeaderService {
         return result;
     }
 
-    public GlTransHeaderDTO createWithValid(Long cid, String uid, CreateGlTransHeader request) {
+    private void validateCreateGlTransRequest(CreateGlTransHeader request) {
+        if (Objects.isNull(request.getTransactionTypeId())) {
+            throw new BusinessException("transaction_type_id_is_null");
+        }
+        if (Objects.isNull(request.getDocumentTypeId())) {
+            throw new BusinessException("document_type_id_is_null");
+        }
+        if (Objects.isNull(request.getExchangeRateId())) {
+            throw new BusinessException("exchange_rate_id_is_null");
+        }
+        if (Objects.isNull(request.getPostingDate())) {
+            throw new BusinessException("posting_date_is_null");
+        }
+        if (Objects.isNull(request.getDocDate())) {
+            throw new BusinessException("doc_date_is_null");
+        }
+        if (Objects.isNull(request.getSobId())) {
+            throw new BusinessException("sob_id_is_null");
+        }
+        if (Objects.isNull(request.getPeriodId())) {
+            throw new BusinessException("period_id_is_null");
+        }
 
-        GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
-        var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
-
-        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-
-        var listAccountIdType1 = new ArrayList<Long>();
-        var listAccountIdType2 = new ArrayList<Long>();
-        var listAccountIdType3 = new ArrayList<Long>();
-
-        for (var accountDTO : listAccountByType) {
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType1.add(accountDTO.getId());
-            }
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                listAccountIdType2.add(accountDTO.getId());
-            }
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType3.add(accountDTO.getId());
-            }
-
+        //funcId
+        if (Objects.isNull(request.getFuncId())) {
+            throw new BusinessException("func_id_is_null");
+        }
+        //funcTypeId
+        if (Objects.isNull(request.getFuncType())) {
+            throw new BusinessException("func_type_id_is_null");
+        }
+        //moduleId
+        if (Objects.isNull(request.getModuleId())) {
+            throw new BusinessException("module_id_is_null");
+        }
+        //postingType
+        if (Objects.isNull(request.getPostingType())) {
+            throw new BusinessException("posting_type_is_null");
         }
 
         BigDecimal debit = BigDecimal.ZERO;
@@ -514,69 +659,6 @@ public class GlTransHeaderService {
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
-
-        for (GlTransDetailsDTO item : request.getItems()) {
-
-            item.setGlTransHeaderId(result.getId());
-
-            GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
-
-            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                    if (glTransDetails.getLocalAmount() != null) {
-                        glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    }
-
-                    if (glTransDetails.getTransactionAmount() != null) {
-                        glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                    }
-                }
-            }
-            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
-                //RecordType 1 -> 2 || RecordType 2 -> 1
-                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                }else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                    glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                }
-
-            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
-                //RecordType 1 -> - || RecordType 2 -> +
-                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-
-            }
-
-            glTransDetails.setCompanyId(cid);
-            glTransDetails.setCreateBy(uid);
-            glTransDetails.setUpdateBy(uid);
-            glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
-
-
-            CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
-            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
-
-            coElement.setCompanyId(cid);
-            coElement.setCreateBy(uid);
-            coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_INACTIVE);
-
-            if (glTransDetails.getLocalAmount() != null) {
-                glTransDetails = glTransDetailsRepo.save(glTransDetails);
-
-                if (listAccountIdType1.contains(glTransDetails.getAccountId()) || listAccountIdType3.contains(glTransDetails.getAccountId())) {
-                    coElement.setTransactionItemId(glTransDetails.getId());
-                    coElementRepo.save(coElement);
-                }
-            }
-
-        }
-
-        return result;
     }
 
     public List<GlTransHeaderDTO> createMulti(Long cid, String uid, List<CreateGlTransHeader> requestDTOs) {
