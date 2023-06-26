@@ -474,6 +474,111 @@ public class GlTransHeaderService {
         return result;
     }
 
+    public GlTransHeaderDTO createWithValid(Long cid, String uid, CreateGlTransHeader request) {
+
+        GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
+        var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
+
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
+
+        var listAccountIdType1 = new ArrayList<Long>();
+        var listAccountIdType2 = new ArrayList<Long>();
+        var listAccountIdType3 = new ArrayList<Long>();
+
+        for (var accountDTO : listAccountByType) {
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(accountDTO.getId());
+            }
+
+        }
+
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (GlTransDetailsDTO glItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debit = debit.add(glItem.getTransactionAmount());
+            } else {
+                credit = credit.add(glItem.getTransactionAmount());
+            }
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+
+        for (GlTransDetailsDTO item : request.getItems()) {
+
+            item.setGlTransHeaderId(result.getId());
+
+            GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
+
+            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    if (glTransDetails.getLocalAmount() != null) {
+                        glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+
+                    if (glTransDetails.getTransactionAmount() != null) {
+                        glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+                }
+            }
+            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                //RecordType 1 -> 2 || RecordType 2 -> 1
+                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                }else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                }
+
+            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+                //RecordType 1 -> - || RecordType 2 -> +
+                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+
+            }
+
+            glTransDetails.setCompanyId(cid);
+            glTransDetails.setCreateBy(uid);
+            glTransDetails.setUpdateBy(uid);
+            glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
+
+
+            CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_INACTIVE);
+
+            if (glTransDetails.getLocalAmount() != null) {
+                glTransDetails = glTransDetailsRepo.save(glTransDetails);
+
+                if (listAccountIdType1.contains(glTransDetails.getAccountId()) || listAccountIdType3.contains(glTransDetails.getAccountId())) {
+                    coElement.setTransactionItemId(glTransDetails.getId());
+                    coElementRepo.save(coElement);
+                }
+            }
+
+        }
+
+        return result;
+    }
+
     public List<GlTransHeaderDTO> createMulti(Long cid, String uid, List<CreateGlTransHeader> requestDTOs) {
         var result = new ArrayList<GlTransHeaderDTO>();
 
