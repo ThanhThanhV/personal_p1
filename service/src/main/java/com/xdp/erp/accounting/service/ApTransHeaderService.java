@@ -1373,6 +1373,12 @@ public class ApTransHeaderService {
                 result.add(resultLine);
             }
 
+            if (listDocumentReport.size() == 0) {
+                ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
+                resultLine.setTaxCategoryId(taxCategory);
+                result.add(resultLine);
+            }
+
             ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
             resultLine.setLevel(0);
             resultLine.setRevenueNonTax(sumRevenueAmount);
