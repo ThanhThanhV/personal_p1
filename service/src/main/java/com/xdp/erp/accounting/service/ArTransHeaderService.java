@@ -953,6 +953,7 @@ public class ArTransHeaderService {
         types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
         types.add(Constants.AR_DOC_TYPE.downPayment.v());
         types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
+        types.add(Constants.AR_DOC_TYPE.postWithClearing.v());
 
         var customerIdsQuery = new ArrayList<Long>();
 
