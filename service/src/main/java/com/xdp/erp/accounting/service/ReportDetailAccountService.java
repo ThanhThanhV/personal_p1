@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,16 +33,21 @@ public class ReportDetailAccountService {
     public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId) {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
         PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+        if(periodDTO == null) {
+            throw new BusinessException("period-not-found");
+        }
         List<PeriodDTO> listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, periodDTO.getId());
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
         AccountHistory accountHistory = getAccountHistoryInBeforePeriod(accountId, cid, listBeforeToPeriod);
 
-        if(accountHistory.getPtdDebitBalance().compareTo(BigDecimal.ZERO) != 0) {
-            reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdDebitBalance());
-        } else {
-            reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdCreditBalance());
+        if (accountHistory != null) {
+            if (accountHistory.getPtdDebitBalance().compareTo(BigDecimal.ZERO) != 0) {
+                reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdDebitBalance());
+            } else {
+                reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdCreditBalance());
+            }
         }
         BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;

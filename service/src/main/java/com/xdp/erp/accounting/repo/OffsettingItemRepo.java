@@ -33,8 +33,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "and th.postingType <> 2 " +
             "and oah.offsetStatus = 1 " +
             "and th.postingDate >= :startDate and th.postingDate <= :endDate " +
-            "and (th.editFromId is null " +
-            "or th.editFromId not in " +
-            "(select th2.id from GlTransHeader th2 where th2.companyId = :cid and th2.status = 1 and th2.postingType = 2))")
+            "and NOT EXISTS(select th2.id from GlTransHeader th2 " +
+            "where th2.companyId = :cid and th2.status = 1 and th2.editFromId = th.id and th2.postingType = 2)")
     List<OffsettingAccountItem> findOffsettingAccountInRange(Long cid, Date startDate, Date endDate);
 }

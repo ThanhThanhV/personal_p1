@@ -88,8 +88,8 @@ public class GlTransHeaderApi {
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create TransactionHeader with mutil Items"
-            , description = "Create single Transaction"
+    @Operation(summary = "Create Transaction"
+            , description = "Create Transaction"
             , tags = { "GlTransHeader"  }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"

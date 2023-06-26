@@ -71,10 +71,7 @@ public class GlTransHeaderService {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
-        if (request.getEditFromId() != null) {
-            obj.setEditFromId(request.getEditFromId());
-        }
-
+        obj.setEditFromId(request.getEditFromId());
         obj.setCompanyId(salePersonDTO.getCompanyCodeId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
@@ -575,8 +572,8 @@ public class GlTransHeaderService {
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
-
             }
+
 
             glTransDetails.setCompanyId(cid);
             glTransDetails.setCreateBy(uid);
@@ -629,13 +626,14 @@ public class GlTransHeaderService {
             throw new BusinessException("period_id_is_null");
         }
 
-        //funcId
-        if (Objects.isNull(request.getFuncId())) {
-            throw new BusinessException("func_id_is_null");
-        }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
             throw new BusinessException("func_type_id_is_null");
+        } else {
+            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v())
+                && Objects.isNull(request.getFuncId())) {
+                throw new BusinessException("func_type_id_is_not_null");
+            }
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {

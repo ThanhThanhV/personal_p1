@@ -763,14 +763,14 @@ public class ArTransHeaderService {
 
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
 
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
                         }
@@ -785,13 +785,6 @@ public class ArTransHeaderService {
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
-                            var arTransHeaderCancels = repo.findByCompanyIdAndDocumentNumber(cid, arTransHeader.getRootDocumentNumber());
-                            for (var arTransHeaderCancel : arTransHeaderCancels) {
-                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                arTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
-                                arTransHeaderCancel.setUpdateBy(uid);
-                                repo.save(arTransHeaderCancel);
-                            }
                             var arTransDetailOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransDetails.get().getArTransHeaderId(), Constants.ENTITY_ACTIVE);
                             for (var arTransDetailOther : arTransDetailOthers) {
                                 if (arTransDetailOther.getReferenceItemId() == null) {
@@ -799,6 +792,21 @@ public class ArTransHeaderService {
                                     arTransDetailOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     arTransDetailOther.setUpdateBy(uid);
                                     arTransDetailsRepo.save(arTransDetailOther);
+                                }
+                            }
+                            var arTransHeaderCancels = repo.findByCompanyIdAndDocumentNumber(cid, arTransHeader.getRootDocumentNumber());
+                            for (var arTransHeaderCancel : arTransHeaderCancels) {
+                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                arTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                arTransHeaderCancel.setUpdateBy(uid);
+                                repo.save(arTransHeaderCancel);
+
+                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
+                                    arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                    arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    arTransHeaderCancelsOther.setUpdateBy(uid);
+                                    arTransDetailsRepo.save(arTransHeaderCancelsOther);
                                 }
                             }
                             if (arTransDetails.get().getReferenceItemId() != null) {
@@ -817,13 +825,6 @@ public class ArTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                            var apTransHeaderCancels = apTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, arTransHeader.getRootDocumentNumber());
-                            for (var apTransHeaderCancel : apTransHeaderCancels) {
-                                apTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                apTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
-                                apTransHeaderCancel.setUpdateBy(uid);
-                                apTransHeaderRepo.save(apTransHeaderCancel);
-                            }
                             var apTransDetailOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransDetails.get().getApTransHeaderId(), Constants.ENTITY_ACTIVE);
                             for (var apTransDetailOther : apTransDetailOthers) {
                                 if (apTransDetailOther.getReferenceItemId() == null) {
@@ -831,6 +832,21 @@ public class ArTransHeaderService {
                                     apTransDetailOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     apTransDetailOther.setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransDetailOther);
+                                }
+                            }
+                            var apTransHeaderCancels = apTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, arTransHeader.getRootDocumentNumber());
+                            for (var apTransHeaderCancel : apTransHeaderCancels) {
+                                apTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                apTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                apTransHeaderCancel.setUpdateBy(uid);
+                                apTransHeaderRepo.save(apTransHeaderCancel);
+
+                                var apTransHeaderCancelsOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                for (var apTransHeaderCancelsOther : apTransHeaderCancelsOthers) {
+                                    apTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                    apTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    apTransHeaderCancelsOther.setUpdateBy(uid);
+                                    apTransDetailsRepo.save(apTransHeaderCancelsOther);
                                 }
                             }
                             if (apTransDetails.get().getReferenceItemId() != null) {
@@ -937,6 +953,7 @@ public class ArTransHeaderService {
         types.add(Constants.AR_DOC_TYPE.customerInvoice.v());
         types.add(Constants.AR_DOC_TYPE.downPayment.v());
         types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
+        types.add(Constants.AR_DOC_TYPE.postWithClearing.v());
 
         var customerIdsQuery = new ArrayList<Long>();
 
@@ -1339,7 +1356,7 @@ public class ArTransHeaderService {
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
-        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "2");
+        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "1");
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
@@ -1424,6 +1441,8 @@ public class ArTransHeaderService {
                     }
                 }
 
+                resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().multiply(BigDecimal.valueOf(-1)));
+                resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().multiply(BigDecimal.valueOf(-1)));
                 result.add(resultLine);
             }
 
@@ -1435,8 +1454,8 @@ public class ArTransHeaderService {
 
             SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
             resultLine.setLevel(0);
-            resultLine.setRevenueNonTax(sumRevenueAmount);
-            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+            resultLine.setRevenueNonTax(sumRevenueAmount.multiply(BigDecimal.valueOf(-1)));
+            resultLine.setGtgtHaveDeducted(sumGTGTAmount.multiply(BigDecimal.valueOf(-1)));
             resultLine.setTaxId(taxId);
             result.add(resultLine);
         }
