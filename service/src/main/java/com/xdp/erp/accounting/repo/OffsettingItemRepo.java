@@ -28,7 +28,10 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
                                                       Long accountId);
 
     @Query(value = "select oai from OffsettingAccountItem oai inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
-            "inner join GlTransHeader th on oah.transHeaderId = th.id where th.companyId = :cid and oah.offsetStatus = 1 " +
+            "inner join GlTransHeader th on oah.transHeaderId = th.id " +
+            "where th.companyId = :cid " +
+            "and th.postingType <> 2 " +
+            "and oah.offsetStatus = 1 " +
             "and th.postingDate >= :startDate and th.postingDate <= :endDate " +
             "and (th.editFromId is null " +
             "or th.editFromId not in " +
