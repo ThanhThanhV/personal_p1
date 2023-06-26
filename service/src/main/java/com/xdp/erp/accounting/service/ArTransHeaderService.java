@@ -1339,7 +1339,7 @@ public class ArTransHeaderService {
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
-        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "2");
+        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "1");
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
@@ -1424,6 +1424,8 @@ public class ArTransHeaderService {
                     }
                 }
 
+                resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().multiply(BigDecimal.valueOf(-1)));
+                resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().multiply(BigDecimal.valueOf(-1)));
                 result.add(resultLine);
             }
 
@@ -1435,8 +1437,8 @@ public class ArTransHeaderService {
 
             SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
             resultLine.setLevel(0);
-            resultLine.setRevenueNonTax(sumRevenueAmount);
-            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+            resultLine.setRevenueNonTax(sumRevenueAmount.multiply(BigDecimal.valueOf(-1)));
+            resultLine.setGtgtHaveDeducted(sumGTGTAmount.multiply(BigDecimal.valueOf(-1)));
             resultLine.setTaxId(taxId);
             result.add(resultLine);
         }
