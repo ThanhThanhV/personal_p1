@@ -96,7 +96,7 @@ public class OffsettingAccountApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity deleteOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+    protected ResponseEntity updateOffsetStatus(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
                                                 @PathVariable(value = "transHeaderId") Long transHeaderId) {
         try {
