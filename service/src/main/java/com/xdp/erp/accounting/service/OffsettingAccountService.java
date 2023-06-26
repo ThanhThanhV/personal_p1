@@ -26,6 +26,8 @@ import java.math.MathContext;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 public class OffsettingAccountService {
     private final GlTransHeaderRepo transHeaderRepo;
@@ -89,7 +91,7 @@ public class OffsettingAccountService {
                 .orElseThrow(() -> new BusinessException("Transaction header not found"));
 
         if(offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(offsettingRequest.getTransHeaderId(), 1)) {
-            throw new BusinessException("Offsetting already exist");
+            throw new BusinessException(errorMessage("offsetting_already_existed"));
         }
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
@@ -155,7 +157,7 @@ public class OffsettingAccountService {
             totalDebitRequest = totalDebitRequest.add(itemRequest.getLocalAmount());
         }
         if(totalDebitRequest.compareTo(totalDebit) != 0) {
-            throw new BusinessException("Invalid offsetting local amount");
+            throw new BusinessException(errorMessage("invalid_offsetting_total_local_amount"));
         }
 
         BigDecimal totalTransAmount = transDetailsDTOList.stream()
@@ -169,7 +171,7 @@ public class OffsettingAccountService {
             totalTransAmountRequest = totalTransAmountRequest.add(itemRequest.getTransactionAmount());
         }
         if(totalTransAmount.compareTo(totalTransAmountRequest) != 0) {
-            throw new BusinessException("Invalid offsetting transaction amount");
+            throw new BusinessException(errorMessage("invalid_offsetting_total_transaction_amount"));
         }
     }
 
@@ -221,7 +223,7 @@ public class OffsettingAccountService {
 
         for(Long accountId : accountIds) {
             if(amountTransDetailPerAccount.get(accountId).compareTo(amountRequestPerAccount.get(accountId)) != 0) {
-                throw new BusinessException("Invalid offsetting amount");
+                throw new BusinessException(errorMessage("invalid_offsetting_account_amount"));
             }
         }
     }
