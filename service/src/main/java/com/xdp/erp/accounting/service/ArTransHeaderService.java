@@ -1427,6 +1427,12 @@ public class ArTransHeaderService {
                 result.add(resultLine);
             }
 
+            if (listDocumentReport.size() == 0) {
+                SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
+                resultLine.setTaxId(taxId);
+                result.add(resultLine);
+            }
+
             SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
             resultLine.setLevel(0);
             resultLine.setRevenueNonTax(sumRevenueAmount);
