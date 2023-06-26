@@ -71,10 +71,7 @@ public class GlTransHeaderService {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
-        if (request.getEditFromId() != null) {
-            obj.setEditFromId(request.getEditFromId());
-        }
-
+        obj.setEditFromId(request.getEditFromId());
         obj.setCompanyId(salePersonDTO.getCompanyCodeId());
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
@@ -575,8 +572,8 @@ public class GlTransHeaderService {
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                 }
-
             }
+
 
             glTransDetails.setCompanyId(cid);
             glTransDetails.setCreateBy(uid);

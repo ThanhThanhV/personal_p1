@@ -1006,6 +1006,7 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.vendorInvoice.v());
         types.add(Constants.AP_DOC_TYPE.downPayment.v());
         types.add(Constants.AP_DOC_TYPE.outGoingPayment.v());
+        types.add(Constants.AP_DOC_TYPE.postWithClearing.v());
 
         var vendorIdQuery = new ArrayList<Long>();
 
