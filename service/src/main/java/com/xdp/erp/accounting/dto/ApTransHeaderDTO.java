@@ -75,7 +75,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Boolean internalTransaction;
 
-    private Integer internalUnit;
+    private Long internalUnit;
 
     private Long houseBankId;
 
