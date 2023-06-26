@@ -115,7 +115,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Boolean internalTransaction;
 
     @Column
-    private Integer internalUnit;
+    private Long internalUnit;
 
     @Column
     private Long houseBankId;

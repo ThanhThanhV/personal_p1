@@ -1318,6 +1318,10 @@ public class ApTransHeaderService {
 
         var listDocument = repo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
 
+        if (listDocument.size() == 0) {
+            throw new BusinessException(errorMessage("no_data_in_period"));
+        }
+
         for (var taxCategory : listTaxCategory) {
 
             var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
