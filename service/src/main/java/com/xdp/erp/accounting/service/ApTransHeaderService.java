@@ -921,12 +921,12 @@ public class ApTransHeaderService {
                             }
 
                             if (apTransDetails.get().getReferenceItemId() != null) {
-                                var apTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
+                                var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
                                 if (apTransDetailsRoot.isPresent()) {
                                     apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
                                     apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     apTransDetailsRoot.get().setUpdateBy(uid);
-                                    arTransDetailsRepo.save(apTransDetailsRoot.get());
+                                    apTransDetailsRepo.save(apTransDetailsRoot.get());
                                 }
                             }
 
