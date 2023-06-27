@@ -84,7 +84,7 @@ public class TrialBalanceService {
                             && ah.getPeriodId().equals(fromPeriodDTO.getId()))
                     .findFirst().orElse(null);
             if(accountHistoryFromPeriod == null) {
-                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO, cid, beforePeriod);
+                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO.getId(), cid, beforePeriod);
             }
             if(accountHistoryFromPeriod != null){
                 if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
@@ -151,14 +151,15 @@ public class TrialBalanceService {
         return trialBalanceDTO;
     }
 
-    private AccountHistory getAccountHistoryInBeforePeriod(AccountDTO accountDTO, Long cid,
-                                                           List<PeriodDTO> listBeforeFromPeriod) {
-        AccountHistory accountHistory;
-        do {
-            PeriodDTO beforePeriodDTO = listBeforeFromPeriod.get(0);
-            listBeforeFromPeriod.remove(beforePeriodDTO);
-            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountDTO.getId(), beforePeriodDTO.getId());
-        } while (accountHistory == null && !listBeforeFromPeriod.isEmpty());
+    private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
+                                                           List<PeriodDTO> listBeforePeriod) {
+        AccountHistory accountHistory = null;
+        for (PeriodDTO periodDTO : listBeforePeriod) {
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, periodDTO.getId());
+            if (accountHistory != null) {
+                break;
+            }
+        }
         return accountHistory;
     }
 }
