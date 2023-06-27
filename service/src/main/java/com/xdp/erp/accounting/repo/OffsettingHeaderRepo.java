@@ -12,14 +12,13 @@ import java.util.Date;
 public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHeader, Long> {
 
     @Query(value = "select " +
-            "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(oah.id, th.id, th.documentNumber, " +
+            "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
             "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, th.description," +
-            " (case when oah.offsetStatus is null then 0 else oah.offsetStatus end), th.exchangeRateId) " +
-            "from GlTransHeader th left join OffsettingAccountHeader oah on oah.transHeaderId = th.id " +
+            "th.exchangeRateId) " +
+            "from GlTransHeader th " +
             "where th.companyId = :cid and th.status = 1 " +
             "and th.transactionStage = :stage " +
             "and (coalesce(:documentTypeId, null) is null or th.documentTypeId = :documentTypeId)" +
-            "and (coalesce(:offsetStatus, null) is null or coalesce(oah.offsetStatus, 0) = :offsetStatus)" +
             "and (coalesce(:createdBy, null) is null or th.createBy = :createdBy)" +
             "and (:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%'))) " +
             "and (coalesce(:documentNumber, null) is null or th.documentNumber = :documentNumber) " +
@@ -30,15 +29,14 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
                                                        Integer stage,
                                                        String documentNumber,
                                                        Long documentTypeId,
-                                                       Integer offsetStatus,
                                                        String createdBy,
                                                        Pageable pageable);
     @Query(value = "select " +
-            "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(oah.id, th.id, th.documentNumber, " +
+            "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
             "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, th.description, " +
-            "(case when oah.offsetStatus is null then 0 else oah.offsetStatus end), th.exchangeRateId) " +
+            " th.exchangeRateId) " +
             "from GlTransHeader th left join OffsettingAccountHeader oah on oah.transHeaderId = th.id " +
-            "where th.companyId = :cid and th.status = 1 and th.transactionStage = :stage " +
+            "where th.companyId = :cid and th.status = 1 and oah.offsetStatus = 1 and th.transactionStage = :stage " +
             "and th.id = :transHeaderId")
     DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, Long transHeaderId, Integer stage);
 

@@ -12,7 +12,6 @@ import java.util.List;
 @NoArgsConstructor
 @Data
 public class DocumentOffsettingDTO {
-    private Long offsettingId;
     private Long transHeaderId;
     private String documentNumber;
     private Long fiscalYearId;
@@ -32,10 +31,9 @@ public class DocumentOffsettingDTO {
 
     private List<OffsettingAccountItemDTO> offsettingAccountItemDTOS;
 
-    public DocumentOffsettingDTO(Long offsettingId, Long transHeaderId, String documentNumber, Long fiscalYearId,
+    public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId,
                                  Long documentTypeId, Date postingDate, Long periodId, String createdBy,
-                                 String description, Integer statusOffsetting, Long exchangeRateId) {
-        this.offsettingId = offsettingId;
+                                 String description, Long exchangeRateId) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
         this.fiscalYearId = fiscalYearId;
@@ -44,7 +42,6 @@ public class DocumentOffsettingDTO {
         this.periodId = periodId;
         this.createdBy = createdBy;
         this.description = description;
-        this.statusOffsetting = statusOffsetting;
         this.exchangeRateId = exchangeRateId;
     }
 }
