@@ -32,18 +32,18 @@ public class ReportDetailAccountService {
 
     public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId) {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
-        PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
-        if(periodDTO == null) {
+        PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+        if(fromPeriodDTO == null) {
             throw new BusinessException("period-not-found");
         }
-        List<PeriodDTO> listBeforeToPeriod = erpMdModuleService.getBeforePeriod(cid, uid, periodDTO.getId());
+        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
         //sort Date desc in array
-        listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        AccountHistory accountHistory = getAccountHistoryInBeforePeriod(accountId, cid, listBeforeToPeriod);
+        AccountHistory accountHistory = getAccountHistoryInBeforePeriod(accountId, cid, listBeforeFromPeriod);
 
         if (accountHistory != null) {
-            if (!accountHistory.getPeriodId().equals(periodDTO.getId())) {
+            if (!accountHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
                 reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getEndBalance());
             } else {
                 if (accountHistory.getPtdDebitBalance().compareTo(BigDecimal.ZERO) != 0) {
@@ -85,13 +85,13 @@ public class ReportDetailAccountService {
 
     private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
                                                            List<PeriodDTO> listBeforePeriod) {
-        AccountHistory accountHistory;
-        List<PeriodDTO> periodDTOS = new ArrayList<>(listBeforePeriod);
-        do {
-            PeriodDTO beforePeriodDTO = periodDTOS.get(0);
-            periodDTOS.remove(beforePeriodDTO);
-            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, beforePeriodDTO.getId());
-        } while (accountHistory == null && !periodDTOS.isEmpty());
+        AccountHistory accountHistory = null;
+        for (PeriodDTO periodDTO : listBeforePeriod) {
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, periodDTO.getId());
+            if (accountHistory != null) {
+                break;
+            }
+        }
         return accountHistory;
     }
 
