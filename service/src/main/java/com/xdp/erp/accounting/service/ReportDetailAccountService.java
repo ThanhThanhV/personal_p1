@@ -43,10 +43,14 @@ public class ReportDetailAccountService {
         AccountHistory accountHistory = getAccountHistoryInBeforePeriod(accountId, cid, listBeforeToPeriod);
 
         if (accountHistory != null) {
-            if (accountHistory.getPtdDebitBalance().compareTo(BigDecimal.ZERO) != 0) {
-                reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdDebitBalance());
+            if (!accountHistory.getPeriodId().equals(periodDTO.getId())) {
+                reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getEndBalance());
             } else {
-                reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdCreditBalance());
+                if (accountHistory.getPtdDebitBalance().compareTo(BigDecimal.ZERO) != 0) {
+                    reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdDebitBalance());
+                } else {
+                    reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdCreditBalance());
+                }
             }
         }
         BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
