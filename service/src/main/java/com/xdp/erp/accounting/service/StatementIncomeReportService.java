@@ -204,8 +204,6 @@ public class StatementIncomeReportService {
     private StatementIncomeDTO getChildrenStatementIncome(StatementIncomeDTO statementIncomeDTO, List<AccountCriteriaDTO> accountCriteriaDTOS,
                                                     Long cid, List<AccountDTO> accountDTOS,
                                                     List<Long> periodIdsThisYear, List<Long> periodIdsPrevYear) {
-//        BigDecimal totalThisYearParent = BigDecimal.ZERO;
-//        BigDecimal totalPrevYearParent = BigDecimal.ZERO;
         List<StatementIncomeDTO> childStatementIncomeDTO = statementIncomeDTO.getChildStatementIncomeDTO();
         for (StatementIncomeDTO si : childStatementIncomeDTO) {
             List<AccountCriteriaDTO> accountCriteriaEachChild = accountCriteriaDTOS.stream()
@@ -215,12 +213,10 @@ public class StatementIncomeReportService {
             //calculate totalThisYear
             BigDecimal totalThisYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsThisYear, accountCriteriaEachChild);
             si.setTotalThisYear(totalThisYear);
-//            totalThisYearParent = totalThisYearParent.add(totalThisYear);
 
             //calculate totalPrevYear
             BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS, periodIdsPrevYear, accountCriteriaEachChild);
             si.setTotalPreviousYear(totalPrevYear);
-//            totalPrevYearParent = totalPrevYearParent.add(totalPrevYear);
 
             getChildrenStatementIncome(si, accountCriteriaDTOS, cid, accountDTOS, periodIdsThisYear,
                     periodIdsPrevYear);

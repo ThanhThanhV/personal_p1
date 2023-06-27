@@ -255,14 +255,18 @@ public class ReportCashFlowService {
         return total;
     }
 
-    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories){
+    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories, Long periodId){
         BigDecimal totalBalance = BigDecimal.ZERO;
         for (AccountHistory ah : accountHistories) {
             if (criteriaType == Constants.TYPE.openingBalance.v()) {
-                if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) > 0) {
-                    totalBalance = totalBalance.add(ah.getPtdDebitBalance());
+                if (ah.getPeriodId().equals(periodId)) {
+                    if (ah.getPtdDebitBalance().compareTo(BigDecimal.ZERO) > 0) {
+                        totalBalance = totalBalance.add(ah.getPtdDebitBalance());
+                    } else {
+                        totalBalance = totalBalance.add(ah.getPtdCreditBalance());
+                    }
                 } else {
-                    totalBalance = totalBalance.add(ah.getPtdCreditBalance());
+                    totalBalance = totalBalance.add(ah.getEndBalance());
                 }
             } else if (criteriaType == Constants.TYPE.closingBalance.v()) {
                 totalBalance = totalBalance.add(ah.getEndBalance());
@@ -275,16 +279,18 @@ public class ReportCashFlowService {
                                                           Integer type,
                                                           List<PeriodDTO> listBeforePeriod) {
         BigDecimal totalAmount = BigDecimal.ZERO;
+        //Current period
+        PeriodDTO periodDTO = listBeforePeriod.get(0);
+
         //get account code from list all account
         List<AccountHistory> accountHistories = new ArrayList<>();
         for (Long id : accountIds) {
-            //ky cuoi
             AccountHistory accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(id, cid, listBeforePeriod);
             if (accountHistoryFromPeriod != null) {
                 accountHistories.add(accountHistoryFromPeriod);
             }
         }
-        BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories);
+        BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories, periodDTO.getId());
         totalAmount = totalAmount.add(totalPerCriteria);
         return totalAmount;
     }
@@ -292,13 +298,13 @@ public class ReportCashFlowService {
 
     private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
                                                            List<PeriodDTO> listBeforePeriod) {
-        AccountHistory accountHistory;
-        List<PeriodDTO> periodDTOS = new ArrayList<>(listBeforePeriod);
-        do {
-            PeriodDTO beforePeriodDTO = periodDTOS.get(0);
-            periodDTOS.remove(beforePeriodDTO);
-            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, beforePeriodDTO.getId());
-        } while (accountHistory == null && !periodDTOS.isEmpty());
+        AccountHistory accountHistory = null;
+        for (PeriodDTO periodDTO : listBeforePeriod) {
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, periodDTO.getId());
+            if (accountHistory != null) {
+                break;
+            }
+        }
         return accountHistory;
     }
 

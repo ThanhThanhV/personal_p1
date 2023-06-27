@@ -1,15 +1,16 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.repo.AccountBalanceRepo;
+import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional
@@ -20,10 +21,13 @@ public class AccountBalanceService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService) {
+    private final AccountHistoryRepo accountHistoryRepo;
+
+    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo) {
         this.repo = repo;
 
         this.erpMdModuleService = erpMdModuleService;
+        this.accountHistoryRepo = accountHistoryRepo;
     }
 
     public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId) {
@@ -39,54 +43,76 @@ public class AccountBalanceService {
         // lay ky ke toan theo ngay fromDate
         var periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
-        // lay so du cuoi ky
+        List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, periodDTO.getId());
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        // lay so phat sinh trong ky
         var transactionAmount = repo.transactionAmount(cid, listAccountIds, sobId, fromDate, toDate);
         // lay so du dau ky
-        var beginningBalance = repo.beginningBalance(cid, periodDTO.getId(), listAccountIds);
+//        var beginningBalance = repo.beginningBalance(cid, periodDTO.getId(), listAccountIds);
 
         for (var account : listAccount) {
 
             var accountBalanceDTO = new AccountBalanceDTO();
 
-            double transactionDrAmount = 0.0;
-            double transactionCrAmount = 0.0;
-            double openingBalance = 0.0;
+            BigDecimal transactionDrAmount = BigDecimal.ZERO;
+            BigDecimal transactionCrAmount = BigDecimal.ZERO;
+            BigDecimal openingBalance = BigDecimal.ZERO;
             var obType = 0;
             var cbType = 0;
             for (var transaction : transactionAmount) {
                 if (transaction.get("accountId").equals(account.getId())) {
-                    transactionDrAmount = Double.valueOf(transaction.get("transactionDrAmount").toString()) ;
-                    transactionCrAmount = Double.valueOf(transaction.get("transactionCrAmount").toString());
+                    transactionDrAmount = BigDecimal.valueOf(Double.parseDouble(transaction.get("transactionDrAmount").toString()));
+                    transactionCrAmount = BigDecimal.valueOf(Double.parseDouble(transaction.get("transactionCrAmount").toString()));
                 }
             }
-            for (var beginning : beginningBalance) {
-                if (beginning.get("accountId").equals(account.getId())) {
-                    openingBalance = Double.valueOf(beginning.get("OpeningBalance").toString());
-                    obType = (int) beginning.get("obType");
+            AccountHistory accountHistory = getAccountHistoryInBeforePeriod(account.getId(), cid, listBeforeFromPeriod);
+            if (accountHistory != null) {
+                if (accountHistory.getPeriodId().equals(periodDTO.getId())) {
+                    if(!Objects.equals(accountHistory.getPtdDebitBalance(), BigDecimal.ZERO)) {
+                        openingBalance = accountHistory.getPtdDebitBalance();
+                    } else {
+                        openingBalance = accountHistory.getPtdCreditBalance();
+                    }
+                } else {
+                    openingBalance = accountHistory.getEndBalance();
                 }
             }
             //du cuoi ky
-            double closingBalance = 0.0;
-            closingBalance = openingBalance + transactionDrAmount - Math.abs(transactionCrAmount);
+            BigDecimal closingBalance;
+            closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount.abs());
 
             //no/co cuoi ky
-            if (closingBalance > 0) {
+            if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
                 cbType = 1;
-            } else if (closingBalance < 0){
+            } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0){
                 cbType = 2;
             }
             
             accountBalanceDTO.setAccountId(account.getId());
             accountBalanceDTO.setAccountCode(account.getAccountCode());
             accountBalanceDTO.setAccountName(account.getAccountName());
-            accountBalanceDTO.setOpeningBalance(BigDecimal.valueOf(openingBalance));
-            accountBalanceDTO.setTransactionDrAmount(BigDecimal.valueOf(transactionDrAmount));
-            accountBalanceDTO.setTransactionCrAmount(BigDecimal.valueOf(transactionCrAmount));
-            accountBalanceDTO.setClosingBalance(BigDecimal.valueOf(closingBalance));
+            accountBalanceDTO.setOpeningBalance(openingBalance);
+            accountBalanceDTO.setTransactionDrAmount(transactionDrAmount);
+            accountBalanceDTO.setTransactionCrAmount(transactionCrAmount);
+            accountBalanceDTO.setClosingBalance(closingBalance);
             accountBalanceDTO.setObType(obType);
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
         return result;
+    }
+
+    private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
+                                                           List<PeriodDTO> listBeforePeriod) {
+        AccountHistory accountHistory = null;
+        for (PeriodDTO periodDTO : listBeforePeriod) {
+            accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, periodDTO.getId());
+            if (accountHistory != null) {
+                break;
+            }
+        }
+        return accountHistory;
     }
 }
