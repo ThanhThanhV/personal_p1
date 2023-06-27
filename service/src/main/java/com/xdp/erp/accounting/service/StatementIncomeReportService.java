@@ -133,7 +133,9 @@ public class StatementIncomeReportService {
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getFromAccountId())
                             && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
                     .findFirst().orElse(new AccountDTO()).getRefAccountCode();
-
+            if (fromAccountCode == null) {
+                continue;
+            }
             Long toAccountCode = accountDTOS.stream()
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())
                             && acc.getId().equals(accountCriteriaDTO.getToAccountId()))
