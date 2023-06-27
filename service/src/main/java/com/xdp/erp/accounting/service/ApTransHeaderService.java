@@ -261,9 +261,13 @@ public class ApTransHeaderService {
         for (ApTransDetailDTO apItem : request.getItems()) {
             //validate credit - debit = 0
             if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(apItem.getLocalAmount());
+                if (apItem.getLocalAmount() != null) {
+                    debit = debit.add(apItem.getLocalAmount());
+                }
             } else {
-                credit = credit.add(apItem.getLocalAmount());
+                if (apItem.getLocalAmount() != null) {
+                    credit = credit.add(apItem.getLocalAmount());
+                }
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
@@ -535,9 +539,13 @@ public class ApTransHeaderService {
         for (ApTransDetailDTO apItem : request.getItems()) {
             //validate credit - debit = 0
             if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(apItem.getBaseAmount());
+                if (apItem.getBaseAmount() != null) {
+                    debit = debit.add(apItem.getBaseAmount());
+                }
             } else {
-                credit = credit.add(apItem.getBaseAmount());
+                if (apItem.getBaseAmount() != null) {
+                    credit = credit.add(apItem.getBaseAmount());
+                }
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {

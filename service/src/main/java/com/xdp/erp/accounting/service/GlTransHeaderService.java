@@ -15,7 +15,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -186,9 +185,13 @@ public class GlTransHeaderService {
         for (GlTransDetailsDTO glItem : request.getItems()) {
             //validate credit - debit = 0
             if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(glItem.getTransactionAmount());
+                if (glItem.getTransactionAmount() != null) {
+                    debit = debit.add(glItem.getTransactionAmount());
+                }
             } else {
-                credit = credit.add(glItem.getTransactionAmount());
+                if (glItem.getTransactionAmount() != null) {
+                    credit = credit.add(glItem.getTransactionAmount());
+                }
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
@@ -568,9 +571,14 @@ public class GlTransHeaderService {
         for (GlTransDetailsDTO glItem : request.getItems()) {
             //validate credit - debit = 0
             if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(glItem.getTransactionAmount());
+                if (glItem.getTransactionAmount() != null) {
+                    debit = debit.add(glItem.getTransactionAmount());
+                }
             } else {
-                credit = credit.add(glItem.getTransactionAmount());
+                if (glItem.getTransactionAmount() != null) {
+                    credit = credit.add(glItem.getTransactionAmount());
+                }
+
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
@@ -687,9 +695,13 @@ public class GlTransHeaderService {
         for (GlTransDetailsDTO glItem : request.getItems()) {
             //validate credit - debit = 0
             if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(glItem.getTransactionAmount());
+                if (glItem.getTransactionAmount() != null) {
+                    debit = debit.add(glItem.getTransactionAmount());
+                }
             } else {
-                credit = credit.add(glItem.getTransactionAmount());
+                if (glItem.getTransactionAmount() != null) {
+                    credit = credit.add(glItem.getTransactionAmount());
+                }
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
