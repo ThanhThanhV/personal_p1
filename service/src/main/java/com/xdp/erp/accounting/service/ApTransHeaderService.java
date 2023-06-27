@@ -298,14 +298,34 @@ public class ApTransHeaderService {
                     ApTransDetails item = ApTransDetails.of(cid, uid, itemDTO);
                     item.setApTransHeaderId(obj.getId());
 
-                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        if (item.getLocalAmount() != null) {
-                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            if (item.getLocalAmount() != null) {
+                                item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (item.getBaseAmount() != null) {
+                                item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
                         }
-                        if (item.getBaseAmount() != null) {
+                    }
+                    else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                        //RecordType 1 -> 2 || RecordType 2 -> 1
+                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                        }else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                        }
+
+                    } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+                        //RecordType 1 -> - || RecordType 2 -> +
+                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
+
 
                     item.setCompanyId(cid);
                     item.setCreateBy(uid);
@@ -328,11 +348,30 @@ public class ApTransHeaderService {
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
 
-                    if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        if (existItems.getLocalAmount() != null) {
-                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                    if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+                        if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            if (existItems.getLocalAmount() != null) {
+                                existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                            if (existItems.getBaseAmount() != null) {
+                                existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
                         }
-                        if (existItems.getBaseAmount() != null) {
+                    }
+                    else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                        //RecordType 1 -> 2 || RecordType 2 -> 1
+                        if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            existItems.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
+                        }else if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            existItems.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                        }
+
+                    } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+                        //RecordType 1 -> - || RecordType 2 -> +
+                        if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
@@ -816,12 +855,26 @@ public class ApTransHeaderService {
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
+                        var arTransHeaderToGls = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
+                        for (var arTransHeaderToGl : arTransHeaderToGls) {
+                            arTransHeaderToGl.setFiscalYearId(glHeaderDTO.getFiscalYearId());
+                            arTransHeaderToGl.setFromCurrencyId(glHeaderDTO.getFromCurrencyId());
+                            arTransHeaderToGl.setUpdateBy(uid);
+                            arTransHeaderRepo.save(arTransHeaderToGl);
+                        }
 
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
+                        }
+                        var apTransHeaderToGls = repo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
+                        for (var apTransHeaderToGl : apTransHeaderToGls) {
+                            apTransHeaderToGl.setFiscalYearId(glHeaderDTO.getFiscalYearId());
+                            apTransHeaderToGl.setFromCurrencyId(glHeaderDTO.getFromCurrencyId());
+                            apTransHeaderToGl.setUpdateBy(uid);
+                            repo.save(apTransHeaderToGl);
                         }
                     }
                     /**
@@ -1032,7 +1085,15 @@ public class ApTransHeaderService {
 
                 var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
 
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatus(cid, apTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN);
+                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
+                    (cid
+                    , apTrans.getId()
+                    , listAccountIds
+                    , Constants.ENTITY_ACTIVE
+                    , Constants.BLOCK_STATUS_OPEN
+                    , Constants.CONTRA_STATUS_OPEN
+                    , apTrans.getVendorId()
+                    );
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
 
