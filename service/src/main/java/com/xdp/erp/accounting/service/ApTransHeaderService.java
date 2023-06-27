@@ -863,12 +863,12 @@ public class ApTransHeaderService {
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
-                        var arTransHeaderToGls = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
-                        for (var arTransHeaderToGl : arTransHeaderToGls) {
-                            arTransHeaderToGl.setFiscalYearId(glHeaderDTO.getFiscalYearId());
-                            arTransHeaderToGl.setFromCurrencyId(glHeaderDTO.getFromCurrencyId());
-                            arTransHeaderToGl.setUpdateBy(uid);
-                            arTransHeaderRepo.save(arTransHeaderToGl);
+                        var arTransHeaderToGl = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
+                        if (arTransHeaderToGl.isPresent()) {
+                            arTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
+                            arTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
+                            arTransHeaderToGl.get().setUpdateBy(uid);
+                            arTransHeaderRepo.save(arTransHeaderToGl.get());
                         }
 
                         if (apTransDetails.isPresent()) {
@@ -877,58 +877,18 @@ public class ApTransHeaderService {
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
                         }
-                        var apTransHeaderToGls = repo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
-                        for (var apTransHeaderToGl : apTransHeaderToGls) {
-                            apTransHeaderToGl.setFiscalYearId(glHeaderDTO.getFiscalYearId());
-                            apTransHeaderToGl.setFromCurrencyId(glHeaderDTO.getFromCurrencyId());
-                            apTransHeaderToGl.setUpdateBy(uid);
-                            repo.save(apTransHeaderToGl);
+                        var apTransHeaderToGl = repo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
+                        if (apTransHeaderToGl.isPresent()) {
+                            apTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
+                            apTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
+                            apTransHeaderToGl.get().setUpdateBy(uid);
+                            repo.save(apTransHeaderToGl.get());
                         }
                     }
                     /**
                      * process clearing status when cancel transaction
                      **/
                     if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
-                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
-                        if (arTransDetails.isPresent()) {
-                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                            arTransDetails.get().setUpdateBy(uid);
-                            arTransDetailsRepo.save(arTransDetails.get());
-                            var arTransDetailOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransDetails.get().getArTransHeaderId(), Constants.ENTITY_ACTIVE);
-                            for (var arTransDetailOther : arTransDetailOthers) {
-                                if (arTransDetailOther.getReferenceItemId() == null) {
-                                    arTransDetailOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                                    arTransDetailOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                    arTransDetailOther.setUpdateBy(uid);
-                                    arTransDetailsRepo.save(arTransDetailOther);
-                                }
-                            }
-                            var arTransHeaderCancels = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
-                            for (var arTransHeaderCancel : arTransHeaderCancels) {
-                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                arTransHeaderCancel.setRootDocumentNumber(apTransHeader.getDocumentNumber());
-                                arTransHeaderCancel.setUpdateBy(uid);
-                                arTransHeaderRepo.save(arTransHeaderCancel);
-
-                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
-                                for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
-                                    arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                                    arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                    arTransHeaderCancelsOther.setUpdateBy(uid);
-                                    arTransDetailsRepo.save(arTransHeaderCancelsOther);
-                                }
-                            }
-                            if (arTransDetails.get().getReferenceItemId() != null) {
-                                var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
-                                if (arTransDetailsRoot.isPresent()) {
-                                    arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-                                    arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                    arTransDetailsRoot.get().setUpdateBy(uid);
-                                    arTransDetailsRepo.save(arTransDetailsRoot.get());
-                                }
-                            }
-                        }
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -959,6 +919,7 @@ public class ApTransHeaderService {
                                     apTransDetailsRepo.save(apTransHeaderCancelsOther);
                                 }
                             }
+
                             if (apTransDetails.get().getReferenceItemId() != null) {
                                 var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
                                 if (apTransDetailsRoot.isPresent()) {
@@ -966,6 +927,32 @@ public class ApTransHeaderService {
                                     apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     apTransDetailsRoot.get().setUpdateBy(uid);
                                     apTransDetailsRepo.save(apTransDetailsRoot.get());
+                                }
+                            }
+
+                            var arTransHeaderCancels = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
+                            for (var arTransHeaderCancel : arTransHeaderCancels) {
+                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                arTransHeaderCancel.setRootDocumentNumber(apTransHeader.getDocumentNumber());
+                                arTransHeaderCancel.setUpdateBy(uid);
+                                arTransHeaderRepo.save(arTransHeaderCancel);
+
+                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
+                                    arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                    arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    arTransHeaderCancelsOther.setUpdateBy(uid);
+                                    arTransDetailsRepo.save(arTransHeaderCancelsOther);
+
+                                    var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransHeaderCancelsOther.getReferenceItemId());
+                                    if (arTransDetailsRoot.isPresent()) {
+                                        if (arTransDetailsRoot.isPresent()) {
+                                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                            arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                            arTransDetailsRoot.get().setUpdateBy(uid);
+                                            arTransDetailsRepo.save(arTransDetailsRoot.get());
+                                        }
+                                    }
                                 }
                             }
                         }

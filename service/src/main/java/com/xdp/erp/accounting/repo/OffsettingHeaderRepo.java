@@ -18,6 +18,7 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "from GlTransHeader th " +
             "where th.companyId = :cid and th.status = 1 " +
             "and th.transactionStage = :stage " +
+            "and (oah.status is null or oah.status = 1) " +
             "and (coalesce(:documentTypeId, null) is null or th.documentTypeId = :documentTypeId)" +
             "and (coalesce(:createdBy, null) is null or th.createBy = :createdBy)" +
             "and (:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%'))) " +
@@ -41,10 +42,10 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
     DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, Long transHeaderId, Integer stage);
 
     @Query(value = "select case when count(oah) > 0 then true else false end from OffsettingAccountHeader oah " +
-            "where oah.transHeaderId = :transHeaderId and oah.offsetStatus = :offsetStatus")
-    boolean existByTransHeaderIdAndOffsetStatus(Long transHeaderId, Integer offsetStatus);
+            "where oah.transHeaderId = :transHeaderId and oah.status = :status")
+    boolean existByTransHeaderIdAndOffsetStatus(Long transHeaderId, Integer status);
 
     @Query(value = "select oah from OffsettingAccountHeader oah " +
-            "where oah.companyId = :cid and oah.transHeaderId = :transHeaderId")
+            "where oah.companyId = :cid and oah.status = 1 and oah.transHeaderId = :transHeaderId")
     OffsettingAccountHeader findByCompanyIdAndTransHeaderId(Long cid, Long transHeaderId);
 }

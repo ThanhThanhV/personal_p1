@@ -248,7 +248,7 @@ public class OffsettingAccountService {
         if(offsettingAccountHeader == null) {
             throw new BusinessException("Offsetting not found");
         }
-        offsettingAccountHeader.setOffsetStatus(0);
+        offsettingAccountHeader.setStatus(0);
         offsettingAccountHeader.setUpdateBy(uid);
         offsettingHeaderRepo.save(offsettingAccountHeader);
     }
