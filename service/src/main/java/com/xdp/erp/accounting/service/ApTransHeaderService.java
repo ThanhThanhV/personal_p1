@@ -855,12 +855,26 @@ public class ApTransHeaderService {
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
+                        var arTransHeaderToGls = arTransHeaderRepo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
+                        for (var arTransHeaderToGl : arTransHeaderToGls) {
+                            arTransHeaderToGl.setFiscalYearId(glHeaderDTO.getFiscalYearId());
+                            arTransHeaderToGl.setFromCurrencyId(glHeaderDTO.getFromCurrencyId());
+                            arTransHeaderToGl.setUpdateBy(uid);
+                            arTransHeaderRepo.save(arTransHeaderToGl);
+                        }
 
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
+                        }
+                        var apTransHeaderToGls = repo.findByCompanyIdAndDocumentNumber(cid, apTransHeader.getRootDocumentNumber());
+                        for (var apTransHeaderToGl : apTransHeaderToGls) {
+                            apTransHeaderToGl.setFiscalYearId(glHeaderDTO.getFiscalYearId());
+                            apTransHeaderToGl.setFromCurrencyId(glHeaderDTO.getFromCurrencyId());
+                            apTransHeaderToGl.setUpdateBy(uid);
+                            repo.save(apTransHeaderToGl);
                         }
                     }
                     /**
