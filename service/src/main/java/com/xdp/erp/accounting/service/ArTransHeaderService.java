@@ -227,9 +227,13 @@ public class ArTransHeaderService {
         for (ArTransDetailsDTO arItem : request.getItems()) {
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(arItem.getLocalAmount());
+                if (arItem.getLocalAmount() != null) {
+                    debit = debit.add(arItem.getLocalAmount());
+                }
             } else {
-                credit = credit.add(arItem.getLocalAmount());
+                if (arItem.getLocalAmount() != null) {
+                    credit = credit.add(arItem.getLocalAmount());
+                }
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
@@ -491,9 +495,13 @@ public class ArTransHeaderService {
         for (ArTransDetailsDTO arItem : request.getItems()) {
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debit = debit.add(arItem.getBaseAmount());
+                if (arItem.getBaseAmount() != null) {
+                    debit = debit.add(arItem.getBaseAmount());
+                }
             } else {
-                credit = credit.add(arItem.getBaseAmount());
+                if (arItem.getBaseAmount() != null) {
+                    credit = credit.add(arItem.getBaseAmount());
+                }
             }
         }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
