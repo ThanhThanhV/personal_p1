@@ -15,7 +15,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
 
-    List<ApTransHeader> findByCompanyIdAndDocumentNumber(long cid, String documentNumber);
+    List<ApTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(long cid, Long id);
 
