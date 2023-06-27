@@ -37,6 +37,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             ", cld.dueDate as dueDate " +
             ", cld.customerId as customerId " +
             ", cld.vendorId as vendorId " +
+            ", clh.customerId as customerIdHeader " +
             ", cld.baseAmount as baseAmount " +
             ", cld.localAmount as localAmount " +
             ", cld.description as description " +
@@ -80,6 +81,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             ", cld.dueDate as dueDate " +
             ", cld.customerId as customerId " +
             ", cld.vendorId as vendorId " +
+            ", clh.vendorId as vendorIdHeader " +
             ", cld.baseAmount as baseAmount " +
             ", cld.localAmount as localAmount " +
             ", cld.description as description " +

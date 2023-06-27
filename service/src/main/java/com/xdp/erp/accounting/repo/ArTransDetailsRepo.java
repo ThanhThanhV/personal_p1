@@ -31,6 +31,12 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             , Long customerId
             );
 
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndCustomerId
+            (Long cid
+            , Long arTransId
+            , Long customerId
+            );
+
 
     @Query(value = "select a " +
             " from ArTransDetails a " +
