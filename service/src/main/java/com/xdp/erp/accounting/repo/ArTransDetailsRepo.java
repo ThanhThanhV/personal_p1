@@ -21,7 +21,15 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status, Integer clearingStatus);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndBlockStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status, Integer blockStatus);
-    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status,Integer blockStatus, Integer clearingStatus);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndCustomerId
+            (Long cid
+            , Long arTransId
+            , List<Long> accountIds
+            , Integer status
+            ,Integer blockStatus
+            , Integer clearingStatus
+            , Long customerId
+            );
 
 
     @Query(value = "select a " +

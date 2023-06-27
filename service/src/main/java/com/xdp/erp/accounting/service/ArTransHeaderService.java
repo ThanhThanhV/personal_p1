@@ -1019,7 +1019,15 @@ public class ArTransHeaderService {
 
             for (ArTransHeader arTrans : listArTrans) {
 
-                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatus(cid, arTrans.getId(), listAccountIds, Constants.ENTITY_ACTIVE, Constants.BLOCK_STATUS_OPEN, Constants.CONTRA_STATUS_OPEN);
+                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndCustomerId
+                    (cid
+                    , arTrans.getId()
+                    , listAccountIds
+                    , Constants.ENTITY_ACTIVE
+                    , Constants.BLOCK_STATUS_OPEN
+                    , Constants.CONTRA_STATUS_OPEN
+                    , arTrans.getCustomerId()
+                    );
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTrans.getId())).findFirst().orElse(new Invoice());
 
