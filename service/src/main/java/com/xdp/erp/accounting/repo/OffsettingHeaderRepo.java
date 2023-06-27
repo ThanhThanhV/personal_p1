@@ -44,7 +44,7 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
     DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, Long transHeaderId, Integer stage);
 
     @Query(value = "select case when count(oah) > 0 then true else false end from OffsettingAccountHeader oah " +
-            "where oah.transHeaderId = :transHeaderId and oah.status = 1")
+            "where oah.transHeaderId = :transHeaderId and oah.status = :status")
     boolean existByTransHeaderIdAndOffsetStatus(Long transHeaderId, Integer status);
 
     @Query(value = "select oah from OffsettingAccountHeader oah " +
