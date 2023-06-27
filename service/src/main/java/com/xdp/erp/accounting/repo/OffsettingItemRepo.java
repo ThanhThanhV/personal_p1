@@ -11,7 +11,7 @@ import java.util.List;
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
     @Query(value = "select oai from OffsettingAccountItem oai " +
             "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
-            "where oah.offsetStatus = 1 and oai.companyId = :cid and oai.offsetHeaderId = :offsettingId")
+            "where oah.status = 1 and oah.offsetStatus = 1 and oai.companyId = :cid and oai.offsetHeaderId = :offsettingId")
     List<OffsettingAccountItem> findByOffsettingAccountId(Long cid, Long offsettingId);
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
@@ -19,7 +19,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "oai.creditAcct, oai.debitAcct, th.postingType) " +
             "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
             "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
-            "where th.companyId = :cid and oah.offsetStatus = 1 " +
+            "where th.companyId = :cid and oah.status = 1 and oah.offsetStatus = 1 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +
             "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) order by th.postingDate asc")
@@ -31,7 +31,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid " +
             "and th.postingType <> 2 " +
-            "and oah.offsetStatus = 1 " +
+            "and oah.status = 1 and oah.offsetStatus = 1 " +
             "and th.postingDate >= :startDate and th.postingDate <= :endDate " +
             "and NOT EXISTS(select th2.id from GlTransHeader th2 " +
             "where th2.companyId = :cid and th2.status = 1 and th2.editFromId = th.id and th2.postingType = 2)")
