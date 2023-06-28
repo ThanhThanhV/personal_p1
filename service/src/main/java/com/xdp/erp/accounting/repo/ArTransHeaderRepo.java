@@ -252,4 +252,33 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("listTaxIds") List<Long> listTaxIds
     );
 
+    @Query(value = "select ath.id as id " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.postingDate as postingDate " +
+            ", ath.description as description " +
+            ", atd.baseAmount as baseAmount " +
+            ", atd.localAmount as localAmount " +
+            ", ath.customerId as customerIdHeader " +
+            ", atd.customerId as customerIdHeaderDetail " +
+            " from ArTransHeader ath " +
+            " inner join ArTransDetails atd on atd.arTransHeaderId = ath.id and atd.status = 1 " +
+            " where ath.companyId = :companyId " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
+            " and ath.customerId = :customerId" +
+//            " and atd.customerId = :customerId" +
+            " and atd.accountId = :accountId" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+
+    List<Map<String, Object>> TrialBalanceDetailReport(
+            @Param("companyId") Long cid
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("customerId") Long customerId
+            , @Param("accountId") Long accountId
+    );
+
 }
