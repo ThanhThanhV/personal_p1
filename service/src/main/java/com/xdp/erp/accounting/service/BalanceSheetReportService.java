@@ -153,7 +153,7 @@ public class BalanceSheetReportService {
                 .findFirst().orElse(new AccountDTO()).getRefAccountCode();
 
         if (Objects.isNull(fromAccountCode)) {
-            return new ArrayList<>();
+            throw new BusinessException("Not-found-from-account-code-in-criteria");
         }
         Long toAccountCode = accountDTOS.stream()
                 .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())

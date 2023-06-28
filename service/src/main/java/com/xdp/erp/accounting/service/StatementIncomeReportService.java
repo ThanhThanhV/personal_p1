@@ -134,7 +134,7 @@ public class StatementIncomeReportService {
                             && acc.getId().equals(accountCriteriaDTO.getFromAccountId()))
                     .findFirst().orElse(new AccountDTO()).getRefAccountCode();
             if (fromAccountCode == null) {
-                continue;
+                throw new BusinessException("Not-found-from-account-code");
             }
             Long toAccountCode = accountDTOS.stream()
                     .filter(acc -> Objects.nonNull(accountCriteriaDTO.getToAccountId())

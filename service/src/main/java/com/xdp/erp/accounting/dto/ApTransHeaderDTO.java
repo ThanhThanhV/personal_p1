@@ -89,7 +89,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Date baseLineDate;
 
-    private Long approveBy;
+    private String approveBy;
 
     private Date approveDate;
 
@@ -127,7 +127,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .salePersonId(request.getSalePersonId())
                 .sobId(request.getSobId())
                 .postingType(request.getPostingType())
-                .approvedBy(request.getApproveBy())
+//                .approvedBy(request.getApproveBy())
                 .approvedDate(request.getApproveDate())
                 .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())

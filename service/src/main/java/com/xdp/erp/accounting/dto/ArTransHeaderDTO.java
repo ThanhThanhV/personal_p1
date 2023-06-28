@@ -86,7 +86,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long internalUnit;
 
-    private Long approvedBy;
+    private String approvedBy;
 
     private Date approvedDate;
 
@@ -133,7 +133,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .sobId(request.getSobId())
                 .postingType(request.getPostingType())
                 .exchangeRate(request.getExchangeRate())
-                .approvedBy(request.getApprovedBy())
+//                .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())

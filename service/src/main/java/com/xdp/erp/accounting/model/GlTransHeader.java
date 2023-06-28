@@ -81,7 +81,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private Long funcId;
 
     @Column
-    private Long approvedBy;
+    private String approvedBy;
 
     @Column
     private Date approvedDate;

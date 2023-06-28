@@ -56,7 +56,7 @@ public class ApDocumentDTO extends XDPBaseDTO {
 
     private Boolean isClearing;
 
-    private Long approvedBy;
+    private String approvedBy;
 
     private Date approvedDate;
 

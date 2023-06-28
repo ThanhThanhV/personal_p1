@@ -1,0 +1,34 @@
+package com.xdp.erp.accounting.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import javax.persistence.Column;
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class ArTrialBalanceDetailReportDTO {
+
+    private String documentNumber;
+
+    private Date postingDate;
+
+    private String description;
+
+    private Long offsetAccountId;
+
+    private BigDecimal debitAmount = BigDecimal.ZERO;
+
+    private BigDecimal creditAmount = BigDecimal.ZERO;
+
+    private String noted;
+
+    private Long customerId;
+
+}

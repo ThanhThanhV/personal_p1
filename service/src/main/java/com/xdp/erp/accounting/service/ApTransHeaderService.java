@@ -191,29 +191,30 @@ public class ApTransHeaderService {
                 var amountTotalPayment = BigDecimal.ZERO;
 
                 for (var paymentDetails : listDetails) {
-                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
-                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
-                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
-                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-                        }
-                    } else {
-                        amount = amount.add(paymentDetails.getLocalAmount());
+//                    if (paymentDetails.getDocumentNumberHeader() != null) {
+                    var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
+                    if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
+                        amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                    } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
+                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
+//                    } else {
+//                        amount = amount.add(paymentDetails.getLocalAmount());
+//                    }
                 }
 
                 apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
                 if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
                     apDocument.setPrepaidAmount(amountPrepaid);
                     apDocument.setTotalPaymentAmount(amountTotalPayment);
-                } else {
-                    if (apDocument.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
-                        apDocument.setPrepaidAmount(amount);
-                    } else {
-                        apDocument.setTotalPaymentAmount(amount);
-                    }
                 }
+//                else {
+//                    if (apDocument.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
+//                        apDocument.setPrepaidAmount(amount);
+//                    } else {
+//                        apDocument.setTotalPaymentAmount(amount);
+//                    }
+//                }
 
                 if (!invoice.isNew()) {
                     apDocument.setInvoiceId(invoice.getId());
@@ -314,14 +315,13 @@ public class ApTransHeaderService {
                                 item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
-                    }
-                    else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                    } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
                         //RecordType 1 -> 2 || RecordType 2 -> 1
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                             item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                        }else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        } else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                             item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                         }
 
@@ -364,14 +364,13 @@ public class ApTransHeaderService {
                                 existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
-                    }
-                    else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+                    } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
                         //RecordType 1 -> 2 || RecordType 2 -> 1
                         if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                             existItems.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                             existItems.setLocalAmount(existItems.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
-                        }else if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        } else if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                             existItems.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                         }
 
@@ -732,7 +731,7 @@ public class ApTransHeaderService {
         if (!request.getStage().equals(apTransHeader.getTransStage())) {
 
             //change stage AR
-            if (apTransHeader.getApDocType() == Constants.AR_DOC_TYPE.postWithClearing.v()) {
+            if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.postWithClearing.v()) {
                 var arTransHeader = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId()).orElse(new ArTransHeader());
                 if (arTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
                     arTransHeader.setTransStage(request.getStage());
@@ -771,7 +770,7 @@ public class ApTransHeaderService {
                 apTransHeader.setFiscalYearId(period.getFiscalYearId());
 
 
-                apTransHeader.setApproveBy(salePerson.getId());
+                apTransHeader.setApproveBy(uid);
                 apTransHeader.setApproveDate(new Date());
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
@@ -869,12 +868,14 @@ public class ApTransHeaderService {
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
-                        var arTransHeaderToGl = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
-                        if (arTransHeaderToGl.isPresent()) {
-                            arTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
-                            arTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
-                            arTransHeaderToGl.get().setUpdateBy(uid);
-                            arTransHeaderRepo.save(arTransHeaderToGl.get());
+                        if (apTransHeader.getClearingHeaderId() != null) {
+                            var arTransHeaderToGl = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
+                            if (arTransHeaderToGl.isPresent()) {
+                                arTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
+                                arTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
+                                arTransHeaderToGl.get().setUpdateBy(uid);
+                                arTransHeaderRepo.save(arTransHeaderToGl.get());
+                            }
                         }
 
                         if (apTransDetails.isPresent()) {
@@ -883,12 +884,14 @@ public class ApTransHeaderService {
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
                         }
-                        var apTransHeaderToGl = repo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
-                        if (apTransHeaderToGl.isPresent()) {
-                            apTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
-                            apTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
-                            apTransHeaderToGl.get().setUpdateBy(uid);
-                            repo.save(apTransHeaderToGl.get());
+                        if (apTransHeader.getClearingHeaderId() != null) {
+                            var apTransHeaderToGl = repo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
+                            if (apTransHeaderToGl.isPresent()) {
+                                apTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
+                                apTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
+                                apTransHeaderToGl.get().setUpdateBy(uid);
+                                repo.save(apTransHeaderToGl.get());
+                            }
                         }
                     }
                     /**
@@ -1087,14 +1090,14 @@ public class ApTransHeaderService {
                 var vendorDTO = vendors.stream().filter(x -> x.getId().equals(apTrans.getVendorId())).findAny().orElse(new VendorDTO());
 
                 var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
-                    (cid
-                    , apTrans.getId()
-                    , listAccountIds
-                    , Constants.ENTITY_ACTIVE
-                    , Constants.BLOCK_STATUS_OPEN
-                    , Constants.CONTRA_STATUS_OPEN
-                    , apTrans.getVendorId()
-                    );
+                        (cid
+                                , apTrans.getId()
+                                , listAccountIds
+                                , Constants.ENTITY_ACTIVE
+                                , Constants.BLOCK_STATUS_OPEN
+                                , Constants.CONTRA_STATUS_OPEN
+                                , apTrans.getVendorId()
+                        );
 
                 var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTrans.getId())).findFirst().orElse(new Invoice());
 
@@ -1195,28 +1198,31 @@ public class ApTransHeaderService {
                 var amountTotalPayment = BigDecimal.ZERO;
 
                 for (var paymentDetails : apTransDetails) {
-                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
-                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
-                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
-                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-                        }
-                    } else {
-                        amount = amount.add(paymentDetails.getLocalAmount());
+//                    if (paymentDetails.getDocumentNumberHeader() != null) {
+                    var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
+                    if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
+                        amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                    } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
+                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
+//                    } else {
+//                        amount = amount.add(paymentDetails.getLocalAmount());
+//                    }
                 }
 
-                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-                    apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amountPrepaid));
-                    apVendorDTO.setDept(apVendorDTO.getDept().add(amountTotalPayment.add(amount)));
-                } else {
-                    if (apTransHeader.getApDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
-                        apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amount));
-                    } else {
-                        apVendorDTO.setDept(apVendorDTO.getDept().add(amount));
+                if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+                    if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                        apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amountPrepaid));
+                        apVendorDTO.setDept(apVendorDTO.getDept().add(amountTotalPayment.add(amount)));
                     }
                 }
+//                else {
+//                    if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
+//                        apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amount));
+//                    } else {
+//                        apVendorDTO.setDept(apVendorDTO.getDept().add(amount));
+//                    }
+//                }
             }
             apVendorDTO.setDeptRemain(apVendorDTO.getDept().add(apVendorDTO.getDownPayment()));
         }

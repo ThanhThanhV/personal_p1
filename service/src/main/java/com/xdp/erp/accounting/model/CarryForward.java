@@ -70,6 +70,12 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     @Column
     private Long moduleId;
 
+    @Column
+    private String approvedBy;
+
+    @Column
+    private Date approvedDate;
+
 
 
     public static CarryForwardDTO toDTO(CarryForward request){

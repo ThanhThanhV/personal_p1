@@ -136,7 +136,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Date baseLineDate;
 
     @Column
-    private Long approveBy;
+    private String approveBy;
 
     @Column
     private Date approveDate;
