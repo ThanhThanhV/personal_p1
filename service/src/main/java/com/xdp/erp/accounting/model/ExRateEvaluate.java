@@ -64,7 +64,7 @@ public class ExRateEvaluate extends XDPBasePersistModel<Long> {
     private Long reEvaluateAccountId;
 
     @Column
-    private Long approvedBy;
+    private String approvedBy;
 
     @Column
     private Date approvedDate;

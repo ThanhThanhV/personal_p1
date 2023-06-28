@@ -708,7 +708,7 @@ public class ExRateEvaluateService {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
                 //update exchange rate evaluate header
-                EREHeader.setApprovedBy(salePerson.getId());
+                EREHeader.setApprovedBy(uid);
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
 
@@ -750,7 +750,7 @@ public class ExRateEvaluateService {
                         transHeader.setCreateBy(uid);
                         transHeader.setUpdateBy(uid);
                         transHeader.setStatus(Constants.ENTITY_ACTIVE);
-                        transHeader.setApprovedBy(salePerson.getId());
+                        transHeader.setApprovedBy(uid);
                         transHeader.setApprovedDate(new Date());
                         transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                         transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
@@ -785,7 +785,7 @@ public class ExRateEvaluateService {
 
                         transHeader.setFuncType(Constants.FUNC_TYPE.exchange_rate_evaluate.v());
                         transHeader.setFuncId(EREHeader.getId());
-                        transHeader.setApprovedBy(salePerson.getId());
+                        transHeader.setApprovedBy(uid);
                         transHeader.setApprovedDate(new Date());
                         transHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
                         transHeader.setFromCurrencyId(currencyId);

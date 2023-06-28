@@ -774,7 +774,7 @@ public class ApTransHeaderService {
                 apTransHeader.setFiscalYearId(period.getFiscalYearId());
 
 
-                apTransHeader.setApproveBy(salePerson.getId());
+                apTransHeader.setApproveBy(uid);
                 apTransHeader.setApproveDate(new Date());
 
                 apTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());

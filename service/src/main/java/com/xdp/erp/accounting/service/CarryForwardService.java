@@ -344,7 +344,7 @@ public class CarryForwardService {
                     header.setApprovedDate(new Date());
                     header.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                     header.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                    header.setApprovedBy(salePersonDTO.getId());
+                    header.setApprovedBy(uid);
                     header.setSalePersonId(salePersonDTO.getId());
                     header.setReferenceDocument(carryForward.getCarryForwardNumber());
                     header.setCompanyId(cid);
@@ -456,6 +456,8 @@ public class CarryForwardService {
             }
 
             carryForward.setUpdateBy(uid);
+            carryForward.setApprovedBy(uid);
+            carryForward.setApprovedDate(new Date());
             repo.save(carryForward);
 
             return result;

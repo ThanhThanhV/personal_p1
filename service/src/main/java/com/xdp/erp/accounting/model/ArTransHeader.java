@@ -94,7 +94,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long internalUnit;
     @Column
-    private Long approvedBy;
+    private String approvedBy;
     @Column
     private Date approvedDate;
 
