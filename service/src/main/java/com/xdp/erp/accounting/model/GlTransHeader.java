@@ -81,7 +81,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private Long funcId;
 
     @Column
-    private Long approvedBy;
+    private String approvedBy;
 
     @Column
     private Date approvedDate;
@@ -181,7 +181,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId() != null ? request.getPeriodId() : null)
                 .salePersonId(request.getSalePersonId() != null ? request.getSalePersonId() : null)
                 .approvedDate(request.getApprovedDate() != null ? request.getApprovedDate() : null)
-                .approvedBy(request.getApprovedBy() != null ? request.getApprovedBy() : null)
+//                .approvedBy(request.getApprovedBy() != null ? request.getApprovedBy() : null)
                 .moduleId(request.getModuleId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())

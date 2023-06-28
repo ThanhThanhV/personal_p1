@@ -136,7 +136,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Date baseLineDate;
 
     @Column
-    private Long approveBy;
+    private String approveBy;
 
     @Column
     private Date approveDate;
@@ -252,7 +252,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .paymentMethod(request.getPaymentMethod())
                 .salePersonIdReceive(request.getSalePersonIdReceive())
                 .baseLineDate(request.getBaseLineDate())
-                .approveBy(request.getApproveBy())
+//                .approveBy(request.getApproveBy())
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
                 .apDocType(request.getApDocType())

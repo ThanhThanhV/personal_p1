@@ -725,7 +725,7 @@ public class ArTransHeaderService {
                 var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
                 arTransHeader.setFiscalYearId(period.getFiscalYearId());
 
-                arTransHeader.setApprovedBy(salePerson.getId());
+                arTransHeader.setApprovedBy(uid);
                 arTransHeader.setApprovedDate(new Date());
 
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());

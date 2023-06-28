@@ -776,7 +776,7 @@ public class GlTransHeaderService {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
-                transactionHeader.setApprovedBy(salePersonDTO.getId());
+                transactionHeader.setApprovedBy(uid);
                 transactionHeader.setApprovedDate(new Date());
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
