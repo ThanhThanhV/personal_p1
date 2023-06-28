@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -51,16 +50,16 @@ public class OffsettingAccountService {
         this.objectMapper = objectMapper;
     }
 
-    public Page<DocumentOffsettingDTO> viewDocumentOffsetting(Long cid, String uid, String key,
-                                                        Date fromDate, Date toDate,
-                                                        String documentNumber,
-                                                        Long documentTypeId,
-                                                        Integer offsetStatus,
-                                                        String createdBy,
-                                                        Pageable pageable) {
+    public Page<DocumentOffsettingDTO> getDocumentOffsetting(Long cid, String uid, String key,
+                                                             Date fromDate, Date toDate,
+                                                             String documentNumber,
+                                                             Long documentTypeId,
+                                                             Integer offsetStatus,
+                                                             String createdBy,
+                                                             Pageable pageable) {
         Page<DocumentOffsettingDTO> documentOffsettingDTOS = offsettingHeaderRepo
-                .viewDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber,
-                        documentTypeId, createdBy,  pageable);
+                .getDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber,
+                        documentTypeId, createdBy, offsetStatus,  pageable);
         for (DocumentOffsettingDTO documentOffsettingDTO : documentOffsettingDTOS) {
             if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE)) {
                 documentOffsettingDTO.setStatusOffsetting(1);

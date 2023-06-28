@@ -45,7 +45,7 @@ public class OffsettingAccountApi {
                                              Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.viewDocumentOffsetting(cid, uid, key, fromDate, toDate,
+            return ResponseUtils.handlerSuccess(service.getDocumentOffsetting(cid, uid, key, fromDate, toDate,
                     documentNumber, documentTypeId, offsetStatus, createdBy, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
