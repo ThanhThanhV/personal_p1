@@ -242,7 +242,7 @@ public class OffsettingAccountService {
     }
 
     @Transactional
-    public void deleteOffsettingDocument(Long cid, String uid, Long transHeaderId) {
+    public void updateOffsetStatus(Long cid, String uid, Long transHeaderId) {
         OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo.findByCompanyIdAndTransHeaderId(cid, transHeaderId);
         if(offsettingAccountHeader == null) {
             throw new BusinessException("Offsetting not found");

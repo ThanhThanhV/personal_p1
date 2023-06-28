@@ -100,7 +100,7 @@ public class OffsettingAccountApi {
                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
                                                 @PathVariable(value = "transHeaderId") Long transHeaderId) {
         try {
-            service.deleteOffsettingDocument(cid, uid, transHeaderId);
+            service.updateOffsetStatus(cid, uid, transHeaderId);
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
