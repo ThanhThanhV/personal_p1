@@ -252,7 +252,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .paymentMethod(request.getPaymentMethod())
                 .salePersonIdReceive(request.getSalePersonIdReceive())
                 .baseLineDate(request.getBaseLineDate())
-//                .approveBy(request.getApproveBy())
+                .approveBy(request.getApproveBy())
                 .approveDate(request.getApproveDate())
                 .invoiceId(request.getInvoiceId())
                 .apDocType(request.getApDocType())
