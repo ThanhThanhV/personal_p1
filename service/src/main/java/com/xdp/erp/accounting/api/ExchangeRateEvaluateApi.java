@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 
+import java.util.Date;
 import java.util.List;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
@@ -136,9 +137,12 @@ public class ExchangeRateEvaluateApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "exRateEvaluateStage", required = false) String exRateEvaluateStage
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable){
         try {
-            return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), exRateEvaluateStage, pageable));
+            return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), exRateEvaluateStage,
+                    fromDate, toDate, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

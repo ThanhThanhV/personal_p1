@@ -75,6 +75,11 @@ public class AccountBalanceService {
                     openingBalance = accountHistory.getEndBalance();
                 }
             }
+            if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                obType = 1;
+            } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0){
+                obType = 2;
+            }
             //du cuoi ky
             BigDecimal closingBalance;
             closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount.abs());
