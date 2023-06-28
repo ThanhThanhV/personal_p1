@@ -23,6 +23,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
     List<EREAccountingDeclaration> listAll(
             @Param("companyId") Long companyId);
 
+    //
     @Query(value = "select t1.id as id" +
             ",t1.accDeclarationCode as accDeclarationCode" +
             ",t1.accDeclarationName as accDeclarationName" +
