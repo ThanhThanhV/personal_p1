@@ -14,10 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import javax.persistence.Column;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     Optional<ExRateEvaluate> findByCompanyIdAndId(long cid, Long id);
@@ -44,15 +41,18 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.approvedDate as approvedDate " +
             " from ExRateEvaluate e " +
             " where e.companyId = :companyId" +
-            " and (e.exRateEvaluateStage in (:exRateEvaluateStage) or 0 in (:exRateEvaluateStage))"+
-            " and (lower(coalesce(e.exRateEvaluateNumber, ''))" +
-            " like lower((concat('%',:search,'%'))) " +
-            " or coalesce(:search, '#') = '#') " +
+            " and (e.exRateEvaluateStage in (:exRateEvaluateStage) or 0 in (:exRateEvaluateStage))" +
+            " and (coalesce(:fromDate, null) is null or e.postingDate >= :fromDate) " +
+            " and (coalesce(:toDate, null) is null or e.postingDate <= :toDate)" +
+            " and ((coalesce(:search, '#') = '#') or lower(coalesce(e.exRateEvaluateNumber, ''))" +
+            " like lower(concat('%',:search,'%')))" +
             " and e.status = 1 ")
     Page<List<Map<String, Object>>> search(
             @Param("companyId") Long cid
             , @Param("search") String search
             , @Param("exRateEvaluateStage") List<Integer> exRateEvaluateStageToQuerys
+            , Date fromDate
+            , Date toDate
             , Pageable pageable
     );
 

@@ -70,14 +70,15 @@ public class AccountBalanceService {
             AccountHistory accountHistory = getAccountHistoryInBeforePeriod(account.getId(), cid, listBeforeFromPeriod);
             if (accountHistory != null) {
                 if (accountHistory.getPeriodId().equals(periodDTO.getId())) {
-                    if(!Objects.equals(accountHistory.getPtdDebitBalance(), BigDecimal.ZERO)) {
-                        openingBalance = accountHistory.getPtdDebitBalance();
-                    } else {
-                        openingBalance = accountHistory.getPtdCreditBalance();
-                    }
+                    openingBalance = accountHistory.getPtdDebitBalance().add(accountHistory.getPtdCreditBalance());
                 } else {
                     openingBalance = accountHistory.getEndBalance();
                 }
+            }
+            if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                obType = 1;
+            } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0){
+                obType = 2;
             }
             //du cuoi ky
             BigDecimal closingBalance;

@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -51,23 +50,37 @@ public class OffsettingAccountService {
         this.objectMapper = objectMapper;
     }
 
-    public Page<DocumentOffsettingDTO> viewDocumentOffsetting(Long cid, String uid, String key,
-                                                        Date fromDate, Date toDate,
-                                                        String documentNumber,
-                                                        Long documentTypeId,
-                                                        Integer offsetStatus,
-                                                        String createdBy,
-                                                        Pageable pageable) {
+    public Page<DocumentOffsettingDTO> getDocumentOffsetting(Long cid, String uid, String key,
+                                                             Date fromDate, Date toDate,
+                                                             String documentNumber,
+                                                             Long documentTypeId,
+                                                             Integer offsetStatus,
+                                                             String createdBy,
+                                                             Pageable pageable) {
         Page<DocumentOffsettingDTO> documentOffsettingDTOS = offsettingHeaderRepo
-                .viewDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber,
-                        documentTypeId, offsetStatus, createdBy,  pageable);
+                .getDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber,
+                        documentTypeId, createdBy, offsetStatus,  pageable);
+        for (DocumentOffsettingDTO documentOffsettingDTO : documentOffsettingDTOS) {
+            if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE)) {
+                documentOffsettingDTO.setStatusOffsetting(1);
+            } else {
+                documentOffsettingDTO.setStatusOffsetting(0);
+            }
+        }
         return documentOffsettingDTOS;
     }
 
     public DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, String uid, Long transHeaderId) {
         DocumentOffsettingDTO documentOffsettingDTO = offsettingHeaderRepo
                 .getDocumentOffsettingDetail(cid, transHeaderId, Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
+        if(documentOffsettingDTO == null) {
+            throw new BusinessException("offsetting_not_found");
+        }
+        if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE)) {
+            documentOffsettingDTO.setStatusOffsetting(1);
+        } else {
+            documentOffsettingDTO.setStatusOffsetting(0);
+        }
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
@@ -76,7 +89,7 @@ public class OffsettingAccountService {
         documentOffsettingDTO.setTransDetailsDTOList(transDetailsDTOS);
 
         List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
-                .findByOffsettingAccountId(cid, documentOffsettingDTO.getOffsettingId());
+                .findByOffsettingAccountId(cid, documentOffsettingDTO.getTransHeaderId());
 
         List<OffsettingAccountItemDTO> offsettingAccountItemDTOs = offsettingAccountItems.stream()
                 .map(dto -> objectMapper.convertValue(dto, OffsettingAccountItemDTO.class))
@@ -229,7 +242,7 @@ public class OffsettingAccountService {
     }
 
     @Transactional
-    public void deleteOffsettingDocument(Long cid, String uid, Long transHeaderId) {
+    public void updateOffsetStatus(Long cid, String uid, Long transHeaderId) {
         OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo.findByCompanyIdAndTransHeaderId(cid, transHeaderId);
         if(offsettingAccountHeader == null) {
             throw new BusinessException("Offsetting not found");

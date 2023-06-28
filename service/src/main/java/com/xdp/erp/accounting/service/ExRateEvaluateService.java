@@ -534,7 +534,8 @@ public class ExRateEvaluateService {
         return result;
     }
 
-    public Page<List<Map<String, Object>>> search(Long cid, String search, String exRateEvaluateStage, Pageable pageable) {
+    public Page<List<Map<String, Object>>> search(Long cid, String search, String exRateEvaluateStage,
+                                                  Date fromDate, Date toDate, Pageable pageable) {
 
         List<Integer> exRateEvaluateStageToQuerys = new ArrayList<Integer>();
         if(exRateEvaluateStage != null) {
@@ -546,7 +547,7 @@ public class ExRateEvaluateService {
             exRateEvaluateStageToQuerys.add(0);
         }
 
-        var result = repo.search(cid, StringUtils.lowerCase(search), exRateEvaluateStageToQuerys, pageable);
+        var result = repo.search(cid, StringUtils.lowerCase(search), exRateEvaluateStageToQuerys, fromDate, toDate, pageable);
 
         return result;
     }
