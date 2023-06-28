@@ -204,9 +204,11 @@ public class ApTransHeaderService {
                 }
 
                 apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
-                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-                    apDocument.setPrepaidAmount(amountPrepaid);
-                    apDocument.setTotalPaymentAmount(amountTotalPayment);
+                if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+                    if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                        apDocument.setPrepaidAmount(amountPrepaid);
+                        apDocument.setTotalPaymentAmount(amountTotalPayment);
+                    }
                 }
 //                else {
 //                    if (apDocument.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -1208,9 +1210,11 @@ public class ApTransHeaderService {
 //                    }
                 }
 
-                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-                    apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amountPrepaid));
-                    apVendorDTO.setDept(apVendorDTO.getDept().add(amountTotalPayment.add(amount)));
+                if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+                    if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                        apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amountPrepaid));
+                        apVendorDTO.setDept(apVendorDTO.getDept().add(amountTotalPayment.add(amount)));
+                    }
                 }
 //                else {
 //                    if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
