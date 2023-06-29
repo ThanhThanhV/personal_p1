@@ -31,4 +31,6 @@ public class ArTrialBalanceDetailReportDTO {
 
     private Long customerId;
 
+    private Long accountId;
+
 }

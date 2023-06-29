@@ -225,6 +225,25 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("toDate") Date toDate
     );
 
+    @Query(value = "select ath " +
+            " from ArTransHeader ath " +
+            " where ath.companyId = :companyId " +
+            " and (ath.customerId in :customerIds or 0 in :customerIds) " +
+            " and (ath.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+    List<ArTransHeader> listByArHeaderReport(
+            @Param("companyId") Long cid
+            , @Param("customerIds") HashSet<Long> customerIds
+            , @Param("fiscalYearIds") List<Long> fiscalYearIds
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+    );
+
     @Query(value = "select ath.id as arTransHeaderId " +
             ", ath.documentNumber as documentNumber " +
             ", ath.docDate as invoiceDate " +
@@ -250,6 +269,35 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
             , @Param("listTaxIds") List<Long> listTaxIds
+    );
+
+    @Query(value = "select ath.id as id " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.postingDate as postingDate " +
+            ", ath.description as description " +
+            ", atd.baseAmount as baseAmount " +
+            ", atd.localAmount as localAmount " +
+            ", ath.customerId as customerIdHeader " +
+            ", atd.customerId as customerIdHeaderDetail " +
+            " from ArTransHeader ath " +
+            " inner join ArTransDetails atd on atd.arTransHeaderId = ath.id and atd.status = 1 " +
+            " where ath.companyId = :companyId " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
+            " and ath.customerId = :customerId" +
+//            " and atd.customerId = :customerId" +
+            " and atd.accountId = :accountId" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+
+    List<Map<String, Object>> TrialBalanceDetailReport(
+            @Param("companyId") Long cid
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("customerId") Long customerId
+            , @Param("accountId") Long accountId
     );
 
 }
