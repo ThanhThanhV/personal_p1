@@ -241,6 +241,25 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("toDate") Date toDate
     );
 
+    @Query(value = "select ath " +
+            " from ApTransHeader ath " +
+            " where ath.companyId = :companyId " +
+            " and (ath.vendorId in :vendorIds or 0 in :vendorIds) " +
+            " and (ath.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3" +
+            " and ath.cancelStatus = 0" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+    List<ApTransHeader> listByApHeaderReport(
+            @Param("companyId") Long cid
+            , @Param("vendorIds") HashSet<Long> vendorIds
+            , @Param("fiscalYearIds") List<Long> fiscalYearIds
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+    );
+
     @Query(value = "select ath.id as apTransHeaderId " +
             ", ath.documentNumber as documentNumber " +
             ", ath.docDate as invoiceDate " +

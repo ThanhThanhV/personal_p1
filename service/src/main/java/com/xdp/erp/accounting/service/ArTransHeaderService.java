@@ -1608,7 +1608,6 @@ public class ArTransHeaderService {
         } else if (listAccCusHistoryBefore.size() > 0) {
             for (var accCusHistoryTemp : listAccCusHistoryBefore) {
                 listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
-                listAccountIdsTemp.add(accCusHistoryTemp.getAccountId());
             }
         } else if (listCustomerIds.size() > 0 && listCustomerIds.get(0) != 0) {
             for (var customerId : listCustomerIds) {
@@ -1620,17 +1619,20 @@ public class ArTransHeaderService {
             }
         }
 
-        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
-
-        if (listAccountIdsTemp.size() == 0) {
-            for (var account : listAccountIds) {
-                listAccountIdsTemp.add(account);
+        if (listAccCusHistoryBefore.size() > 0) {
+            for (var accCusHistoryTemp : listAccCusHistoryBefore) {
+                listAccountIdsTemp.add(accCusHistoryTemp.getAccountId());
             }
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
         }
+
+        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
 
 //        for (var customerLine : listCustomerIdsTemp) {
         for (var accountLine : listAccountIdsTemp) {
             ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
+            var resultTemp = new ArrayList<ArTrialBalanceDetailReportDTO>();
 
             var sumDebitAmount = BigDecimal.ZERO;
             var sumCreditAmount = BigDecimal.ZERO;
@@ -1671,7 +1673,7 @@ public class ArTransHeaderService {
             resultLine.setDebitAmount(sumOpenDebitAmount);
             resultLine.setCreditAmount(sumOpenCreditAmount);
             resultLine.setAccountId(accountLine);
-            result.add(resultLine);
+            resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
             listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
@@ -1692,7 +1694,7 @@ public class ArTransHeaderService {
                                 resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
                                 resultLine.setCustomerId(arDocument.getCustomerId());
                                 resultLine.setAccountId(accountLine);
-                                result.add(resultLine);
+                                resultTemp.add(resultLine);
                             }
                             if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
                                 resultLine = new ArTrialBalanceDetailReportDTO();
@@ -1704,7 +1706,7 @@ public class ArTransHeaderService {
                                 resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
                                 resultLine.setCustomerId(arDocument.getCustomerId());
                                 resultLine.setAccountId(accountLine);
-                                result.add(resultLine);
+                                resultTemp.add(resultLine);
                             }
                         }
                     }
@@ -1717,7 +1719,7 @@ public class ArTransHeaderService {
             resultLine.setDebitAmount(sumDebitAmount);
             resultLine.setCreditAmount(sumCreditAmount);
             resultLine.setAccountId(accountLine);
-            result.add(resultLine);
+            resultTemp.add(resultLine);
 
             //Set So du cuoi thang
             resultLine = new ArTrialBalanceDetailReportDTO();
@@ -1725,8 +1727,11 @@ public class ArTransHeaderService {
             resultLine.setDebitAmount(sumCloseDebitAmount);
             resultLine.setCreditAmount(sumCloseCreditAmount);
             resultLine.setAccountId(accountLine);
-            result.add(resultLine);
+            resultTemp.add(resultLine);
 
+            if (resultTemp.size() > 3) {
+                result.addAll(resultTemp);
+            }
         }
 //        }
 
