@@ -199,7 +199,7 @@ public class ExRateEvaluateService {
         }
 
         //Get transaction to evaluate
-        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery);
+        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery,EREHeader.getPeriodId());
 
         if (itemsData == null || itemsData.isEmpty()) {
             throw new BusinessException(errorMessage("no-transactions-found"));
@@ -282,12 +282,6 @@ public class ExRateEvaluateService {
         var result = new ArrayList<EREPostingDTO>();
         var link = 0;
         var postingAccount = new AccountDTO();
-
-//        Set<Long> reEvaluateAccountId = new HashSet<Long>(){{
-//            add(EREHeader.getReEvaluateAccountId());
-//        }};
-//        var listAccount = erpMdModuleService.listAccountByIds(cid, uid, reEvaluateAccountId );
-//        var reEvaluateAccount = listAccount.stream().filter(x -> x.getId().equals(EREHeader.getReEvaluateAccountId())).findFirst().orElseGet(() -> null);
 
         //postingAccount
         var accountingDeclaration = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, EREHeader.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);

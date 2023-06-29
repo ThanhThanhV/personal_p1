@@ -89,13 +89,13 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t2.periodId in :periodIds"
             + " and t2.fromCurrencyId in :fromCurrencyIds"
             + " and t2.funcType <> 2"
-//            + " and t2.id not in (select t4.transactionHeaderId " +
-//            "                     from ExRateEvaluate t3" +
-//            "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
-//            "                     where t3.companyId = :companyId" +
-//            "                     and t3.periodId in :periodIds"  +
-//            "                     and t3.status = 1" +
-//            "                     and t3.exRateEvaluateStage in (1,2,3))"
+            + " and t2.id not in (select t4.transactionHeaderId " +
+            "                     from ExRateEvaluate t3" +
+            "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
+            "                     where t3.companyId = :companyId" +
+            "                     and t3.periodId =: periodId"  +
+            "                     and t3.status = 1" +
+            "                     and t3.exRateEvaluateStage in (1,2,3))"
             + " and t2.status = 1 "
              )
     List<Map<String, Object>> getEREItems(
@@ -103,7 +103,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("sobId") Long sobId,
             @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
             @Param("accountsId") HashSet<Long> accountIdsQuery,
-            @Param("periodIds") HashSet<Long> periodIdsQuery
+            @Param("periodIds") HashSet<Long> periodIdsQuery,
+            @Param("periodId") Long periodId
 
     );
 
