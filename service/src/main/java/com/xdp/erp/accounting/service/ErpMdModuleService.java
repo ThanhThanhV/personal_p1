@@ -898,7 +898,7 @@ public class ErpMdModuleService {
         List<ReportCriteriaDTO> criteriaDTOS = new ArrayList<>();
         for (Map<String,Object> rs : result) {
             ReportCriteriaDTO criteriaDTO = new ReportCriteriaDTO();
-            criteriaDTO.setId((Long) rs.get("id"));
+            criteriaDTO.setId(Long.parseLong(rs.get("id").toString()));
             criteriaDTO.setDisclosure((String) rs.get("disclosure"));
             criteriaDTO.setCriteriaName((String) rs.get("criteriaName"));
             criteriaDTO.setCriteriaCode((String) rs.get("criteriaCode"));
@@ -906,8 +906,9 @@ public class ErpMdModuleService {
             criteriaDTO.setIsItalic((Boolean) rs.get("isItalic"));
             criteriaDTO.setBsType((Integer) rs.get("bsType"));
             criteriaDTO.setPnlType((Integer) rs.get("pnlType"));
-            criteriaDTO.setParentId((Long) rs.get("parentId"));
-//            criteriaDTO.setActivityType(rs.get("activityType"));
+            if(rs.get("parentId") != null) {
+                criteriaDTO.setParentId(Long.parseLong(rs.get("parentId").toString()));
+            }
             criteriaDTO.setStatus((Integer) rs.get("status"));
             criteriaDTOS.add(criteriaDTO);
         }
@@ -1020,7 +1021,7 @@ public class ErpMdModuleService {
             CustomerDTO customerDTO = new CustomerDTO();
             customerDTO.setCustomerCode((String) rs.get("customerCode"));
             customerDTO.setCustomerName((String) rs.get("customerName"));
-            customerDTO.setId((Long) rs.get("id"));
+            customerDTO.setId(Long.parseLong(rs.get("id").toString()));
             customerDTO.setAddress1((String) rs.get("address1"));
             customerDTO.setAddress2((String) rs.get("address2"));
             customerDTO.setContactName((String) rs.get("contactName"));
@@ -1059,7 +1060,7 @@ public class ErpMdModuleService {
             VendorDTO vendorDTO = new VendorDTO();
             vendorDTO.setVendorCode((String) rs.get("vendorCode"));
             vendorDTO.setVendorName((String) rs.get("vendorName"));
-            vendorDTO.setId((Long) rs.get("id"));
+            vendorDTO.setId(Long.parseLong(rs.get("id").toString()));
             vendorDTO.setAddress1((String) rs.get("address1"));
             vendorDTO.setAddress2((String) rs.get("address2"));
             vendorDTO.setContactName((String) rs.get("contactName"));
