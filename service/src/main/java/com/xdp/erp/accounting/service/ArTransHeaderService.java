@@ -61,7 +61,13 @@ public class ArTransHeaderService {
 
     private final AccountCustomerHistoryRepo accountCustomerHistoryRepo;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo) {
+    private final GlTransHeaderRepo glTransHeaderRepo;
+
+    private final OffsettingHeaderRepo offsettingHeaderRepo;
+
+    private final OffsettingItemRepo offsettingItemRepo;
+
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -77,6 +83,9 @@ public class ArTransHeaderService {
         this.accountVendorHistoryService = accountVendorHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
         this.accountCustomerHistoryRepo = accountCustomerHistoryRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
+        this.offsettingHeaderRepo = offsettingHeaderRepo;
+        this.offsettingItemRepo = offsettingItemRepo;
     }
 
 
@@ -1694,7 +1703,6 @@ public class ArTransHeaderService {
                     continue;
                 }
 
-
                 //Set So du dau thang
                 resultLine.setDescription("Số dư đầu tháng");
                 resultLine.setDebitAmount(sumOpenDebitAmount);
@@ -1704,34 +1712,33 @@ public class ArTransHeaderService {
                 result.add(resultLine);
 
                 //Set So chung tu phat sinh
-//                var listDocumentLines = listArDocument.stream().filter(x -> x.getCustomerId().equals(customerLine)).collect(Collectors.toList());
-//                for (var arDocument : listDocumentLines) {
-//                    if (customerLine.equals(arDocument.getCustomerId()) && accountLine.equals(arDocument.getAccountId())) {
-//
-//                    }
-//                }
-
-
-                var listDocumentLine = repo.TrialBalanceDetailReport(cid, fromDate, toDateFilter, customerLine, accountLine);
-                //Sort by postingDate desc
-                listDocumentLine.sort(Comparator.comparing(o -> o.get("postingDate").toString()));
-
-                for (var documentLine : listDocumentLine) {
-                    resultLine = new ArTrialBalanceDetailReportDTO();
-                    resultLine.setDocumentNumber(documentLine.get("documentNumber").toString());
-                    resultLine.setPostingDate((Date) documentLine.get("postingDate"));
-                    if (documentLine.get("description") != null) {
-                        resultLine.setDescription(documentLine.get("description").toString());
+                var listDocumentLines = listArDocument.stream().filter(x -> x.getCustomerId().equals(customerLine)).collect(Collectors.toList());
+                listDocumentLines.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+                for (var arDocument : listDocumentLines) {
+                    var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                    if (glDocument.isNew() == false) {
+                        var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
+                        if (offsetDocument.isNew() == false) {
+                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                            for (var offsetDocumentDetail : listOffsetDocumentDetails) {
+                                resultLine = new ArTrialBalanceDetailReportDTO();
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
+                                    sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
+                                    resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
+                                }
+                                if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
+                                    sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
+                                    resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
+                                }
+                                resultLine.setCustomerId(customerLine);
+                                resultLine.setAccountId(accountLine);
+                                result.add(resultLine);
+                            }
+                        }
                     }
-                    BigDecimal localAmount = new BigDecimal(documentLine.get("localAmount").toString());
-                    if (localAmount.compareTo(BigDecimal.ZERO) == 1) {
-                        resultLine.setDebitAmount(localAmount);
-                    } else if (localAmount.compareTo(BigDecimal.ZERO) == -1) {
-                        resultLine.setCreditAmount(localAmount);
-                    }
-                    resultLine.setCustomerId(customerLine);
-                    resultLine.setAccountId(accountLine);
-                    result.add(resultLine);
                 }
 
                 //Set Tong so phat sinh
