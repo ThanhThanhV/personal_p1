@@ -1134,15 +1134,20 @@ public class ArTransHeaderService {
 
                 for (var paymentDetails : listDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
-                    if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
-                        amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                    } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
+                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() == true)) {
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
+                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        }
+                    } else {
+                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        else
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
-//                    } else {
-//                        amount = amount.add(paymentDetails.getLocalAmount());
-//                    }
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
