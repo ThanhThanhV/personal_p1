@@ -29,6 +29,8 @@ public class ApTrialBalanceDetailReportDTO {
 
     private String noted;
 
+    private Long accountId;
+
     private Long vendorId;
 
 }

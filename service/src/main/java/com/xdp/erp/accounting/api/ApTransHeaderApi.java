@@ -371,4 +371,29 @@ public class ApTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/trial-balance-detail")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Trial Balance Detail Report"
+            , description = "Trial Balance Detail Report"
+            , tags = { "ApTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity trialBalanceDetail(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
+            , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReport(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
