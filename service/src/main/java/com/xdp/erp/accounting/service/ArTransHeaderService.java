@@ -1690,6 +1690,7 @@ public class ArTransHeaderService {
                                 sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
                                 resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
                                 resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
+                                resultLine.setCustomerId(arDocument.getCustomerId());
                                 resultLine.setAccountId(accountLine);
                                 result.add(resultLine);
                             }
@@ -1701,6 +1702,7 @@ public class ArTransHeaderService {
                                 sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
                                 resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
                                 resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
+                                resultLine.setCustomerId(arDocument.getCustomerId());
                                 resultLine.setAccountId(accountLine);
                                 result.add(resultLine);
                             }
