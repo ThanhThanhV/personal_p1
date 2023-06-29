@@ -1247,15 +1247,20 @@ public class ArTransHeaderService {
 
                 for (var paymentDetails : arTransDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
-                    if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
-                        amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                    } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
+                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() == true)) {
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
+                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        }
+                    } else {
+                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        else
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
-//                    } else {
-//                        amount = amount.add(paymentDetails.getLocalAmount());
-//                    }
                 }
 
                 if (arTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
@@ -1605,6 +1610,8 @@ public class ArTransHeaderService {
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
+        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIds, listBetweenFiscalYearIds, fromDate, toDateFilter);
+
         if (listAccCusHistoryBefore.size() > 0) {
             for (var accCusHistoryTemp : listAccCusHistoryBefore) {
                 listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
@@ -1697,6 +1704,14 @@ public class ArTransHeaderService {
                 result.add(resultLine);
 
                 //Set So chung tu phat sinh
+//                var listDocumentLines = listArDocument.stream().filter(x -> x.getCustomerId().equals(customerLine)).collect(Collectors.toList());
+//                for (var arDocument : listDocumentLines) {
+//                    if (customerLine.equals(arDocument.getCustomerId()) && accountLine.equals(arDocument.getAccountId())) {
+//
+//                    }
+//                }
+
+
                 var listDocumentLine = repo.TrialBalanceDetailReport(cid, fromDate, toDateFilter, customerLine, accountLine);
                 //Sort by postingDate desc
                 listDocumentLine.sort(Comparator.comparing(o -> o.get("postingDate").toString()));

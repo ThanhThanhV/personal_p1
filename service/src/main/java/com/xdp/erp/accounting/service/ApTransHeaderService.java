@@ -192,8 +192,8 @@ public class ApTransHeaderService {
 
                 for (var paymentDetails : listDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    if (apTransHeader.getApDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
-                            (apTransHeader.getApDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && apTransHeader.getIsClearing() == true)) {
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
+                            (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && apTransHeader.getIsClearing() == true)) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
                         if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
@@ -201,7 +201,7 @@ public class ApTransHeaderService {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     } else {
-                        if (apTransHeader.getApDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                        if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v())
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         else
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
@@ -1205,15 +1205,20 @@ public class ApTransHeaderService {
 
                 for (var paymentDetails : apTransDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
-                    if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
-                        amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                    } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
-                        amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
+                            (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && apTransHeader.getIsClearing() == true)) {
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
+                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        }
+                    } else {
+                        if (apTransHeader.getApDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+                        else
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
-//                    } else {
-//                        amount = amount.add(paymentDetails.getLocalAmount());
-//                    }
                 }
 
                 if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
