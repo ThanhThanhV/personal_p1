@@ -1671,6 +1671,13 @@ public class ArTransHeaderService {
                     }
                 }
 
+                //check Customer with account
+                var checkCustomerWithAccount = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndCustomerIdAndStatus(cid, accountLine, customerLine, Constants.ENTITY_ACTIVE);
+                if (checkCustomerWithAccount.size() == 0) {
+                    continue;
+                }
+
+
                 //Set So du dau thang
                 resultLine.setDescription("Số dư đầu tháng");
                 resultLine.setDebitAmount(sumOpenDebitAmount);
@@ -1720,6 +1727,8 @@ public class ArTransHeaderService {
 
             }
         }
+
+        result.sort(Comparator.comparing(ArTrialBalanceDetailReportDTO::getAccountId).thenComparing(ArTrialBalanceDetailReportDTO::getCustomerId));
         return result;
     }
 }
