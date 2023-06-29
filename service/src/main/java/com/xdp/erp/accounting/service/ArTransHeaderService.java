@@ -1599,8 +1599,6 @@ public class ArTransHeaderService {
             listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
         }
 
-        var listAccCusHistory = accountCustomerHistoryRepo.listTrialBalance(cid, listBetweenPeriodIds, listAccountIds, listCustomerIds);
-
         var listAccCusHistoryBefore = accountCustomerHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
@@ -1628,127 +1626,111 @@ public class ArTransHeaderService {
             }
         }
 
-        for (var customerLine : listCustomerIdsTemp) {
-            for (var accountLine : listAccountIdsTemp) {
-                AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
-                AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
-                ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
+//        for (var customerLine : listCustomerIdsTemp) {
+        for (var accountLine : listAccountIdsTemp) {
+            AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
+            AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
+            ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
 
-                var sumDebitAmount = BigDecimal.ZERO;
-                var sumCreditAmount = BigDecimal.ZERO;
-                var sumOpenDebitAmount = BigDecimal.ZERO;
-                var sumOpenCreditAmount = BigDecimal.ZERO;
-                var sumCloseDebitAmount = BigDecimal.ZERO;
-                var sumCloseCreditAmount = BigDecimal.ZERO;
+            var sumDebitAmount = BigDecimal.ZERO;
+            var sumCreditAmount = BigDecimal.ZERO;
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
 
+            for (var customerLine : listCustomerIdsTemp) {
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
                     if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                         if (lineFromAccountCustomerHistory.isNew() == false) {
                             lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
+                            if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                sumOpenDebitAmount = sumOpenDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
+                            } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
+                            }
                             break;
                         }
                     }
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
-//                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
                     var lineToAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                     if (lineToAccountCustomerHistory.isNew() == false) {
                         lastToAccountCustomerHistory = lineToAccountCustomerHistory;
+                        if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(lastToAccountCustomerHistory.getEndBalance());
+                        } else if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(lastToAccountCustomerHistory.getEndBalance());
+                        }
                         break;
                     }
-//                }
                 }
+            }
 
-                if (lastFromAccountCustomerHistory.isNew() == false) {
-                    if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        sumOpenDebitAmount = sumOpenDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                    } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                    }
-                }
+            //Set So du dau thang
+            resultLine.setDescription("Số dư đầu tháng");
+            resultLine.setDebitAmount(sumOpenDebitAmount);
+            resultLine.setCreditAmount(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
 
-                if (lastToAccountCustomerHistory.isNew() == false) {
-                    if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        sumCloseDebitAmount = sumCloseDebitAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                    } else if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        sumCloseCreditAmount = sumCloseCreditAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                    }
-                }
-
-                for (var accCusHistory : listAccCusHistory) {
-                    if (customerLine.equals(accCusHistory.getCustomerId()) && accountLine.equals(accCusHistory.getAccountId())) {
-                        sumCreditAmount = sumCreditAmount.add(accCusHistory.getCreditAmount());
-                        sumDebitAmount = sumDebitAmount.add(accCusHistory.getDebitAmount());
-                    }
-                }
-
-                //check Customer with account
-                var checkCustomerWithAccount = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndCustomerIdAndStatus(cid, accountLine, customerLine, Constants.ENTITY_ACTIVE);
-                if (checkCustomerWithAccount.size() == 0) {
-                    continue;
-                }
-
-                //Set So du dau thang
-                resultLine.setDescription("Số dư đầu tháng");
-                resultLine.setDebitAmount(sumOpenDebitAmount);
-                resultLine.setCreditAmount(sumOpenCreditAmount);
-                resultLine.setCustomerId(customerLine);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
-
-                //Set So chung tu phat sinh
-                var listDocumentLines = listArDocument.stream().filter(x -> x.getCustomerId().equals(customerLine)).collect(Collectors.toList());
-                listDocumentLines.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
-                for (var arDocument : listDocumentLines) {
-                    var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
-                    if (glDocument.isNew() == false) {
-                        var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
-                        if (offsetDocument.isNew() == false) {
-                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
-                            for (var offsetDocumentDetail : listOffsetDocumentDetails) {
+            //Set So chung tu phat sinh
+            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+            for (var arDocument : listArDocument) {
+                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                if (glDocument.isNew() == false) {
+                    var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
+                    if (offsetDocument.isNew() == false) {
+                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
+                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
                                 resultLine = new ArTrialBalanceDetailReportDTO();
                                 resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                                 resultLine.setPostingDate(arDocument.getPostingDate());
                                 resultLine.setDescription(arDocument.getDescription());
-                                if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                    sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                }
-                                if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                    sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                }
-                                resultLine.setCustomerId(customerLine);
+                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
+                                resultLine.setAccountId(accountLine);
+                                result.add(resultLine);
+                            }
+                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
+                                resultLine = new ArTrialBalanceDetailReportDTO();
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
                                 resultLine.setAccountId(accountLine);
                                 result.add(resultLine);
                             }
                         }
                     }
                 }
-
-                //Set Tong so phat sinh
-                resultLine = new ArTrialBalanceDetailReportDTO();
-                resultLine.setDescription("Tổng số phát sinh");
-                resultLine.setDebitAmount(sumDebitAmount);
-                resultLine.setCreditAmount(sumCreditAmount);
-                resultLine.setCustomerId(customerLine);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
-
-                //Set So du cuoi thang
-                resultLine = new ArTrialBalanceDetailReportDTO();
-                resultLine.setDescription("Số dư cuối tháng");
-                resultLine.setDebitAmount(sumCloseDebitAmount);
-                resultLine.setCreditAmount(sumCloseCreditAmount);
-                resultLine.setCustomerId(customerLine);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
-
             }
-        }
 
-        result.sort(Comparator.comparing(ArTrialBalanceDetailReportDTO::getAccountId).thenComparing(ArTrialBalanceDetailReportDTO::getCustomerId));
+            //Set Tong so phat sinh
+            resultLine = new ArTrialBalanceDetailReportDTO();
+            resultLine.setDescription("Tổng số phát sinh");
+            resultLine.setDebitAmount(sumDebitAmount);
+            resultLine.setCreditAmount(sumCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
+
+            //Set So du cuoi thang
+            resultLine = new ArTrialBalanceDetailReportDTO();
+            resultLine.setDescription("Số dư cuối tháng");
+            resultLine.setDebitAmount(sumCloseDebitAmount);
+            resultLine.setCreditAmount(sumCloseCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
+
+        }
+//        }
+
+//        result.sort(Comparator.comparing(ArTrialBalanceDetailReportDTO::getAccountId));
         return result;
     }
 }
