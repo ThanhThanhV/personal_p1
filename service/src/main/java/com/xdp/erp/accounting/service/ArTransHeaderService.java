@@ -1537,7 +1537,7 @@ public class ArTransHeaderService {
         return result;
     }
 
-    public List<ArTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ArTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String customerIds, Long customerIdSlected, String accountIds, Date fromDate, Date toDate) {
 
         var result = new ArrayList<ArTrialBalanceDetailReportDTO>();
 
@@ -1603,9 +1603,9 @@ public class ArTransHeaderService {
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
-        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIds, listBetweenFiscalYearIds, fromDate, toDateFilter);
-
-        if (listAccCusHistoryBefore.size() > 0) {
+        if (customerIdSlected.compareTo(0L) != 0) {
+            listCustomerIdsTemp.add(customerIdSlected);
+        } else if (listAccCusHistoryBefore.size() > 0) {
             for (var accCusHistoryTemp : listAccCusHistoryBefore) {
                 listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
                 listAccountIdsTemp.add(accCusHistoryTemp.getAccountId());
@@ -1620,6 +1620,8 @@ public class ArTransHeaderService {
             }
         }
 
+        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+
         if (listAccountIdsTemp.size() == 0) {
             for (var account : listAccountIds) {
                 listAccountIdsTemp.add(account);
@@ -1628,8 +1630,6 @@ public class ArTransHeaderService {
 
 //        for (var customerLine : listCustomerIdsTemp) {
         for (var accountLine : listAccountIdsTemp) {
-            AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
-            AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
             ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
 
             var sumDebitAmount = BigDecimal.ZERO;
@@ -1644,11 +1644,10 @@ public class ArTransHeaderService {
                     if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                         if (lineFromAccountCustomerHistory.isNew() == false) {
-                            lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
-                            if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                sumOpenDebitAmount = sumOpenDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                            } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
+                            if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountCustomerHistory.getEndBalance());
+                            } else if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountCustomerHistory.getEndBalance());
                             }
                             break;
                         }
@@ -1657,11 +1656,10 @@ public class ArTransHeaderService {
                 for (var beforeToPeriod : listBeforeToPeriod) {
                     var lineToAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                     if (lineToAccountCustomerHistory.isNew() == false) {
-                        lastToAccountCustomerHistory = lineToAccountCustomerHistory;
-                        if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                            sumCloseDebitAmount = sumCloseDebitAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                        } else if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                            sumCloseCreditAmount = sumCloseCreditAmount.add(lastToAccountCustomerHistory.getEndBalance());
+                        if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountCustomerHistory.getEndBalance());
+                        } else if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountCustomerHistory.getEndBalance());
                         }
                         break;
                     }

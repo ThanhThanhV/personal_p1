@@ -384,12 +384,13 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+            , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReport(cid, uid, customerIds, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReport(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
