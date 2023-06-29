@@ -2,14 +2,18 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.model.OffsettingAccountHeader;
+import org.apache.kafka.common.quota.ClientQuotaAlteration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Date;
+import java.util.Optional;
 
 public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHeader, Long> {
+
+    Optional<OffsettingAccountHeader> findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(Long cid, Long transHeaderId, Integer status, Integer offsetStatus);
 
     @Query(value = "select " +
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
