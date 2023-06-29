@@ -731,6 +731,7 @@ public class ArTransHeaderService {
                 arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
 
                 if (arTransHeader.getArDocType() != null) {
@@ -1543,6 +1544,7 @@ public class ArTransHeaderService {
         var listAccountIdsTemp = new HashSet<Long>();
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
+        var listBetweenFiscalYearIds = new ArrayList<Long>();
 
         if (toDateFilter != null) {
             Calendar c = Calendar.getInstance();
@@ -1581,12 +1583,15 @@ public class ArTransHeaderService {
 
         if (fromPeriodDTO.getId() != null) {
             listBetweenPeriodIds.add(fromPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(fromPeriodDTO.getFiscalYearId());
         }
         for (var periodBetween : betweenPeriodDTO) {
             listBetweenPeriodIds.add(periodBetween.getId());
+            listBetweenFiscalYearIds.add(periodBetween.getFiscalYearId());
         }
         if (toPeriodDTO.getId() != null) {
             listBetweenPeriodIds.add(toPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
         }
 
         var listAccCusHistory = accountCustomerHistoryRepo.listTrialBalance(cid, listBetweenPeriodIds, listAccountIds, listCustomerIds);
@@ -1688,6 +1693,8 @@ public class ArTransHeaderService {
 
                 //Set So chung tu phat sinh
                 var listDocumentLine = repo.TrialBalanceDetailReport(cid, fromDate, toDateFilter, customerLine, accountLine);
+                //Sort by postingDate desc
+                listDocumentLine.sort(Comparator.comparing(o -> o.get("postingDate").toString()));
 
                 for (var documentLine : listDocumentLine) {
                     resultLine = new ArTrialBalanceDetailReportDTO();

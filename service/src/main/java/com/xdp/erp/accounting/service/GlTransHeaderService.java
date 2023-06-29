@@ -86,7 +86,9 @@ public class GlTransHeaderService {
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
         obj.setFuncId(obj.getId());
-        obj.setFuncType(Constants.FUNC_TYPE.gl.v());
+        if (request.getModuleId().compareTo(Constants.MODULE_ID.AR.v()) != 0 && request.getModuleId().compareTo(Constants.MODULE_ID.AP.v()) != 0) {
+            obj.setFuncType(Constants.FUNC_TYPE.gl.v());
+        }
 
         obj = repo.save(obj);
 
