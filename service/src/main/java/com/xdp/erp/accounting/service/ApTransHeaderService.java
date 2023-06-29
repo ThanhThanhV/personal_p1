@@ -735,11 +735,19 @@ public class ApTransHeaderService {
 
         if (!request.getStage().equals(apTransHeader.getTransStage())) {
 
+            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
+            apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+            var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
+            apTransHeader.setFiscalYearId(period.getFiscalYearId());
+
             //change stage AR
             if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.postWithClearing.v()) {
                 var arTransHeader = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId()).orElse(new ArTransHeader());
                 if (arTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
                     arTransHeader.setTransStage(request.getStage());
+                    arTransHeader.setFiscalYearId(apTransHeader.getFiscalYearId());
+                    arTransHeader.setFromCurrencyId(apTransHeader.getFromCurrencyId());
                     arTransHeader.setUpdateBy(uid);
                     arTransHeaderRepo.save(arTransHeader);
                 }
@@ -749,6 +757,8 @@ public class ApTransHeaderService {
                 var apTransHeaderClearing = repo.findByCompanyIdAndClearingHeaderIdAndIdIsNot(cid, apTransHeader.getClearingHeaderId(), apTransHeader.getId()).orElse(new ApTransHeader());
                 if (apTransHeaderClearing.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
                     apTransHeaderClearing.setTransStage(request.getStage());
+                    apTransHeaderClearing.setFiscalYearId(apTransHeader.getFiscalYearId());
+                    apTransHeaderClearing.setFromCurrencyId(apTransHeader.getFromCurrencyId());
                     apTransHeaderClearing.setUpdateBy(uid);
                     repo.save(apTransHeaderClearing);
                 }
@@ -767,13 +777,6 @@ public class ApTransHeaderService {
                 if (!extendPeriod.get(0).getIsOpen()) {
                     throw new BusinessException(errorMessage("please-open-period"));
                 }
-
-                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, apTransHeader.getExchangeRateId());
-                apTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-
-                var period = erpMdModuleService.getPeriod(cid, uid, apTransHeader.getPeriodId());
-                apTransHeader.setFiscalYearId(period.getFiscalYearId());
-
 
                 apTransHeader.setApproveBy(uid);
                 apTransHeader.setApproveDate(new Date());
@@ -874,30 +877,12 @@ public class ApTransHeaderService {
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
-                        if (apTransHeader.getClearingHeaderId() != null) {
-                            var arTransHeaderToGl = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
-                            if (arTransHeaderToGl.isPresent()) {
-                                arTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
-                                arTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
-                                arTransHeaderToGl.get().setUpdateBy(uid);
-                                arTransHeaderRepo.save(arTransHeaderToGl.get());
-                            }
-                        }
 
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                        }
-                        if (apTransHeader.getClearingHeaderId() != null) {
-                            var apTransHeaderToGl = repo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
-                            if (apTransHeaderToGl.isPresent()) {
-                                apTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
-                                apTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
-                                apTransHeaderToGl.get().setUpdateBy(uid);
-                                repo.save(apTransHeaderToGl.get());
-                            }
                         }
                     }
                     /**
