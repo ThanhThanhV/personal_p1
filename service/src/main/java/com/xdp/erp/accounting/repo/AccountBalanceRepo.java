@@ -36,7 +36,7 @@ public interface AccountBalanceRepo extends BaseRepo<AccountHistory, Long> {
                     " where th.id = gtd.glTransHeaderId " +
                     " and th.transactionStage = 3 " +
                     " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
-                    " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate <= :toDate))" +
+                    " and ((COALESCE(:toDate, '#') = '#') or (cast(th.postingDate as date) <= :toDate))" +
                     " and th.companyId = :companyId" +
                     " and th.sobId = :sobId)" +
                     " and gtd.status = 1" +

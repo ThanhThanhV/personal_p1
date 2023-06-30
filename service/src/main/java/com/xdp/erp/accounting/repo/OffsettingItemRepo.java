@@ -23,7 +23,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
-            "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +
+            "and (coalesce(:toDate, null) is null or cast(th.postingDate as date) <= :toDate) " +
             "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) order by th.postingDate asc")
     List<DetailAccountDTO> findForReportDetailAccount(Long cid,
                                                       Date fromDate, Date toDate,
@@ -34,7 +34,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "where th.companyId = :cid " +
             "and th.postingType <> 2 " +
             "and oah.offsetStatus = 1 " +
-            "and th.postingDate >= :startDate and th.postingDate <= :endDate " +
+            "and th.postingDate >= :startDate and cast(th.postingDate as date) <= :endDate " +
             "and NOT EXISTS(select th2.id from GlTransHeader th2 " +
             "where th2.companyId = :cid and th2.status = 1 and th2.editFromId = th.id and th2.postingType = 2)")
     List<OffsettingAccountItem> findOffsettingAccountInRange(Long cid, Date startDate, Date endDate);
