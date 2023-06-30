@@ -238,7 +238,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     )
     List<ArTransHeader> listByArHeaderReport(
             @Param("companyId") Long cid
-            , @Param("customerIds") List<Long> customerIds
+            , @Param("customerIds") HashSet<Long> customerIds
             , @Param("fiscalYearIds") List<Long> fiscalYearIds
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate

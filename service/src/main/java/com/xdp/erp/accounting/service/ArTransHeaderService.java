@@ -695,11 +695,19 @@ public class ArTransHeaderService {
 
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
+            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
+            arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+
+            var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
+            arTransHeader.setFiscalYearId(period.getFiscalYearId());
+
             //change stage AP
             if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.postWithClearing.v()) {
                 var apTransHeader = apTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, arTransHeader.getClearingHeaderId()).orElse(new ApTransHeader());
                 if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
                     apTransHeader.setTransStage(request.getStage());
+                    apTransHeader.setFiscalYearId(arTransHeader.getFiscalYearId());
+                    apTransHeader.setFromCurrencyId(arTransHeader.getFromCurrencyId());
                     apTransHeader.setUpdateBy(uid);
                     apTransHeaderRepo.save(apTransHeader);
                 }
@@ -709,6 +717,8 @@ public class ArTransHeaderService {
                 var arTransHeaderClearing = repo.findByCompanyIdAndClearingHeaderIdAndIdIsNot(cid, arTransHeader.getClearingHeaderId(), arTransHeader.getId()).orElse(new ArTransHeader());
                 if (arTransHeaderClearing.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
                     arTransHeaderClearing.setTransStage(request.getStage());
+                    arTransHeaderClearing.setFiscalYearId(arTransHeader.getFiscalYearId());
+                    arTransHeaderClearing.setFromCurrencyId(arTransHeader.getFromCurrencyId());
                     arTransHeaderClearing.setUpdateBy(uid);
                     repo.save(arTransHeaderClearing);
                 }
@@ -727,12 +737,6 @@ public class ArTransHeaderService {
                 if (!extendPeriod.get(0).getIsOpen()) {
                     throw new BusinessException(errorMessage("please-open-period"));
                 }
-
-                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
-                arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-
-                var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
-                arTransHeader.setFiscalYearId(period.getFiscalYearId());
 
                 arTransHeader.setApprovedBy(uid);
                 arTransHeader.setApprovedDate(new Date());
@@ -828,30 +832,12 @@ public class ArTransHeaderService {
                             arTransDetails.get().setUpdateBy(uid);
                             arTransDetailsRepo.save(arTransDetails.get());
                         }
-                        if (arTransHeader.getClearingHeaderId() != null) {
-                            var arTransHeaderToGl = repo.findByCompanyIdAndClearingHeaderId(cid, arTransHeader.getClearingHeaderId());
-                            if (arTransHeaderToGl.isPresent()) {
-                                arTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
-                                arTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
-                                arTransHeaderToGl.get().setUpdateBy(uid);
-                                repo.save(arTransHeaderToGl.get());
-                            }
-                        }
 
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                        }
-                        if (arTransHeader.getClearingHeaderId() != null) {
-                            var apTransHeaderToGl = apTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, arTransHeader.getClearingHeaderId());
-                            if (apTransHeaderToGl.isPresent()) {
-                                apTransHeaderToGl.get().setFiscalYearId(period.getFiscalYearId());
-                                apTransHeaderToGl.get().setFromCurrencyId(exchangeRate.getFromCurrency());
-                                apTransHeaderToGl.get().setUpdateBy(uid);
-                                apTransHeaderRepo.save(apTransHeaderToGl.get());
-                            }
                         }
                     }
                     /**
@@ -1551,7 +1537,7 @@ public class ArTransHeaderService {
         return result;
     }
 
-    public List<ArTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate) {
+    public List<ArTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String customerIds, Long customerIdSlected, String accountIds, Date fromDate, Date toDate) {
 
         var result = new ArrayList<ArTrialBalanceDetailReportDTO>();
 
@@ -1613,18 +1599,15 @@ public class ArTransHeaderService {
             listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
         }
 
-        var listAccCusHistory = accountCustomerHistoryRepo.listTrialBalance(cid, listBetweenPeriodIds, listAccountIds, listCustomerIds);
-
         var listAccCusHistoryBefore = accountCustomerHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
-        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIds, listBetweenFiscalYearIds, fromDate, toDateFilter);
-
-        if (listAccCusHistoryBefore.size() > 0) {
+        if (customerIdSlected.compareTo(0L) != 0) {
+            listCustomerIdsTemp.add(customerIdSlected);
+        } else if (listAccCusHistoryBefore.size() > 0) {
             for (var accCusHistoryTemp : listAccCusHistoryBefore) {
                 listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
-                listAccountIdsTemp.add(accCusHistoryTemp.getAccountId());
             }
         } else if (listCustomerIds.size() > 0 && listCustomerIds.get(0) != 0) {
             for (var customerId : listCustomerIds) {
@@ -1636,133 +1619,123 @@ public class ArTransHeaderService {
             }
         }
 
-        if (listAccountIdsTemp.size() == 0) {
-            for (var account : listAccountIds) {
-                listAccountIdsTemp.add(account);
+        if (listAccCusHistoryBefore.size() > 0) {
+            for (var accCusHistoryTemp : listAccCusHistoryBefore) {
+                listAccountIdsTemp.add(accCusHistoryTemp.getAccountId());
             }
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        for (var customerLine : listCustomerIdsTemp) {
-            for (var accountLine : listAccountIdsTemp) {
-                AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
-                AccountCustomerHistory lastToAccountCustomerHistory = new AccountCustomerHistory();
-                ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
+        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
 
-                var sumDebitAmount = BigDecimal.ZERO;
-                var sumCreditAmount = BigDecimal.ZERO;
-                var sumOpenDebitAmount = BigDecimal.ZERO;
-                var sumOpenCreditAmount = BigDecimal.ZERO;
-                var sumCloseDebitAmount = BigDecimal.ZERO;
-                var sumCloseCreditAmount = BigDecimal.ZERO;
+//        for (var customerLine : listCustomerIdsTemp) {
+        for (var accountLine : listAccountIdsTemp) {
+            ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
+            var resultTemp = new ArrayList<ArTrialBalanceDetailReportDTO>();
 
+            var sumDebitAmount = BigDecimal.ZERO;
+            var sumCreditAmount = BigDecimal.ZERO;
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
+
+            for (var customerLine : listCustomerIdsTemp) {
                 for (var beforeFromPeriod : listBeforeFromPeriod) {
                     if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
                         var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                         if (lineFromAccountCustomerHistory.isNew() == false) {
-                            lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
+                            if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountCustomerHistory.getEndBalance());
+                            } else if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountCustomerHistory.getEndBalance());
+                            }
                             break;
                         }
                     }
                 }
                 for (var beforeToPeriod : listBeforeToPeriod) {
-//                    if (toPeriodDTO.getId().compareTo(beforeToPeriod.getId()) != 0) {
                     var lineToAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                     if (lineToAccountCustomerHistory.isNew() == false) {
-                        lastToAccountCustomerHistory = lineToAccountCustomerHistory;
+                        if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountCustomerHistory.getEndBalance());
+                        } else if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountCustomerHistory.getEndBalance());
+                        }
                         break;
                     }
-//                }
                 }
+            }
 
-                if (lastFromAccountCustomerHistory.isNew() == false) {
-                    if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        sumOpenDebitAmount = sumOpenDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                    } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        sumOpenCreditAmount = sumOpenCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                    }
-                }
+            //Set So du dau thang
+            resultLine.setDescription("Số dư đầu tháng");
+            resultLine.setDebitAmount(sumOpenDebitAmount);
+            resultLine.setCreditAmount(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            resultTemp.add(resultLine);
 
-                if (lastToAccountCustomerHistory.isNew() == false) {
-                    if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        sumCloseDebitAmount = sumCloseDebitAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                    } else if (lastToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        sumCloseCreditAmount = sumCloseCreditAmount.add(lastToAccountCustomerHistory.getEndBalance());
-                    }
-                }
-
-                for (var accCusHistory : listAccCusHistory) {
-                    if (customerLine.equals(accCusHistory.getCustomerId()) && accountLine.equals(accCusHistory.getAccountId())) {
-                        sumCreditAmount = sumCreditAmount.add(accCusHistory.getCreditAmount());
-                        sumDebitAmount = sumDebitAmount.add(accCusHistory.getDebitAmount());
-                    }
-                }
-
-                //check Customer with account
-                var checkCustomerWithAccount = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndCustomerIdAndStatus(cid, accountLine, customerLine, Constants.ENTITY_ACTIVE);
-                if (checkCustomerWithAccount.size() == 0) {
-                    continue;
-                }
-
-                //Set So du dau thang
-                resultLine.setDescription("Số dư đầu tháng");
-                resultLine.setDebitAmount(sumOpenDebitAmount);
-                resultLine.setCreditAmount(sumOpenCreditAmount);
-                resultLine.setCustomerId(customerLine);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
-
-                //Set So chung tu phat sinh
-                var listDocumentLines = listArDocument.stream().filter(x -> x.getCustomerId().equals(customerLine)).collect(Collectors.toList());
-                listDocumentLines.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
-                for (var arDocument : listDocumentLines) {
-                    var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
-                    if (glDocument.isNew() == false) {
-                        var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
-                        if (offsetDocument.isNew() == false) {
-                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
-                            for (var offsetDocumentDetail : listOffsetDocumentDetails) {
+            //Set So chung tu phat sinh
+            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+            for (var arDocument : listArDocument) {
+                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                if (glDocument.isNew() == false) {
+                    var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
+                    if (offsetDocument.isNew() == false) {
+                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
+                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
                                 resultLine = new ArTrialBalanceDetailReportDTO();
                                 resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                                 resultLine.setPostingDate(arDocument.getPostingDate());
                                 resultLine.setDescription(arDocument.getDescription());
-                                if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                    sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                }
-                                if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                    sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                }
-                                resultLine.setCustomerId(customerLine);
+                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
+                                resultLine.setCustomerId(arDocument.getCustomerId());
                                 resultLine.setAccountId(accountLine);
-                                result.add(resultLine);
+                                resultTemp.add(resultLine);
+                            }
+                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
+                                resultLine = new ArTrialBalanceDetailReportDTO();
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
+                                resultLine.setCustomerId(arDocument.getCustomerId());
+                                resultLine.setAccountId(accountLine);
+                                resultTemp.add(resultLine);
                             }
                         }
                     }
                 }
+            }
 
-                //Set Tong so phat sinh
-                resultLine = new ArTrialBalanceDetailReportDTO();
-                resultLine.setDescription("Tổng số phát sinh");
-                resultLine.setDebitAmount(sumDebitAmount);
-                resultLine.setCreditAmount(sumCreditAmount);
-                resultLine.setCustomerId(customerLine);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
+            //Set Tong so phat sinh
+            resultLine = new ArTrialBalanceDetailReportDTO();
+            resultLine.setDescription("Tổng số phát sinh");
+            resultLine.setDebitAmount(sumDebitAmount);
+            resultLine.setCreditAmount(sumCreditAmount);
+            resultLine.setAccountId(accountLine);
+            resultTemp.add(resultLine);
 
-                //Set So du cuoi thang
-                resultLine = new ArTrialBalanceDetailReportDTO();
-                resultLine.setDescription("Số dư cuối tháng");
-                resultLine.setDebitAmount(sumCloseDebitAmount);
-                resultLine.setCreditAmount(sumCloseCreditAmount);
-                resultLine.setCustomerId(customerLine);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
+            //Set So du cuoi thang
+            resultLine = new ArTrialBalanceDetailReportDTO();
+            resultLine.setDescription("Số dư cuối tháng");
+            resultLine.setDebitAmount(sumCloseDebitAmount);
+            resultLine.setCreditAmount(sumCloseCreditAmount);
+            resultLine.setAccountId(accountLine);
+            resultTemp.add(resultLine);
 
+            if (resultTemp.size() > 3) {
+                result.addAll(resultTemp);
             }
         }
+//        }
 
-        result.sort(Comparator.comparing(ArTrialBalanceDetailReportDTO::getAccountId).thenComparing(ArTrialBalanceDetailReportDTO::getCustomerId));
+//        result.sort(Comparator.comparing(ArTrialBalanceDetailReportDTO::getAccountId));
         return result;
     }
 }
