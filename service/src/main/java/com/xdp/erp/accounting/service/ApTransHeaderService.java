@@ -1643,7 +1643,7 @@ public class ApTransHeaderService {
                                 resultLine.setDescription(apDocument.getDescription());
                                 sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
                                 resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
                                 resultLine.setVendorId(apDocument.getVendorId());
                                 resultLine.setAccountId(accountLine);
                                 resultTemp.add(resultLine);
@@ -1655,7 +1655,7 @@ public class ApTransHeaderService {
                                 resultLine.setDescription(apDocument.getDescription());
                                 sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
                                 resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
                                 resultLine.setVendorId(apDocument.getVendorId());
                                 resultLine.setAccountId(accountLine);
                                 resultTemp.add(resultLine);
