@@ -1,5 +1,4 @@
 package com.xdp.erp.accounting.service;
-
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.dto.EREPostingDTO;
 import com.xdp.erp.accounting.model.*;
@@ -7,13 +6,13 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.request.CreateExRateEvaluate;
+import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.Data;
 import lombok.extern.log4j.Log4j2;
-import org.apache.commons.lang.ObjectUtils;
 import org.apache.commons.lang.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
@@ -44,15 +43,11 @@ public class ExRateEvaluateService {
 
     private final EREAccountRepo ereAccountRepo;
 
-    private final GlTransHeaderRepo glTransHeaderRepo;
-
-    private final GlTransDetailsRepo glTransDetailsRepo;
-
     private final ErpMdModuleService erpMdModuleService;
 
-    private final CreateInvoiceFormatService createInvoiceFormatService;
-
     private final AccountHistoryService accountHistoryService;
+
+    private final GlTransHeaderService glTransHeaderService;
 
     public ExRateEvaluateService(ExRateEvaluateRepo repo,
                                  EREItemRepo ereItemRepo,
@@ -60,22 +55,17 @@ public class ExRateEvaluateService {
                                  ERERateRepo ereRateRepo,
                                  EREAccountingDeclarationRepo ereAccountingDeclarationRepo,
                                  EREAccountRepo ereAccountRepo,
-                                 GlTransHeaderRepo glTransHeaderRepo,
-                                 GlTransDetailsRepo glTransDetailsRepo,
                                  ErpMdModuleService erpMdModuleService,
-                                 CreateInvoiceFormatService createInvoiceFormatService,
-                                 AccountHistoryService accountHistoryService) {
+                                 AccountHistoryService accountHistoryService, GlTransHeaderService glTransHeaderService) {
         this.repo = repo;
         this.ereItemRepo = ereItemRepo;
         this.erePostingRepo = erePostingRepo;
         this.ereRateRepo = ereRateRepo;
         this.ereAccountingDeclarationRepo = ereAccountingDeclarationRepo;
         this.ereAccountRepo = ereAccountRepo;
-        this.glTransHeaderRepo = glTransHeaderRepo;
-        this.glTransDetailsRepo = glTransDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
-        this.createInvoiceFormatService = createInvoiceFormatService;
         this.accountHistoryService = accountHistoryService;
+        this.glTransHeaderService = glTransHeaderService;
     }
 
 
@@ -727,7 +717,6 @@ public class ExRateEvaluateService {
                     }
                 }
 
-
                 var fromCurrencyIds = new HashSet<Long>();
                 for (var exchangeRate : listExchangeRateDTO){
                     fromCurrencyIds.add(exchangeRate.getFromCurrency());
@@ -738,143 +727,94 @@ public class ExRateEvaluateService {
                     var listAccountPosting = erePostingRepo.getAccountPosting(cid, EREHeader.getId(), currencyId);
                     //GLHeader
                     for (var accountPosting : listAccountPosting){
-                        var transHeader = new GlTransHeader();
+                        var createGlTransHeader = new CreateGlTransHeader();
 
-                        transHeader.setCompanyId(cid);
-                        transHeader.setCreateBy(uid);
-                        transHeader.setUpdateBy(uid);
-                        transHeader.setStatus(Constants.ENTITY_ACTIVE);
-                        transHeader.setApprovedBy(uid);
-                        transHeader.setApprovedDate(new Date());
-                        transHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                        transHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
+                        createGlTransHeader.setCreateBy(uid);
+                        createGlTransHeader.setUpdateBy(uid);
+                        createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+                        createGlTransHeader.setApprovedBy(uid);
+                        createGlTransHeader.setApprovedDate(new Date());
+                        createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                        createGlTransHeader.setTransactionTypeId(EREHeader.getTransactionTypeId());
                         var exchangeRate = listExchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(currencyId)).findFirst().orElse(null);
-                        transHeader.setExchangeRateId(exchangeRate.getId());
-                        transHeader.setExchangeRate(exchangeRate.getExchangeRate());
-                        transHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
-                        transHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
-                        transHeader.setDocDate(accountPosting.getDocDate());
-                        transHeader.setPostingDate(accountPosting.getPostingDate());
+                        createGlTransHeader.setExchangeRateId(exchangeRate.getId());
+                        createGlTransHeader.setExchangeRate(exchangeRate.getExchangeRate());
+                        createGlTransHeader.setDocumentTypeId(EREHeader.getDocumentTypeId());
+                        createGlTransHeader.setReferenceDocument(EREHeader.getExRateEvaluateNumber());
+                        createGlTransHeader.setDocDate(accountPosting.getDocDate());
+                        createGlTransHeader.setPostingDate(accountPosting.getPostingDate());
+                        createGlTransHeader.setInvoiceFormatId(EREHeader.getInvoiceFormatId());
 
                         if (accountPosting.getIsReverse() == 0) {
-                            transHeader.setPeriodId(EREHeader.getPeriodId());
-                            transHeader.setDescription("Exchange rate evaluate");
+                            createGlTransHeader.setPeriodId(EREHeader.getPeriodId());
+                            createGlTransHeader.setDescription("Exchange rate evaluate");
                         }else{
                             var futurePeriod = erpMdModuleService.getPeriodByDate(cid, uid, accountPosting.getPostingDate());
                             if (futurePeriod != null) {
-                                transHeader.setEditFromId(editFromId);
-                                transHeader.setPeriodId(futurePeriod.getId());
-                                transHeader.setDescription("Cancel exchange rate evaluate");
+                                createGlTransHeader.setEditFromId(editFromId);
+                                createGlTransHeader.setPeriodId(futurePeriod.getId());
+                                createGlTransHeader.setDescription("Cancel exchange rate evaluate");
                             }else {
                                 throw new BusinessException(errorMessage("future-period-not-found"));
                             }
                         }
-                        transHeader.setSobId(EREHeader.getSobId());
-                        transHeader.setSalePersonId(salePerson.getId());
+                        createGlTransHeader.setSobId(EREHeader.getSobId());
+                        createGlTransHeader.setSalePersonId(salePerson.getId());
                         if (accountPosting.getIsReverse() == 0) {
-                           transHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+                            createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
                         }else {
-                            transHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
+                            createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
                         }
 
-                        transHeader.setFuncType(Constants.FUNC_TYPE.exchange_rate_evaluate.v());
-                        transHeader.setFuncId(EREHeader.getId());
-                        transHeader.setApprovedBy(uid);
-                        transHeader.setApprovedDate(new Date());
-                        transHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
-                        transHeader.setFromCurrencyId(currencyId);
-                        transHeader.setFiscalYearId(EREHeader.getFiscalYearId());
-                        transHeader = glTransHeaderRepo.save(transHeader);
+                        createGlTransHeader.setFuncType(Constants.FUNC_TYPE.exchange_rate_evaluate.v());
+                        createGlTransHeader.setFuncId(EREHeader.getId());
+                        createGlTransHeader.setApprovedBy(uid);
+                        createGlTransHeader.setApprovedDate(new Date());
+                        createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
+                        createGlTransHeader.setFromCurrencyId(currencyId);
+                        createGlTransHeader.setFiscalYearId(EREHeader.getFiscalYearId());
 
                         if (accountPosting.getIsReverse() == 0) {
-                            editFromId = transHeader.getId();
+                            editFromId = createGlTransHeader.getId();
                         }else {
                             editFromId = null;
                         }
-                        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, transHeader.getId(), EREHeader.getInvoiceFormatId());
-                        transHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
-                        transHeader = glTransHeaderRepo.save(transHeader);
 
-
+                        List<GlTransDetailsDTO> items = new ArrayList<>();
                         //GLDetails
-                        var transDetail = new GlTransDetails();
-                        transDetail.setCompanyId(cid);
+                        var transDetail = new GlTransDetailsDTO();
                         transDetail.setCreateBy(uid);
                         transDetail.setUpdateBy(uid);
                         transDetail.setStatus(Constants.ENTITY_ACTIVE);
-                        transDetail.setGlTransHeaderId(transHeader.getId());
                         transDetail.setRecordType(accountPosting.getRecordType());
-                        accountPosting.setLocalAmount(accountPosting.getLocalAmount().abs());
-                        if (accountPosting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            transDetail.setLocalAmount(accountPosting.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                        }else {
-                            transDetail.setLocalAmount(accountPosting.getLocalAmount());
-                        }
+                        transDetail.setLocalAmount(accountPosting.getLocalAmount());
+                        transDetail.setTransactionAmount(BigDecimal.ZERO);
                         transDetail.setAccountId(accountPosting.getAccountId());
                         transDetail.setTransactionAmount(accountPosting.getTransactionAmount());
                         transDetail.setDescription(accountPosting.getDescription());
-                        glTransDetailsRepo.save(transDetail);
+                        items.add(transDetail);
 
                         var listOffSetAccount = erePostingRepo.getOffSetAccount(cid, EREHeader.getId(), accountPosting.getLink());
 
-                        var offSetTransDetail = new GlTransDetails();
+                        var offSetTransDetail = new GlTransDetailsDTO();
                         for (var offSetAccount : listOffSetAccount) {
                             if (accountPosting.getIsReverse() == offSetAccount.getIsReverse()){
-                                offSetTransDetail.setCompanyId(cid);
                                 offSetTransDetail.setCreateBy(uid);
                                 offSetTransDetail.setUpdateBy(uid);
                                 offSetTransDetail.setStatus(Constants.ENTITY_ACTIVE);
-                                offSetTransDetail.setGlTransHeaderId(transHeader.getId());
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
                                 offSetAccount.setLocalAmount(offSetAccount.getLocalAmount().abs());
-                                if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                                    offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                }else {
-                                    offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
-                                }
+                                offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
+                                offSetTransDetail.setTransactionAmount(BigDecimal.ZERO);
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
                                 offSetTransDetail.setDescription(offSetAccount.getDescription());
-                                glTransDetailsRepo.save(offSetTransDetail);
+                                items.add(offSetTransDetail);
                             }
                         }
+                        createGlTransHeader.setItems(items);
 
-                        // set account history for offset account
-                        AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
-
-                        accHistoryDTO.setAccountId(transDetail.getAccountId());
-                        accHistoryDTO.setPeriodId(EREHeader.getPeriodId());
-
-                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            accHistoryDTO.setDebitAmount(transDetail.getLocalAmount());
-                            accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
-                        }
-
-                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            accHistoryDTO.setCreditAmount(transDetail.getLocalAmount());
-                            accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
-                        }
-
-                        accountHistoryService.create(cid, uid, accHistoryDTO);
-
-
-                        AccountHistoryDTO offSetAccHistoryDTO = new AccountHistoryDTO();
-
-                        offSetAccHistoryDTO.setAccountId(offSetTransDetail.getAccountId());
-                        offSetAccHistoryDTO.setPeriodId(EREHeader.getPeriodId());
-
-                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            offSetAccHistoryDTO.setDebitAmount(offSetTransDetail.getLocalAmount());
-                            offSetAccHistoryDTO.setCreditAmount(BigDecimal.ZERO);
-                        }
-
-                        if (offSetTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            offSetAccHistoryDTO.setCreditAmount(offSetTransDetail.getLocalAmount());
-                            offSetAccHistoryDTO.setDebitAmount(BigDecimal.ZERO);
-                        }
-
-                        accountHistoryService.create(cid, uid, accHistoryDTO);
-
+                        var resultGl = glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
                     }
                 }
 

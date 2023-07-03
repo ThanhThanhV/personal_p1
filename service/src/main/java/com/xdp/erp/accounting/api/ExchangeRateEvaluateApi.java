@@ -31,9 +31,9 @@ public class ExchangeRateEvaluateApi {
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create TransactionHeader with mutil Items"
-            , description = "Create single Transaction"
-            , tags = { "TransactionHeader" }
+    @Operation(summary = "Create ExchangeRateEvaluate"
+            , description = "Create ExchangeRateEvaluate"
+            , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -51,8 +51,8 @@ public class ExchangeRateEvaluateApi {
     @PutMapping("/{id}")
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Update ExRateEvaluate by Id "
-            , description = "Update single ExRateEvaluate, path param is TransactionId"
-            , tags = { "ExRateEvaluate" }
+            , description = "Update ExRateEvaluate by Id"
+            , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -70,9 +70,9 @@ public class ExchangeRateEvaluateApi {
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transaction by Id "
-            , description = "View single Transaction, path param is TransactionId"
-            , tags = { "TransactionHeader" }
+    @Operation(summary = "View ExchangeRateEvaluate"
+            , description = "View ExchangeRateEvaluate"
+            , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -90,7 +90,7 @@ public class ExchangeRateEvaluateApi {
     @GetMapping("/items/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View EREItems by Id "
-            , description = "View EREItems, path param is ExchangeRateEvaluateId"
+            , description = "View EREItems"
             , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -107,9 +107,9 @@ public class ExchangeRateEvaluateApi {
     }
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
-    @Operation(summary = "Delete Transaction by Id "
-            , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "TransactionHeader" }
+    @Operation(summary = "Delete ExchangeRateEvaluate"
+            , description = "Delete ExchangeRateEvaluate"
+            , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -126,9 +126,9 @@ public class ExchangeRateEvaluateApi {
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transactions by referenceId and transType "
-            , description = "View Transactions by referenceId and transType"
-            , tags = { "TransactionHeader" }
+    @Operation(summary = "search ExchangeRateEvaluate"
+            , description = "search ExchangeRateEvaluate"
+            , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -189,7 +189,7 @@ public class ExchangeRateEvaluateApi {
     @GetMapping("/posting/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View EREPosting by Id "
-            , description = "View EREPosting, path param is ExchangeRateEvaluateId"
+            , description = "View EREPosting"
             , tags = { "ExchangeRateEvaluate" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
