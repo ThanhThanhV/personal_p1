@@ -91,8 +91,8 @@ public class CarryForwardApi {
 
     @PutMapping("/{id}")
     @ActionMapping(action = Permission.UPDATE)
-    @Operation(summary = "Update TransactionHeader by Id "
-            , description = "Update single Transaction, path param is TransactionId"
+    @Operation(summary = "Update CarryForward by Id "
+            , description = "Update single CarryForward"
             , tags = { "CarryForward" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -111,8 +111,8 @@ public class CarryForwardApi {
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transaction by Id "
-            , description = "View single Transaction, path param is TransactionId"
+    @Operation(summary = "View CarryForward by Id "
+            , description = "View single CarryForward"
             , tags = { "CarryForward" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -130,8 +130,8 @@ public class CarryForwardApi {
 
     @GetMapping("/item/{id}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transaction by Id "
-            , description = "View single Transaction, path param is TransactionId"
+    @Operation(summary = "View CarryForward by Id "
+            , description = "View single CarryForward"
             , tags = { "CarryForward" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -149,8 +149,8 @@ public class CarryForwardApi {
 
     @DeleteMapping("{id}")
     @ActionMapping(action = Permission.DELETE)
-    @Operation(summary = "Delete Transaction by Id "
-            , description = "Delete single Transaction, path param is TransactionId"
+    @Operation(summary = "Delete CarryForward by Id "
+            , description = "Delete single CarryForward"
             , tags = { "CarryForward" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -168,8 +168,8 @@ public class CarryForwardApi {
 
     @PostMapping("/mass-change-stage")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Change Stage TransactionHeader "
-            , description = "Change Stage TransactionHeader"
+    @Operation(summary = "Change Stage CarryForward "
+            , description = "Change Stage CarryForward"
             , tags = { "CarryForward" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
@@ -187,9 +187,9 @@ public class CarryForwardApi {
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "Search all Transaction with type"
-            , description = "Search all Transaction "
-            , tags = { "Transaction"  }
+    @Operation(summary = "Search all CarryForward"
+            , description = "Search all CarryForward "
+            , tags = { "CarryForward"  }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -211,8 +211,8 @@ public class CarryForwardApi {
 
     @GetMapping("/get-items/{id}")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "View Transaction by Id "
-            , description = "View single Transaction, path param is TransactionId"
+    @Operation(summary = "View CarryForward"
+            , description = "View single CarryForward"
             , tags = { "CarryForward" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
