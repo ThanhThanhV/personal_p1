@@ -12,7 +12,7 @@ import java.util.Date;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class ApAccountsReceivablePaymentsReportDTO {
+public class ApAccountsPayablePaymentsReportDTO {
 
     private Date postingDate;
 
