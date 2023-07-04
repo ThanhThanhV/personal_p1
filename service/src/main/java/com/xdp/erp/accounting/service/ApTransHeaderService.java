@@ -1552,23 +1552,27 @@ public class ApTransHeaderService {
         if (vendorIdSlected.compareTo(0L) != 0) {
             listVendorIdsTemp.add(vendorIdSlected);
         } else if (listAccVenHistoryBefore.size() > 0) {
-            for (var accVenHistoryTemp : listAccVenHistoryBefore) {
-                listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
-            }
+//            for (var accVenHistoryTemp : listAccVenHistoryBefore) {
+//                listVendorIdsTemp.add(accVenHistoryTemp.getVendorId());
+//            }
+            listVendorIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getVendorId).collect(Collectors.toList()));
         } else if (listVendorIds.size() > 0 && listVendorIds.get(0) != 0) {
-            for (var vendorId : listVendorIds) {
-                listVendorIdsTemp.add(vendorId);
-            }
+//            for (var vendorId : listVendorIds) {
+//                listVendorIdsTemp.add(vendorId);
+//            }
+            listVendorIdsTemp.addAll(listVendorIds);
         } else {
-            for (var vendor : listVendor) {
-                listVendorIdsTemp.add(vendor.getId());
-            }
+//            for (var vendor : listVendor) {
+//                listVendorIdsTemp.add(vendor.getId());
+//            }
+            listVendorIdsTemp.addAll(listVendor.stream().map(VendorDTO::getId).collect(Collectors.toList()));
         }
 
         if (listAccVenHistoryBefore.size() > 0) {
-            for (var accVenHistoryTemp : listAccVenHistoryBefore) {
-                listAccountIdsTemp.add(accVenHistoryTemp.getAccountId());
-            }
+//            for (var accVenHistoryTemp : listAccVenHistoryBefore) {
+//                listAccountIdsTemp.add(accVenHistoryTemp.getAccountId());
+//            }
+            listAccountIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getAccountId).collect(Collectors.toList()));
         } else {
             listAccountIdsTemp.addAll(listAccountIds);
         }
@@ -1576,9 +1580,10 @@ public class ApTransHeaderService {
         var listApDocument = repo.listByApHeaderReport(cid, listVendorIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
 
         if (listAccountIdsTemp.size() == 0) {
-            for (var account : listAccountIds) {
-                listAccountIdsTemp.add(account);
-            }
+//            for (var account : listAccountIds) {
+//                listAccountIdsTemp.add(account);
+//            }
+            listAccountIdsTemp.addAll(listAccountIds);
         }
 
 //        for (var customerLine : listCustomerIdsTemp) {
