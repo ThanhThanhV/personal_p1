@@ -418,7 +418,7 @@ public class GlTransHeaderService {
     public GlTransHeaderDTO createGeneralLedger(Long cid, String uid, CreateGlTransHeader request) {
 
         //validate trans request
-        validateCreateGlTransRequest(request);
+        validateCreateGlTransRequest(cid, uid, request);
 
         //create transaction header
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
@@ -428,18 +428,15 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
-        if (request.getEditFromId() != null) {
-            glTransHeader.setEditFromId(request.getEditFromId());
-        }
-
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-        glTransHeader.setFuncId(glTransHeader.getId());
-        glTransHeader.setFuncType(Constants.FUNC_TYPE.gl.v());
-
         glTransHeader = repo.save(glTransHeader);
+
+        //funcID
+        if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())){
+            glTransHeader.setFuncId(glTransHeader.getId());
+        }
 
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
@@ -448,7 +445,7 @@ public class GlTransHeaderService {
             glTransHeader = repo.save(glTransHeader);
         }
 
-        //create glTransDetails
+        //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
         accountType.add(Constants.ACCOUNT_TYPE_BALANCE_SHEET);
@@ -474,15 +471,73 @@ public class GlTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
+
+
+        //create glTransDetails
+
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+
+        Set<Long> listAccountIds = new HashSet<Long>();
+        for (var item : request.getItems()) {
+            listAccountIds.add(item.getAccountId());
+        }
+        var accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
+
+        for (var accountId : accountIds ){
+            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
+                continue;
+            } else {
+                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                    continue;
+                } else {
+                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                }
+            }
+        }
+
+        BigDecimal debitLocalAmount = BigDecimal.ZERO;
+        BigDecimal creditLocalAmount = BigDecimal.ZERO;
+
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item);
+
+            //create account history
+            if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
+                accHistoryDTO.setAccountId(item.getAccountId());
+                accHistoryDTO.setPeriodId(glTransHeader.getPeriodId());
+                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    accHistoryDTO.setDebitAmount(item.getLocalAmount());
+                    accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
+                }
+                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    accHistoryDTO.setCreditAmount(item.getLocalAmount());
+                    accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
+                }
+                accountHistoryService.create(cid, uid, accHistoryDTO);
+            }
+
+            //validate credit - debit = 0
+            if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                debitLocalAmount = debitLocalAmount.add(glTransDetails.getLocalAmount());
+            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                creditLocalAmount = creditLocalAmount.add(glTransDetails.getLocalAmount());
+            }
 
             //create coElement
             item.setId(glTransDetails.getId());
             createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
 
         }
+        if (debitLocalAmount.compareTo(BigDecimal.ZERO) == 0 || creditLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
+            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+        }
+        if (debitLocalAmount.add(creditLocalAmount).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+
         return glTransHeader.toDTO();
     }
 
@@ -495,7 +550,6 @@ public class GlTransHeaderService {
                 if (glTransDetails.getLocalAmount() != null) {
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
                 }
-
                 if (glTransDetails.getTransactionAmount() != null) {
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
                 }
@@ -527,8 +581,7 @@ public class GlTransHeaderService {
         return glTransDetails;
     }
 
-    private void createCoElement(Long cid, String uid, GlTransDetailsDTO item,
-                                 List<Long> accountsRevenueCost, List<Long> accountsExpense) {
+    private void createCoElement(Long cid, String uid, GlTransDetailsDTO item, List<Long> accountsRevenueCost, List<Long> accountsExpense) {
         CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
         CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
@@ -537,165 +590,83 @@ public class GlTransHeaderService {
         coElement.setUpdateBy(uid);
         coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-        if (accountsRevenueCost.contains(item.getAccountId())
-                || accountsExpense.contains(item.getAccountId())) {
+        if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
             coElement.setTransactionItemId(item.getId());
             coElementRepo.save(coElement);
         }
     }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-
-        GlTransHeaderDTO GlTransHeaderDTO = GlTransHeader.toDTOFromCreateTransactionHeader(cid, uid, request);
-        var result = createSingleTransactionHeader(cid, uid, GlTransHeaderDTO);
-
-        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-
-        var listAccountIdType1 = new ArrayList<Long>();
-        var listAccountIdType2 = new ArrayList<Long>();
-        var listAccountIdType3 = new ArrayList<Long>();
-
-        for (var accountDTO : listAccountByType) {
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType1.add(accountDTO.getId());
-            }
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                listAccountIdType2.add(accountDTO.getId());
-            }
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType3.add(accountDTO.getId());
-            }
-
-        }
-
-        BigDecimal debit = BigDecimal.ZERO;
-        BigDecimal credit = BigDecimal.ZERO;
-        for (GlTransDetailsDTO glItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glItem.getTransactionAmount() != null) {
-                    debit = debit.add(glItem.getTransactionAmount());
-                }
-            } else {
-                if (glItem.getTransactionAmount() != null) {
-                    credit = credit.add(glItem.getTransactionAmount());
-                }
-
-            }
-        }
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
-        }
-
-        for (GlTransDetailsDTO item : request.getItems()) {
-
-            item.setGlTransHeaderId(result.getId());
-
-            GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
-
-            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                    if (glTransDetails.getLocalAmount() != null) {
-                        glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    }
-
-                    if (glTransDetails.getTransactionAmount() != null) {
-                        glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                    }
-                }
-            }
-            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
-                //RecordType 1 -> 2 || RecordType 2 -> 1
-                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                }else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                    glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                }
-
-            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
-                //RecordType 1 -> - || RecordType 2 -> +
-                if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-            }
-
-
-            glTransDetails.setCompanyId(cid);
-            glTransDetails.setCreateBy(uid);
-            glTransDetails.setUpdateBy(uid);
-            glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
-
-
-            CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
-            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
-
-            coElement.setCompanyId(cid);
-            coElement.setCreateBy(uid);
-            coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_INACTIVE);
-
-            if (glTransDetails.getLocalAmount() != null) {
-                glTransDetails = glTransDetailsRepo.save(glTransDetails);
-
-                if (listAccountIdType1.contains(glTransDetails.getAccountId()) || listAccountIdType3.contains(glTransDetails.getAccountId())) {
-                    coElement.setTransactionItemId(glTransDetails.getId());
-                    coElementRepo.save(coElement);
-                }
-            }
-
-        }
-
+        request.setFuncType(Constants.FUNC_TYPE.gl.v());
+        var result = createGeneralLedger(cid, uid, request);
         return result;
     }
 
-    private void validateCreateGlTransRequest(CreateGlTransHeader request) {
+    private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException("transaction_type_id_is_null");
+            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
         if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException("document_type_id_is_null");
+            throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
         if (Objects.isNull(request.getExchangeRateId())) {
-            throw new BusinessException("exchange_rate_id_is_null");
+            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
+        }
+        if (Objects.isNull(request.getFromCurrencyId())) {
+            throw new BusinessException(errorMessage("from_currency_id_is_null"));
         }
         if (Objects.isNull(request.getPostingDate())) {
-            throw new BusinessException("posting_date_is_null");
+            throw new BusinessException(errorMessage("posting_date_is_null"));
         }
         if (Objects.isNull(request.getDocDate())) {
-            throw new BusinessException("doc_date_is_null");
+            throw new BusinessException(errorMessage("doc_date_is_null"));
         }
         if (Objects.isNull(request.getSobId())) {
-            throw new BusinessException("sob_id_is_null");
+            throw new BusinessException(errorMessage("sob_id_is_null"));
         }
         if (Objects.isNull(request.getPeriodId())) {
-            throw new BusinessException("period_id_is_null");
+            throw new BusinessException(errorMessage("period_id_is_null"));
         }
-
+        if (Objects.isNull(request.getInvoiceFormatId())) {
+            throw new BusinessException(errorMessage("invoice_format_id_is_null"));
+        }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
-            throw new BusinessException("func_type_id_is_null");
+            throw new BusinessException(errorMessage("func_type_id_is_null"));
         } else {
-            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v())
-                && Objects.isNull(request.getFuncId())) {
-                throw new BusinessException("func_type_id_is_not_null");
+            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
+                throw new BusinessException(errorMessage("func_id_is_not_null"));
             }
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
-            throw new BusinessException("module_id_is_null");
+            throw new BusinessException(errorMessage("module_id_is_null"));
         }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException("posting_type_is_null");
+            throw new BusinessException(errorMessage("posting_type_is_null"));
+        }else {
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
+
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    throw new BusinessException(errorMessage("period_is_not_open"));
+                }
+            }
+        }
+        //DocumentNumberRoot
+        if (Objects.nonNull(request.getDocumentNumberRoot())) {
+            if (Objects.isNull(request.getEditFromId())){
+                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+            }
+        }
+        if (Objects.nonNull(request.getDocumentNumber())) {
+           throw new BusinessException(errorMessage("doc_number_not_empty"));
+        }
+        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            if (Objects.isNull(request.getFiscalYearId())) {
+                throw new BusinessException(errorMessage("fiscal_year_is_null"));
+            }
         }
 
         BigDecimal debit = BigDecimal.ZERO;
@@ -703,12 +674,12 @@ public class GlTransHeaderService {
         for (GlTransDetailsDTO glItem : request.getItems()) {
             //validate credit - debit = 0
             if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glItem.getTransactionAmount() != null) {
-                    debit = debit.add(glItem.getTransactionAmount());
+                if (glItem.getLocalAmount() != null) {
+                    debit = debit.add(glItem.getLocalAmount());
                 }
             } else {
-                if (glItem.getTransactionAmount() != null) {
-                    credit = credit.add(glItem.getTransactionAmount());
+                if (glItem.getLocalAmount() != null) {
+                    credit = credit.add(glItem.getLocalAmount());
                 }
             }
         }

@@ -4,6 +4,7 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
+import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -153,6 +154,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     public CarryForwardDTO toDTO(){
         return toDTO(this);
     }
+
     public CreateCarryForwardDTO toCreateCarryForward(){
         return toCreateCarryForward(this);
     }
