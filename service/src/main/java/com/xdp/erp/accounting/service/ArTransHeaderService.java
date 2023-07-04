@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -1606,37 +1607,28 @@ public class ArTransHeaderService {
         if (customerIdSlected.compareTo(0L) != 0) {
             listCustomerIdsTemp.add(customerIdSlected);
         } else if (listAccCusHistoryBefore.size() > 0) {
-//            for (var accCusHistoryTemp : listAccCusHistoryBefore) {
-//                listCustomerIdsTemp.add(accCusHistoryTemp.getCustomerId());
-//            }
             listCustomerIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getCustomerId).collect(Collectors.toList()));
         } else if (listCustomerIds.size() > 0 && listCustomerIds.get(0) != 0) {
-//            for (var customerId : listCustomerIds) {
-//                listCustomerIdsTemp.add(customerId);
-//            }
             listCustomerIdsTemp.addAll(listCustomerIds);
         } else {
-//            for (var customer : listCustomer) {
-//                listCustomerIdsTemp.add(customer.getId());
-//            }
             listCustomerIdsTemp.addAll(listCustomer.stream().map(CustomerDTO::getId).collect(Collectors.toList()));
         }
 
         if (listAccCusHistoryBefore.size() > 0) {
-//            for (var accCusHistoryTemp : listAccCusHistoryBefore) {
-//                listAccountIdsTemp.add(accCusHistoryTemp.getAccountId());
-//            }
             listAccountIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getAccountId).collect(Collectors.toList()));
         } else {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
         var listArDocument = repo.listByArHeaderReport(cid, listCustomerIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+        listArDocument.sort(Comparator.comparing(ArTransHeader::getDocumentNumber));
+        //remove duplicate
+        listArDocument = listArDocument.stream().collect(
+            Collectors.collectingAndThen(
+                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(ArTransHeader::getDocumentNumber))), ArrayList::new)
+        );
 
         if (listAccountIdsTemp.size() == 0) {
-//            for (var account : listAccountIds) {
-//                listAccountIdsTemp.add(account);
-//            }
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
@@ -1919,6 +1911,11 @@ public class ArTransHeaderService {
                                     resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
                                     resultLine.setBaseCreditAmount(offsetDocumentDetail.getTransactionAmount());
                                     resultLine.setCurrencyId(arDocument.getFromCurrencyId());
+                                    if (offsetDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
+                                        resultLine.setExchangeRate(BigDecimal.ZERO);
+                                    } else {
+                                        resultLine.setExchangeRate(offsetDocumentDetail.getLocalAmount().divide(offsetDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
+                                    }
                                     resultLine.setLocalCreditAmount(offsetDocumentDetail.getLocalAmount());
                                     sumCustomerCreditLocalAmount = sumCustomerCreditLocalAmount.add(offsetDocumentDetail.getLocalAmount());
                                     sumAccountCreditLocalAmount = sumAccountCreditLocalAmount.add(offsetDocumentDetail.getLocalAmount());
@@ -1936,6 +1933,11 @@ public class ArTransHeaderService {
                                     resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
                                     resultLine.setBaseDebitAmount(offsetDocumentDetail.getTransactionAmount());
                                     resultLine.setCurrencyId(arDocument.getFromCurrencyId());
+                                    if (offsetDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
+                                        resultLine.setExchangeRate(BigDecimal.ZERO);
+                                    } else {
+                                        resultLine.setExchangeRate(offsetDocumentDetail.getLocalAmount().divide(offsetDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
+                                    }
                                     resultLine.setLocalDebitAmount(offsetDocumentDetail.getLocalAmount());
                                     sumCustomerDebitLocalAmount = sumCustomerDebitLocalAmount.add(offsetDocumentDetail.getLocalAmount());
                                     sumAccountDebitLocalAmount = sumAccountDebitLocalAmount.add(offsetDocumentDetail.getLocalAmount());
