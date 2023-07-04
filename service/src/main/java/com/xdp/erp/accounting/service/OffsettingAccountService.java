@@ -126,7 +126,9 @@ public class OffsettingAccountService {
                 throw new BusinessException("Invalid offsetting account");
             }
         });
-
+        if(glTransHeader.getPostingType() == null) {
+            throw new BusinessException("Invalid posting type");
+        }
         validateTotalAmount(transDetailsDTOList, offsettingAccountItems, glTransHeader.getPostingType());
 
         validateAmountPerAccount(transDetailsDTOList, creditAccounts, debitAccounts, offsettingAccountItems, glTransHeader.getPostingType());
