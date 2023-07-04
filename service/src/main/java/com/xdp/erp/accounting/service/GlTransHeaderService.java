@@ -418,7 +418,7 @@ public class GlTransHeaderService {
     public GlTransHeaderDTO createGeneralLedger(Long cid, String uid, CreateGlTransHeader request) {
 
         //validate trans request
-        validateCreateGlTransRequest(request);
+        validateCreateGlTransRequest(cid, uid, request);
 
         //create transaction header
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
@@ -445,7 +445,7 @@ public class GlTransHeaderService {
             glTransHeader = repo.save(glTransHeader);
         }
 
-        //create glTransDetails
+        //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
         accountType.add(Constants.ACCOUNT_TYPE_BALANCE_SHEET);
@@ -471,6 +471,9 @@ public class GlTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
+
+
+        //create glTransDetails
 
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
@@ -528,7 +531,7 @@ public class GlTransHeaderService {
             createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
 
         }
-        if (debitLocalAmount.compareTo(BigDecimal.ZERO) != 0 || creditLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
+        if (debitLocalAmount.compareTo(BigDecimal.ZERO) == 0 || creditLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
             throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
         }
         if (debitLocalAmount.add(creditLocalAmount).compareTo(BigDecimal.ZERO) != 0) {
@@ -578,8 +581,7 @@ public class GlTransHeaderService {
         return glTransDetails;
     }
 
-    private void createCoElement(Long cid, String uid, GlTransDetailsDTO item,
-                                 List<Long> accountsRevenueCost, List<Long> accountsExpense) {
+    private void createCoElement(Long cid, String uid, GlTransDetailsDTO item, List<Long> accountsRevenueCost, List<Long> accountsExpense) {
         CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, item);
         CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
@@ -600,7 +602,7 @@ public class GlTransHeaderService {
         return result;
     }
 
-    private void validateCreateGlTransRequest(CreateGlTransHeader request) {
+    private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
@@ -640,6 +642,14 @@ public class GlTransHeaderService {
         //postingType
         if (Objects.isNull(request.getPostingType())) {
             throw new BusinessException(errorMessage("posting_type_is_null"));
+        }else {
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
+
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    throw new BusinessException(errorMessage("period_is_not_open"));
+                }
+            }
         }
         //DocumentNumberRoot
         if (Objects.nonNull(request.getDocumentNumberRoot())) {
