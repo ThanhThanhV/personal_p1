@@ -1852,6 +1852,7 @@ public class ArTransHeaderService {
 
             for (var customerLine : listCustomerIdsTemp) {
                 ArAccountsReceivablePaymentsReportDTO resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                List<ArAccountsReceivablePaymentsReportDTO> resultAddTempLine = new ArrayList<>();
 
                 BigDecimal sumCustomerDebitLocalAmount = BigDecimal.ZERO;
                 BigDecimal sumCustomerCreditLocalAmount = BigDecimal.ZERO;
@@ -1896,7 +1897,7 @@ public class ArTransHeaderService {
                 resultLine.setAccountId(accountLine);
                 resultLine.setCustomerId(customerLine);
                 resultLine.setObjectId(customerLine);
-                resultTemp.add(resultLine);
+                resultAddTempLine.add(resultLine);
 
                 //Set So chung tu phat sinh
                 listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
@@ -1924,7 +1925,7 @@ public class ArTransHeaderService {
                                     resultLine.setAccountId(accountLine);
                                     resultLine.setCustomerId(customerLine);
                                     resultLine.setObjectId(customerLine);
-                                    resultTemp.add(resultLine);
+                                    resultAddTempLine.add(resultLine);
                                 }
                                 if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
                                     resultLine = new ArAccountsReceivablePaymentsReportDTO();
@@ -1941,7 +1942,7 @@ public class ArTransHeaderService {
                                     resultLine.setAccountId(accountLine);
                                     resultLine.setCustomerId(customerLine);
                                     resultLine.setObjectId(customerLine);
-                                    resultTemp.add(resultLine);
+                                    resultAddTempLine.add(resultLine);
                                 }
                             }
                         }
@@ -1956,7 +1957,7 @@ public class ArTransHeaderService {
                 resultLine.setAccountId(accountLine);
                 resultLine.setCustomerId(customerLine);
                 resultLine.setObjectId(customerLine);
-                resultTemp.add(resultLine);
+                resultAddTempLine.add(resultLine);
 
                 //Set So du cuoi thang
                 resultLine = new ArAccountsReceivablePaymentsReportDTO();
@@ -1966,7 +1967,11 @@ public class ArTransHeaderService {
                 resultLine.setAccountId(accountLine);
                 resultLine.setCustomerId(customerLine);
                 resultLine.setObjectId(customerLine);
-                resultTemp.add(resultLine);
+                resultAddTempLine.add(resultLine);
+
+                if (resultAddTempLine.size() > 3) {
+                    resultTemp.addAll(resultAddTempLine);
+                }
             }
 
             resultLineAdd = new ArAccountsReceivablePaymentsReportDTO();
@@ -1996,7 +2001,7 @@ public class ArTransHeaderService {
             resultLineAdd.setObjectId(accountLine);
             resultAddTemp.add(resultLineAdd);
 
-            if (resultTemp.size() > listCustomerIdsTemp.size() * 3) {
+            if (resultTemp.size() > 3) {
                 result.addAll(resultAddTemp);
                 result.addAll(resultTemp);
             }
