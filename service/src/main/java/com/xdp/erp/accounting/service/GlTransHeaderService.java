@@ -627,6 +627,9 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getPeriodId())) {
             throw new BusinessException(errorMessage("period_id_is_null"));
         }
+        if (Objects.isNull(request.getInvoiceFormatId())) {
+            throw new BusinessException(errorMessage("invoice_format_id_is_null"));
+        }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
             throw new BusinessException(errorMessage("func_type_id_is_null"));
