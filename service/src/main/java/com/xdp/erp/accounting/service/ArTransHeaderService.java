@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.erp.md.share.utils.Constants;
@@ -1682,7 +1683,7 @@ public class ArTransHeaderService {
             }
 
             //Set So du dau thang
-            resultLine.setDescription("Số dư đầu tháng");
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
             resultLine.setDebitAmount(sumOpenDebitAmount);
             resultLine.setCreditAmount(sumOpenCreditAmount);
             resultLine.setAccountId(accountLine);
@@ -1728,7 +1729,7 @@ public class ArTransHeaderService {
 
             //Set Tong so phat sinh
             resultLine = new ArTrialBalanceDetailReportDTO();
-            resultLine.setDescription("Tổng số phát sinh");
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
             resultLine.setDebitAmount(sumDebitAmount);
             resultLine.setCreditAmount(sumCreditAmount);
             resultLine.setAccountId(accountLine);
@@ -1736,7 +1737,7 @@ public class ArTransHeaderService {
 
             //Set So du cuoi thang
             resultLine = new ArTrialBalanceDetailReportDTO();
-            resultLine.setDescription("Số dư cuối tháng");
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
             resultLine.setDebitAmount(sumCloseDebitAmount);
             resultLine.setCreditAmount(sumCloseCreditAmount);
             resultLine.setAccountId(accountLine);
@@ -1893,7 +1894,7 @@ public class ArTransHeaderService {
                 }
 
                 //Set So du dau thang
-                resultLine.setDescription("Số dư đầu kỳ");
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
                 resultLine.setAccountDebitBalance(sumCustomerOpenAccountBalanceDebitAmount);
                 resultLine.setAccountCreditBalance(sumCustomerOpenAccountBalanceCreditAmount);
                 resultLine.setAccountId(accountLine);
@@ -1963,7 +1964,7 @@ public class ArTransHeaderService {
 
                 //Set Tong so phat sinh
                 resultLine = new ArAccountsReceivablePaymentsReportDTO();
-                resultLine.setDescription("Tổng phát sinh trong kỳ");
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
                 resultLine.setLocalDebitAmount(sumCustomerDebitLocalAmount);
                 resultLine.setLocalCreditAmount(sumCustomerCreditLocalAmount);
                 resultLine.setAccountId(accountLine);
@@ -1973,7 +1974,7 @@ public class ArTransHeaderService {
 
                 //Set So du cuoi thang
                 resultLine = new ArAccountsReceivablePaymentsReportDTO();
-                resultLine.setDescription("Số dư cuối kỳ");
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
                 resultLine.setAccountDebitBalance(sumCustomerCloseAccountBalanceDebitAmount);
                 resultLine.setAccountCreditBalance(sumCustomerCloseAccountBalanceCreditAmount);
                 resultLine.setAccountId(accountLine);
@@ -1987,7 +1988,7 @@ public class ArTransHeaderService {
             }
 
             resultLineAdd = new ArAccountsReceivablePaymentsReportDTO();
-            resultLineAdd.setDescription("Số dư đầu kỳ");
+            resultLineAdd.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
             resultLineAdd.setAccountDebitBalance(sumAccountOpenAccountBalanceDebitAmount);
             resultLineAdd.setAccountCreditBalance(sumAccountOpenAccountBalanceCreditAmount);
             resultLineAdd.setAccountId(accountLine);
@@ -1996,7 +1997,7 @@ public class ArTransHeaderService {
             resultAddTemp.add(resultLineAdd);
 
             resultLineAdd = new ArAccountsReceivablePaymentsReportDTO();
-            resultLineAdd.setDescription("Số phát sinh trong kỳ");
+            resultLineAdd.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
             resultLineAdd.setLocalDebitAmount(sumAccountDebitLocalAmount);
             resultLineAdd.setLocalCreditAmount(sumAccountCreditLocalAmount);
             resultLineAdd.setAccountId(accountLine);
@@ -2005,7 +2006,7 @@ public class ArTransHeaderService {
             resultAddTemp.add(resultLineAdd);
 
             resultLineAdd = new ArAccountsReceivablePaymentsReportDTO();
-            resultLineAdd.setDescription("Số dư cuối kỳ");
+            resultLineAdd.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
             resultLineAdd.setAccountDebitBalance(sumAccountCloseAccountBalanceDebitAmount);
             resultLineAdd.setAccountCreditBalance(sumAccountCloseAccountBalanceCreditAmount);
             resultLineAdd.setAccountId(accountLine);
