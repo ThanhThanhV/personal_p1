@@ -662,9 +662,6 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("edit_from_id_is_null"));
             }
         }
-        if (Objects.nonNull(request.getDocumentNumber())) {
-           throw new BusinessException(errorMessage("doc_number_not_empty"));
-        }
         if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             if (Objects.isNull(request.getFiscalYearId())) {
                 throw new BusinessException(errorMessage("fiscal_year_is_null"));

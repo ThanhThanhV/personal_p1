@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -113,23 +114,24 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long clearingHeaderId;
 
-    public static GlTransHeaderDTO toGlTransHeaderDTO(ApTransHeaderDTO request) {
-        return GlTransHeaderDTO.builder()
+    public static CreateGlTransHeader toGlTransHeaderDTO(ApTransHeaderDTO request) {
+        return CreateGlTransHeader.builder()
                 .transactionTypeId(request.getTransactionTypeId())
-                .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
-                .referenceDocument(request.getReferenceDocument())
+                .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
                 .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
                 .periodId(request.getPeriodId())
                 .transactionStage(request.getTransStage())
                 .salePersonId(request.getSalePersonId())
-                .sobId(request.getSobId())
                 .postingType(request.getPostingType())
-//                .approvedBy(request.getApproveBy())
+                .approvedBy(request.getApproveBy())
                 .approvedDate(request.getApproveDate())
-                .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
