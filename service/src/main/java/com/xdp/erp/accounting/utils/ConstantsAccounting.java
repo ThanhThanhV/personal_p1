@@ -30,4 +30,13 @@ public  class ConstantsAccounting {
         }
         public Integer v(){return value;}
     }
+
+    public enum TRANSACTION_PERIOD {
+        OPEN_BALANCE("1"), ARISED_AMOUNT("2"), END_BALANCE("3");
+        String value;
+        TRANSACTION_PERIOD(String v){
+            this.value = v;
+        }
+        public String v(){return value;}
+    }
 }
