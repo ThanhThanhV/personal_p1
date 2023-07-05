@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
+import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -117,25 +118,25 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     private Long clearingHeaderId;
 
 
-    public static GlTransHeaderDTO toGlTransHeaderDTO(ArTransHeaderDTO request){
+    public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
-        return GlTransHeaderDTO.builder()
+        return CreateGlTransHeader.builder()
                 .transactionTypeId(request.getTransactionTypeId())
-                .exchangeRateId(request.getExchangeRateId())
                 .documentTypeId(request.getDocumentTypeId())
-                .referenceDocument(request.getReferenceDocument())
+                .exchangeRateId(request.getExchangeRateId())
+                .exchangeRate(request.getExchangeRate())
                 .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
                 .periodId(request.getPeriodId())
                 .transactionStage(request.getTransStage())
                 .salePersonId(request.getSalePersonId())
-                .sobId(request.getSobId())
                 .postingType(request.getPostingType())
-                .exchangeRate(request.getExchangeRate())
-//                .approvedBy(request.getApprovedBy())
+                .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
-                .documentNumber(request.getDocumentNumber())
                 .moduleId(request.getModuleId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
