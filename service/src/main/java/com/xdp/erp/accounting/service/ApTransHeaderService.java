@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.ApproveRequest;
+import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -805,75 +806,84 @@ public class ApTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_invoice.v());
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());
-                        ;
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_down_payment.v());
                     }
                 }
 
-                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
-
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
+                for (var apToGlItem : listApDetails) {
+                    var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
+                    listGlDetails.add(itemGL);
+                }
+
+                transHeaderDTO.setItems(listGlDetails);
+
+//                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
 
                 for (var apDetails : listApDetails) {
 
-                    var itemDTO = ApTransDetailDTO.toGlTransDetailsDTO(apDetails, glHeaderDTO);
-                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
+//                    var itemDTO = ApTransDetailDTO.toGlTransDetailsDTO(apDetails, glHeaderDTO);
+//                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
 
-                    //Save account history
-                    AccountHistoryDTO dto = new AccountHistoryDTO();
+//                    //Save account history
+//                    AccountHistoryDTO dto = new AccountHistoryDTO();
+//
+//                    dto.setAccountId(resultItemDTO.getAccountId());
+//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
+//
+//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                        dto.setDebitAmount(resultItemDTO.getLocalAmount());
+//                        dto.setCreditAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                        dto.setCreditAmount(resultItemDTO.getLocalAmount());
+//                        dto.setDebitAmount(BigDecimal.ZERO);
+//                    }
+//
+//                    accountHistoryService.create(cid, uid, dto);
 
-                    dto.setAccountId(resultItemDTO.getAccountId());
-                    dto.setPeriodId(glHeaderDTO.getPeriodId());
-
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                        dto.setDebitAmount(resultItemDTO.getLocalAmount());
-                        dto.setCreditAmount(BigDecimal.ZERO);
-                    }
-
-                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                        dto.setCreditAmount(resultItemDTO.getLocalAmount());
-                        dto.setDebitAmount(BigDecimal.ZERO);
-                    }
-
-                    accountHistoryService.create(cid, uid, dto);
-
-                    var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
+                    var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(apDetails.getAccountId())).findFirst().orElse(null);
                     //Save account vendor history
                     if (accountVendor != null) {
                         AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
-                        dtoVendor.setAccountId(resultItemDTO.getAccountId());
+                        dtoVendor.setAccountId(apDetails.getAccountId());
                         dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
                         dtoVendor.setVendorId(apDetails.getVendorId());
-                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            dtoVendor.setDebitAmount(resultItemDTO.getLocalAmount());
+                        if (apDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoVendor.setDebitAmount(apDetails.getLocalAmount());
                             dtoVendor.setCreditAmount(BigDecimal.ZERO);
                         }
 
-                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            dtoVendor.setCreditAmount(resultItemDTO.getLocalAmount());
+                        if (apDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoVendor.setCreditAmount(apDetails.getLocalAmount());
                             dtoVendor.setDebitAmount(BigDecimal.ZERO);
                         }
 
                         accountVendorHistoryService.create(cid, uid, dtoVendor);
                     }
 
-                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(resultItemDTO.getAccountId())).findFirst().orElse(null);
+                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(apDetails.getAccountId())).findFirst().orElse(null);
                     //Save account customer history
                     if (accountCustomer != null) {
                         AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
-                        dtoCustomer.setAccountId(resultItemDTO.getAccountId());
+                        dtoCustomer.setAccountId(apDetails.getAccountId());
                         dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
                         dtoCustomer.setCustomerId(apDetails.getCustomerId());
-                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            dtoCustomer.setDebitAmount(resultItemDTO.getLocalAmount());
+                        if (apDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(apDetails.getLocalAmount());
                             dtoCustomer.setCreditAmount(BigDecimal.ZERO);
                         }
 
-                        if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            dtoCustomer.setCreditAmount(resultItemDTO.getLocalAmount());
+                        if (apDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(apDetails.getLocalAmount());
                             dtoCustomer.setDebitAmount(BigDecimal.ZERO);
                         }
 
@@ -1618,7 +1628,7 @@ public class ApTransHeaderService {
             }
 
             //Set So du dau thang
-            resultLine.setDescription("Số dư đầu tháng");
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
             resultLine.setDebitAmount(sumOpenDebitAmount);
             resultLine.setCreditAmount(sumOpenCreditAmount);
             resultLine.setAccountId(accountLine);
@@ -1664,7 +1674,7 @@ public class ApTransHeaderService {
 
             //Set Tong so phat sinh
             resultLine = new ApTrialBalanceDetailReportDTO();
-            resultLine.setDescription("Tổng số phát sinh");
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
             resultLine.setDebitAmount(sumDebitAmount);
             resultLine.setCreditAmount(sumCreditAmount);
             resultLine.setAccountId(accountLine);
@@ -1672,7 +1682,7 @@ public class ApTransHeaderService {
 
             //Set So du cuoi thang
             resultLine = new ApTrialBalanceDetailReportDTO();
-            resultLine.setDescription("Số dư cuối tháng");
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
             resultLine.setDebitAmount(sumCloseDebitAmount);
             resultLine.setCreditAmount(sumCloseCreditAmount);
             resultLine.setAccountId(accountLine);
@@ -1829,7 +1839,7 @@ public class ApTransHeaderService {
                 }
 
                 //Set So du dau thang
-                resultLine.setDescription("Số dư đầu kỳ");
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
                 resultLine.setAccountDebitBalance(sumVendorOpenAccountBalanceDebitAmount);
                 resultLine.setAccountCreditBalance(sumVendorOpenAccountBalanceCreditAmount);
                 resultLine.setAccountId(accountLine);
@@ -1899,7 +1909,7 @@ public class ApTransHeaderService {
 
                 //Set Tong so phat sinh
                 resultLine = new ApAccountsPayablePaymentsReportDTO();
-                resultLine.setDescription("Tổng phát sinh trong kỳ");
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
                 resultLine.setLocalDebitAmount(sumVendorDebitLocalAmount);
                 resultLine.setLocalCreditAmount(sumVendorCreditLocalAmount);
                 resultLine.setAccountId(accountLine);
@@ -1909,7 +1919,7 @@ public class ApTransHeaderService {
 
                 //Set So du cuoi thang
                 resultLine = new ApAccountsPayablePaymentsReportDTO();
-                resultLine.setDescription("Số dư cuối kỳ");
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
                 resultLine.setAccountDebitBalance(sumVendorCloseAccountBalanceDebitAmount);
                 resultLine.setAccountCreditBalance(sumVendorCloseAccountBalanceCreditAmount);
                 resultLine.setAccountId(accountLine);
@@ -1923,7 +1933,7 @@ public class ApTransHeaderService {
             }
 
             resultLineAdd = new ApAccountsPayablePaymentsReportDTO();
-            resultLineAdd.setDescription("Số dư đầu kỳ");
+            resultLineAdd.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
             resultLineAdd.setAccountDebitBalance(sumAccountOpenAccountBalanceDebitAmount);
             resultLineAdd.setAccountCreditBalance(sumAccountOpenAccountBalanceCreditAmount);
             resultLineAdd.setAccountId(accountLine);
@@ -1932,7 +1942,7 @@ public class ApTransHeaderService {
             resultAddTemp.add(resultLineAdd);
 
             resultLineAdd = new ApAccountsPayablePaymentsReportDTO();
-            resultLineAdd.setDescription("Số phát sinh trong kỳ");
+            resultLineAdd.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
             resultLineAdd.setLocalDebitAmount(sumAccountDebitLocalAmount);
             resultLineAdd.setLocalCreditAmount(sumAccountCreditLocalAmount);
             resultLineAdd.setAccountId(accountLine);
@@ -1941,7 +1951,7 @@ public class ApTransHeaderService {
             resultAddTemp.add(resultLineAdd);
 
             resultLineAdd = new ApAccountsPayablePaymentsReportDTO();
-            resultLineAdd.setDescription("Số dư cuối kỳ");
+            resultLineAdd.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
             resultLineAdd.setAccountDebitBalance(sumAccountCloseAccountBalanceDebitAmount);
             resultLineAdd.setAccountCreditBalance(sumAccountCloseAccountBalanceCreditAmount);
             resultLineAdd.setAccountId(accountLine);

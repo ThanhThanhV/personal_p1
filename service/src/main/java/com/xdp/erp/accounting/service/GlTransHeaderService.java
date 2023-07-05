@@ -627,8 +627,10 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getPeriodId())) {
             throw new BusinessException(errorMessage("period_id_is_null"));
         }
-        if (Objects.isNull(request.getInvoiceFormatId())) {
-            throw new BusinessException(errorMessage("invoice_format_id_is_null"));
+        if (Objects.isNull(request.getDocumentNumber())) {
+            if (Objects.isNull(request.getInvoiceFormatId())) {
+                throw new BusinessException(errorMessage("invoice_format_id_is_null"));
+            }
         }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
@@ -659,9 +661,6 @@ public class GlTransHeaderService {
             if (Objects.isNull(request.getEditFromId())){
                 throw new BusinessException(errorMessage("edit_from_id_is_null"));
             }
-        }
-        if (Objects.nonNull(request.getDocumentNumber())) {
-           throw new BusinessException(errorMessage("doc_number_not_empty"));
         }
         if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             if (Objects.isNull(request.getFiscalYearId())) {
