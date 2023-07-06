@@ -127,6 +127,32 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountDTO> listByReconAccountTypeWithoutCid(Integer reconAccountType) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-by-recon-type-no-cid").queryParam("reconAccountType", reconAccountType);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
     public List<AccountDTO> listAccountByIds(Long cid, String uid, Set<Long> accountIds) {
 
         var accountIdsParam = String.join(",", accountIds.stream().map(String::valueOf).toArray(String[]::new));

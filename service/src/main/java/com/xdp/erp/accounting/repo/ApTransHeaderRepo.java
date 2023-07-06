@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.dto.ListOfInvoiceDocumentsReportDTO;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
@@ -283,5 +285,35 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
             , @Param("listTaxCategory") List<Integer> listTaxCategory
+    );
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO(" +
+            "ath.id" +
+            ", ath.companyId" +
+            ", ath.createBy" +
+            ", ath.vendorId" +
+            ", ath.postingDate" +
+            ", ath.documentNumber" +
+            ", ath.apDocType" +
+            ", ath.fromCurrencyId" +
+            ", ath.periodId" +
+            ", atd.id" +
+            ", atd.recordType" +
+            ", atd.accountId" +
+            ", atd.baseAmount" +
+            ", atd.localAmount" +
+            ", atd.vendorId) " +
+            " from ApTransHeader ath " +
+            " inner join ApTransDetails atd on atd.apTransHeaderId = ath.id and atd.status = 1 " +
+            " where (ath.vendorId in :vendorIds or 0 in :vendorIds) " +
+            " and (ath.periodId in :periodIds or 0 in :periodIds) " +
+            " and (atd.accountId in :accountIds or 0 in :accountIds) " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3"
+    )
+    List<ApUpdateAccountHistoryDTO> listByApUpdateHistory(
+            @Param("vendorIds") List<Long> vendorIds
+            , @Param("periodIds") List<Long> periodIds
+            , @Param("accountIds") List<Long> accountIds
     );
 }
