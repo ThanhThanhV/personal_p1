@@ -668,6 +668,11 @@ public class GlTransHeaderService {
             }
         }
 
+        request.getItems().forEach(t -> {
+            if(Objects.isNull(t.getAccountId())) {
+                throw new BusinessException("account_id_is_null");
+            }
+        });
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
