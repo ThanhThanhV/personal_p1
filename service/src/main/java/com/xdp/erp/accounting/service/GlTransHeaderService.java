@@ -170,7 +170,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
-
+        validateCreateGlTransRequest(cid, uid, request);
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 
@@ -668,6 +668,11 @@ public class GlTransHeaderService {
             }
         }
 
+        request.getItems().forEach(t -> {
+            if(Objects.isNull(t.getAccountId())) {
+                throw new BusinessException(errorMessage("account_id_is_null"));
+            }
+        });
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
