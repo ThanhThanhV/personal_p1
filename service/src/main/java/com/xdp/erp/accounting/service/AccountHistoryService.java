@@ -1,10 +1,14 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.CarryForward;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
+import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -16,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -28,11 +33,17 @@ public class AccountHistoryService {
 
     private final CarryForwardRepo carryForwardRepo;
 
+    private final GlTransHeaderRepo glTransHeaderRepo;
 
-    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CarryForwardRepo carryForwardRepo) {
+    private final GlTransDetailsRepo glTransDetailsRepo;
+
+
+    public AccountHistoryService(AccountHistoryRepo repo, ErpMdModuleService erpMdModuleService, CarryForwardRepo carryForwardRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.carryForwardRepo = carryForwardRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
     }
 
 
@@ -230,4 +241,230 @@ public class AccountHistoryService {
         return result;
     }
 
+    public GlUpdateAccountHistoryDTO reUpdateAccountHistory(String periodIds, String accountIds) {
+
+        GlUpdateAccountHistoryDTO result = new GlUpdateAccountHistoryDTO();
+
+        var listPeriodIds = new ArrayList<Long>();
+        var listCustomerIds = new ArrayList<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        if (periodIds != null && !periodIds.isEmpty()) {
+            var arrPeriodIds = periodIds.split(",");
+            for (var periodId : arrPeriodIds) {
+                listPeriodIds.add(Long.parseLong(periodId));
+            }
+        }
+        if (accountIds != null && !accountIds.isEmpty()) {
+            var arrAccountIds = accountIds.split(",");
+            for (var accountId : arrAccountIds) {
+                listAccountIds.add(Long.parseLong(accountId));
+            }
+        }
+
+        var listGlItems = glTransHeaderRepo.listByGlUpdateHistory(listPeriodIds, listAccountIds);
+        listGlItems.sort(Comparator.comparing(GlUpdateAccountHistoryDTO::getAccountId)
+                .thenComparing(GlUpdateAccountHistoryDTO::getPeriodId).reversed());
+
+        //remove duplicate accountId, periodId in listGlItems
+        var listGlItemsDistinct = listGlItems.stream().collect(
+                Collectors.collectingAndThen(
+                        Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(GlUpdateAccountHistoryDTO::getAccountId)
+                                .thenComparing(GlUpdateAccountHistoryDTO::getPeriodId)
+                                .thenComparing(GlUpdateAccountHistoryDTO::getCompanyId))), ArrayList::new)
+        );
+        listGlItemsDistinct.sort(Comparator.comparing(GlUpdateAccountHistoryDTO::getPostingDate));
+
+        //sum local amount by customer, account, period in listGlItems
+        List<GlUpdateAccountHistoryDTO> listGlItemsGroup = new ArrayList<>();
+        for (GlUpdateAccountHistoryDTO glItemDistinct : listGlItemsDistinct) {
+            GlUpdateAccountHistoryDTO listGlItemsGroupLine = new GlUpdateAccountHistoryDTO();
+            var sumLocalDebitAmount = BigDecimal.ZERO;
+            var sumLocalCreditAmount = BigDecimal.ZERO;
+            //Loop listGlItems with condition
+            for (GlUpdateAccountHistoryDTO glItem : listGlItems) {
+                if (glItem.getAccountId().equals(glItemDistinct.getAccountId())
+                        && glItem.getPeriodId().equals(glItemDistinct.getPeriodId())
+                        && glItem.getCompanyId().equals(glItemDistinct.getCompanyId())) {
+                    if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        sumLocalDebitAmount = sumLocalDebitAmount.add(glItem.getLocalAmount());
+                    } else {
+                        sumLocalCreditAmount = sumLocalCreditAmount.add(glItem.getLocalAmount());
+                    }
+                }
+            }
+            listGlItemsGroupLine.setCompanyId(glItemDistinct.getCompanyId());
+            listGlItemsGroupLine.setCreateBy(glItemDistinct.getCreateBy());
+            listGlItemsGroupLine.setAccountId(glItemDistinct.getAccountId());
+            listGlItemsGroupLine.setPeriodId(glItemDistinct.getPeriodId());
+            listGlItemsGroupLine.setDebitAmount(sumLocalDebitAmount);
+            listGlItemsGroupLine.setCreditAmount(sumLocalCreditAmount);
+            listGlItemsGroup.add(listGlItemsGroupLine);
+        }
+
+        for (GlUpdateAccountHistoryDTO glItem : listGlItemsGroup) {
+
+            AccountHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
+                    glItem.getCompanyId(),
+                    glItem.getAccountId(),
+                    glItem.getPeriodId(),
+                    Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+            if (exists.isNew()) {
+
+                AccountHistory obj = new AccountHistory();
+
+                obj.setCompanyId(glItem.getCompanyId());
+                obj.setCreateBy(glItem.getCreateBy());
+                obj.setAccountId(glItem.getAccountId());
+                obj.setPeriodId(glItem.getPeriodId());
+
+                AccountHistory lastAccountHistory = new AccountHistory();
+
+                var listBeforePeriod = erpMdModuleService.getBeforePeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
+                //sort Date desc in array
+                listBeforePeriod.sort(Comparator.comparing(PeriodDTO::getStartDate));
+
+                var periodDTO = erpMdModuleService.getPeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
+
+                for (var beforePeriod : listBeforePeriod) {
+                    if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
+                        var lineAccountHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
+                                glItem.getCompanyId(),
+                                glItem.getAccountId(),
+                                beforePeriod.getId(),
+                                Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+                        if (lineAccountHistory.isNew() == false) {
+                            lastAccountHistory = lineAccountHistory;
+                            break;
+                        }
+                    }
+                }
+
+                if (lastAccountHistory.isNew()) {
+                    obj.setPtdCreditBalance(BigDecimal.ZERO);
+                    obj.setPtdDebitBalance(BigDecimal.ZERO);
+                    obj.setCreditAmount(glItem.getCreditAmount());
+                    obj.setDebitAmount(glItem.getDebitAmount());
+                    obj.setEndBalance(glItem.getDebitAmount().add(glItem.getCreditAmount()));
+                } else {
+                    if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        obj.setPtdDebitBalance(lastAccountHistory.getEndBalance());
+                        obj.setPtdCreditBalance(BigDecimal.ZERO);
+                    } else if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        obj.setPtdCreditBalance(lastAccountHistory.getEndBalance());
+                        obj.setPtdDebitBalance(BigDecimal.ZERO);
+                    } else {
+                        obj.setPtdCreditBalance(BigDecimal.ZERO);
+                        obj.setPtdDebitBalance(BigDecimal.ZERO);
+                    }
+                    obj.setCreditAmount(glItem.getCreditAmount());
+                    obj.setDebitAmount(glItem.getDebitAmount());
+                    obj.setEndBalance(glItem.getDebitAmount().add(glItem.getCreditAmount()).add(obj.getPtdCreditBalance()).add(obj.getPtdDebitBalance()));
+                }
+
+                obj.setCompanyId(glItem.getCompanyId());
+                obj.setCreateBy(glItem.getCreateBy());
+                obj.setUpdateBy(glItem.getCreateBy());
+                obj.setStatus(Constants.ENTITY_ACTIVE);
+                obj = repo.save(obj);
+
+                var afterDatePeriods = erpMdModuleService.getAfterPeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
+                //sort Date asc in array
+                afterDatePeriods.sort(Comparator.comparing(PeriodDTO::getStartDate));
+                for (PeriodDTO period : afterDatePeriods) {
+                    var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
+                            glItem.getCompanyId(),
+                            glItem.getAccountId(),
+                            period.getId(),
+                            Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+                    if (accountHistoryUpdate.isNew() == false) {
+                        if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(obj.getDebitAmount()));
+                        } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(obj.getCreditAmount()));
+                        }
+                        accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(obj.getCreditAmount()).add(obj.getDebitAmount()));
+                        accountHistoryUpdate = repo.save(accountHistoryUpdate);
+                    }
+                }
+            } else {
+
+                AccountHistory lastAccountHistory = new AccountHistory();
+
+                var listBeforePeriod = erpMdModuleService.getBeforePeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
+                //sort Date desc in array
+                listBeforePeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+                var periodDTO = erpMdModuleService.getPeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
+
+                for (var beforePeriod : listBeforePeriod) {
+                    if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
+                        var lineAccountHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
+                                glItem.getCompanyId(),
+                                glItem.getAccountId(),
+                                beforePeriod.getId(),
+                                Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+                        if (lineAccountHistory.isNew() == false) {
+                            lastAccountHistory = lineAccountHistory;
+                            break;
+                        }
+                    }
+                }
+
+                if (lastAccountHistory.isNew()) {
+                    exists.setPtdCreditBalance(BigDecimal.ZERO);
+                    exists.setPtdDebitBalance(BigDecimal.ZERO);
+                    exists.setCreditAmount(glItem.getCreditAmount());
+                    exists.setDebitAmount(glItem.getDebitAmount());
+                    exists.setEndBalance(glItem.getDebitAmount().add(glItem.getCreditAmount()));
+                } else {
+                    if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                        exists.setPtdDebitBalance(lastAccountHistory.getEndBalance());
+                        exists.setPtdCreditBalance(BigDecimal.ZERO);
+                    } else if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                        exists.setPtdCreditBalance(lastAccountHistory.getEndBalance());
+                        exists.setPtdDebitBalance(BigDecimal.ZERO);
+                    } else {
+                        exists.setPtdCreditBalance(BigDecimal.ZERO);
+                        exists.setPtdDebitBalance(BigDecimal.ZERO);
+                    }
+                    exists.setCreditAmount(glItem.getCreditAmount());
+                    exists.setDebitAmount(glItem.getDebitAmount());
+                    exists.setEndBalance(glItem.getDebitAmount().add(glItem.getCreditAmount()).add(exists.getPtdCreditBalance()).add(exists.getPtdDebitBalance()));
+                }
+
+                exists.setCompanyId(glItem.getCompanyId());
+                exists.setCreateBy(glItem.getCreateBy());
+                exists.setUpdateBy(glItem.getCreateBy());
+                exists.setStatus(Constants.ENTITY_ACTIVE);
+                exists = repo.save(exists);
+
+                var afterDatePeriods = erpMdModuleService.getAfterPeriod(glItem.getCompanyId(), glItem.getCreateBy(), glItem.getPeriodId());
+                //sort Date asc in array
+                afterDatePeriods.sort(Comparator.comparing(PeriodDTO::getStartDate));
+                AccountHistory currentAccountHistory = new AccountHistory();
+                currentAccountHistory = exists;
+                for (PeriodDTO period : afterDatePeriods) {
+                    var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(
+                            glItem.getCompanyId(),
+                            glItem.getAccountId(),
+                            period.getId(),
+                            Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+                    if (accountHistoryUpdate.isNew() == false) {
+                        if (currentAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            accountHistoryUpdate.setPtdDebitBalance(currentAccountHistory.getEndBalance());
+                        } else if (currentAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            accountHistoryUpdate.setPtdCreditBalance(currentAccountHistory.getEndBalance());
+                        }
+                        accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getPtdCreditBalance().add(accountHistoryUpdate.getPtdDebitBalance()).add(accountHistoryUpdate.getCreditAmount()).add(accountHistoryUpdate.getDebitAmount()));
+                        accountHistoryUpdate = repo.save(accountHistoryUpdate);
+                    }
+                    currentAccountHistory = accountHistoryUpdate;
+                }
+            }
+        }
+        return result;
+    }
 }

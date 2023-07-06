@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -143,5 +145,30 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("toDate" ) Date toDate
             , @Param("funcType" ) Integer funcType
             , Pageable pageable
+    );
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO(" +
+            "ath.id" +
+            ", ath.companyId" +
+            ", ath.createBy" +
+            ", ath.postingDate" +
+            ", ath.documentNumber" +
+            ", ath.fromCurrencyId" +
+            ", ath.periodId" +
+            ", atd.id" +
+            ", atd.recordType" +
+            ", atd.accountId" +
+            ", atd.transactionAmount" +
+            ", atd.localAmount)" +
+            " from GlTransHeader ath " +
+            " inner join GlTransDetails atd on atd.glTransHeaderId = ath.id and atd.status = 1 " +
+            " where (ath.periodId in :periodIds or 0 in :periodIds) " +
+            " and (atd.accountId in :accountIds or 0 in :accountIds) " +
+            " and ath.status = 1" +
+            " and ath.transactionStage = 3"
+    )
+    List<GlUpdateAccountHistoryDTO> listByGlUpdateHistory(
+            @Param("periodIds") List<Long> periodIds
+            , @Param("accountIds") List<Long> accountIds
     );
 }
