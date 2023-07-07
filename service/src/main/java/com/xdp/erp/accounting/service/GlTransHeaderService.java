@@ -668,10 +668,17 @@ public class GlTransHeaderService {
             }
         }
 
+
+        List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+        List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
         request.getItems().forEach(t -> {
             if(Objects.isNull(t.getAccountId())) {
                 throw new BusinessException(errorMessage("account_id_is_null"));
             }
+            if (!accountIds.contains(t.getAccountId())) {
+                throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+            }
+
         });
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;

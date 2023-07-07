@@ -756,6 +756,8 @@ public class ArTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_down_payment.v());
                     } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.customerInvoice.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.post_with_clearing.v());
                     }
                 }
 
@@ -2035,6 +2037,214 @@ public class ArTransHeaderService {
 
         return result;
 
+    }
+
+    public List<ArAccountsReceivablePaymentsReportDTO> accountsReceivablePaymentsReportVer2(Long cid, String uid, String customerIds, Long customerIdSlected, String accountIds, Date fromDate, Date toDate) {
+
+        var result = new ArrayList<ArAccountsReceivablePaymentsReportDTO>();
+
+        Date toDateFilter = toDate;
+
+        var listCustomerIds = new ArrayList<Long>();
+        var listCustomerIdsTemp = new HashSet<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listAccountIdsTemp = new HashSet<Long>();
+        var listPeriodIds = new ArrayList<Long>();
+        var listBetweenPeriodIds = new ArrayList<Long>();
+        var listBetweenFiscalYearIds = new ArrayList<Long>();
+
+        if (toDateFilter != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDateFilter);
+            c.add(Calendar.DATE, 1);
+            toDateFilter = c.getTime();
+        }
+
+        for (String customer : customerIds.split(",")) {
+            listCustomerIds.add(Long.parseLong(customer));
+        }
+
+        for (String account : accountIds.split(",")) {
+            listAccountIds.add(Long.parseLong(account));
+        }
+
+        var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
+
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
+
+        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
+
+        //sort Date desc in array
+        listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
+        }
+
+        if (fromPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(fromPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(fromPeriodDTO.getFiscalYearId());
+        }
+        for (var periodBetween : betweenPeriodDTO) {
+            listBetweenPeriodIds.add(periodBetween.getId());
+            listBetweenFiscalYearIds.add(periodBetween.getFiscalYearId());
+        }
+        if (toPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(toPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
+        }
+
+        var listAccCusHistoryBefore = accountCustomerHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
+
+        var listCustomer = erpMdModuleService.listCustomer(cid, uid);
+
+        if (customerIdSlected.compareTo(0L) != 0) {
+            listCustomerIdsTemp.add(customerIdSlected);
+        } else if (listAccCusHistoryBefore.size() > 0) {
+            listCustomerIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getCustomerId).collect(Collectors.toList()));
+        } else if (listCustomerIds.size() > 0 && listCustomerIds.get(0) != 0) {
+            listCustomerIdsTemp.addAll(listCustomerIds);
+        } else {
+            listCustomerIdsTemp.addAll(listCustomer.stream().map(CustomerDTO::getId).collect(Collectors.toList()));
+        }
+
+        if (listAccCusHistoryBefore.size() > 0) {
+            listAccountIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getAccountId).collect(Collectors.toList()));
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
+        }
+
+        var listArDocument = repo.listByArHeaderReport(cid, listCustomerIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+        listArDocument.sort(Comparator.comparing(ArTransHeader::getDocumentNumber));
+        //remove duplicate
+        listArDocument = listArDocument.stream().collect(
+                Collectors.collectingAndThen(
+                        Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(ArTransHeader::getDocumentNumber))), ArrayList::new)
+        );
+
+        if (listAccountIdsTemp.size() == 0) {
+            listAccountIdsTemp.addAll(listAccountIds);
+        }
+
+//        for (var customerLine : listCustomerIdsTemp) {
+        for (var accountLine : listAccountIdsTemp) {
+            ArAccountsReceivablePaymentsReportDTO resultLine = new ArAccountsReceivablePaymentsReportDTO();
+            var resultTemp = new ArrayList<ArAccountsReceivablePaymentsReportDTO>();
+
+            var sumDebitAmount = BigDecimal.ZERO;
+            var sumCreditAmount = BigDecimal.ZERO;
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
+
+            for (var customerLine : listCustomerIdsTemp) {
+                for (var beforeFromPeriod : listBeforeFromPeriod) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                        var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                        if (lineFromAccountCustomerHistory.isNew() == false) {
+                            if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountCustomerHistory.getEndBalance());
+                            } else if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountCustomerHistory.getEndBalance());
+                            }
+                            break;
+                        }
+                    }
+                }
+                for (var beforeToPeriod : listBeforeToPeriod) {
+                    var lineToAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                    if (lineToAccountCustomerHistory.isNew() == false) {
+                        if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountCustomerHistory.getEndBalance());
+                        } else if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountCustomerHistory.getEndBalance());
+                        }
+                        break;
+                    }
+                }
+            }
+
+            //Set So du dau thang
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+            resultLine.setAccountDebitBalance(sumOpenDebitAmount);
+            resultLine.setAccountCreditBalance(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            resultTemp.add(resultLine);
+
+            //Set So chung tu phat sinh
+            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+            for (var arDocument : listArDocument) {
+                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                if (glDocument.isNew() == false) {
+                    var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
+                    if (offsetDocument.isNew() == false) {
+                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
+                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
+                                resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setDocumentDate(arDocument.getDocDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setLocalCreditAmount(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
+                                resultLine.setCustomerId(arDocument.getCustomerId());
+                                resultLine.setAccountId(accountLine);
+                                resultTemp.add(resultLine);
+                            }
+                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
+                                resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setDocumentDate(arDocument.getDocDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setLocalDebitAmount(offsetDocumentDetail.getLocalAmount());
+                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
+                                resultLine.setCustomerId(arDocument.getCustomerId());
+                                resultLine.setAccountId(accountLine);
+                                resultTemp.add(resultLine);
+                            }
+                        }
+                    }
+                }
+            }
+
+            //Set Tong so phat sinh
+            resultLine = new ArAccountsReceivablePaymentsReportDTO();
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+            resultLine.setLocalDebitAmount(sumDebitAmount);
+            resultLine.setLocalCreditAmount(sumCreditAmount);
+            resultLine.setAccountId(accountLine);
+            resultTemp.add(resultLine);
+
+            //Set So du cuoi thang
+            resultLine = new ArAccountsReceivablePaymentsReportDTO();
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+            resultLine.setAccountDebitBalance(sumCloseDebitAmount);
+            resultLine.setAccountCreditBalance(sumCloseCreditAmount);
+            resultLine.setAccountId(accountLine);
+            resultTemp.add(resultLine);
+
+            if (sumOpenDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumOpenCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumCloseDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCloseCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
+                result.addAll(resultTemp);
+            }
+        }
+//        }
+
+//        result.sort(Comparator.comparing(ArAccountsReceivablePaymentsReportDTO::getAccountId));
+        return result;
     }
 }
 

@@ -24,6 +24,8 @@ public class ApAccountsPayablePaymentsReportDTO {
 
     private Long offsetAccountId;
 
+    private Date discountDueDate;
+
     private BigDecimal baseDebitAmount = BigDecimal.ZERO;
 
     private BigDecimal baseCreditAmount = BigDecimal.ZERO;
