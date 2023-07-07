@@ -419,4 +419,29 @@ public class ArTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/accounts-receivable-payments-ver2")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Accounts Receivable Payments Report Ver2"
+            , description = "Accounts Receivable Payments Report Ver2"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity accountsReceivablePaymentsReportVer2(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+            , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer2(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

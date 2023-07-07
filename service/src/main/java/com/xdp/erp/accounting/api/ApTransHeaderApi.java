@@ -420,4 +420,29 @@ public class ApTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/accounts-payable-payments-ver2")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Accounts Payable Payments Report Ver2"
+            , description = "Accounts Payable Payments Report Ver2"
+            , tags = { "ApTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity accountsPayablePaymentsReportVer2(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
+            , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+    ) {
+        try{
+            ;
+            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer2(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
