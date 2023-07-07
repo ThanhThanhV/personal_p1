@@ -131,5 +131,23 @@ public class AccountHistoryApi {
         }
     }
 
+    @PostMapping("/re-update-account-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Re Update Account History"
+            , description = "Re Update Account History"
+            , tags = { "AccountHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity reUpdateAccountHistory(
+            @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
+            , @RequestParam(value = "periodIds", required = false, defaultValue = "0") String periodIds
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.reUpdateAccountHistory(periodIds, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 }

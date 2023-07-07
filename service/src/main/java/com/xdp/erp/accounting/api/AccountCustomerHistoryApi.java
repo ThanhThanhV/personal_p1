@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
 import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -68,6 +69,26 @@ public class AccountCustomerHistoryApi {
         try{
             ;
             return ResponseUtils.handlerSuccess(service.listTrialBalance(cid, uid, customerIds, accountIds, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/re-update-account-customer-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Re Update Account Customer History"
+            , description = "Re Update Account Customer History"
+            , tags = { "AccountCustomerHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity reUpdateAccountCustomerHistory(
+            @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+            , @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
+            , @RequestParam(value = "periodIds", required = false, defaultValue = "0") String periodIds
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.reUpdateAccountCustomerHistory(periodIds, customerIds, accountIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

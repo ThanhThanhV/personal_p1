@@ -52,4 +52,24 @@ public class AccountVendorHistoryApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/re-update-account-vendor-history")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Re Update Account Vendor History"
+            , description = "Re Update Account Vendor History"
+            , tags = { "AccountVendorHistory" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity reUpdateAccountVendorHistory(
+            @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
+            , @RequestParam(value = "accountIds", required = false, defaultValue = "0") String accountIds
+            , @RequestParam(value = "periodIds", required = false, defaultValue = "0") String periodIds
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.reUpdateAccountVendorHistory(periodIds, vendorIds, accountIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

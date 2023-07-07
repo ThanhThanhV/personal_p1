@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
@@ -298,6 +299,36 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("toDate") Date toDate
             , @Param("customerId") Long customerId
             , @Param("accountId") Long accountId
+    );
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO(" +
+            "ath.id" +
+            ", ath.companyId" +
+            ", ath.createBy" +
+            ", ath.customerId" +
+            ", ath.postingDate" +
+            ", ath.documentNumber" +
+            ", ath.arDocType" +
+            ", ath.fromCurrencyId" +
+            ", ath.periodId" +
+            ", atd.id" +
+            ", atd.recordType" +
+            ", atd.accountId" +
+            ", atd.baseAmount" +
+            ", atd.localAmount" +
+            ", atd.customerId) " +
+            " from ArTransHeader ath " +
+            " inner join ArTransDetails atd on atd.arTransHeaderId = ath.id and atd.status = 1 " +
+            " where (ath.customerId in :customerIds or 0 in :customerIds) " +
+            " and (ath.periodId in :periodIds or 0 in :periodIds) " +
+            " and (atd.accountId in :accountIds or 0 in :accountIds) " +
+            " and ath.status = 1" +
+            " and ath.transStage = 3"
+    )
+    List<ArUpdateAccountHistoryDTO> listByArUpdateHistory(
+             @Param("customerIds") List<Long> customerIds
+            , @Param("periodIds") List<Long> periodIds
+            , @Param("accountIds") List<Long> accountIds
     );
 
 }
