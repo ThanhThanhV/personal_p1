@@ -808,6 +808,8 @@ public class ApTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_down_payment.v());
+                    } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.post_with_clearing.v());
                     }
                 }
 
