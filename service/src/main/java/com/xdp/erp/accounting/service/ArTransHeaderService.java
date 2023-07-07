@@ -756,6 +756,8 @@ public class ArTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_down_payment.v());
                     } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.customerInvoice.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.post_with_clearing.v());
                     }
                 }
 
