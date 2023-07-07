@@ -808,6 +808,8 @@ public class ApTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_down_payment.v());
+                    } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.post_with_clearing.v());
                     }
                 }
 
@@ -1688,7 +1690,9 @@ public class ApTransHeaderService {
             resultLine.setAccountId(accountLine);
             resultTemp.add(resultLine);
 
-            if (resultTemp.size() > 3) {
+            if (sumOpenDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumOpenCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                || sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumCloseDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCloseCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
                 result.addAll(resultTemp);
             }
         }
@@ -1927,7 +1931,12 @@ public class ApTransHeaderService {
                 resultLine.setObjectId(vendorLine);
                 resultAddTempLine.add(resultLine);
 
-                if (resultAddTempLine.size() > 3) {
+//                if (resultAddTempLine.size() > 3) {
+//                    resultTemp.addAll(resultAddTempLine);
+//                }
+                if (sumVendorOpenAccountBalanceDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumVendorOpenAccountBalanceCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                        || sumVendorDebitLocalAmount.compareTo(BigDecimal.ZERO) != 0 || sumVendorCreditLocalAmount.compareTo(BigDecimal.ZERO) != 0
+                        || sumVendorCloseAccountBalanceDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumVendorCloseAccountBalanceCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
                     resultTemp.addAll(resultAddTempLine);
                 }
             }
@@ -1959,7 +1968,13 @@ public class ApTransHeaderService {
             resultLineAdd.setObjectId(accountLine);
             resultAddTemp.add(resultLineAdd);
 
-            if (resultTemp.size() > 3) {
+//            if (resultTemp.size() > 3) {
+//                result.addAll(resultAddTemp);
+//                result.addAll(resultTemp);
+//            }
+            if (sumAccountOpenAccountBalanceDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumAccountOpenAccountBalanceCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumAccountDebitLocalAmount.compareTo(BigDecimal.ZERO) != 0 || sumAccountCreditLocalAmount.compareTo(BigDecimal.ZERO) != 0
+                    || sumAccountCloseAccountBalanceDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumAccountCloseAccountBalanceCreditAmount.compareTo(BigDecimal.ZERO) != 0) {
                 result.addAll(resultAddTemp);
                 result.addAll(resultTemp);
             }
