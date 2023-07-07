@@ -1111,4 +1111,32 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountDTO> getAccountBySobIdAndTransTypeId(Long cid, String uid, Long sobId, Long transTypeId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(UserServiceURL + "/account/get-by-sobId-and-trans-typeId")
+                .queryParam("sobId", sobId)
+                .queryParam("transTypeId", transTypeId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
+
+        List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
 }
