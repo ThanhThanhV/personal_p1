@@ -1139,4 +1139,33 @@ public class ErpMdModuleService {
 
         return result;
     }
+
+    public TransCoaDTO getTransCoaBySobIdAndTransactionTypeId(Long cid, String uid, Long sobId, Long transTypeId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(UserServiceURL + "/trans-coa/get-by-sobId-and-transTypeId")
+                .queryParam("sobId", sobId)
+                .queryParam("transTypeId", transTypeId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<TransCoaDTO>>() {
+        };
+
+        TransCoaDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
 }

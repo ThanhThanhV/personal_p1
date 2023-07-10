@@ -612,7 +612,8 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getExchangeRateId())) {
             throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
         }
-        if (Objects.isNull(request.getFromCurrencyId())) {
+        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())
+            && Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("from_currency_id_is_null"));
         }
         if (Objects.isNull(request.getPostingDate())) {
@@ -669,17 +670,20 @@ public class GlTransHeaderService {
         }
 
 
-        List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-        List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
-        request.getItems().forEach(t -> {
-            if(Objects.isNull(t.getAccountId())) {
-                throw new BusinessException(errorMessage("account_id_is_null"));
-            }
-            if (!accountIds.contains(t.getAccountId())) {
-                throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-            }
-
-        });
+        //validate account
+        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+        if (transCoaDTO.getGetAllAccount() != 1) {
+            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+            request.getItems().forEach(t -> {
+                if(Objects.isNull(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_null"));
+                }
+                if (!accountIds.contains(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+                }
+            });
+        }
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
