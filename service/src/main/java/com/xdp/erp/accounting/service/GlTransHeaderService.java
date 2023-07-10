@@ -668,7 +668,11 @@ public class GlTransHeaderService {
 
         Set<Long> listAccountIds = new HashSet<Long>();
         for (var item : request.getItems()) {
-            listAccountIds.add(item.getAccountId());
+            if(item.getAccountId() != null){
+                listAccountIds.add(item.getAccountId());
+            }else {
+                throw new BusinessException(errorMessage("account_id_is_null"));
+            }
         }
         var accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
 
