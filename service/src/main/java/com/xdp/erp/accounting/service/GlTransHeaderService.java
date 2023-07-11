@@ -650,6 +650,7 @@ public class GlTransHeaderService {
             }
         }
 
+
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         if (transCoaDTO.getGetAllAccount() != 1) {
