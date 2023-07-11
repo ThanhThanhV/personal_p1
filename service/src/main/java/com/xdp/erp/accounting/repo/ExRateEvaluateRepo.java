@@ -77,7 +77,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", t1.accountId as accountId " +
             ", t2.documentNumber as documentNumber " +
             ", t2.documentTypeId as documentTypeId " +
-            ", t1.transactionAmount as transactionAmount " +
+            ", t1.transactionAmount as transactionAmount" +
+            ", t1.localAmount as localAmount " +
             ", t2.exchangeRateId as exchangeRateId " +
             ", t2.exchangeRate as exchangeRate " +
             ", t2.fromCurrencyId as fromCurrencyId " +

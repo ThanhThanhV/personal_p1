@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -234,8 +235,13 @@ public class ExRateEvaluateService {
                 ereItem.setFromCurrencyId(Long.parseLong(item.get("fromCurrencyId").toString()));
 
                 //exchangeRate
-                ereItem.setDocumentExRate(new BigDecimal(item.get("exchangeRate").toString()));
-
+                BigDecimal localAmount = new BigDecimal(item.get("localAmount").toString());
+                BigDecimal transactionAmount = new BigDecimal(item.get("transactionAmount").toString());
+                BigDecimal exchangeRate = BigDecimal.ZERO;
+                if (transactionAmount.compareTo(BigDecimal.ZERO) != 0) {
+                    exchangeRate = localAmount.divide(transactionAmount, 10, RoundingMode.CEILING);
+                }
+                ereItem.setDocumentExRate(exchangeRate);
                 var exRateEvaluate = exchangeRateDTO.stream().filter(x -> x.getFromCurrency().equals(item.get("fromCurrencyId"))).findAny().orElse(null);
 
                 if(exRateEvaluate != null){
