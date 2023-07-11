@@ -475,27 +475,6 @@ public class GlTransHeaderService {
 
         //create glTransDetails
 
-        //getBaseCurrency
-        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
-
-        Set<Long> listAccountIds = new HashSet<Long>();
-        for (var item : request.getItems()) {
-            listAccountIds.add(item.getAccountId());
-        }
-        var accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
-
-        for (var accountId : accountIds ){
-            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
-                continue;
-            } else {
-                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
-                    continue;
-                } else {
-                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
-                }
-            }
-        }
-
         BigDecimal debitLocalAmount = BigDecimal.ZERO;
         BigDecimal creditLocalAmount = BigDecimal.ZERO;
 
@@ -669,7 +648,6 @@ public class GlTransHeaderService {
             }
         }
 
-
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         if (transCoaDTO.getGetAllAccount() != 1) {
@@ -684,6 +662,32 @@ public class GlTransHeaderService {
                 }
             });
         }
+
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+
+        Set<Long> listAccountIds = new HashSet<Long>();
+        for (var item : request.getItems()) {
+            if(item.getAccountId() != null){
+                listAccountIds.add(item.getAccountId());
+            }else {
+                throw new BusinessException(errorMessage("account_id_is_null"));
+            }
+        }
+        var accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
+
+        for (var accountId : accountIds ){
+            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
+                continue;
+            } else {
+                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                    continue;
+                } else {
+                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                }
+            }
+        }
+
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
