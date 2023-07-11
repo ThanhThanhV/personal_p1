@@ -1,9 +1,9 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -18,9 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
-
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
 @RequestMapping("clearing-header")

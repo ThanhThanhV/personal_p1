@@ -1,20 +1,18 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
-import java.util.List;
 
 @Data
 @SuperBuilder

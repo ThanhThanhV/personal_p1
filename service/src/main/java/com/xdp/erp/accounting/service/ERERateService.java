@@ -1,12 +1,11 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.EREItemDTO;
+import com.xdp.erp.accounting.dto.oldMd.ERERateDTO;
 import com.xdp.erp.accounting.model.ERERate;
-import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.repo.ERERateRepo;
 import com.xdp.erp.md.share.api.Context;
 import com.xdp.erp.md.share.api.ErpMdShareApi;
 import com.xdp.erp.md.share.base.XDPBaseService;
-import com.xdp.erp.md.share.dto.ERERateDTO;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

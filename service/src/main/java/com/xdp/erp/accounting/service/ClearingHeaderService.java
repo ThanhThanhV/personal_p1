@@ -1,11 +1,16 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
+import com.xdp.erp.accounting.dto.ClearingDocDTO;
+import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.ClearingDetails;
+import com.xdp.erp.accounting.model.ClearingHeader;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.ApproveRequest;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;

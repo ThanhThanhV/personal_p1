@@ -1,8 +1,8 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.request.oldMd.CreateExRateEvaluate;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
-import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

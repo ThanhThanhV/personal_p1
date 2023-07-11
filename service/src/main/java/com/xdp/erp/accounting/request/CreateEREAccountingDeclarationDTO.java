@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.request;
 import com.xdp.erp.accounting.dto.EREAccountDTO;
 import com.xdp.erp.accounting.dto.EREAccountingDeclarationDTO;
-import com.xdp.erp.md.share.request.CreateExRateEvaluate;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
