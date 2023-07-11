@@ -5,14 +5,17 @@ import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
 import com.xdp.erp.accounting.dto.PrePaymentDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
 import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
+import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.springframework.stereotype.Service;
@@ -229,8 +232,8 @@ public class PrePaymentService {
     }
 
     private GlTransHeaderDTO createGlTransHeader(Long cid, String uid, RecordPeriodicAllocationRequest request,
-                                                        PrePayment prePayment, BigDecimal amtSetting,
-                                                        List<PrePaymentSettingDTO> settingDTOS, PeriodDTO periodDTO) {
+                                                 PrePayment prePayment, BigDecimal amtSetting,
+                                                 List<PrePaymentSettingDTO> settingDTOS, PeriodDTO periodDTO) {
         CreateGlTransHeader createGlTransHeader = new CreateGlTransHeader();
         createGlTransHeader.setTransactionTypeId(request.getTransactionTypeId());
         createGlTransHeader.setDocumentTypeId(request.getDocumentTypeId());

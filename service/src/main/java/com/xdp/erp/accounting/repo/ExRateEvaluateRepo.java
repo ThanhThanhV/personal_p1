@@ -2,18 +2,13 @@ package com.xdp.erp.accounting.repo;
 
 
 import com.xdp.erp.accounting.model.AccountHistory;
-import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.ExRateEvaluate;
-import com.xdp.erp.accounting.model.GlTransDetails;
-import com.xdp.erp.md.share.dto.ERERateDTO;
-import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import javax.persistence.Column;
 import java.util.*;
 
 public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {

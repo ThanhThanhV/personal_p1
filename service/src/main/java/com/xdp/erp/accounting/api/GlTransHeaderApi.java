@@ -1,10 +1,10 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.request.ApproveTransactionRequest;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;

@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.oldMd.ERERateDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.ERERateDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
