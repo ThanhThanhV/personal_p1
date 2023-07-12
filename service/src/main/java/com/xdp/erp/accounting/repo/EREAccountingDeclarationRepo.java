@@ -41,7 +41,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             " and (lower(concat(coalesce(t1.accDeclarationCode,''), coalesce(t1.accDeclarationName,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
-    Page<List<Map<String, Object>>> search(
+    Page<Map<String, Object>> search(
             @Param("companyId") Long companyId
             ,@Param("search") String search
             , Pageable pageable );
