@@ -121,7 +121,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long houseBankId;
 
     @Column
-    private String accountBank;
+    private Long accountBank;
 
     @Column
     private BigDecimal paymentAmount;
