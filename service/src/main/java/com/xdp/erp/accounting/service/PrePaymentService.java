@@ -18,6 +18,9 @@ import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -136,9 +139,9 @@ public class PrePaymentService {
         }
     }
 
-    public List<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Date toDate) {
-        List<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate);
-        List<PrePaymentDTO> prepayments = new ArrayList<>();
+    public Page<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Date toDate, Pageable pageable) {
+        Page<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate, pageable);
+        List<PrePaymentDTO> prepaymentDTOs = new ArrayList<>();
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
             //so tien phan bo theo ky
@@ -159,9 +162,9 @@ public class PrePaymentService {
             //so tien con lai
             prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
 
-            prepayments.add(prePaymentDTO);
+            prepaymentDTOs.add(prePaymentDTO);
         }
-        return prepayments;
+        return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
     }
 
     public List<PrePaymentSettingDTO> viewAllocationPeriod(Long cid, String uid, AllocatePeriodRequest request) {
