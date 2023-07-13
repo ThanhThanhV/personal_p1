@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.EREAccountRepo;
 import com.xdp.erp.accounting.repo.EREAccountingDeclarationRepo;
 import com.xdp.erp.accounting.request.CreateEREAccountingDeclarationDTO;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -11,6 +12,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,9 +31,12 @@ public class EREAccountingDeclarationService {
 
     private final EREAccountRepo ereAccountRepo;
 
-    public EREAccountingDeclarationService(EREAccountingDeclarationRepo repo, EREAccountRepo ereAccountRepo) {
+    private final ErpMdModuleService erpMdModuleService;
+
+    public EREAccountingDeclarationService(EREAccountingDeclarationRepo repo, EREAccountRepo ereAccountRepo, ErpMdModuleService erpMdModuleService) {
         this.repo = repo;
         this.ereAccountRepo = ereAccountRepo;
+        this.erpMdModuleService = erpMdModuleService;
     }
 
     public CreateEREAccountingDeclarationDTO create(Long cid, String uid, CreateEREAccountingDeclarationDTO request) {
@@ -168,11 +173,26 @@ public class EREAccountingDeclarationService {
         return result;
     }
 
-    public Page<List<Map<String, Object>>> search(Long cid, String search, Pageable pageable) {
-
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, Pageable pageable) {
+        List<AccountDTO> accounts= new ArrayList<>();
+        List<EREAccount> accountsId = new ArrayList<>();
         var result = repo.search(cid, search, pageable);
-
-        return result;
+        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+        for( Map<String, Object> item : result) {
+            Long id = Long.parseLong(item.get("id").toString());
+            accountsId = ereAccountRepo.getListEREAccount(cid, id);
+            Set<Long> resultAccountsId = accountsId.stream()
+                    .map(EREAccount::getAccountId)
+                    .collect(Collectors.toSet());
+            accounts = erpMdModuleService.listAccountByIds(cid, uid, resultAccountsId);
+            String accountsCode = accounts.stream()
+                    .map(AccountDTO::getAccountCode)
+                    .collect(Collectors.joining(","));
+            Map<String, Object> copyItem = new HashMap<>(item);
+            copyItem.put("accountsCode", accountsCode);
+            modifiedResult.add(copyItem);
+        }
+        return new PageImpl<>(modifiedResult, result.getPageable(), modifiedResult.size());
     }
 
     public CreateEREAccountingDeclarationDTO getById(Long cid, Long id) {
