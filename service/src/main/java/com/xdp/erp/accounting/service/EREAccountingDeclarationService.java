@@ -88,10 +88,12 @@ public class EREAccountingDeclarationService {
 
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
-        var validUsingExRateEvaluate = repo.validUsingExRateEvaluate(cid, id);
 
-        if (validUsingExRateEvaluate.size() > 0) {
-            throw new BusinessException(errorMessage("ere-accounting-declaration-is-using"));
+        if (request.getStatus().equals(Constants.ENTITY_INACTIVE)) {
+            var validUsingExRateEvaluate = repo.validUsingExRateEvaluate(cid, id);
+            if (validUsingExRateEvaluate.size() > 0) {
+                throw new BusinessException(errorMessage("ere-accounting-declaration-is-using"));
+            }
         }
 
         //validate account
