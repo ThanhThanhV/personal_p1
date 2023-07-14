@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
 import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -173,9 +174,14 @@ public class PrePaymentService {
     }
 
     public List<PrePaymentSettingDTO> viewAllocationPeriod(Long cid, String uid, AllocatePeriodRequest request) {
-        Calendar calendar = constructDate(request.getYear(), request.getMonth());
+        List<ExtendPeriodDTO> periodDTOS = mdModuleService.getPeriodByFiscalYearId(cid, uid, request.getFiscalYearId());
+        PeriodDTO periodDTO = periodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
+        if (periodDTO == null) {
+            throw new BusinessException("Period not found or not open yet");
+        }
+        Date startDate = periodDTO.getStartDate();
+        Calendar calendar = constructDate(startDate);
         Date date = calendar.getTime();
-        PeriodDTO periodDTO = mdModuleService.getPeriodByDate(cid, uid, date);
         List<PrePaymentSettingDTO> prePaymentSettingDTOList = prePaymentSettingRepo.findByDateBetweenStartAndEndDate(cid, date, periodDTO.getId());
         Set<Long> prePaymentIds = prePaymentSettingDTOList.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.findByIds(cid, prePaymentIds);
@@ -198,19 +204,18 @@ public class PrePaymentService {
         return prePaymentSettingDTOList;
     }
 
-    private Calendar constructDate(int year, int month) {
+    private Calendar constructDate(Date date) {
         Calendar calendar = Calendar.getInstance();
-        calendar.clear();
-        calendar.set(Calendar.YEAR, year);
-        calendar.set(Calendar.MONTH, month - 1);
+        calendar.setTime(date);
+//        calendar.set(Calendar.YEAR, year);
+//        calendar.set(Calendar.MONTH, month - 1);
 
         return calendar;
     }
     @Transactional
     public void writeAllocationPeriod(Long cid, String uid, RecordPeriodicAllocationRequest request) {
-        Calendar calendar = constructDate(request.getYear(), request.getMonth());
-        Date date = calendar.getTime();
-        PeriodDTO periodDTO = mdModuleService.getPeriodByDate(cid, uid, date);
+        List<ExtendPeriodDTO> periodDTOS = mdModuleService.getPeriodByFiscalYearId(cid, uid, request.getFiscalYearId());
+        PeriodDTO periodDTO = periodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
         if (periodDTO == null) {
             throw new BusinessException("Period not found or not open yet");
         }

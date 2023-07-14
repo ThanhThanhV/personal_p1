@@ -10,8 +10,8 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class RecordPeriodicAllocationRequest {
-    private Integer month;
-    private Integer year;
+    private Long fiscalYearId;
+    private Long periodId;
     private Long transactionTypeId;
     private Long documentTypeId;
     private Long invoiceFormatId;

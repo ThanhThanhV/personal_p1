@@ -4,8 +4,8 @@ import lombok.Data;
 
 @Data
 public class AllocatePeriodRequest {
-    private Integer month;
-    private Integer year;
+    private Long fiscalYearId;
+    private Long periodId;
     private Long transactionTypeId;
     private Long documentTypeId;
 }
