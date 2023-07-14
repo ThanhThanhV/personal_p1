@@ -767,6 +767,7 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(arToGlItem.getId());
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
                     itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
                     listGlDetails.add(itemGL);
