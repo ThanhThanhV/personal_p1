@@ -86,6 +86,7 @@ public class PrePaymentService {
         prePayment.setNumDayAllo(request.getNumDays());
         prePayment.setCompanyId(cid);
         prePayment.setCreateBy(uid);
+        prePayment.setUpdateBy(uid);
         PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
 
         //create prepayment setting
@@ -99,11 +100,14 @@ public class PrePaymentService {
 
             prePaymentSetting.setCompanyId(cid);
             prePaymentSetting.setCreateBy(uid);
+            prePaymentSetting.setUpdateBy(uid);
             PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
 
             PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
             if (prePaymentAllo != null) {
                 prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+                prePaymentAllo.setUpdateBy(uid);
+                prePaymentAllo.setCreateBy(uid);
                 prePaymentAlloRepo.save(prePaymentAllo);
             }
         }
@@ -115,6 +119,7 @@ public class PrePaymentService {
         prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
         prePaymentReference.setCompanyId(cid);
         prePaymentReference.setCreateBy(uid);
+        prePaymentReference.setUpdateBy(uid);
         prePaymentReferenceRepo.save(prePaymentReference);
 
         return mapper.convertValue(savedPrePayment, PrePaymentDTO.class);
