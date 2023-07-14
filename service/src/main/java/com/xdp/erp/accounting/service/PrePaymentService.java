@@ -30,6 +30,8 @@ import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 public class PrePaymentService {
 
@@ -128,7 +130,7 @@ public class PrePaymentService {
 
     private void validatePrepayment(Long cid, CreatePrePaymentRequest request) {
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())){
-            throw new BusinessException("Prepayment code already exists");
+            throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
         };
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         amtPerSetting = request.getSettingsRequest().stream()
@@ -136,11 +138,11 @@ public class PrePaymentService {
         if(request.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.FULL_MONTH.v()) {
             BigDecimal amtPerPeriod = request.getPrepaymentSum().divide(BigDecimal.valueOf(request.getNumPeriods()), 0, RoundingMode.UP);
             if(amtPerSetting.compareTo(amtPerPeriod) > 0) {
-                throw new BusinessException("Total amount per setting must be less than prepayment per period");
+                throw new BusinessException(errorMessage("Total-amount-per-setting-must-be-less-than-prepayment-per-period"));
             }
         } else if (request.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()){
             if(amtPerSetting.compareTo(request.getPrepaymentSum()) > 0) {
-                throw new BusinessException("Total amount per setting must be less than sum prepayment");
+                throw new BusinessException(errorMessage("Total-amount-per-setting-must-be-less-than-sum-prepayment"));
             }
         }
     }
@@ -151,10 +153,10 @@ public class PrePaymentService {
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);
             //so tien phan bo theo ky
-            if (prePayment.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.FULL_MONTH.v()) {
+            if (Objects.equals(prePayment.getPrepaymentMethod(), ConstantsAccounting.PREPAYMENT_METHOD.FULL_MONTH.v())) {
                 BigDecimal allocationPerPeriod = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 0, RoundingMode.UP);
                 prePaymentDTO.setAllocationPerPeriod(allocationPerPeriod);
-            } else if (prePayment.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()) {
+            } else if (Objects.equals(prePayment.getPrepaymentMethod(), ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v())) {
                 BigDecimal allocationPerDay = prePayment.getPrepaymentSum().divide(BigDecimal.valueOf(prePayment.getNumDayAllo()), 0, RoundingMode.UP);
                 prePaymentDTO.setAllocationPerDay(allocationPerDay);
             }
@@ -177,7 +179,7 @@ public class PrePaymentService {
         List<ExtendPeriodDTO> periodDTOS = mdModuleService.getPeriodByFiscalYearId(cid, uid, request.getFiscalYearId());
         PeriodDTO periodDTO = periodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
         if (periodDTO == null) {
-            throw new BusinessException("Period not found or not open yet");
+            throw new BusinessException(errorMessage("Period not found or not open yet"));
         }
         Date startDate = periodDTO.getStartDate();
         Calendar calendar = constructDate(startDate);
@@ -188,7 +190,7 @@ public class PrePaymentService {
         for (PrePaymentSettingDTO prePaymentSettingDTO : prePaymentSettingDTOList) {
             PrePayment prePayment = prePayments.stream().filter(p -> p.getId().equals(prePaymentSettingDTO.getPrePaymentId())).findFirst().orElse(null);
             if(prePayment != null) {
-                if(prePayment.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v()) {
+                if(Objects.equals(prePayment.getPrepaymentMethod(), ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v())) {
                     BigDecimal allocationPerPeriod = calculateAllocationPerPeriod(prePayment, calendar, prePaymentSettingDTO);
                     prePaymentSettingDTO.setAmtReceived(allocationPerPeriod);
                 }
@@ -207,9 +209,6 @@ public class PrePaymentService {
     private Calendar constructDate(Date date) {
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(date);
-//        calendar.set(Calendar.YEAR, year);
-//        calendar.set(Calendar.MONTH, month - 1);
-
         return calendar;
     }
     @Transactional
@@ -217,7 +216,7 @@ public class PrePaymentService {
         List<ExtendPeriodDTO> periodDTOS = mdModuleService.getPeriodByFiscalYearId(cid, uid, request.getFiscalYearId());
         PeriodDTO periodDTO = periodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
         if (periodDTO == null) {
-            throw new BusinessException("Period not found or not open yet");
+            throw new BusinessException(errorMessage("Period-not-found-or-not-open-yet"));
         }
         List<PrePaymentSettingDTO> settingDTOS = request.getPrePaymentSettings();
         Set<Long> prePaymentIds = settingDTOS.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
@@ -339,7 +338,7 @@ public class PrePaymentService {
                         .filter(settingDTO -> settingDTO.getPrePaymentId().equals(prePayment.getId()))
                         .map(PrePaymentSettingDTO::getAmtReceived).reduce(amtSetting, BigDecimal::add);
                 if (amtSetting.compareTo(allocatedRemain) > 0) {
-                    throw new BusinessException("Total amount per setting must be less than prepayment sum remain");
+                    throw new BusinessException(errorMessage("Total-amount-per-setting-must-be-less-than-remaining-prepayment-sum"));
                 }
                 prePaymentsValid.add(prePayment);
             }
@@ -370,7 +369,7 @@ public class PrePaymentService {
     public void deletePrepayment(Long cid, String uid, Long prepaymentId) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid,prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
         if (prePaymentHisRepo.existByPrepaymentId(prepaymentId)) {
-            throw new BusinessException("Cannot delete because prepayment has been allocated");
+            throw new BusinessException(errorMessage("Cannot-delete-because-prepayment-has-been-allocated"));
         };
         prePayment.setStatus(Constants.ENTITY_INACTIVE);
         prePaymentRepo.save(prePayment);
