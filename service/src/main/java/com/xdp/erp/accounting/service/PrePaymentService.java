@@ -261,6 +261,8 @@ public class PrePaymentService {
         createGlTransHeader.setSobId(prePayment.getSobId());
         createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         createGlTransHeader.setInvoiceFormatId(request.getInvoiceFormatId());
+        createGlTransHeader.setFuncType(Constants.FUNC_TYPE.allocation_of_prepayment.v());
+        createGlTransHeader.setFuncId(prePayment.getId());
 
         List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
         GlTransDetailsDTO glTransDetailsDTO = new GlTransDetailsDTO();
