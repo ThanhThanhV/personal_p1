@@ -38,6 +38,10 @@ public class ConvertMoneyToString {
             "không", "linh", "mươi", "không trăm", "trăm"
     };
 
+    private static final String[] tensUnitsSpecial = {
+            "", "", "hai mươi", "ba mươi", "bốn mươi", "năm mươi", "sáu mươi", "bảy mươi", "tám mươi", "chín mươi"
+    };
+
     public static String convertMoneyToString(long amount, String currency) {
         long amountStart = amount;
         if (amount == 0) {
@@ -64,7 +68,7 @@ public class ConvertMoneyToString {
                 if (Long.parseLong(numberDivided.toString()) != amountStart) {
                     numWords = convertThreeDigitNumberToWords(num);
                     if (unitIndex >= 0 && num < 100) {
-                        numWords = unitsSpecial[3] +" " + numWords;
+                        numWords = unitsSpecial[3] + " " + numWords;
                     }
                 }
                 words = numWords + " " + unitValues[unitIndex] + " " + words;
@@ -94,9 +98,12 @@ public class ConvertMoneyToString {
             } else {
                 int tens = tensUnits / 10;
                 int units = tensUnits % 10;
-                words += " " + numbersStrMap.get(tens) + " " + unitsSpecial[2];
-                if (units > 0) {
-                    words += " " + numbersStrMap.get(units);
+                if (units == 1) {
+                    words += " " + tensUnitsSpecial[tens] + " mốt";
+                } else if (units == 5) {
+                    words += " " + tensUnitsSpecial[tens] + " lăm";
+                } else {
+                    words += " " + tensUnitsSpecial[tens] + " " + numbersStrMap.get(units);
                 }
             }
         }
