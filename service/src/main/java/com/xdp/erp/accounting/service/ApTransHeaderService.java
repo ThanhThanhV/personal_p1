@@ -819,6 +819,7 @@ public class ApTransHeaderService {
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(apToGlItem.getId());
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
                     itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
                     listGlDetails.add(itemGL);

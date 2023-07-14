@@ -46,7 +46,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     private String description;
 
     @Column
-    private Integer clearingStatus;
+    private Long referenceItemId;
 
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
         return GlTransDetailsDTO.builder()
@@ -62,7 +62,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
-                .clearingStatus(request.getClearingStatus())
+                .referenceItemId(request.getReferenceItemId())
                 .build();
     }
 
@@ -77,7 +77,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
-                .clearingStatus(request.getClearingStatus())
+                .referenceItemId(request.getReferenceItemId())
                 .build();
 
         object.setStatus(request.getStatus());
@@ -99,7 +99,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(glTransDetails.getTransactionAmount())
                 .localAmount(glTransDetails.getLocalAmount())
                 .description(glTransDetails.getDescription())
-                .clearingStatus(glTransDetails.getClearingStatus())
+                .referenceItemId(glTransDetails.getReferenceItemId())
 
 
                 .segment01(coElement.getSegment01())
