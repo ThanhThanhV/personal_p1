@@ -31,7 +31,7 @@ public class ConvertMoneyToString {
     }
 
     private static final String[] unitValues = {
-            "", "nghìn", "triệu", "tỷ"
+            "", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ"
     };
 
     private static final String[] unitsSpecial = {
@@ -45,7 +45,7 @@ public class ConvertMoneyToString {
         }
 
         String words = "";
-        int placeValueIndex = 0;
+        int unitIndex = 0;
         StringBuilder numberDivided = new StringBuilder();
         do {
             int num = (int) (amount % 1000);
@@ -63,13 +63,13 @@ public class ConvertMoneyToString {
                 String numWords = numbersStrMap.get(num);
                 if (Long.parseLong(numberDivided.toString()) != amountStart) {
                     numWords = convertThreeDigitNumberToWords(num);
-                    if (placeValueIndex >= 0 && num < 100) {
+                    if (unitIndex >= 0 && num < 100) {
                         numWords = unitsSpecial[3] +" " + numWords;
                     }
                 }
-                words = numWords + " " + unitValues[placeValueIndex] + " " + words;
+                words = numWords + " " + unitValues[unitIndex] + " " + words;
             }
-            placeValueIndex++;
+            unitIndex++;
             amount /= 1000;
         } while (amount > 0);
 
