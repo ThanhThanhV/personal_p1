@@ -28,7 +28,7 @@ public class GlTransDetailsDTO extends XDPBaseDTO {
 
     private String description;
 
-    private Integer clearingStatus;
+    private Long referenceItemId;
 
     private Long segment01 = 0l;
 
