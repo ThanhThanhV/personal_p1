@@ -172,7 +172,10 @@ public class ArTransHeaderService {
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(uid);
+        obj.setUpdateBy(null);
+        obj.setModifiedDate(null);
+        obj.setApprovedBy(null);
+        obj.setApprovedDate(null);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
