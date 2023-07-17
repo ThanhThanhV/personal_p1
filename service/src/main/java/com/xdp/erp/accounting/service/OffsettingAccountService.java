@@ -84,6 +84,11 @@ public class OffsettingAccountService {
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
+                .peek(td -> {
+                    if (td.getReferenceItemId() == null) {
+                        throw new BusinessException("reference_item_id_not_found");
+                    }
+                })
                 .map(glTransDetails -> objectMapper.convertValue(glTransDetails, GlTransDetailsDTO.class))
                 .collect(Collectors.toList());
         documentOffsettingDTO.setTransDetailsDTOList(transDetailsDTOS);
