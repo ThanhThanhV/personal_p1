@@ -225,6 +225,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
+                .version(request.getVersion())
                 .build();
     }
 
@@ -281,6 +282,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
+                .version(request.getVersion())
                 .build();
     }
 
