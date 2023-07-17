@@ -62,6 +62,8 @@ public class ApDocumentDTO extends XDPBaseDTO {
 
     private Date approvedDate;
 
+    private Long version;
+
 
     public static ApDocumentDTO toDTOFromApTrans(ApTransHeaderDTO request){
         return ApDocumentDTO.builder()
@@ -91,6 +93,7 @@ public class ApDocumentDTO extends XDPBaseDTO {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .cancelStatus(request.getCancelStatus())
                 .isClearing(request.getIsClearing())
+                .version(request.getVersion())
 
                 .build();
     }

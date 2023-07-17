@@ -60,6 +60,8 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private Date approvedDate;
 
+    private Long version;
+
 
     public static ArDocumentDTO toDTOFromArTrans(ArTransHeaderDTO request){
         return ArDocumentDTO.builder()
@@ -88,6 +90,7 @@ public class ArDocumentDTO extends XDPBaseDTO {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .cancelStatus(request.getCancelStatus())
                 .isClearing(request.getIsClearing())
+                .version(request.getVersion())
 
                 .build();
     }
