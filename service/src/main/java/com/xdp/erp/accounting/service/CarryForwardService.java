@@ -289,7 +289,8 @@ public class CarryForwardService {
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+        CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
@@ -417,9 +418,6 @@ public class CarryForwardService {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
-            if (carryForward != null){
-                throw new BusinessException(errorMessage("Item-not-found"));
-            }
             carryForward.setUpdateBy(uid);
             carryForward.setApprovedBy(uid);
             carryForward.setApprovedDate(new Date());
