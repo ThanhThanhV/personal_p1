@@ -92,7 +92,7 @@ public class CountApi {
             @RequestParam(value = "money", defaultValue = "0") Long money
     ){
         try {
-            return ResponseUtils.handlerSuccess(service.convertMoneyToString(money, "VND"));
+            return ResponseUtils.handlerSuccess(service.convertMoneyToString(money, "đồng"));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
