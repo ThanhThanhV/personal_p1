@@ -30,6 +30,8 @@ public class ApDocumentDTO extends XDPBaseDTO {
 
     private Date postingDate;
 
+    private Long accountBank;
+
     private Long invoiceId;
 
     private String invoiceNumber;
@@ -60,6 +62,8 @@ public class ApDocumentDTO extends XDPBaseDTO {
 
     private Date approvedDate;
 
+    private Long version;
+
 
     public static ApDocumentDTO toDTOFromApTrans(ApTransHeaderDTO request){
         return ApDocumentDTO.builder()
@@ -79,6 +83,7 @@ public class ApDocumentDTO extends XDPBaseDTO {
                 .postingDate(request.getPostingDate())
                 .description(request.getDescription())
                 .termId(request.getTermId())
+                .accountBank(request.getAccountBank())
                 .dueDate(request.getDueDate())
                 .vendorId(request.getVendorId())
                 .transactionTypeId(request.getTransactionTypeId())
@@ -88,6 +93,7 @@ public class ApDocumentDTO extends XDPBaseDTO {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .cancelStatus(request.getCancelStatus())
                 .isClearing(request.getIsClearing())
+                .version(request.getVersion())
 
                 .build();
     }

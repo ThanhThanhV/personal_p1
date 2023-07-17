@@ -68,6 +68,8 @@ public class ApDocDTO {
 
     private Integer clearingStatus;
 
+    private Boolean isClearing;
+
     private Long fromCurrencyId;
 
     private Long itemId;
@@ -90,10 +92,11 @@ public class ApDocDTO {
                 .docDate(request.getDocDate())
                 .exchangeRateId(request.getExchangeRateId())
                 .exchangeRate(request.getExchangeRate())
-                .apDocType(request.getApType())
+                .apDocType(request.getApDocType())
                 .baseLineDate(request.getBaseLineDate())
                 .transactionTypeId(request.getTransactionTypeId())
                 .fromCurrencyId(request.getFromCurrencyId())
+                .isClearing(request.getIsClearing())
 
                 .build();
     }

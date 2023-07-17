@@ -1,12 +1,17 @@
 package com.xdp.erp.accounting.service;
+
 import com.xdp.erp.accounting.dto.EREItemDTO;
 import com.xdp.erp.accounting.dto.EREPostingDTO;
+import com.xdp.erp.accounting.dto.oldMd.ERERateDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.ApproveRequest;
-import com.xdp.erp.md.share.request.CreateExRateEvaluate;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.request.oldMd.CreateExRateEvaluate;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.ExRateEvaluateDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -793,7 +798,7 @@ public class ExRateEvaluateService {
                         transDetail.setUpdateBy(uid);
                         transDetail.setStatus(Constants.ENTITY_ACTIVE);
                         transDetail.setRecordType(accountPosting.getRecordType());
-                        transDetail.setLocalAmount(accountPosting.getLocalAmount());
+                        transDetail.setLocalAmount(accountPosting.getLocalAmount().abs());
                         transDetail.setTransactionAmount(BigDecimal.ZERO);
                         transDetail.setAccountId(accountPosting.getAccountId());
                         transDetail.setTransactionAmount(accountPosting.getTransactionAmount());
@@ -809,8 +814,7 @@ public class ExRateEvaluateService {
                                 offSetTransDetail.setUpdateBy(uid);
                                 offSetTransDetail.setStatus(Constants.ENTITY_ACTIVE);
                                 offSetTransDetail.setRecordType(offSetAccount.getRecordType());
-                                offSetAccount.setLocalAmount(offSetAccount.getLocalAmount().abs());
-                                offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount());
+                                offSetTransDetail.setLocalAmount(offSetAccount.getLocalAmount().abs());
                                 offSetTransDetail.setTransactionAmount(BigDecimal.ZERO);
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());

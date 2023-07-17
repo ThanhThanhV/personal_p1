@@ -121,7 +121,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long houseBankId;
 
     @Column
-    private String accountBank;
+    private Long accountBank;
 
     @Column
     private BigDecimal paymentAmount;
@@ -264,6 +264,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
+                .version(request.getVersion())
                 .build();
     }
 
@@ -321,6 +322,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
+                .version(request.getVersion())
                 .build();
     }
 }

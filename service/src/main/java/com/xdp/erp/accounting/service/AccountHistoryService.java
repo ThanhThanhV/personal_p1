@@ -246,7 +246,6 @@ public class AccountHistoryService {
         GlUpdateAccountHistoryDTO result = new GlUpdateAccountHistoryDTO();
 
         var listPeriodIds = new ArrayList<Long>();
-        var listCustomerIds = new ArrayList<Long>();
         var listAccountIds = new ArrayList<Long>();
         if (periodIds != null && !periodIds.isEmpty()) {
             var arrPeriodIds = periodIds.split(",");
@@ -460,8 +459,8 @@ public class AccountHistoryService {
                         }
                         accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getPtdCreditBalance().add(accountHistoryUpdate.getPtdDebitBalance()).add(accountHistoryUpdate.getCreditAmount()).add(accountHistoryUpdate.getDebitAmount()));
                         accountHistoryUpdate = repo.save(accountHistoryUpdate);
+                        currentAccountHistory = accountHistoryUpdate;
                     }
-                    currentAccountHistory = accountHistoryUpdate;
                 }
             }
         }

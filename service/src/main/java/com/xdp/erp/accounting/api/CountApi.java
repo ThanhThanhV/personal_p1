@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.InvoiceDTO;
 import com.xdp.erp.accounting.service.CountService;
-import com.xdp.erp.accounting.service.InvoiceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -77,6 +75,24 @@ public class CountApi {
     ){
         try {
             return ResponseUtils.handlerSuccess(service.currency(cid, uid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/convert-money-to-word")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Convert Money to Word"
+            , description = "Convert Money to Word"
+            , tags = { "Count" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity convertMoneyToString(
+            @RequestParam(value = "money", defaultValue = "0") Long money
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.convertMoneyToString(money, "đồng"));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

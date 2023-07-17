@@ -1,15 +1,17 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.CoElement;
-import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.repo.CoElementRepo;
-import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
+import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.ApproveTransactionRequest;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -480,7 +482,7 @@ public class GlTransHeaderService {
 
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
-            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item);
+            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader.getModuleId());
 
             //create account history
             if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
@@ -521,7 +523,7 @@ public class GlTransHeaderService {
     }
 
     private GlTransDetails createTransDetail(Long cid, String uid, Integer postingType,
-                                             GlTransDetailsDTO item) {
+                                             GlTransDetailsDTO item, Long moduleId) {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
         if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
@@ -557,6 +559,12 @@ public class GlTransHeaderService {
         glTransDetails.setUpdateBy(uid);
         glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
         glTransDetails = glTransDetailsRepo.save(glTransDetails);
+
+        if (moduleId.equals(Constants.MODULE_ID.GL.v())) {
+            glTransDetails.setReferenceItemId(glTransDetails.getId());
+        } else {
+            glTransDetails.setReferenceItemId(item.getReferenceItemId());
+        }
         return glTransDetails;
     }
 
@@ -647,6 +655,7 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("fiscal_year_is_null"));
             }
         }
+
 
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());

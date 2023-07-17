@@ -1,7 +1,7 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -45,6 +45,8 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private String description;
 
+    @Column
+    private Long referenceItemId;
 
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
         return GlTransDetailsDTO.builder()
@@ -60,6 +62,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
+                .referenceItemId(request.getReferenceItemId())
                 .build();
     }
 
@@ -74,6 +77,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
+                .referenceItemId(request.getReferenceItemId())
                 .build();
 
         object.setStatus(request.getStatus());
@@ -95,6 +99,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(glTransDetails.getTransactionAmount())
                 .localAmount(glTransDetails.getLocalAmount())
                 .description(glTransDetails.getDescription())
+                .referenceItemId(glTransDetails.getReferenceItemId())
 
 
                 .segment01(coElement.getSegment01())

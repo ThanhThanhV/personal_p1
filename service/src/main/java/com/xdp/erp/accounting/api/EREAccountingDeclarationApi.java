@@ -117,7 +117,7 @@ public class EREAccountingDeclarationApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , Pageable pageable){
         try {
-            return ResponseUtils.handlerSuccess(service.search(cid, processSearchString(search), pageable));
+            return ResponseUtils.handlerSuccess(service.search(cid, uid, processSearchString(search), pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.model.OffsettingAccountHeader;
@@ -13,7 +14,6 @@ import com.xdp.erp.accounting.repo.OffsettingHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
 import com.xdp.erp.accounting.request.OffsettingAccountItemRequest;
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.springframework.data.domain.Page;
@@ -84,6 +84,11 @@ public class OffsettingAccountService {
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
+                .peek(td -> {
+                    if (td.getReferenceItemId() == null) {
+                        throw new BusinessException("reference_item_id_not_found");
+                    }
+                })
                 .map(glTransDetails -> objectMapper.convertValue(glTransDetails, GlTransDetailsDTO.class))
                 .collect(Collectors.toList());
         documentOffsettingDTO.setTransDetailsDTOList(transDetailsDTOS);
@@ -139,6 +144,7 @@ public class OffsettingAccountService {
         offsettingAccountHeader.setOffsetStatus(1);
         offsettingAccountHeader.setCompanyId(cid);
         offsettingAccountHeader.setCreateBy(uid);
+        offsettingAccountHeader.setUpdateBy(uid);
 
         OffsettingAccountHeader savedOffsetting = offsettingHeaderRepo.save(offsettingAccountHeader);
 
@@ -151,6 +157,7 @@ public class OffsettingAccountService {
             offsettingAccountItem.setTransactionAmount(itemRequest.getTransactionAmount());
             offsettingAccountItem.setCompanyId(cid);
             offsettingAccountItem.setCreateBy(uid);
+            offsettingAccountItem.setUpdateBy(uid);
             offsettingAccountItem.setPostingType(glTransHeader.getPostingType());
             offsettingItemRepo.save(offsettingAccountItem);
         }

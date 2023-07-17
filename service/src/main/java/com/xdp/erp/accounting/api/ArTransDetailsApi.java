@@ -1,11 +1,6 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.service.ArTransDetailsService;
-import com.xdp.erp.accounting.service.ArTransHeaderService;
-import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.request.ApproveRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -15,16 +10,8 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-
-import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
 @RequestMapping("ar-trans-details")

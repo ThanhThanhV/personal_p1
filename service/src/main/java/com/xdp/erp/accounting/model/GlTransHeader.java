@@ -1,11 +1,10 @@
 package com.xdp.erp.accounting.model;
 
 
-
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,7 +12,10 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
-import javax.persistence.*;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -160,10 +162,10 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
         return GlTransHeader.builder()
                 .id(request.getId())
                 .status(request.getStatus())
-                .createBy(request.getCreateBy())
-                .updateBy(request.getUpdateBy())
-                .modifiedDate(request.getModifiedDate())
-                .createDate(request.getCreateDate())
+                .createBy(request.getCreateBy() == null ? uid : request.getCreateBy())
+                .updateBy(request.getUpdateBy() == null ? uid : request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate() == null ? new Date() : request.getModifiedDate())
+                .createDate(request.getCreateDate() == null ? new Date() : request.getCreateDate())
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
@@ -186,7 +188,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
                 .companyId(cid)
-                .createBy(uid)
                 .build();
 
     }

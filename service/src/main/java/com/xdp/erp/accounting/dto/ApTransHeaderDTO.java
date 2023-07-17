@@ -1,14 +1,12 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import com.xdp.erp.md.share.dto.GlTransHeaderDTO;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -80,7 +78,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long houseBankId;
 
-    private String accountBank;
+    private Long accountBank;
 
     private BigDecimal paymentAmount;
 
@@ -113,6 +111,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
     private Long fiscalYearId;
 
     private Long clearingHeaderId;
+
+    private Long version;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return CreateGlTransHeader.builder()

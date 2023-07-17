@@ -1,13 +1,13 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.ApproveRequest;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -112,7 +112,10 @@ public class ApTransHeaderService {
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(uid);
+        obj.setUpdateBy(null);
+        obj.setModifiedDate(null);
+        obj.setApproveBy(null);
+        obj.setApproveDate(null);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -819,6 +822,7 @@ public class ApTransHeaderService {
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(apToGlItem.getId());
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
                     itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
                     listGlDetails.add(itemGL);

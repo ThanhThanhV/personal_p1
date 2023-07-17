@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -57,9 +58,10 @@ public class PrePaymentApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
-            @RequestParam(value = "toDate", required = false) Date toDate){
+            @RequestParam(value = "toDate", required = false) Date toDate,
+            Pageable pageable){
         try {
-            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate));
+            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

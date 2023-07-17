@@ -1,12 +1,19 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ResultForwardDTO;
-import com.xdp.erp.accounting.model.*;
-import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.model.AccountHistory;
+import com.xdp.erp.accounting.model.CarryForward;
+import com.xdp.erp.accounting.model.CarryForwardItem;
+import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.accounting.repo.CarryForwardItemRepo;
+import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
-import com.xdp.erp.md.share.dto.*;
-import com.xdp.erp.md.share.request.ApproveRequest;
-import com.xdp.erp.md.share.request.CreateGlTransHeader;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.md.share.dto.CarryForwardDTO;
+import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
+import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -21,7 +28,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
-import static io.vertx.core.http.HttpHeaders.set;
 
 @Service
 @Transactional
@@ -283,7 +289,8 @@ public class CarryForwardService {
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
-        CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE).orElse(new CarryForward());
+        CarryForward carryForward = repo.findByCompanyIdAndIdAndStatus(cid, request.getHeaderId(), Constants.ENTITY_ACTIVE)
+                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         if (!request.getStage().equals(carryForward.getCarryForwardStage())) {
 
@@ -411,9 +418,6 @@ public class CarryForwardService {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
-            if (carryForward != null){
-                throw new BusinessException(errorMessage("Item-not-found"));
-            }
             carryForward.setUpdateBy(uid);
             carryForward.setApprovedBy(uid);
             carryForward.setApprovedDate(new Date());
