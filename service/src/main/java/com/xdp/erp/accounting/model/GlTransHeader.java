@@ -162,10 +162,10 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
         return GlTransHeader.builder()
                 .id(request.getId())
                 .status(request.getStatus())
-                .createBy(request.getCreateBy())
-                .updateBy(request.getUpdateBy())
-                .modifiedDate(request.getModifiedDate())
-                .createDate(request.getCreateDate())
+                .createBy(request.getCreateBy() == null ? uid : request.getCreateBy())
+                .updateBy(request.getUpdateBy() == null ? uid : request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate() == null ? new Date() : request.getModifiedDate())
+                .createDate(request.getCreateDate() == null ? new Date() : request.getCreateDate())
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
@@ -188,7 +188,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
                 .companyId(cid)
-                .createBy(uid)
                 .build();
 
     }
