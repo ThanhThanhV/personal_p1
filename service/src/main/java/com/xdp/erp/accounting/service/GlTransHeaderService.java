@@ -430,6 +430,9 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
+        if (request.getDocumentNumberRoot() != null){
+            request.setReferenceDocument(request.getDocumentNumberRoot());
+        }
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
