@@ -1,18 +1,13 @@
 package com.xdp.erp.accounting.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
-import com.xdp.erp.accounting.dto.PrePaymentDTO;
-import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
-import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
+import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
-import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
-import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
-import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentSettingRequest;
+import com.xdp.erp.accounting.request.prePayment.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
@@ -69,7 +64,10 @@ public class PrePaymentService {
     }
 
     @Transactional
-    public PrePaymentDTO createPrepayment(Long cid, String uid, CreatePrePaymentRequest request) {
+    public PrePaymentDTO createPrepayment(Long cid, String uid, PrePaymentRequest request) {
+        if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())){
+            throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
+        };
         validatePrepayment(cid,request);
         //create prepayment
         PrePayment prePayment = new PrePayment();
@@ -93,7 +91,7 @@ public class PrePaymentService {
         PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
 
         //create prepayment setting
-        for (CreatePrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
+        for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
             PrePaymentSetting prePaymentSetting = new PrePaymentSetting();
             prePaymentSetting.setPrepaymentId(savedPrePayment.getId());
             prePaymentSetting.setAmtReceived(settingRequest.getAmtReceived());
@@ -106,35 +104,37 @@ public class PrePaymentService {
             prePaymentSetting.setUpdateBy(uid);
             PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
 
-            PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
-            if (prePaymentAllo != null) {
-                prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
-                prePaymentAllo.setUpdateBy(uid);
-                prePaymentAllo.setCreateBy(uid);
-                prePaymentAlloRepo.save(prePaymentAllo);
+            if (settingRequest.getAllocationRequest() != null) {
+                PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
+                if (prePaymentAllo != null) {
+                    prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+                    prePaymentAllo.setUpdateBy(uid);
+                    prePaymentAllo.setCreateBy(uid);
+                    prePaymentAllo.setCompanyId(cid);
+                    prePaymentAlloRepo.save(prePaymentAllo);
+                }
             }
         }
 
         //create prepayment reference
-        PrePaymentReference prePaymentReference = new PrePaymentReference();
-        prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
-        prePaymentReference.setPrepaymentId(savedPrePayment.getId());
-        prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
-        prePaymentReference.setCompanyId(cid);
-        prePaymentReference.setCreateBy(uid);
-        prePaymentReference.setUpdateBy(uid);
-        prePaymentReferenceRepo.save(prePaymentReference);
-
+        if (request.getReferenceRequest() != null) {
+            PrePaymentReference prePaymentReference = new PrePaymentReference();
+            prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
+            prePaymentReference.setPrepaymentId(savedPrePayment.getId());
+            prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
+            prePaymentReference.setCompanyId(cid);
+            prePaymentReference.setCreateBy(uid);
+            prePaymentReference.setUpdateBy(uid);
+            prePaymentReferenceRepo.save(prePaymentReference);
+        }
         return mapper.convertValue(savedPrePayment, PrePaymentDTO.class);
     }
 
-    private void validatePrepayment(Long cid, CreatePrePaymentRequest request) {
-        if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())){
-            throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
-        };
+    private void validatePrepayment(Long cid, PrePaymentRequest request) {
+
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         amtPerSetting = request.getSettingsRequest().stream()
-                .map(CreatePrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
+                .map(PrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
         if(request.getPrepaymentMethod() == ConstantsAccounting.PREPAYMENT_METHOD.FULL_MONTH.v()) {
             BigDecimal amtPerPeriod = request.getPrepaymentSum().divide(BigDecimal.valueOf(request.getNumPeriods()), 0, RoundingMode.UP);
             if(amtPerSetting.compareTo(amtPerPeriod) > 0) {
@@ -388,7 +388,117 @@ public class PrePaymentService {
         prePaymentRepo.save(prePayment);
     }
 
-    public BigDecimal getAmountPrepaymentByDocumentId(Long cid, String uid, Long referenceId) {
-        return BigDecimal.ZERO;
+    public PrePaymentDTO updatePrepayment(Long cid, String uid, PrePaymentRequest request) {
+        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, request.getId())
+                .orElseThrow(() -> new BusinessException("Prepayment not found"));
+        if (prePaymentHisRepo.existByPrepaymentId(request.getId())) {
+            prePayment.setPrepaymentName(request.getPrepaymentName());
+        } else {
+            validatePrepayment(cid, request);
+            if (!request.getPrepaymentCode().equals(prePayment.getPrepaymentCode())) {
+                if(prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
+                    throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
+                }
+            }
+            prePayment.setPrepaymentName(request.getPrepaymentName());
+            prePayment.setPrepaymentCode(request.getPrepaymentCode());
+            prePayment.setPrepaymentType(request.getPrepaymentType());
+            prePayment.setCoaId(request.getCoaId());
+            prePayment.setSobId(request.getSobId());
+            prePayment.setStartDate(request.getStartDate());
+            prePayment.setEndDate(request.getEndDate());
+            prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
+            prePayment.setExchangeRateId(request.getExchangeRateId());
+            prePayment.setPrepaymentAcct(request.getPrepaymentAcct());
+            prePayment.setPrepaymentSum(request.getPrepaymentSum());
+            prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
+            prePayment.setNumPeriodAllo(request.getNumPeriods());
+            prePayment.setNumDayAllo(request.getNumDays());
+            prePayment.setUpdateBy(uid);
+            PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
+            List<Long> oldSettingIds = prePaymentSettingRepo.findAllByPrePaymentId(request.getId()).stream()
+                    .map(PrePaymentSetting::getId).collect(Collectors.toList());
+            if (request.getSettingsRequest() != null) {
+                for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
+                    PrePaymentSetting prePaymentSetting;
+                    if (settingRequest.getId() == null) {
+                        prePaymentSetting = new PrePaymentSetting();
+                        prePaymentSetting.setCreateBy(uid);
+                        prePaymentSetting.setCompanyId(cid);
+                    } else {
+                        prePaymentSetting = prePaymentSettingRepo.findByIdAndCid(settingRequest.getId(), cid)
+                                .orElseThrow(() -> new BusinessException("Prepayment setting not found"));
+                        oldSettingIds.remove(prePaymentSetting.getId());
+                    }
+                    prePaymentSetting.setPrepaymentId(savedPrePayment.getId());
+                    prePaymentSetting.setAmtReceived(settingRequest.getAmtReceived());
+                    prePaymentSetting.setRateReceived(settingRequest.getRateReceived());
+                    prePaymentSetting.setDaysAllotted(settingRequest.getDaysAllotted());
+                    prePaymentSetting.setAcctReceived(settingRequest.getAcctReceived());
+                    prePaymentSetting.setUpdateBy(uid);
+                    PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
+                    PrePaymentAlloRequest alloRequest = settingRequest.getAllocationRequest();
+                    PrePaymentAllo prePaymentAllo;
+                    if (alloRequest != null) {
+                        prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
+                        if (alloRequest.getId() == null) {
+                            prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+                            prePaymentAllo.setCreateBy(uid);
+                            prePaymentAllo.setCompanyId(cid);
+                        } else {
+                            prePaymentAllo = prePaymentAlloRepo.findByIdAndCid(alloRequest.getId(), cid)
+                                    .orElseThrow(() -> new BusinessException("Prepayment allocation not found"));
+                            prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+                            prePaymentAllo.setUpdateBy(uid);
+                        }
+                        prePaymentAlloRepo.save(prePaymentAllo);
+                    } else {
+                        prePaymentAlloRepo.updateStatusBySettingIds(Collections.singletonList(savedSetting.getId()), Constants.ENTITY_INACTIVE);
+                    }
+                }
+            }
+            prePaymentSettingRepo.updateStatusByIds(oldSettingIds, Constants.ENTITY_INACTIVE);
+            prePaymentAlloRepo.updateStatusBySettingIds(oldSettingIds, Constants.ENTITY_INACTIVE);
+
+
+            if(request.getReferenceRequest() != null) {
+                PrePaymentReference prePaymentReference = prePaymentReferenceRepo.findByCidAndId(cid, request.getReferenceRequest().getId())
+                        .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+                prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
+                prePaymentReference.setPrepaymentId(prePayment.getId());
+                prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
+                prePaymentReference.setUpdateBy(uid);
+                prePaymentReferenceRepo.save(prePaymentReference);
+            } else {
+                prePaymentReferenceRepo.deleteByPrepaymentId(prePayment.getId(), Constants.ENTITY_INACTIVE);
+            }
+        }
+
+        return null;
+
+    }
+
+    public PrepaymentDetailDTO getDetail(Long cid, String uid, Long prepaymentId) {
+        PrepaymentDetailDTO prepaymentDetailDTO;
+        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId)
+                .orElseThrow(() -> new BusinessException("Prepayment not found"));
+        prepaymentDetailDTO = mapper.convertValue(prePayment, PrepaymentDetailDTO.class);
+        prepaymentDetailDTO.setAllocated(prePaymentHisRepo.existByPrepaymentId(prepaymentId));
+
+        List<PrePaymentSettingDetailDTO> prePaymentSettingDTOs = prePaymentSettingRepo.findAllByPrePaymentId(prepaymentId).stream()
+                .map(prePaymentSetting -> mapper.convertValue(prePaymentSetting, PrePaymentSettingDetailDTO.class))
+                .collect(Collectors.toList());
+        for (PrePaymentSettingDetailDTO prePaymentSettingDTO : prePaymentSettingDTOs) {
+            PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getId());
+            if (prePaymentAllo == null) {
+                throw new BusinessException("Prepayment allocation not found");
+            }
+            prePaymentSettingDTO.setPrePaymentAlloDTO(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
+        }
+        prepaymentDetailDTO.setSettingDTOS(prePaymentSettingDTOs);
+        PrePaymentReference prePaymentReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid, prepaymentId)
+                .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+        prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(prePaymentReference, PrePaymentReferenceDTO.class));
+        return prepaymentDetailDTO;
     }
 }

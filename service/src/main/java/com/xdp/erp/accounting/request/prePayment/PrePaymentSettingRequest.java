@@ -9,7 +9,8 @@ import java.math.BigDecimal;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class CreatePrePaymentSettingRequest {
+public class PrePaymentSettingRequest {
+    private Long id;
     private Long acctReceived;
     private BigDecimal rateReceived = BigDecimal.ZERO;
     private BigDecimal amtReceived = BigDecimal.ZERO;

@@ -1,18 +1,17 @@
 package com.xdp.erp.accounting.request.prePayment;
 
-import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import lombok.*;
-import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
-
-import javax.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class PrePaymentAlloRequest{
-    
+
+    private Long id;
 
     private Long segment1ObjectId;
     
