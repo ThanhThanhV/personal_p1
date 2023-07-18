@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class CreatePrePaymentReferenceRequest {
+public class PrePaymentReferenceDTO {
+    private Long id;
+    private Long prepaymentId;
     private Long referenceId;
     private String description;
 }

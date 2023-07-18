@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
-import com.xdp.erp.accounting.request.prePayment.CreatePrePaymentRequest;
+import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -38,7 +38,7 @@ public class PrePaymentApi {
     protected ResponseEntity createPrePayment(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody CreatePrePaymentRequest request){
+            , @RequestBody PrePaymentRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.createPrepayment(cid, uid, request));
         } catch (Exception ex) {
@@ -147,21 +147,39 @@ public class PrePaymentApi {
         }
     }
 
-    @GetMapping("/getAmountPrepayment/{referenceId}")
+    @PutMapping(value = "/update",produces = "application/json")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Get Amount Prepayment By DocumentId"
-            , description = "Get Amount Prepayment By DocumentId"
+    @Operation(summary = "Create PrePayment"
+            , description = "Create PrePayment"
             , tags = { "PrePayment" }
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getAmountPrepaymentByDocumentId(
+    protected ResponseEntity updatePrepayment(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody PrePaymentRequest request){
+        try {
+            return ResponseUtils.handlerSuccess(service.updatePrepayment(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-detail/{prepaymentId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Detail PrePayment"
+            , description = "View Detail PrePayment"
+            , tags = { "PrePayment" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getDetail(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @PathVariable(value = "referenceId") Long referenceId){
+            @PathVariable(value = "prepaymentId") Long prepaymentId){
         try {
-            service.getAmountPrepaymentByDocumentId(cid, uid, referenceId);
-            return ResponseUtils.handlerSuccess();
+            return ResponseUtils.handlerSuccess(service.getDetail(cid, uid, prepaymentId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
