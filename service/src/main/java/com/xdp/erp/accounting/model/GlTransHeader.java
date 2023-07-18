@@ -187,6 +187,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
+                .editFromId(request.getEditFromId())
                 .companyId(cid)
                 .build();
 
