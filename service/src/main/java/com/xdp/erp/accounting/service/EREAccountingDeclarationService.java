@@ -63,7 +63,6 @@ public class EREAccountingDeclarationService {
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(uid);
         obj.setStatus((EREAccountingDeclarationDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : EREAccountingDeclarationDTO.getStatus()));
         obj = repo.save(obj);
 
@@ -76,7 +75,6 @@ public class EREAccountingDeclarationService {
             EREAccount ereAccount = EREAccount.of(cid, uid, ereAccountDTO);
             ereAccount.setCompanyId(cid);
             ereAccount.setCreateBy(uid);
-            ereAccount.setUpdateBy(uid);
             ereAccount.setStatus(ereAccountDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : ereAccountDTO.getStatus());
             ereAccount.setAccountingDeclarationId(obj.getId());
 

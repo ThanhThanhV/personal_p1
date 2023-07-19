@@ -434,7 +434,6 @@ public class GlTransHeaderService {
             glTransHeader.setReferenceDocument(request.getDocumentNumberRoot());
         }
         glTransHeader.setSalePersonId(salePersonDTO.getId());
-        glTransHeader.setUpdateBy(uid);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
 
@@ -559,7 +558,6 @@ public class GlTransHeaderService {
         }
         glTransDetails.setCompanyId(cid);
         glTransDetails.setCreateBy(uid);
-        glTransDetails.setUpdateBy(uid);
         glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
         glTransDetails = glTransDetailsRepo.save(glTransDetails);
 

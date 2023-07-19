@@ -112,7 +112,6 @@ public class ApTransHeaderService {
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(null);
         obj.setModifiedDate(null);
         obj.setApproveBy(null);
         obj.setApproveDate(null);
@@ -466,7 +465,6 @@ public class ApTransHeaderService {
             invoice.setTaxCategory(request.getTaxCategory());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
-            invoice.setUpdateBy(uid);
             invoice.setStatus(Constants.ENTITY_ACTIVE);
             invoiceRepo.save(invoice);
         }

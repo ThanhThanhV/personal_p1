@@ -419,7 +419,6 @@ public class ArTransHeaderService {
             invoice.setTransHeaderId(request.getId());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
-            invoice.setUpdateBy(uid);
             invoice.setStatus(Constants.ENTITY_ACTIVE);
             invoiceRepo.save(invoice);
         }
@@ -633,7 +632,6 @@ public class ArTransHeaderService {
 
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
-            coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
