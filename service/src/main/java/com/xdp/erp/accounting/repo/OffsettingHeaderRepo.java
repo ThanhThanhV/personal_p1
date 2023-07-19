@@ -17,9 +17,9 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
 
     @Query(value = "select " +
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
-            "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, th.updateBy, th.description," +
+            "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, oah.createBy, th.description," +
             "th.exchangeRateId, th.fromCurrencyId) " +
-            "from GlTransHeader th " +
+            "from GlTransHeader th left join OffsettingAccountHeader oah on th.id = oah.transHeaderId " +
             "where th.companyId = :cid and th.status = 1 " +
             "and th.transactionStage = :stage " +
             "and (coalesce(:offsetStatus, null) is null " +
@@ -44,9 +44,9 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
 
     @Query(value = "select " +
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
-            "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, th.updateBy, th.description, " +
+            "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.createBy, oah.createBy, th.description, " +
             " th.exchangeRateId, th.fromCurrencyId) " +
-            "from GlTransHeader th " +
+            "from GlTransHeader th left join OffsettingAccountHeader oah on th.id = oah.transHeaderId " +
             "where th.companyId = :cid and th.status = 1 and th.transactionStage = :stage " +
             "and th.id = :transHeaderId")
     DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, Long transHeaderId, Integer stage);
