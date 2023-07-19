@@ -1247,10 +1247,18 @@ public class ApTransHeaderService {
                     if (paymentDetails.getTransferAmount() != null) {
                         if (apTransHeader.getVendorId().equals(paymentDetails.getCustomerId())
                                 && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getLocalAmount());
+                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ) {
+                                amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getTransferAmount());
+                            } else {
+                                amountTotalPayment = amountTotalPayment.add(paymentDetails.getTransferAmount());
+                            }
                         } else if (!apTransHeader.getVendorId().equals(paymentDetails.getCustomerId())
                                 && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ) {
+                                amountTotalPayment = amountTotalPayment.add(paymentDetails.getTransferAmount());
+                            } else {
+                                amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getTransferAmount());
+                            }
                         }
                     }
                 }
