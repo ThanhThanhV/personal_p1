@@ -645,8 +645,8 @@ public class AccountCustomerHistoryService {
                         }
                         accountCustomerHistoryUpdate.setEndBalance(accountCustomerHistoryUpdate.getOpenCreditBalance().add(accountCustomerHistoryUpdate.getOpenDebitBalance()).add(accountCustomerHistoryUpdate.getCreditAmount()).add(accountCustomerHistoryUpdate.getDebitAmount()));
                         accountCustomerHistoryUpdate = repo.save(accountCustomerHistoryUpdate);
+                        currentAccountCustomerHistory = accountCustomerHistoryUpdate;
                     }
-                    currentAccountCustomerHistory = accountCustomerHistoryUpdate;
                 }
             }
         }

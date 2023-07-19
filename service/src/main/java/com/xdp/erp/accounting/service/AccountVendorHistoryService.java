@@ -606,8 +606,8 @@ public class AccountVendorHistoryService {
                         }
                         accountVendorHistoryUpdate.setEndBalance(accountVendorHistoryUpdate.getOpenCreditBalance().add(accountVendorHistoryUpdate.getOpenDebitBalance()).add(accountVendorHistoryUpdate.getCreditAmount()).add(accountVendorHistoryUpdate.getDebitAmount()));
                         accountVendorHistoryUpdate = repo.save(accountVendorHistoryUpdate);
+                        currentAccountVendorHistory = accountVendorHistoryUpdate;
                     }
-                    currentAccountVendorHistory = accountVendorHistoryUpdate;
                 }
             }
         }
