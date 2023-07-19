@@ -27,6 +27,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     List<ApTransHeader> findByCompanyIdAndVendorIdAndStatus(Long cid, Long vendorId, Integer status);
 
+    List<ApTransHeader> findByCompanyIdAndVendorIdInAndStatus(Long cid, List<Long> vendorIds, Integer status);
+
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);

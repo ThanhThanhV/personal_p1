@@ -1244,16 +1244,28 @@ public class ArTransHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
 
-        for (var account : listAccount) {
-            listAccountIds.add(account.getId());
-        }
+        listAccountIds.addAll(listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList()));
+
+        List<ArTransHeader> listArTransHeaders = repo.findByCompanyIdAndCustomerIdInAndStatus(
+                cid,
+                arCustomerDTOS.stream().map(ArCustomerDTO::getCustomerId).collect(Collectors.toList()),
+                Constants.ENTITY_ACTIVE
+        );
+
+        List<ArTransDetails> listArTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndAccountIdInAndStatus(
+                cid,
+                listArTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
+                listAccountIds,
+                Constants.ENTITY_ACTIVE
+        );
 
         for (ArCustomerDTO arCustomerDTO : arCustomerDTOS) {
-            List<ArTransHeader> arTransHeaders = repo.findByCompanyIdAndCustomerIdAndStatus(cid, arCustomerDTO.getCustomerId(), Constants.ENTITY_ACTIVE);
+
+            List<ArTransHeader> arTransHeaders = listArTransHeaders.stream().filter(arTransHeader -> arTransHeader.getCustomerId().equals(arCustomerDTO.getCustomerId())).collect(Collectors.toList());
 
             for (ArTransHeader arTransHeader : arTransHeaders) {
 
-                List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+                List<ArTransDetails> arTransDetails = listArTransDetails.stream().filter(arTransDetail -> arTransDetail.getArTransHeaderId().equals(arTransHeader.getId())).collect(Collectors.toList());
 
                 var amount = BigDecimal.ZERO;
                 var amountPrepaid = BigDecimal.ZERO;
@@ -1275,6 +1287,17 @@ public class ArTransHeaderService {
                         else
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
+
+                    if (paymentDetails.getTransferAmount() != null) {
+                        if (arTransHeader.getCustomerId().equals(paymentDetails.getCustomerId())
+                                && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getLocalAmount());
+                        } else if (!arTransHeader.getCustomerId().equals(paymentDetails.getCustomerId())
+                                && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        }
+                    }
+
                 }
 
                 if (arTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
@@ -1709,37 +1732,41 @@ public class ArTransHeaderService {
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
-                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(
+                        List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
                                 cid,
                                 offsetDocument.getId(),
                                 listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
-                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
-                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                resultLine = new ArTrialBalanceDetailReportDTO();
-                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
-                                resultLine.setPostingDate(arDocument.getPostingDate());
-                                resultLine.setDescription(arDocument.getDescription());
-                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                resultLine.setCustomerId(arDocument.getCustomerId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
-                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                resultLine = new ArTrialBalanceDetailReportDTO();
-                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
-                                resultLine.setPostingDate(arDocument.getPostingDate());
-                                resultLine.setDescription(arDocument.getDescription());
-                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
-                                resultLine.setCustomerId(arDocument.getCustomerId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
+                        List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
+                        for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                            resultLine = new ArTrialBalanceDetailReportDTO();
+                            resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                            resultLine.setPostingDate(arDocument.getPostingDate());
+                            resultLine.setDescription(arDocument.getDescription());
+                            sumCreditAmount = sumCreditAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
+                            resultLine.setCustomerId(arDocument.getCustomerId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
+                        }
+                        for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                            resultLine = new ArTrialBalanceDetailReportDTO();
+                            resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                            resultLine.setPostingDate(arDocument.getPostingDate());
+                            resultLine.setDescription(arDocument.getDescription());
+                            sumDebitAmount = sumDebitAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
+                            resultLine.setCustomerId(arDocument.getCustomerId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
                         }
                     }
                 }
@@ -1937,57 +1964,61 @@ public class ArTransHeaderService {
                     if (glDocument.isNew() == false) {
                         var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                         if (offsetDocument.isNew() == false) {
-                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(
+                            List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
                                     cid,
                                     offsetDocument.getId(),
                                     listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                     Constants.ENTITY_ACTIVE
                             );
-                            for (var offsetDocumentDetail : listOffsetDocumentDetails) {
-                                if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                    resultLine = new ArAccountsReceivablePaymentsReportDTO();
-                                    resultLine.setPostingDate(arDocument.getPostingDate());
-                                    resultLine.setDocumentNumber(arDocument.getDocumentNumber());
-                                    resultLine.setDocumentDate(arDocument.getDocDate());
-                                    resultLine.setDescription(arDocument.getDescription());
-                                    resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                    resultLine.setBaseCreditAmount(offsetDocumentDetail.getTransactionAmount());
-                                    resultLine.setCurrencyId(arDocument.getFromCurrencyId());
-                                    if (offsetDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
-                                        resultLine.setExchangeRate(BigDecimal.ZERO);
-                                    } else {
-                                        resultLine.setExchangeRate(offsetDocumentDetail.getLocalAmount().divide(offsetDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
-                                    }
-                                    resultLine.setLocalCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                    sumCustomerCreditLocalAmount = sumCustomerCreditLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    sumAccountCreditLocalAmount = sumAccountCreditLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setAccountId(accountLine);
-                                    resultLine.setCustomerId(customerLine);
-                                    resultLine.setObjectId(customerLine);
-                                    resultAddTempLine.add(resultLine);
+                            List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                    cid,
+                                    offsetDocument.getId(),
+                                    listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                    Constants.ENTITY_ACTIVE
+                            );
+                            for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                                resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setDocumentDate(arDocument.getDocDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
+                                resultLine.setBaseCreditAmount(offsetCreditDocumentDetail.getTransactionAmount());
+                                resultLine.setCurrencyId(arDocument.getFromCurrencyId());
+                                if (offsetCreditDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
+                                    resultLine.setExchangeRate(BigDecimal.ZERO);
+                                } else {
+                                    resultLine.setExchangeRate(offsetCreditDocumentDetail.getLocalAmount().divide(offsetCreditDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
                                 }
-                                if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                    resultLine = new ArAccountsReceivablePaymentsReportDTO();
-                                    resultLine.setPostingDate(arDocument.getPostingDate());
-                                    resultLine.setDocumentNumber(arDocument.getDocumentNumber());
-                                    resultLine.setDocumentDate(arDocument.getDocDate());
-                                    resultLine.setDescription(arDocument.getDescription());
-                                    resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                    resultLine.setBaseDebitAmount(offsetDocumentDetail.getTransactionAmount());
-                                    resultLine.setCurrencyId(arDocument.getFromCurrencyId());
-                                    if (offsetDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
-                                        resultLine.setExchangeRate(BigDecimal.ZERO);
-                                    } else {
-                                        resultLine.setExchangeRate(offsetDocumentDetail.getLocalAmount().divide(offsetDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
-                                    }
-                                    resultLine.setLocalDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                    sumCustomerDebitLocalAmount = sumCustomerDebitLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    sumAccountDebitLocalAmount = sumAccountDebitLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setAccountId(accountLine);
-                                    resultLine.setCustomerId(customerLine);
-                                    resultLine.setObjectId(customerLine);
-                                    resultAddTempLine.add(resultLine);
+                                resultLine.setLocalCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
+                                sumCustomerCreditLocalAmount = sumCustomerCreditLocalAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                                sumAccountCreditLocalAmount = sumAccountCreditLocalAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                                resultLine.setAccountId(accountLine);
+                                resultLine.setCustomerId(customerLine);
+                                resultLine.setObjectId(customerLine);
+                                resultAddTempLine.add(resultLine);
+                            }
+                            for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                                resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                                resultLine.setPostingDate(arDocument.getPostingDate());
+                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                                resultLine.setDocumentDate(arDocument.getDocDate());
+                                resultLine.setDescription(arDocument.getDescription());
+                                resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getDebitAcct());
+                                resultLine.setBaseDebitAmount(offsetDebitDocumentDetail.getTransactionAmount());
+                                resultLine.setCurrencyId(arDocument.getFromCurrencyId());
+                                if (offsetDebitDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
+                                    resultLine.setExchangeRate(BigDecimal.ZERO);
+                                } else {
+                                    resultLine.setExchangeRate(offsetDebitDocumentDetail.getLocalAmount().divide(offsetDebitDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
                                 }
+                                resultLine.setLocalDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
+                                sumCustomerDebitLocalAmount = sumCustomerDebitLocalAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                                sumAccountDebitLocalAmount = sumAccountDebitLocalAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                                resultLine.setAccountId(accountLine);
+                                resultLine.setCustomerId(customerLine);
+                                resultLine.setObjectId(customerLine);
+                                resultAddTempLine.add(resultLine);
                             }
                         }
                     }
@@ -2219,39 +2250,43 @@ public class ArTransHeaderService {
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
-                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(
+                        List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
                                 cid,
                                 offsetDocument.getId(),
                                 listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
-                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
-                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                resultLine = new ArAccountsReceivablePaymentsReportDTO();
-                                resultLine.setPostingDate(arDocument.getPostingDate());
-                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
-                                resultLine.setDocumentDate(arDocument.getDocDate());
-                                resultLine.setDescription(arDocument.getDescription());
-                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setLocalCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                resultLine.setCustomerId(arDocument.getCustomerId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
-                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                resultLine = new ArAccountsReceivablePaymentsReportDTO();
-                                resultLine.setPostingDate(arDocument.getPostingDate());
-                                resultLine.setDocumentNumber(arDocument.getDocumentNumber());
-                                resultLine.setDocumentDate(arDocument.getDocDate());
-                                resultLine.setDescription(arDocument.getDescription());
-                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setLocalDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
-                                resultLine.setCustomerId(arDocument.getCustomerId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
+                        List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
+                        for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                            resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                            resultLine.setPostingDate(arDocument.getPostingDate());
+                            resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                            resultLine.setDocumentDate(arDocument.getDocDate());
+                            resultLine.setDescription(arDocument.getDescription());
+                            sumCreditAmount = sumCreditAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setLocalCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
+                            resultLine.setCustomerId(arDocument.getCustomerId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
+                        }
+                        for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                            resultLine = new ArAccountsReceivablePaymentsReportDTO();
+                            resultLine.setPostingDate(arDocument.getPostingDate());
+                            resultLine.setDocumentNumber(arDocument.getDocumentNumber());
+                            resultLine.setDocumentDate(arDocument.getDocDate());
+                            resultLine.setDescription(arDocument.getDescription());
+                            sumDebitAmount = sumDebitAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setLocalDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
+                            resultLine.setCustomerId(arDocument.getCustomerId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
                         }
                     }
                 }

@@ -21,6 +21,9 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long apTransId,
                                                                                         List<Long> accountIds, Integer status);
 
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndAccountIdInAndStatus(Long cid, List<Long> apTransIds,
+                                                                                     List<Long> accountIds, Integer status);
+
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(Long cid, List<Long> apTransId, HashSet<Long> vendorIds, Integer status);
 
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long apTransId,
