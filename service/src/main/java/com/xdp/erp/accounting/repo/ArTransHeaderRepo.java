@@ -22,6 +22,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     List<ArTransHeader> findByCompanyIdAndCustomerIdAndStatus(Long cid, Long customerId, Integer status);
 
+    List<ArTransHeader> findByCompanyIdAndCustomerIdInAndStatus(Long cid, List<Long> customerId, Integer status);
+
     List<ArTransHeader> findByTransStage(Integer stage);
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
