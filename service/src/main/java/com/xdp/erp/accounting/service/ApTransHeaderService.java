@@ -1642,12 +1642,23 @@ public class ApTransHeaderService {
 
             //Set So chung tu phat sinh
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(
+                    cid,
+                    listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                    listVendorIdsTemp,
+                    Constants.ENTITY_ACTIVE
+            );
             for (var apDocument : listApDocument) {
                 var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
-                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
                         for (var offsetDocumentDetail : listOffsetDocumentDetails) {
                             if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
                                 resultLine = new ApTrialBalanceDetailReportDTO();
@@ -1859,12 +1870,23 @@ public class ApTransHeaderService {
                 listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
                 List<ApTransHeader> listApDocumentByVendor = new ArrayList<>();
                 listApDocumentByVendor.addAll(listApDocument.stream().filter(x -> x.getVendorId().compareTo(vendorLine) == 0).collect(Collectors.toList()));
+                List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(
+                        cid,
+                        listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                        listVendorIdsTemp,
+                        Constants.ENTITY_ACTIVE
+                );
                 for (var apDocument : listApDocumentByVendor) {
                     var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                     if (glDocument.isNew() == false) {
                         var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                         if (offsetDocument.isNew() == false) {
-                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(
+                                    cid,
+                                    offsetDocument.getId(),
+                                    listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                    Constants.ENTITY_ACTIVE
+                            );
                             for (var offsetDocumentDetail : listOffsetDocumentDetails) {
                                 if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
                                     resultLine = new ApAccountsPayablePaymentsReportDTO();
@@ -2130,12 +2152,23 @@ public class ApTransHeaderService {
 
             //Set So chung tu phat sinh
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(
+                    cid,
+                    listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                    listVendorIdsTemp,
+                    Constants.ENTITY_ACTIVE
+            );
             for (var apDocument : listApDocument) {
                 var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
-                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
+                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
                         for (var offsetDocumentDetail : listOffsetDocumentDetails) {
                             if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
                                 resultLine = new ApAccountsPayablePaymentsReportDTO();

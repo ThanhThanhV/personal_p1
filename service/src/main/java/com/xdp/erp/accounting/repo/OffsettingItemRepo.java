@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
 
-    List<OffsettingAccountItem> findByCompanyIdAndOffsetHeaderIdAndStatus(Long cid, Long offsetHeaderId, Integer status);
+    List<OffsettingAccountItem> findByCompanyIdAndOffsetHeaderIdAndReferenceItemIdInAndStatus(Long cid, Long offsetHeaderId, List<Long> refIds, Integer status);
     @Query(value = "select oai from OffsettingAccountItem oai " +
             "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
             "where oah.offsetStatus = 1 and oai.companyId = :cid and oah.transHeaderId = :transHeaderId")
