@@ -155,6 +155,7 @@ public class OffsettingAccountService {
             offsettingAccountItem.setDebitAcct(itemRequest.getDebitAcct());
             offsettingAccountItem.setLocalAmount(itemRequest.getLocalAmount());
             offsettingAccountItem.setTransactionAmount(itemRequest.getTransactionAmount());
+            offsettingAccountItem.setReferenceItemId(itemRequest.getReferenceItemId());
             offsettingAccountItem.setCompanyId(cid);
             offsettingAccountItem.setCreateBy(uid);
             offsettingAccountItem.setUpdateBy(uid);

@@ -40,5 +40,8 @@ public class OffsettingAccountItem extends XDPBasePersistModel<Long> {
     @Column
     private Integer postingType;
 
+    @Column
+    private Long referenceItemId;
+
 }
 

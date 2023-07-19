@@ -14,5 +14,6 @@ public class OffsettingAccountItemRequest {
     private Long creditAcct;
     private BigDecimal localAmount;
     private BigDecimal transactionAmount;
+    private Long referenceItemId;
 }
 
