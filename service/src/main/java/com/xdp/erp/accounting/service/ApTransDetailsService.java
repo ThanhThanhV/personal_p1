@@ -40,7 +40,6 @@ public class ApTransDetailsService {
 
         obj.setCreateBy(uid);
         obj.setCompanyId(cid);
-        obj.setUpdateBy(uid);
         obj.setClearingStatus(Constants.CONTRA_STATUS_OPEN);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);

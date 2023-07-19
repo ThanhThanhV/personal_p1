@@ -6,10 +6,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
@@ -23,6 +20,11 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
 
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long apTransId,
                                                                                         List<Long> accountIds, Integer status);
+
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndAccountIdInAndStatus(Long cid, List<Long> apTransIds,
+                                                                                     List<Long> accountIds, Integer status);
+
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(Long cid, List<Long> apTransId, HashSet<Long> vendorIds, Integer status);
 
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long apTransId,
                                                                                      List<Long> accountIds, Integer status, Integer clearingStatus);

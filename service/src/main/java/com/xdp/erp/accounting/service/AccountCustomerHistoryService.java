@@ -127,7 +127,6 @@ public class AccountCustomerHistoryService {
 
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
-            obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
 
@@ -645,8 +644,8 @@ public class AccountCustomerHistoryService {
                         }
                         accountCustomerHistoryUpdate.setEndBalance(accountCustomerHistoryUpdate.getOpenCreditBalance().add(accountCustomerHistoryUpdate.getOpenDebitBalance()).add(accountCustomerHistoryUpdate.getCreditAmount()).add(accountCustomerHistoryUpdate.getDebitAmount()));
                         accountCustomerHistoryUpdate = repo.save(accountCustomerHistoryUpdate);
+                        currentAccountCustomerHistory = accountCustomerHistoryUpdate;
                     }
-                    currentAccountCustomerHistory = accountCustomerHistoryUpdate;
                 }
             }
         }

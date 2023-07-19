@@ -112,7 +112,6 @@ public class ApTransHeaderService {
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(null);
         obj.setModifiedDate(null);
         obj.setApproveBy(null);
         obj.setApproveDate(null);
@@ -466,7 +465,6 @@ public class ApTransHeaderService {
             invoice.setTaxCategory(request.getTaxCategory());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
-            invoice.setUpdateBy(uid);
             invoice.setStatus(Constants.ENTITY_ACTIVE);
             invoiceRepo.save(invoice);
         }
@@ -1202,16 +1200,28 @@ public class ApTransHeaderService {
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
 
-        for (var account : listAccount) {
-            listAccountIds.add(account.getId());
-        }
+        listAccountIds.addAll(listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList()));
+
+        List<ApTransHeader> listApTransHeaders = repo.findByCompanyIdAndVendorIdInAndStatus(
+                cid,
+                apVendorDTOS.stream().map(ApVendorDTO::getVendorId).collect(Collectors.toList()),
+                Constants.ENTITY_ACTIVE
+        );
+
+        List<ApTransDetails> listApTransDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndAccountIdInAndStatus(
+                cid,
+                listApTransHeaders.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                listAccountIds,
+                Constants.ENTITY_ACTIVE
+        );
 
         for (ApVendorDTO apVendorDTO : apVendorDTOS) {
-            List<ApTransHeader> apTransHeaders = repo.findByCompanyIdAndVendorIdAndStatus(cid, apVendorDTO.getVendorId(), Constants.ENTITY_ACTIVE);
+
+            List<ApTransHeader> apTransHeaders = listApTransHeaders.stream().filter(apTransHeader -> apTransHeader.getVendorId().equals(apVendorDTO.getVendorId())).collect(Collectors.toList());
 
             for (ApTransHeader apTransHeader : apTransHeaders) {
 
-                List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+                List<ApTransDetails> apTransDetails = listApTransDetails.stream().filter(apTransDetail -> apTransDetail.getApTransHeaderId().equals(apTransHeader.getId())).collect(Collectors.toList());
 
                 var amount = BigDecimal.ZERO;
                 var amountPrepaid = BigDecimal.ZERO;
@@ -1232,6 +1242,24 @@ public class ApTransHeaderService {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         else
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                    }
+
+                    if (paymentDetails.getTransferAmount() != null) {
+                        if (apTransHeader.getVendorId().equals(paymentDetails.getCustomerId())
+                                && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ) {
+                                amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getTransferAmount());
+                            } else {
+                                amountTotalPayment = amountTotalPayment.add(paymentDetails.getTransferAmount());
+                            }
+                        } else if (!apTransHeader.getVendorId().equals(paymentDetails.getCustomerId())
+                                && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ) {
+                                amountTotalPayment = amountTotalPayment.add(paymentDetails.getTransferAmount());
+                            } else {
+                                amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getTransferAmount());
+                            }
+                        }
                     }
                 }
 
@@ -1642,37 +1670,52 @@ public class ApTransHeaderService {
 
             //Set So chung tu phat sinh
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(
+                    cid,
+                    listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                    listVendorIdsTemp,
+                    Constants.ENTITY_ACTIVE
+            );
             for (var apDocument : listApDocument) {
                 var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
-                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
-                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
-                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                resultLine = new ApTrialBalanceDetailReportDTO();
-                                resultLine.setDocumentNumber(apDocument.getDocumentNumber());
-                                resultLine.setPostingDate(apDocument.getPostingDate());
-                                resultLine.setDescription(apDocument.getDescription());
-                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                resultLine.setVendorId(apDocument.getVendorId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
-                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                resultLine = new ApTrialBalanceDetailReportDTO();
-                                resultLine.setDocumentNumber(apDocument.getDocumentNumber());
-                                resultLine.setPostingDate(apDocument.getPostingDate());
-                                resultLine.setDescription(apDocument.getDescription());
-                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
-                                resultLine.setVendorId(apDocument.getVendorId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
+                        List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
+                        List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
+                        for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                            resultLine = new ApTrialBalanceDetailReportDTO();
+                            resultLine.setDocumentNumber(apDocument.getDocumentNumber());
+                            resultLine.setPostingDate(apDocument.getPostingDate());
+                            resultLine.setDescription(apDocument.getDescription());
+                            sumCreditAmount = sumCreditAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
+                            resultLine.setVendorId(apDocument.getVendorId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
+                        }
+                        for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                            resultLine = new ApTrialBalanceDetailReportDTO();
+                            resultLine.setDocumentNumber(apDocument.getDocumentNumber());
+                            resultLine.setPostingDate(apDocument.getPostingDate());
+                            resultLine.setDescription(apDocument.getDescription());
+                            sumDebitAmount = sumDebitAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
+                            resultLine.setVendorId(apDocument.getVendorId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
                         }
                     }
                 }
@@ -1859,57 +1902,72 @@ public class ApTransHeaderService {
                 listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
                 List<ApTransHeader> listApDocumentByVendor = new ArrayList<>();
                 listApDocumentByVendor.addAll(listApDocument.stream().filter(x -> x.getVendorId().compareTo(vendorLine) == 0).collect(Collectors.toList()));
+                List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(
+                        cid,
+                        listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                        listVendorIdsTemp,
+                        Constants.ENTITY_ACTIVE
+                );
                 for (var apDocument : listApDocumentByVendor) {
                     var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                     if (glDocument.isNew() == false) {
                         var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                         if (offsetDocument.isNew() == false) {
-                            var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
-                            for (var offsetDocumentDetail : listOffsetDocumentDetails) {
-                                if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                    resultLine = new ApAccountsPayablePaymentsReportDTO();
-                                    resultLine.setPostingDate(apDocument.getPostingDate());
-                                    resultLine.setDocumentNumber(apDocument.getDocumentNumber());
-                                    resultLine.setDocumentDate(apDocument.getDocDate());
-                                    resultLine.setDescription(apDocument.getDescription());
-                                    resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                    resultLine.setBaseCreditAmount(offsetDocumentDetail.getTransactionAmount());
-                                    resultLine.setCurrencyId(apDocument.getFromCurrencyId());
-                                    if (offsetDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
-                                        resultLine.setExchangeRate(BigDecimal.ZERO);
-                                    } else {
-                                        resultLine.setExchangeRate(offsetDocumentDetail.getLocalAmount().divide(offsetDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
-                                    }
-                                    resultLine.setLocalCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                    sumVendorCreditLocalAmount = sumVendorCreditLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    sumAccountCreditLocalAmount = sumAccountCreditLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setAccountId(accountLine);
-                                    resultLine.setVendorId(vendorLine);
-                                    resultLine.setObjectId(vendorLine);
-                                    resultAddTempLine.add(resultLine);
+                            List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
+                                    cid,
+                                    offsetDocument.getId(),
+                                    listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                    Constants.ENTITY_ACTIVE
+                            );
+                            List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                    cid,
+                                    offsetDocument.getId(),
+                                    listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                    Constants.ENTITY_ACTIVE
+                            );
+                            for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                                resultLine.setPostingDate(apDocument.getPostingDate());
+                                resultLine.setDocumentNumber(apDocument.getDocumentNumber());
+                                resultLine.setDocumentDate(apDocument.getDocDate());
+                                resultLine.setDescription(apDocument.getDescription());
+                                resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
+                                resultLine.setBaseCreditAmount(offsetCreditDocumentDetail.getTransactionAmount());
+                                resultLine.setCurrencyId(apDocument.getFromCurrencyId());
+                                if (offsetCreditDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
+                                    resultLine.setExchangeRate(BigDecimal.ZERO);
+                                } else {
+                                    resultLine.setExchangeRate(offsetCreditDocumentDetail.getLocalAmount().divide(offsetCreditDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
                                 }
-                                if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                    resultLine = new ApAccountsPayablePaymentsReportDTO();
-                                    resultLine.setPostingDate(apDocument.getPostingDate());
-                                    resultLine.setDocumentNumber(apDocument.getDocumentNumber());
-                                    resultLine.setDocumentDate(apDocument.getDocDate());
-                                    resultLine.setDescription(apDocument.getDescription());
-                                    resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                    resultLine.setBaseDebitAmount(offsetDocumentDetail.getTransactionAmount());
-                                    resultLine.setCurrencyId(apDocument.getFromCurrencyId());
-                                    if (offsetDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
-                                        resultLine.setExchangeRate(BigDecimal.ZERO);
-                                    } else {
-                                        resultLine.setExchangeRate(offsetDocumentDetail.getLocalAmount().divide(offsetDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
-                                    }
-                                    resultLine.setLocalDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                    sumVendorDebitLocalAmount = sumVendorDebitLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    sumAccountDebitLocalAmount = sumAccountDebitLocalAmount.add(offsetDocumentDetail.getLocalAmount());
-                                    resultLine.setAccountId(accountLine);
-                                    resultLine.setVendorId(vendorLine);
-                                    resultLine.setObjectId(vendorLine);
-                                    resultAddTempLine.add(resultLine);
+                                resultLine.setLocalCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
+                                sumVendorCreditLocalAmount = sumVendorCreditLocalAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                                sumAccountCreditLocalAmount = sumAccountCreditLocalAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                                resultLine.setAccountId(accountLine);
+                                resultLine.setVendorId(vendorLine);
+                                resultLine.setObjectId(vendorLine);
+                                resultAddTempLine.add(resultLine);
+                            }
+                            for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                                resultLine.setPostingDate(apDocument.getPostingDate());
+                                resultLine.setDocumentNumber(apDocument.getDocumentNumber());
+                                resultLine.setDocumentDate(apDocument.getDocDate());
+                                resultLine.setDescription(apDocument.getDescription());
+                                resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getDebitAcct());
+                                resultLine.setBaseDebitAmount(offsetDebitDocumentDetail.getTransactionAmount());
+                                resultLine.setCurrencyId(apDocument.getFromCurrencyId());
+                                if (offsetDebitDocumentDetail.getTransactionAmount().equals(BigDecimal.ZERO)) {
+                                    resultLine.setExchangeRate(BigDecimal.ZERO);
+                                } else {
+                                    resultLine.setExchangeRate(offsetDebitDocumentDetail.getLocalAmount().divide(offsetDebitDocumentDetail.getTransactionAmount(), 2, RoundingMode.HALF_UP));
                                 }
+                                resultLine.setLocalDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
+                                sumVendorDebitLocalAmount = sumVendorDebitLocalAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                                sumAccountDebitLocalAmount = sumAccountDebitLocalAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                                resultLine.setAccountId(accountLine);
+                                resultLine.setVendorId(vendorLine);
+                                resultLine.setObjectId(vendorLine);
+                                resultAddTempLine.add(resultLine);
                             }
                         }
                     }
@@ -2130,39 +2188,54 @@ public class ApTransHeaderService {
 
             //Set So chung tu phat sinh
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(
+                    cid,
+                    listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
+                    listVendorIdsTemp,
+                    Constants.ENTITY_ACTIVE
+            );
             for (var apDocument : listApDocument) {
                 var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
-                        var listOffsetDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndStatus(cid, offsetDocument.getId(), Constants.ENTITY_ACTIVE);
-                        for (var offsetDocumentDetail : listOffsetDocumentDetails) {
-                            if (offsetDocumentDetail.getCreditAcct().equals(accountLine)) {
-                                resultLine = new ApAccountsPayablePaymentsReportDTO();
-                                resultLine.setPostingDate(apDocument.getPostingDate());
-                                resultLine.setDocumentNumber(apDocument.getDocumentNumber());
-                                resultLine.setDocumentDate(apDocument.getDocDate());
-                                resultLine.setDescription(apDocument.getDescription());
-                                sumCreditAmount = sumCreditAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setLocalCreditAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getDebitAcct());
-                                resultLine.setVendorId(apDocument.getVendorId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
-                            if (offsetDocumentDetail.getDebitAcct().equals(accountLine)) {
-                                resultLine = new ApAccountsPayablePaymentsReportDTO();
-                                resultLine.setPostingDate(apDocument.getPostingDate());
-                                resultLine.setDocumentNumber(apDocument.getDocumentNumber());
-                                resultLine.setDocumentDate(apDocument.getDocDate());
-                                resultLine.setDescription(apDocument.getDescription());
-                                sumDebitAmount = sumDebitAmount.add(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setLocalDebitAmount(offsetDocumentDetail.getLocalAmount());
-                                resultLine.setOffsetAccountId(offsetDocumentDetail.getCreditAcct());
-                                resultLine.setVendorId(apDocument.getVendorId());
-                                resultLine.setAccountId(accountLine);
-                                resultTemp.add(resultLine);
-                            }
+                        List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
+                        List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                cid,
+                                offsetDocument.getId(),
+                                listApDocumentDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                Constants.ENTITY_ACTIVE
+                        );
+                        for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                            resultLine = new ApAccountsPayablePaymentsReportDTO();
+                            resultLine.setPostingDate(apDocument.getPostingDate());
+                            resultLine.setDocumentNumber(apDocument.getDocumentNumber());
+                            resultLine.setDocumentDate(apDocument.getDocDate());
+                            resultLine.setDescription(apDocument.getDescription());
+                            sumCreditAmount = sumCreditAmount.add(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setLocalCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
+                            resultLine.setVendorId(apDocument.getVendorId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
+                        }
+                        for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                            resultLine = new ApAccountsPayablePaymentsReportDTO();
+                            resultLine.setPostingDate(apDocument.getPostingDate());
+                            resultLine.setDocumentNumber(apDocument.getDocumentNumber());
+                            resultLine.setDocumentDate(apDocument.getDocDate());
+                            resultLine.setDescription(apDocument.getDescription());
+                            sumDebitAmount = sumDebitAmount.add(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setLocalDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
+                            resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
+                            resultLine.setVendorId(apDocument.getVendorId());
+                            resultLine.setAccountId(accountLine);
+                            resultTemp.add(resultLine);
                         }
                     }
                 }

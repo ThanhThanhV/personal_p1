@@ -144,7 +144,6 @@ public class OffsettingAccountService {
         offsettingAccountHeader.setOffsetStatus(1);
         offsettingAccountHeader.setCompanyId(cid);
         offsettingAccountHeader.setCreateBy(uid);
-        offsettingAccountHeader.setUpdateBy(uid);
 
         OffsettingAccountHeader savedOffsetting = offsettingHeaderRepo.save(offsettingAccountHeader);
 
@@ -155,9 +154,10 @@ public class OffsettingAccountService {
             offsettingAccountItem.setDebitAcct(itemRequest.getDebitAcct());
             offsettingAccountItem.setLocalAmount(itemRequest.getLocalAmount());
             offsettingAccountItem.setTransactionAmount(itemRequest.getTransactionAmount());
+            offsettingAccountItem.setReferenceCreditId(itemRequest.getReferenceCreditId());
+            offsettingAccountItem.setReferenceDebitId(itemRequest.getReferenceDebitId());
             offsettingAccountItem.setCompanyId(cid);
             offsettingAccountItem.setCreateBy(uid);
-            offsettingAccountItem.setUpdateBy(uid);
             offsettingAccountItem.setPostingType(glTransHeader.getPostingType());
             offsettingItemRepo.save(offsettingAccountItem);
         }

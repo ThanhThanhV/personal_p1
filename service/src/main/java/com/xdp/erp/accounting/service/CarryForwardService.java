@@ -106,7 +106,6 @@ public class CarryForwardService {
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -150,7 +149,6 @@ public class CarryForwardService {
                 obj.setCarryForwardId(carryForward.getId());
                 obj.setCompanyId(cid);
                 obj.setCreateBy(uid);
-                obj.setUpdateBy(uid);
                 obj.setStatus(Constants.ENTITY_ACTIVE);
 
                 obj = carryForwardItemRepo.save(obj);
