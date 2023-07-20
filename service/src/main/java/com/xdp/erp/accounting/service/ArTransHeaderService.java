@@ -1679,6 +1679,14 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
+        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+                cid,
+                listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
+                listCustomerIdsTemp,
+                listAccountIdsTemp,
+                Constants.ENTITY_ACTIVE
+        );
+
 //        for (var customerLine : listCustomerIdsTemp) {
         for (var accountLine : listAccountIdsTemp) {
             ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
@@ -1727,12 +1735,8 @@ public class ArTransHeaderService {
 
             //Set So chung tu phat sinh
             listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
-            List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndStatus(
-                    cid,
-                    listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
-                    listCustomerIdsTemp,
-                    Constants.ENTITY_ACTIVE
-            );
+            List<ArTransDetails> arDocumentDetails = listArDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
+
             for (var arDocument : listArDocument) {
                 var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
@@ -1741,20 +1745,21 @@ public class ArTransHeaderService {
                         List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
                                 cid,
                                 offsetDocument.getId(),
-                                listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
                         List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
                                 cid,
                                 offsetDocument.getId(),
-                                listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
                         for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                            var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetCreditDocumentDetail.getReferenceCreditId()) == 0).findFirst().orElse(new ArTransDetails());
                             resultLine = new ArTrialBalanceDetailReportDTO();
                             resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                             resultLine.setPostingDate(arDocument.getPostingDate());
-                            resultLine.setDescription(arDocument.getDescription());
+                            resultLine.setDescription(descriptionDetail.getDescription());
                             sumCreditAmount = sumCreditAmount.add(offsetCreditDocumentDetail.getLocalAmount());
                             resultLine.setCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
                             resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
@@ -1763,10 +1768,11 @@ public class ArTransHeaderService {
                             resultTemp.add(resultLine);
                         }
                         for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                            var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetDebitDocumentDetail.getReferenceDebitId()) == 0).findFirst().orElse(new ArTransDetails());
                             resultLine = new ArTrialBalanceDetailReportDTO();
                             resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                             resultLine.setPostingDate(arDocument.getPostingDate());
-                            resultLine.setDescription(arDocument.getDescription());
+                            resultLine.setDescription(descriptionDetail.getDescription());
                             sumDebitAmount = sumDebitAmount.add(offsetDebitDocumentDetail.getLocalAmount());
                             resultLine.setDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
                             resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
@@ -1891,6 +1897,14 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
+        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+                cid,
+                listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
+                listCustomerIdsTemp,
+                listAccountIdsTemp,
+                Constants.ENTITY_ACTIVE
+        );
+
         for (var accountLine : listAccountIdsTemp) {
 
             ArAccountsReceivablePaymentsReportDTO resultLineAdd = new ArAccountsReceivablePaymentsReportDTO();
@@ -1959,12 +1973,8 @@ public class ArTransHeaderService {
                 listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
                 List<ArTransHeader> listArDocumentByCustomer = new ArrayList<>();
                 listArDocumentByCustomer.addAll(listArDocument.stream().filter(x -> x.getCustomerId().compareTo(customerLine) == 0).collect(Collectors.toList()));
-                List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndStatus(
-                        cid,
-                        listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
-                        listCustomerIdsTemp,
-                        Constants.ENTITY_ACTIVE
-                );
+                List<ArTransDetails> arDocumentDetails = listArDocumentDetails.stream().filter(x -> x.getCustomerId().compareTo(customerLine) == 0).collect(Collectors.toList());
+
                 for (var arDocument : listArDocumentByCustomer) {
                     var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                     if (glDocument.isNew() == false) {
@@ -1973,21 +1983,22 @@ public class ArTransHeaderService {
                             List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
                                     cid,
                                     offsetDocument.getId(),
-                                    listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                    arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                     Constants.ENTITY_ACTIVE
                             );
                             List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
                                     cid,
                                     offsetDocument.getId(),
-                                    listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                    arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                     Constants.ENTITY_ACTIVE
                             );
                             for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                                var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetCreditDocumentDetail.getReferenceCreditId()) == 0).findFirst().orElse(new ArTransDetails());
                                 resultLine = new ArAccountsReceivablePaymentsReportDTO();
                                 resultLine.setPostingDate(arDocument.getPostingDate());
                                 resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                                 resultLine.setDocumentDate(arDocument.getDocDate());
-                                resultLine.setDescription(arDocument.getDescription());
+                                resultLine.setDescription(descriptionDetail.getDescription());
                                 resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
                                 resultLine.setBaseCreditAmount(offsetCreditDocumentDetail.getTransactionAmount());
                                 resultLine.setCurrencyId(arDocument.getFromCurrencyId());
@@ -2005,11 +2016,12 @@ public class ArTransHeaderService {
                                 resultAddTempLine.add(resultLine);
                             }
                             for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                                var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetDebitDocumentDetail.getReferenceDebitId()) == 0).findFirst().orElse(new ArTransDetails());
                                 resultLine = new ArAccountsReceivablePaymentsReportDTO();
                                 resultLine.setPostingDate(arDocument.getPostingDate());
                                 resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                                 resultLine.setDocumentDate(arDocument.getDocDate());
-                                resultLine.setDescription(arDocument.getDescription());
+                                resultLine.setDescription(descriptionDetail.getDescription());
                                 resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getDebitAcct());
                                 resultLine.setBaseDebitAmount(offsetDebitDocumentDetail.getTransactionAmount());
                                 resultLine.setCurrencyId(arDocument.getFromCurrencyId());
@@ -2197,6 +2209,14 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
+        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+                cid,
+                listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
+                listCustomerIdsTemp,
+                listAccountIdsTemp,
+                Constants.ENTITY_ACTIVE
+        );
+
 //        for (var customerLine : listCustomerIdsTemp) {
         for (var accountLine : listAccountIdsTemp) {
             ArAccountsReceivablePaymentsReportDTO resultLine = new ArAccountsReceivablePaymentsReportDTO();
@@ -2245,12 +2265,8 @@ public class ArTransHeaderService {
 
             //Set So chung tu phat sinh
             listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
-            List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndStatus(
-                    cid,
-                    listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
-                    listCustomerIdsTemp,
-                    Constants.ENTITY_ACTIVE
-            );
+            List<ArTransDetails> arDocumentDetails = listArDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
+
             for (var arDocument : listArDocument) {
                 var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, arDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
@@ -2259,21 +2275,22 @@ public class ArTransHeaderService {
                         List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
                                 cid,
                                 offsetDocument.getId(),
-                                listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
                         List<OffsettingAccountItem> listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
                                 cid,
                                 offsetDocument.getId(),
-                                listArDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
                         for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
+                            var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetCreditDocumentDetail.getReferenceCreditId()) == 0).findFirst().orElse(new ArTransDetails());
                             resultLine = new ArAccountsReceivablePaymentsReportDTO();
                             resultLine.setPostingDate(arDocument.getPostingDate());
                             resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                             resultLine.setDocumentDate(arDocument.getDocDate());
-                            resultLine.setDescription(arDocument.getDescription());
+                            resultLine.setDescription(descriptionDetail.getDescription());
                             sumCreditAmount = sumCreditAmount.add(offsetCreditDocumentDetail.getLocalAmount());
                             resultLine.setLocalCreditAmount(offsetCreditDocumentDetail.getLocalAmount());
                             resultLine.setOffsetAccountId(offsetCreditDocumentDetail.getDebitAcct());
@@ -2282,11 +2299,12 @@ public class ArTransHeaderService {
                             resultTemp.add(resultLine);
                         }
                         for (var offsetDebitDocumentDetail : listOffsetDebitDocumentDetails) {
+                            var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetDebitDocumentDetail.getReferenceDebitId()) == 0).findFirst().orElse(new ArTransDetails());
                             resultLine = new ArAccountsReceivablePaymentsReportDTO();
                             resultLine.setPostingDate(arDocument.getPostingDate());
                             resultLine.setDocumentNumber(arDocument.getDocumentNumber());
                             resultLine.setDocumentDate(arDocument.getDocDate());
-                            resultLine.setDescription(arDocument.getDescription());
+                            resultLine.setDescription(descriptionDetail.getDescription());
                             sumDebitAmount = sumDebitAmount.add(offsetDebitDocumentDetail.getLocalAmount());
                             resultLine.setLocalDebitAmount(offsetDebitDocumentDetail.getLocalAmount());
                             resultLine.setOffsetAccountId(offsetDebitDocumentDetail.getCreditAcct());
