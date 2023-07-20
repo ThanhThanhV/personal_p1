@@ -431,6 +431,7 @@ public class GlTransHeaderService {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
+        glTransHeader.setCreateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
