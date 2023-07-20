@@ -440,6 +440,8 @@ public class PrePaymentService {
                     if (alloRequest != null) {
                         prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
                         if (alloRequest.getId() == null) {
+                            prePaymentAlloRepo.updateStatusBySettingIds(Collections.singletonList(savedSetting.getId()), Constants.ENTITY_INACTIVE);
+
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setCreateBy(uid);
                             prePaymentAllo.setCompanyId(cid);
@@ -500,9 +502,7 @@ public class PrePaymentService {
         }
         prepaymentDetailDTO.setSettingDTOS(prePaymentSettingDTOs);
         Optional<PrePaymentReference> prePaymentReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid, prepaymentId);
-        if (prePaymentReference.isPresent()) {
-            prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(prePaymentReference, PrePaymentReferenceDTO.class));
-        }
+        prePaymentReference.ifPresent(paymentReference -> prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(paymentReference, PrePaymentReferenceDTO.class)));
         return prepaymentDetailDTO;
     }
 }
