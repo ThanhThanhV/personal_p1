@@ -485,15 +485,15 @@ public class PrePaymentService {
                 .collect(Collectors.toList());
         for (PrePaymentSettingDetailDTO prePaymentSettingDTO : prePaymentSettingDTOs) {
             PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getId());
-            if (prePaymentAllo == null) {
-                throw new BusinessException("Prepayment allocation not found");
+            if (prePaymentAllo != null) {
+                prePaymentSettingDTO.setPrePaymentAlloDTO(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
             }
-            prePaymentSettingDTO.setPrePaymentAlloDTO(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
         }
         prepaymentDetailDTO.setSettingDTOS(prePaymentSettingDTOs);
-        PrePaymentReference prePaymentReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid, prepaymentId)
-                .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
-        prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(prePaymentReference, PrePaymentReferenceDTO.class));
+        Optional<PrePaymentReference> prePaymentReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid, prepaymentId);
+        if (prePaymentReference.isPresent()) {
+            prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(prePaymentReference, PrePaymentReferenceDTO.class));
+        }
         return prepaymentDetailDTO;
     }
 }
