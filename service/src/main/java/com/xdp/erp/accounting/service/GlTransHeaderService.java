@@ -621,6 +621,9 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("invoice_format_id_is_null"));
             }
         }
+        if (request.getExchangeRate() == null) {
+            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+        }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
             throw new BusinessException(errorMessage("func_type_id_is_null"));

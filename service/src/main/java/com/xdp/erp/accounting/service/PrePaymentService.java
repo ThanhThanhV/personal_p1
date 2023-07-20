@@ -166,6 +166,8 @@ public class PrePaymentService {
             //so tien con lai
             prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
 
+            boolean isAllocated = prePaymentHisRepo.existByPrepaymentId(prePayment.getId());
+            prePaymentDTO.setAllocated(isAllocated);
             prepaymentDTOs.add(prePaymentDTO);
         }
         return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
@@ -383,6 +385,7 @@ public class PrePaymentService {
         prePaymentRepo.save(prePayment);
     }
 
+    @Transactional
     public PrePaymentDTO updatePrepayment(Long cid, String uid, PrePaymentRequest request) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, request.getId())
                 .orElseThrow(() -> new BusinessException("Prepayment not found"));
@@ -457,8 +460,14 @@ public class PrePaymentService {
 
 
             if(request.getReferenceRequest() != null) {
-                PrePaymentReference prePaymentReference = prePaymentReferenceRepo.findByCidAndId(cid, request.getReferenceRequest().getId())
-                        .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+                Long referenceId = request.getReferenceRequest().getId();
+                PrePaymentReference prePaymentReference;
+                if (referenceId != null) {
+                    prePaymentReference = prePaymentReferenceRepo.findByCidAndId(cid, request.getReferenceRequest().getId())
+                            .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+                } else {
+                    prePaymentReference = mapper.convertValue(request.getReferenceRequest(), PrePaymentReference.class);
+                }
                 prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
                 prePaymentReference.setPrepaymentId(prePayment.getId());
                 prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
