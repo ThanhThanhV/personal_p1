@@ -205,7 +205,7 @@ public class ExRateEvaluateService {
 
         Set<Long> referenceItemIds = itemsData.stream().map(x -> Long.parseLong(x.get("referenceItemId").toString())).collect(Collectors.toSet());
         List<ArTransDetails> itemsDetailAr = arTransDetailsRepo.findArTransDetailByIds(cid, referenceItemIds);
-        List<ApTransDetails> itemsDetailAp = apTransDetailsRepo.findArTransDetailByIds(cid, referenceItemIds);
+        List<ApTransDetails> itemsDetailAp = apTransDetailsRepo.findApTransDetailByIds(cid, referenceItemIds);
 
         for (var item : _items) {
             Long referenceItemId = Long.parseLong(item.get("referenceItemId").toString());

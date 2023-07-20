@@ -75,6 +75,6 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("inactiveIds") ArrayList<Long> inactiveIds
     );
 
-    @Query(value = "select atd from ArTransDetails atd where atd.companyId = :cid and atd.status = 1 and atd.id in :ids")
+    @Query(value = "select atd from ArTransDetails atd where atd.companyId = :cid and atd.status = 1 and atd.id in :referenceItemIds")
     List<ArTransDetails> findArTransDetailByIds(Long cid, Set<Long> referenceItemIds);
 }
