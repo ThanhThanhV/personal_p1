@@ -77,4 +77,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("apTransHeaderId") Long apTransHeaderId,
             @Param("inactiveIds") ArrayList<Long> inactiveIds
     );
+
+    @Query(value = "select atd from ApTransDetails atd where atd.companyId = :cid and atd.status = 1 and atd.id in :ids")
+    List<ApTransDetails> findArTransDetailByIds(Long cid, Set<Long> referenceItemIds);
 }
