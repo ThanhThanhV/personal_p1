@@ -1622,9 +1622,8 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndAccountIdInAndStatus(
+        List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndVendorIdInAndAccountIdInAndStatus(
                 cid,
-                listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
                 listVendorIdsTemp,
                 listAccountIdsTemp,
                 Constants.ENTITY_ACTIVE
@@ -1840,9 +1839,8 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndAccountIdInAndStatus(
+        List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndVendorIdInAndAccountIdInAndStatus(
                 cid,
-                listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
                 listVendorIdsTemp,
                 listAccountIdsTemp,
                 Constants.ENTITY_ACTIVE
@@ -2153,9 +2151,8 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndAccountIdInAndStatus(
+        List<ApTransDetails> listApDocumentDetails = apTransDetailsRepo.findAllByCompanyIdAndVendorIdInAndAccountIdInAndStatus(
                 cid,
-                listApDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList()),
                 listVendorIdsTemp,
                 listAccountIdsTemp,
                 Constants.ENTITY_ACTIVE
