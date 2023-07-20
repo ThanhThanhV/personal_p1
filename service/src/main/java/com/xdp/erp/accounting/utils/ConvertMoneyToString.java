@@ -8,27 +8,27 @@ public class ConvertMoneyToString {
 
     static {
         numbersStrMap.put(0, "");
-        numbersStrMap.put(1, "một");
-        numbersStrMap.put(2, "hai");
-        numbersStrMap.put(3, "ba");
-        numbersStrMap.put(4, "bốn");
-        numbersStrMap.put(5, "năm");
-        numbersStrMap.put(6, "sáu");
-        numbersStrMap.put(7, "bảy");
-        numbersStrMap.put(8, "tám");
-        numbersStrMap.put(9, "chín");
+        numbersStrMap.put(1, "Một");
+        numbersStrMap.put(2, "Hai");
+        numbersStrMap.put(3, "Ba");
+        numbersStrMap.put(4, "Bốn");
+        numbersStrMap.put(5, "Năm");
+        numbersStrMap.put(6, "Sáu");
+        numbersStrMap.put(7, "Bảy");
+        numbersStrMap.put(8, "Tám");
+        numbersStrMap.put(9, "Chín");
     }
 
     private static final String[] tensUnitsSpecial = {
-            "", "mười", "hai mươi", "ba mươi", "bốn mươi", "năm mươi", "sáu mươi", "bảy mươi", "tám mươi", "chín mươi"
+            "", "Mười", "Hai Mươi", "Ba Mươi", "Bốn Mươi", "Năm Mươi", "Sáu Mươi", "Bảy Mươi", "Tám Mươi", "Chín Mươi"
     };
 
     private static final String[] unitValues = {
-            "", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ"
+            "", "Nghìn", "Triệu", "Tỷ", "Nghìn Tỷ", "Triệu Tỷ"
     };
 
     private static final String[] unitsSpecial = {
-            "không", "linh", "mươi", "không trăm", "trăm"
+            "Không", "Linh", "Mươi", "Không Trăm", "Trăm"
     };
 
     public static String convertMoneyToString(long amount, String currency) {
@@ -91,9 +91,9 @@ public class ConvertMoneyToString {
                 int tens = tensUnits / 10;
                 int units = tensUnits % 10;
                 if (units == 1 && tens > 1) {
-                    words += " " + tensUnitsSpecial[tens] + " mốt";
+                    words += " " + tensUnitsSpecial[tens] + " Mốt";
                 } else if (units == 5 && tens > 0) {
-                    words += " " + tensUnitsSpecial[tens] + " lăm";
+                    words += " " + tensUnitsSpecial[tens] + " Lăm";
                 } else {
                     words += " " + tensUnitsSpecial[tens] + " " + numbersStrMap.get(units);
                 }

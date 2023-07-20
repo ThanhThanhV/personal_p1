@@ -16,7 +16,8 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> findByCompanyIdAndAccountIdInAndClearingStatus(long cid, List<Long> accountIds, Integer clearingStatus);
     List<ArTransDetails> findByCompanyIdAndAccountIdAndArTransHeaderIdAndClearingStatus(long cid, Long accountId, Long arTransHeaderId, Integer clearingStatus);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long arTransHeaderId, Integer status);
-    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndStatus(Long cid, List<Long> arTransId, HashSet<Long> customerIds, Integer status);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+            Long cid, List<Long> arTransId, HashSet<Long> customerIds, HashSet<Long> accountIds, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdInAndAccountIdInAndStatus(Long cid, List<Long> arTransId, List<Long> accountIds, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status, Integer clearingStatus);
@@ -74,4 +75,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("arTransHeaderId") Long arTransHeaderId,
             @Param("inactiveIds") ArrayList<Long> inactiveIds
     );
+
+    @Query(value = "select atd from ArTransDetails atd where atd.companyId = :cid and atd.status = 1 and atd.id in :referenceItemIds")
+    List<ArTransDetails> findArTransDetailByIds(Long cid, Set<Long> referenceItemIds);
 }

@@ -55,6 +55,10 @@ public class ExRateEvaluateService {
 
     private final GlTransHeaderService glTransHeaderService;
 
+    private final ArTransDetailsRepo arTransDetailsRepo;
+
+    private final ApTransDetailsRepo apTransDetailsRepo;
+
     public ExRateEvaluateService(ExRateEvaluateRepo repo,
                                  EREItemRepo ereItemRepo,
                                  EREPostingRepo erePostingRepo,
@@ -62,7 +66,7 @@ public class ExRateEvaluateService {
                                  EREAccountingDeclarationRepo ereAccountingDeclarationRepo,
                                  EREAccountRepo ereAccountRepo,
                                  ErpMdModuleService erpMdModuleService,
-                                 AccountHistoryService accountHistoryService, GlTransHeaderService glTransHeaderService) {
+                                 AccountHistoryService accountHistoryService, GlTransHeaderService glTransHeaderService, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo) {
         this.repo = repo;
         this.ereItemRepo = ereItemRepo;
         this.erePostingRepo = erePostingRepo;
@@ -72,6 +76,8 @@ public class ExRateEvaluateService {
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryService = accountHistoryService;
         this.glTransHeaderService = glTransHeaderService;
+        this.arTransDetailsRepo = arTransDetailsRepo;
+        this.apTransDetailsRepo = apTransDetailsRepo;
     }
 
 
@@ -194,9 +200,31 @@ public class ExRateEvaluateService {
         }
 
         //Get transaction to evaluate
-        var itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery,EREHeader.getPeriodId());
+        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery,EREHeader.getPeriodId());
+        List<Map<String, Object>> _items = new ArrayList<>(itemsData);
 
-        if (itemsData == null || itemsData.isEmpty()) {
+        Set<Long> referenceItemIds = itemsData.stream().map(x -> Long.parseLong(x.get("referenceItemId").toString())).collect(Collectors.toSet());
+        List<ArTransDetails> itemsDetailAr = arTransDetailsRepo.findArTransDetailByIds(cid, referenceItemIds);
+        List<ApTransDetails> itemsDetailAp = apTransDetailsRepo.findApTransDetailByIds(cid, referenceItemIds);
+
+        for (var item : _items) {
+            Long referenceItemId = Long.parseLong(item.get("referenceItemId").toString());
+            for (ArTransDetails arTransDetails : itemsDetailAr) {
+                assert arTransDetails.getId() != null;
+                if (arTransDetails.getId().equals(referenceItemId)
+                    && arTransDetails.getClearingStatus() == 0) {
+                    itemsData.remove(item);
+                }
+            }
+            for (ApTransDetails apTransDetails : itemsDetailAp) {
+                assert apTransDetails.getId() != null;
+                if (apTransDetails.getId().equals(referenceItemId)
+                        && apTransDetails.getClearingStatus() == 0) {
+                    itemsData.remove(item);
+                }
+            }
+        }
+        if (itemsData.isEmpty()) {
             throw new BusinessException(errorMessage("no-transactions-found"));
         }else {
             for (var item : itemsData) {

@@ -166,6 +166,8 @@ public class PrePaymentService {
             //so tien con lai
             prePaymentDTO.setAllocationRemain(prePaymentDTO.getPrepaymentSum().subtract(allocatedAmt));
 
+            boolean isAllocated = prePaymentHisRepo.existByPrepaymentId(prePayment.getId());
+            prePaymentDTO.setAllocated(isAllocated);
             prepaymentDTOs.add(prePaymentDTO);
         }
         return new PageImpl<>(prepaymentDTOs, pageable, prePayments.getTotalElements());
@@ -383,6 +385,7 @@ public class PrePaymentService {
         prePaymentRepo.save(prePayment);
     }
 
+    @Transactional
     public PrePaymentDTO updatePrepayment(Long cid, String uid, PrePaymentRequest request) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, request.getId())
                 .orElseThrow(() -> new BusinessException("Prepayment not found"));
@@ -437,6 +440,8 @@ public class PrePaymentService {
                     if (alloRequest != null) {
                         prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
                         if (alloRequest.getId() == null) {
+                            prePaymentAlloRepo.updateStatusBySettingIds(Collections.singletonList(savedSetting.getId()), Constants.ENTITY_INACTIVE);
+
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setCreateBy(uid);
                             prePaymentAllo.setCompanyId(cid);
@@ -457,8 +462,14 @@ public class PrePaymentService {
 
 
             if(request.getReferenceRequest() != null) {
-                PrePaymentReference prePaymentReference = prePaymentReferenceRepo.findByCidAndId(cid, request.getReferenceRequest().getId())
-                        .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+                Long referenceId = request.getReferenceRequest().getId();
+                PrePaymentReference prePaymentReference;
+                if (referenceId != null) {
+                    prePaymentReference = prePaymentReferenceRepo.findByCidAndId(cid, request.getReferenceRequest().getId())
+                            .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+                } else {
+                    prePaymentReference = mapper.convertValue(request.getReferenceRequest(), PrePaymentReference.class);
+                }
                 prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
                 prePaymentReference.setPrepaymentId(prePayment.getId());
                 prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
@@ -485,15 +496,13 @@ public class PrePaymentService {
                 .collect(Collectors.toList());
         for (PrePaymentSettingDetailDTO prePaymentSettingDTO : prePaymentSettingDTOs) {
             PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getId());
-            if (prePaymentAllo == null) {
-                throw new BusinessException("Prepayment allocation not found");
+            if (prePaymentAllo != null) {
+                prePaymentSettingDTO.setPrePaymentAlloDTO(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
             }
-            prePaymentSettingDTO.setPrePaymentAlloDTO(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
         }
         prepaymentDetailDTO.setSettingDTOS(prePaymentSettingDTOs);
-        PrePaymentReference prePaymentReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid, prepaymentId)
-                .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
-        prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(prePaymentReference, PrePaymentReferenceDTO.class));
+        Optional<PrePaymentReference> prePaymentReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid, prepaymentId);
+        prePaymentReference.ifPresent(paymentReference -> prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(paymentReference, PrePaymentReferenceDTO.class)));
         return prepaymentDetailDTO;
     }
 }

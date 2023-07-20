@@ -430,9 +430,8 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-        if (request.getDocumentNumberRoot() != null){
-            glTransHeader.setReferenceDocument(request.getDocumentNumberRoot());
-        }
+
+        glTransHeader.setCreateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
@@ -558,6 +557,7 @@ public class GlTransHeaderService {
         }
         glTransDetails.setCompanyId(cid);
         glTransDetails.setCreateBy(uid);
+        glTransDetails.setUpdateBy(null);
         glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
         glTransDetails = glTransDetailsRepo.save(glTransDetails);
 
@@ -620,6 +620,9 @@ public class GlTransHeaderService {
             if (Objects.isNull(request.getInvoiceFormatId())) {
                 throw new BusinessException(errorMessage("invoice_format_id_is_null"));
             }
+        }
+        if (request.getExchangeRate() == null) {
+            throw new BusinessException(errorMessage("exchange_rate_is_null"));
         }
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {

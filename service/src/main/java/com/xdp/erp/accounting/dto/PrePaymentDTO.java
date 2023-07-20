@@ -53,4 +53,6 @@ public class PrePaymentDTO {
 
     private String updateBy;
 
+    private boolean isAllocated;
+
 }

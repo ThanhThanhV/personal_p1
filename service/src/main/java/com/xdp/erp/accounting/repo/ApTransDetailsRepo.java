@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,7 +23,8 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndAccountIdInAndStatus(Long cid, List<Long> apTransIds,
                                                                                      List<Long> accountIds, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndStatus(Long cid, List<Long> apTransId, HashSet<Long> vendorIds, Integer status);
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndVendorIdInAndAccountIdInAndStatus(
+            Long cid, List<Long> apTransId, HashSet<Long> vendorIds, HashSet<Long> accountIds, Integer status);
 
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long apTransId,
                                                                                      List<Long> accountIds, Integer status, Integer clearingStatus);
@@ -77,4 +77,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("apTransHeaderId") Long apTransHeaderId,
             @Param("inactiveIds") ArrayList<Long> inactiveIds
     );
+
+    @Query(value = "select atd from ApTransDetails atd where atd.companyId = :cid and atd.status = 1 and atd.id in :referenceItemIds")
+    List<ApTransDetails> findApTransDetailByIds(Long cid, Set<Long> referenceItemIds);
 }

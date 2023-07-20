@@ -25,7 +25,11 @@ public class CreateEREAccountingDeclarationDTO extends EREAccountingDeclarationD
                 .postingAccountId(request.getPostingAccountId())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .description(request.getDescription())
-
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .createDate(request.getCreateDate())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
                 .build();
     }
 }

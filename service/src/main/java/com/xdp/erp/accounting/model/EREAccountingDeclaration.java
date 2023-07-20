@@ -61,7 +61,11 @@ public class EREAccountingDeclaration extends XDPBasePersistModel<Long> {
                 .postingAccountId(request.getPostingAccountId())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .description(request.getDescription())
-
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .createDate(request.getCreateDate())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
                 .build();
     }
 
