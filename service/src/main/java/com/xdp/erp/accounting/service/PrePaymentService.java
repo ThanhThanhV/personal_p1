@@ -440,8 +440,12 @@ public class PrePaymentService {
                     if (alloRequest != null) {
                         prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
                         if (alloRequest.getId() == null) {
-                            prePaymentAlloRepo.updateStatusBySettingIds(Collections.singletonList(savedSetting.getId()), Constants.ENTITY_INACTIVE);
-
+                            PrePaymentAllo existedAllo = prePaymentAlloRepo.findByPrepaymentSettingId(savedSetting.getId());
+                            if(existedAllo != null) {
+                                existedAllo.setStatus(Constants.ENTITY_INACTIVE);
+                                existedAllo.setUpdateBy(uid);
+                                prePaymentAlloRepo.save(existedAllo);
+                            }
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setCreateBy(uid);
                             prePaymentAllo.setCompanyId(cid);
@@ -452,6 +456,7 @@ public class PrePaymentService {
                             prePaymentAllo.setUpdateBy(uid);
                         }
                         prePaymentAlloRepo.save(prePaymentAllo);
+
                     } else {
                         prePaymentAlloRepo.updateStatusBySettingIds(Collections.singletonList(savedSetting.getId()), Constants.ENTITY_INACTIVE);
                     }
@@ -460,21 +465,34 @@ public class PrePaymentService {
             prePaymentSettingRepo.updateStatusByIds(oldSettingIds, Constants.ENTITY_INACTIVE);
             prePaymentAlloRepo.updateStatusBySettingIds(oldSettingIds, Constants.ENTITY_INACTIVE);
 
-
             if(request.getReferenceRequest() != null) {
                 Long referenceId = request.getReferenceRequest().getId();
                 PrePaymentReference prePaymentReference;
                 if (referenceId != null) {
                     prePaymentReference = prePaymentReferenceRepo.findByCidAndId(cid, request.getReferenceRequest().getId())
                             .orElseThrow(() -> new BusinessException("Prepayment reference not found"));
+                    prePaymentReference.setUpdateBy(uid);
+                    prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
+                    prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
+                    prePaymentReferenceRepo.save(prePaymentReference);
+
                 } else {
+                    PrePaymentReference existedReference = prePaymentReferenceRepo.findByCidAndPrepaymentId(cid,savedPrePayment.getId()).orElse(null);
+
                     prePaymentReference = mapper.convertValue(request.getReferenceRequest(), PrePaymentReference.class);
+                    prePaymentReference.setCreateBy(uid);
+                    prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
+                    prePaymentReference.setPrepaymentId(prePayment.getId());
+                    prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
+                    prePaymentReference.setCompanyId(cid);
+
+                    prePaymentReferenceRepo.save(prePaymentReference);
+                    if (existedReference != null) {
+                        existedReference.setStatus(Constants.ENTITY_INACTIVE);
+                        existedReference.setUpdateBy(uid);
+                        prePaymentReferenceRepo.save(existedReference);
+                    }
                 }
-                prePaymentReference.setReferenceId(request.getReferenceRequest().getReferenceId());
-                prePaymentReference.setPrepaymentId(prePayment.getId());
-                prePaymentReference.setDescription(request.getReferenceRequest().getDescription());
-                prePaymentReference.setUpdateBy(uid);
-                prePaymentReferenceRepo.save(prePaymentReference);
             } else {
                 prePaymentReferenceRepo.deleteByPrepaymentId(prePayment.getId(), Constants.ENTITY_INACTIVE);
             }
