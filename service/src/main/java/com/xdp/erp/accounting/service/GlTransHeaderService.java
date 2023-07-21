@@ -687,9 +687,13 @@ public class GlTransHeaderService {
                 throw new BusinessException(errorMessage("account_id_is_null"));
             }
         }
-        var accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
+        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
 
         for (var accountId : accountIds ){
+            if (accountId.getReconAccountType() != null && request.getFuncType() == 0){
+                throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+            }
+
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
                 continue;
             } else {

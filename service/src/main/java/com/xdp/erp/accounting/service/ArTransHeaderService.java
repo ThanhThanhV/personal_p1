@@ -1679,9 +1679,8 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndCustomerIdInAndAccountIdInAndStatus(
                 cid,
-                listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
                 listCustomerIdsTemp,
                 listAccountIdsTemp,
                 Constants.ENTITY_ACTIVE
@@ -1897,9 +1896,8 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndCustomerIdInAndAccountIdInAndStatus(
                 cid,
-                listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
                 listCustomerIdsTemp,
                 listAccountIdsTemp,
                 Constants.ENTITY_ACTIVE
@@ -2209,9 +2207,8 @@ public class ArTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndCustomerIdInAndAccountIdInAndStatus(
+        List<ArTransDetails> listArDocumentDetails = arTransDetailsRepo.findAllByCompanyIdAndCustomerIdInAndAccountIdInAndStatus(
                 cid,
-                listArDocument.stream().map(ArTransHeader::getId).collect(Collectors.toList()),
                 listCustomerIdsTemp,
                 listAccountIdsTemp,
                 Constants.ENTITY_ACTIVE

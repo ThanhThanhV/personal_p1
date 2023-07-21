@@ -220,6 +220,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .funcId(request.getFuncId())
                 .funcType(request.getFuncType())
                 .moduleId(request.getModuleId())
+                .fromCurrencyId(request.getFromCurrencyId())
 
                 .build();
     }
