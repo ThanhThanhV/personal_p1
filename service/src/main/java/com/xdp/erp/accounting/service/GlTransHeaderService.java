@@ -483,23 +483,7 @@ public class GlTransHeaderService {
 
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
-            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader.getModuleId());
-
-            //create account history
-            if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-                AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
-                accHistoryDTO.setAccountId(item.getAccountId());
-                accHistoryDTO.setPeriodId(glTransHeader.getPeriodId());
-                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    accHistoryDTO.setDebitAmount(item.getLocalAmount());
-                    accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
-                }
-                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                    accHistoryDTO.setCreditAmount(item.getLocalAmount());
-                    accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
-                }
-                accountHistoryService.create(cid, uid, accHistoryDTO);
-            }
+            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
 
             //validate credit - debit = 0
             if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -524,7 +508,7 @@ public class GlTransHeaderService {
     }
 
     private GlTransDetails createTransDetail(Long cid, String uid, Integer postingType,
-                                             GlTransDetailsDTO item, Long moduleId) {
+                                             GlTransDetailsDTO item, GlTransHeader glTransHeader) {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
         if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
@@ -555,13 +539,30 @@ public class GlTransHeaderService {
             }
 
         }
+
         glTransDetails.setCompanyId(cid);
         glTransDetails.setCreateBy(uid);
         glTransDetails.setUpdateBy(null);
         glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
         glTransDetails = glTransDetailsRepo.save(glTransDetails);
 
-        if (moduleId.equals(Constants.MODULE_ID.GL.v())) {
+        //create account history
+        if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
+            accHistoryDTO.setAccountId(glTransDetails.getAccountId());
+            accHistoryDTO.setPeriodId(glTransHeader.getPeriodId());
+            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                accHistoryDTO.setDebitAmount(glTransDetails.getLocalAmount());
+                accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
+            }
+            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                accHistoryDTO.setCreditAmount(glTransDetails.getLocalAmount());
+                accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
+            }
+            accountHistoryService.create(cid, uid, accHistoryDTO);
+        }
+
+        if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
             glTransDetails.setReferenceItemId(item.getReferenceItemId());
