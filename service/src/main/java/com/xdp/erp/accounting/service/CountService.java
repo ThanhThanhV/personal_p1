@@ -246,7 +246,11 @@ public class CountService {
             amount /= 1000;
         } while (amount > 0);
 
-        return words.trim() + " " + currency;
+        var result = words.trim() + " " + currency;
+        //uppercase first character
+        result = result.substring(0, 1).toUpperCase() + result.substring(1);
+
+        return result;
     }
 
 }
