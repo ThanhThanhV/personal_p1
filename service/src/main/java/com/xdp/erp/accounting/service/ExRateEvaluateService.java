@@ -725,6 +725,7 @@ public class ExRateEvaluateService {
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.rejected.v());
             } else if (request.getStage().equals(Constants.EX_RATE_EVALUATE_STAGE.approved.v())) {
                 //update exchange rate evaluate header
+                EREHeader.setUpdateBy(uid);
                 EREHeader.setApprovedBy(uid);
                 EREHeader.setApprovedDate(new Date());
                 EREHeader.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.approved.v());
