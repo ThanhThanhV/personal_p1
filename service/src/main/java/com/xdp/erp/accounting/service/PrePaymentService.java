@@ -269,8 +269,8 @@ public class PrePaymentService {
         GlTransDetailsDTO glTransDetailsDTO = new GlTransDetailsDTO();
         glTransDetailsDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
         glTransDetailsDTO.setAccountId(prePayment.getPrepaymentAcct());
-        glTransDetailsDTO.setLocalAmount(amtSetting.multiply(BigDecimal.valueOf(-1)));
-        glTransDetailsDTO.setTransactionAmount(amtSetting.multiply(BigDecimal.valueOf(-1)));
+        glTransDetailsDTO.setLocalAmount(amtSetting);
+        glTransDetailsDTO.setTransactionAmount(amtSetting);
         transDetailsDTOS.add(glTransDetailsDTO);
 
         List<PrePaymentSettingDTO> prePaymentSettingDTOs = settingDTOS.stream()

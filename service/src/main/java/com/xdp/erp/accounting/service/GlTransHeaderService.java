@@ -478,19 +478,19 @@ public class GlTransHeaderService {
 
         //create glTransDetails
 
-        BigDecimal debitLocalAmount = BigDecimal.ZERO;
-        BigDecimal creditLocalAmount = BigDecimal.ZERO;
+//        BigDecimal debitLocalAmount = BigDecimal.ZERO;
+//        BigDecimal creditLocalAmount = BigDecimal.ZERO;
 
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
 
-            //validate credit - debit = 0
-            if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debitLocalAmount = debitLocalAmount.add(glTransDetails.getLocalAmount());
-            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                creditLocalAmount = creditLocalAmount.add(glTransDetails.getLocalAmount());
-            }
+//            //validate credit - debit = 0
+//            if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                debitLocalAmount = debitLocalAmount.add(glTransDetails.getLocalAmount());
+//            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                creditLocalAmount = creditLocalAmount.add(glTransDetails.getLocalAmount());
+//            }
 
             //create coElement
             item.setId(glTransDetails.getId());
