@@ -664,6 +664,9 @@ public class GlTransHeaderService {
 
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+        if (transCoaDTO == null) {
+            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+        }
         if (transCoaDTO.getGetAllAccount() != 1) {
             List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
             List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
