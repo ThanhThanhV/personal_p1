@@ -350,7 +350,7 @@ public class ExRateEvaluateService {
             String[] parts = entry.getKey().split("-");
             if (accountingDeclaration.get().getPostingAccountId() != null){
                 posting.setAccountId(postingAccount.getId());
-                posting.setFromCurrencyId(postingAccount.getCurrencyId());
+                posting.setFromCurrencyId(Long.parseLong(parts[1]));
             }else{
                 posting.setAccountId(Long.parseLong(parts[0]));
                 posting.setFromCurrencyId(Long.parseLong(parts[1]));
@@ -392,7 +392,7 @@ public class ExRateEvaluateService {
 
             if (accountingDeclaration.get().getPostingAccountId() != null){
                 cancelPosting.setAccountId(postingAccount.getId());
-                cancelPosting.setFromCurrencyId(postingAccount.getCurrencyId());
+                cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
             }else{
                 cancelPosting.setAccountId(Long.parseLong(parts[0]));
                 cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
