@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.request.prePayment.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -48,10 +49,10 @@ public class PrePaymentService {
 
     private final CoElementService coElementService;
 
-
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentReferenceRepo prePaymentReferenceRepo, PrePaymentHisRepo prePaymentHisRepo,
-                             PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService, GlTransHeaderService glTransHeaderService, CoElementService coElementService) {
+                             PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService,
+                             GlTransHeaderService glTransHeaderService, CoElementService coElementService) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -220,7 +221,7 @@ public class PrePaymentService {
         Set<Long> prePaymentIds = settingDTOS.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.findByIds(cid, prePaymentIds);
         prePayments = validateWritePrepaymentRequest(prePayments, settingDTOS);
-
+        ExchangeRateDTO exchangeRateDTO = mdModuleService.getBaseExchangeRate(cid, uid);
         for (PrePayment prePayment : prePayments) {
             BigDecimal amtSetting = BigDecimal.ZERO;
             amtSetting = settingDTOS.stream()
@@ -236,20 +237,22 @@ public class PrePaymentService {
 
             prePaymentHisRepo.save(prePaymentHis);
 
-            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, request, prePayment, amtSetting, settingDTOS, periodDTO);
+            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, request, prePayment, amtSetting, settingDTOS, periodDTO, exchangeRateDTO);
         }
     }
 
     private GlTransHeaderDTO createGlTransHeader(Long cid, String uid, RecordPeriodicAllocationRequest request,
                                                  PrePayment prePayment, BigDecimal amtSetting,
-                                                 List<PrePaymentSettingDTO> settingDTOS, PeriodDTO periodDTO) {
+                                                 List<PrePaymentSettingDTO> settingDTOS, PeriodDTO periodDTO, ExchangeRateDTO exchangeRateDTO) {
         CreateGlTransHeader createGlTransHeader = new CreateGlTransHeader();
         createGlTransHeader.setTransactionTypeId(request.getTransactionTypeId());
         createGlTransHeader.setDocumentTypeId(request.getDocumentTypeId());
-        createGlTransHeader.setExchangeRateId(prePayment.getExchangeRateId());
+        createGlTransHeader.setExchangeRateId(exchangeRateDTO.getId());
         createGlTransHeader.setDescription(prePayment.getPrepaymentName());
         createGlTransHeader.setReferenceDocument(prePayment.getPrepaymentCode());
         createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v());
+        createGlTransHeader.setExchangeRate(exchangeRateDTO.getExchangeRate());
+
         PrePaymentSettingDTO settingDTO = settingDTOS
                 .stream().filter(ps -> ps.getPrePaymentId().equals(prePayment.getId())).findFirst().orElse(null);
         createGlTransHeader.setDocDate(settingDTO.getPostingDate()); //
@@ -260,16 +263,19 @@ public class PrePaymentService {
         createGlTransHeader.setInvoiceFormatId(request.getInvoiceFormatId());
         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.allocation_of_prepayment.v());
         createGlTransHeader.setFuncId(prePayment.getId());
+        createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
 
         List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
         GlTransDetailsDTO glTransDetailsDTO = new GlTransDetailsDTO();
         glTransDetailsDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
         glTransDetailsDTO.setAccountId(prePayment.getPrepaymentAcct());
-        glTransDetailsDTO.setLocalAmount(amtSetting.multiply(BigDecimal.valueOf(-1)));
-        glTransDetailsDTO.setTransactionAmount(amtSetting.multiply(BigDecimal.valueOf(-1)));
+        glTransDetailsDTO.setLocalAmount(amtSetting);
+        glTransDetailsDTO.setTransactionAmount(amtSetting);
         transDetailsDTOS.add(glTransDetailsDTO);
 
-        for(PrePaymentSettingDTO prePaymentSettingDTO : settingDTOS) {
+        List<PrePaymentSettingDTO> prePaymentSettingDTOs = settingDTOS.stream()
+                .filter(st -> st.getPrePaymentId().equals(prePayment.getId())).collect(Collectors.toList());
+        for(PrePaymentSettingDTO prePaymentSettingDTO : prePaymentSettingDTOs) {
             glTransDetailsDTO = new GlTransDetailsDTO();
             glTransDetailsDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             glTransDetailsDTO.setAccountId(prePaymentSettingDTO.getAcctReceived());

@@ -478,31 +478,31 @@ public class GlTransHeaderService {
 
         //create glTransDetails
 
-        BigDecimal debitLocalAmount = BigDecimal.ZERO;
-        BigDecimal creditLocalAmount = BigDecimal.ZERO;
+//        BigDecimal debitLocalAmount = BigDecimal.ZERO;
+//        BigDecimal creditLocalAmount = BigDecimal.ZERO;
 
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
 
-            //validate credit - debit = 0
-            if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                debitLocalAmount = debitLocalAmount.add(glTransDetails.getLocalAmount());
-            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                creditLocalAmount = creditLocalAmount.add(glTransDetails.getLocalAmount());
-            }
+//            //validate credit - debit = 0
+//            if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                debitLocalAmount = debitLocalAmount.add(glTransDetails.getLocalAmount());
+//            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                creditLocalAmount = creditLocalAmount.add(glTransDetails.getLocalAmount());
+//            }
 
             //create coElement
             item.setId(glTransDetails.getId());
             createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
 
         }
-        if (debitLocalAmount.compareTo(BigDecimal.ZERO) == 0 || creditLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
-        if (debitLocalAmount.add(creditLocalAmount).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
-        }
+//        if (debitLocalAmount.compareTo(BigDecimal.ZERO) == 0 || creditLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
+//        if (debitLocalAmount.add(creditLocalAmount).compareTo(BigDecimal.ZERO) != 0) {
+//            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+//        }
 
         return glTransHeader.toDTO();
     }
@@ -664,6 +664,9 @@ public class GlTransHeaderService {
 
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+        if (transCoaDTO == null) {
+            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+        }
         if (transCoaDTO.getGetAllAccount() != 1) {
             List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
             List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());

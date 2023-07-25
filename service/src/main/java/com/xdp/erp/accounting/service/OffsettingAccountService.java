@@ -81,6 +81,12 @@ public class OffsettingAccountService {
         } else {
             documentOffsettingDTO.setStatusOffsetting(0);
         }
+
+        OffsettingAccountHeader offsettingAccountHeader = offsettingHeaderRepo
+                .findByCompanyIdAndTransHeaderId(cid, documentOffsettingDTO.getTransHeaderId());
+        if (offsettingAccountHeader != null) {
+            documentOffsettingDTO.setUpdateBy(offsettingAccountHeader.getCreateBy());
+        }
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
