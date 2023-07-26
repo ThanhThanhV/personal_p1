@@ -66,11 +66,13 @@ public class ArTransHeaderService {
 
     private final GlTransHeaderRepo glTransHeaderRepo;
 
+    private final GlTransDetailsRepo glTransDetailsRepo;
+
     private final OffsettingHeaderRepo offsettingHeaderRepo;
 
     private final OffsettingItemRepo offsettingItemRepo;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -87,6 +89,7 @@ public class ArTransHeaderService {
         this.createInvoiceFormatService = createInvoiceFormatService;
         this.accountCustomerHistoryRepo = accountCustomerHistoryRepo;
         this.glTransHeaderRepo = glTransHeaderRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
     }
@@ -235,6 +238,41 @@ public class ArTransHeaderService {
 
         for (var item : listItem) {
             listDetailsIds.add(item.getId());
+        }
+
+        /**
+         * update description in ApTransHeader
+         **/
+        ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, request.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new ApTransHeader());
+        if (!apTransHeader.isNew()) {
+            apTransHeader.setDescription(request.getDescription());
+            apTransHeader.setUpdateBy(uid);
+            apTransHeaderRepo.save(apTransHeader);
+        }
+
+        /**
+         * update description in ArTransHeaderOther
+         **/
+        ArTransHeader arTransHeaderOther = repo.findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(
+                cid, request.getDocumentNumber(), id, Constants.ENTITY_ACTIVE).orElse(new ArTransHeader());
+        if (!arTransHeaderOther.isNew()) {
+            arTransHeaderOther.setDescription(request.getDescription());
+            arTransHeaderOther.setUpdateBy(uid);
+            repo.save(arTransHeaderOther);
+        }
+
+        /**
+         * update description in GlTransHeader
+         **/
+        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(
+                cid,
+                request.getDocumentNumber(),
+                Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+
+        if (!glTransHeader.isNew()) {
+            glTransHeader.setDescription(request.getDescription());
+            glTransHeader.setUpdateBy(uid);
+            glTransHeaderRepo.save(glTransHeader);
         }
 
         var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listDetailsIds);
@@ -398,6 +436,66 @@ public class ArTransHeaderService {
 
                         item.setUpdateBy(uid);
                         item = arTransDetailsRepo.save(item);
+
+                        /**
+                         * Update GlItem description
+                         */
+                        GlTransDetails glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
+                                cid, item.getId(), Constants.ENTITY_ACTIVE
+                        ).orElse(null);
+                        if (glTransDetails != null) {
+                            glTransDetails.setDescription(item.getDescription());
+                            glTransDetails.setUpdateBy(uid);
+                            glTransDetailsRepo.save(glTransDetails);
+                        }
+
+                        /**
+                         * Update ApItem description
+                         */
+                        ApTransDetails apTransDetails = apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdAndIndexAndStatus(
+                                cid, apTransHeader.getId(), item.getIndex(), Constants.ENTITY_ACTIVE
+                        ).orElse(null);
+                        if (apTransDetails != null) {
+                            apTransDetails.setDescription(item.getDescription());
+                            apTransDetails.setUpdateBy(uid);
+                            apTransDetailsRepo.save(apTransDetails);
+
+                            /**
+                             * Update GlItem description
+                             */
+                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
+                                    cid, apTransDetails.getId(), Constants.ENTITY_ACTIVE
+                            ).orElse(null);
+                            if (glTransDetails != null) {
+                                glTransDetails.setDescription(item.getDescription());
+                                glTransDetails.setUpdateBy(uid);
+                                glTransDetailsRepo.save(glTransDetails);
+                            }
+                        }
+
+                        /**
+                         * Update ArItemOther description
+                         */
+                        ArTransDetails arTransDetailsOther = arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdAndIndexAndStatus(
+                                cid, arTransHeaderOther.getId(), item.getIndex(), Constants.ENTITY_ACTIVE
+                        ).orElse(null);
+                        if (arTransDetailsOther != null) {
+                            arTransDetailsOther.setDescription(item.getDescription());
+                            arTransDetailsOther.setUpdateBy(uid);
+                            arTransDetailsRepo.save(arTransDetailsOther);
+
+                            /**
+                             * Update GlItem description
+                             */
+                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
+                                    cid, arTransHeaderOther.getId(), Constants.ENTITY_ACTIVE
+                            ).orElse(null);
+                            if (glTransDetails != null) {
+                                glTransDetails.setDescription(item.getDescription());
+                                glTransDetails.setUpdateBy(uid);
+                                glTransDetailsRepo.save(glTransDetails);
+                            }
+                        }
                     }
                 }
             }
