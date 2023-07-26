@@ -120,6 +120,7 @@ public class AccountHistoryService {
 
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
+            obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
 
@@ -313,6 +314,7 @@ public class AccountHistoryService {
 
                 obj.setCompanyId(glItem.getCompanyId());
                 obj.setCreateBy(glItem.getCreateBy());
+                obj.setUpdateBy(glItem.getCreateBy());
                 obj.setAccountId(glItem.getAccountId());
                 obj.setPeriodId(glItem.getPeriodId());
 
