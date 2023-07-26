@@ -788,6 +788,15 @@ public class ArTransHeaderService {
         if (Objects.isNull(request.getModuleId())) {
             throw new BusinessException(errorMessage("module_id_is_null"));
         }
+        if (Objects.isNull(request.getCustomerId())) {
+            throw new BusinessException(errorMessage("customer_id_is_null"));
+        }
+        if (Objects.isNull(request.getArDocType())) {
+            throw new BusinessException(errorMessage("doc_type_is_null"));
+        }
+        if (Objects.isNull(request.getCancelStatus())) {
+            throw new BusinessException(errorMessage("cancel_status_is_null"));
+        }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
             throw new BusinessException(errorMessage("posting_type_is_null"));
@@ -827,6 +836,22 @@ public class ArTransHeaderService {
                 listAccountIds.add(item.getAccountId());
             }else {
                 throw new BusinessException(errorMessage("account_id_is_null"));
+            }
+
+            if (Objects.isNull(item.getClearingStatus())) {
+                throw new BusinessException(errorMessage("clearing_status_is_null"));
+            }
+
+            if (Objects.isNull(item.getCustomerId())) {
+                throw new BusinessException(errorMessage("customer_id_is_null"));
+            }
+
+            if (Objects.isNull(item.getBlockStatus())) {
+                throw new BusinessException(errorMessage("block_status_is_null"));
+            }
+
+            if (Objects.isNull(item.getIndex())) {
+                throw new BusinessException(errorMessage("index_is_null"));
             }
         }
         List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );

@@ -835,6 +835,15 @@ public class ApTransHeaderService {
         if (Objects.isNull(request.getModuleId())) {
             throw new BusinessException(errorMessage("module_id_is_null"));
         }
+        if (Objects.isNull(request.getVendorId())) {
+            throw new BusinessException(errorMessage("vendor_id_is_null"));
+        }
+        if (Objects.isNull(request.getApDocType())) {
+            throw new BusinessException(errorMessage("doc_type_is_null"));
+        }
+        if (Objects.isNull(request.getCancelStatus())) {
+            throw new BusinessException(errorMessage("cancel_status_is_null"));
+        }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
             throw new BusinessException(errorMessage("posting_type_is_null"));
@@ -874,6 +883,22 @@ public class ApTransHeaderService {
                 listAccountIds.add(item.getAccountId());
             }else {
                 throw new BusinessException(errorMessage("account_id_is_null"));
+            }
+
+            if (Objects.isNull(item.getClearingStatus())) {
+                throw new BusinessException(errorMessage("clearing_status_is_null"));
+            }
+
+            if (Objects.isNull(item.getVendorId())) {
+                throw new BusinessException(errorMessage("vendor_id_is_null"));
+            }
+
+            if (Objects.isNull(item.getBlockStatus())) {
+                throw new BusinessException(errorMessage("block_status_is_null"));
+            }
+
+            if (Objects.isNull(item.getIndex())) {
+                throw new BusinessException(errorMessage("index_is_null"));
             }
         }
         List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
