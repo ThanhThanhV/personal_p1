@@ -106,6 +106,7 @@ public class CarryForwardService {
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -331,7 +332,6 @@ public class CarryForwardService {
                     }
 
                     var createGlTransHeader = new CreateGlTransHeader();
-                    createGlTransHeader.setCreateBy(uid);
                     createGlTransHeader.setCreateBy(uid);
                     createGlTransHeader.setUpdateBy(uid);
                     createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
