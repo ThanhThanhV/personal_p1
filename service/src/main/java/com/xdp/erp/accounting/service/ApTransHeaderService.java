@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
@@ -618,7 +619,7 @@ public class ApTransHeaderService {
     }
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
-//        validateTransactionSequence(cid, request);
+        validateTransactionRequest(cid, uid, request);
 
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, apTransHeaderDTO);
@@ -803,6 +804,112 @@ public class ApTransHeaderService {
         }
 
         return result;
+    }
+
+    private void validateTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO request) {
+        if (Objects.isNull(request.getTransactionTypeId())) {
+            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+        }
+        if (Objects.isNull(request.getDocumentTypeId())) {
+            throw new BusinessException(errorMessage("document_type_id_is_null"));
+        }
+        if (Objects.isNull(request.getExchangeRateId())) {
+            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
+        }
+        if (Objects.isNull(request.getPostingDate())) {
+            throw new BusinessException(errorMessage("posting_date_is_null"));
+        }
+        if (Objects.isNull(request.getDocDate())) {
+            throw new BusinessException(errorMessage("doc_date_is_null"));
+        }
+        if (Objects.isNull(request.getSobId())) {
+            throw new BusinessException(errorMessage("sob_id_is_null"));
+        }
+        if (Objects.isNull(request.getPeriodId())) {
+            throw new BusinessException(errorMessage("period_id_is_null"));
+        }
+        if (request.getExchangeRate() == null) {
+            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+        }
+        //moduleId
+        if (Objects.isNull(request.getModuleId())) {
+            throw new BusinessException(errorMessage("module_id_is_null"));
+        }
+        //postingType
+        if (Objects.isNull(request.getPostingType())) {
+            throw new BusinessException(errorMessage("posting_type_is_null"));
+        }else {
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
+
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    throw new BusinessException(errorMessage("period_is_not_open"));
+                }
+            }
+        }
+        //validate account
+        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+        if (transCoaDTO == null) {
+            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+        }
+        if (transCoaDTO.getGetAllAccount() != 1) {
+            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+            request.getItems().forEach(t -> {
+                if(Objects.isNull(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_null"));
+                }
+                if (!accountIds.contains(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+                }
+            });
+        }
+
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+
+        Set<Long> listAccountIds = new HashSet<Long>();
+        for (var item : request.getItems()) {
+            if(item.getAccountId() != null){
+                listAccountIds.add(item.getAccountId());
+            }else {
+                throw new BusinessException(errorMessage("account_id_is_null"));
+            }
+        }
+        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
+
+        for (var accountId : accountIds ){
+            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
+                continue;
+            } else {
+                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                    continue;
+                } else {
+                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                }
+            }
+        }
+
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (ApTransDetailDTO apItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                if (apItem.getLocalAmount() != null) {
+                    debit = debit.add(apItem.getLocalAmount());
+                }
+            } else {
+                if (apItem.getLocalAmount() != null) {
+                    credit = credit.add(apItem.getLocalAmount());
+                }
+            }
+        }
+        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
     }
 
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
