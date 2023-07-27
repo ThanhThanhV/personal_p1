@@ -34,10 +34,9 @@ dependencies {
     implementation "org.apache.poi:poi:4.1.2"
     implementation "org.springframework.boot:spring-boot-starter-quartz"
     implementation 'org.jetbrains:annotations:23.0.0'
-    // Apache POI - Main library for working with Office formats
-//    implementation 'org.apache.poi:poi:5.0.0'
 
-    // Apache POI - For working with XLSX format
-    implementation 'org.apache.poi:poi-ooxml:5.0.0'
+    implementation 'org.apache.poi:poi:5.0.0'
+    implementation group: 'org.apache.poi', name: 'poi-ooxml', version: '5.0.0'
+
     runtimeOnly "org.postgresql:postgresql"
 }

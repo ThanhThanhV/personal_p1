@@ -1,16 +1,19 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ImportGlTransError;
+import com.xdp.erp.accounting.dto.ImportGlTransResult;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
+import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.util.CellRangeAddressList;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ByteArrayResource;
@@ -29,6 +32,8 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @RequiredArgsConstructor
@@ -61,7 +66,7 @@ public class ImportTransactionService {
         List<CreateGlTransHeader> createGlTransHeaders = new ArrayList<>();
         List<DocumentTypeDTO> documentTypeDTOS = erpMdModuleService.getAllDocumentType(cid, uid);
 
-        List<ImportGlTransError> importTransError = new ArrayList<>();
+        List<ImportGlTransResult> importTransResult = new ArrayList<>();
         for (GlTransHeaderDTO glTransHeaderDTO : glTransHeaderDTOS) {
             CreateGlTransHeader createGlTransHeader = MapperUtils.map(glTransHeaderDTO, CreateGlTransHeader.class);
             List<GlTransDetailsDTO> items = glTransDetailsDTOS.stream().filter(dt -> dt.getGlTransHeaderId().equals(glTransHeaderDTO.getId()))
@@ -76,14 +81,22 @@ public class ImportTransactionService {
         }
         for (CreateGlTransHeader createGlTransHeader : createGlTransHeaders) {
             try {
-                glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                String message = validateCreateGlTransRequest(uid, createGlTransHeader);
+                ImportGlTransResult importGlTransResult = MapperUtils.map(createGlTransHeader, ImportGlTransResult.class);
+                if (ObjectUtils.isEmpty(message)) {
+                    glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                    importGlTransResult.setMessageError("Success");
+                } else {
+                    importGlTransResult.setMessageError(message);
+                }
+                importTransResult.add(importGlTransResult);
             } catch (Exception e) {
-                ImportGlTransError importGlTransError = MapperUtils.map(createGlTransHeader, ImportGlTransError.class);
-                importGlTransError.setMessageError(e.getMessage());
-                importTransError.add(importGlTransError);
+                ImportGlTransResult importGlTransResult = MapperUtils.map(createGlTransHeader, ImportGlTransResult.class);
+                importGlTransResult.setMessageError(e.getMessage());
+                importTransResult.add(importGlTransResult);
             }
         }
-        return exportExcelError(importTransError);
+        return exportExcelError(importTransResult);
     }
     private List<GlTransHeaderDTO> importTransGL(Long cid, String uid, MultipartFile inputFile) throws IOException {
         List<GlTransHeaderDTO> glTransHeaderList = new ArrayList<>();
@@ -184,12 +197,14 @@ public class ImportTransactionService {
                         break;
                 }
             }
-            glTransHeaderList.add(glTransHeaderDTO);
+            if (!ObjectUtils.isEmpty(glTransHeaderDTO.getId())) {
+                glTransHeaderList.add(glTransHeaderDTO);
+            }
         }
         return glTransHeaderList;
     }
 
-    private ResponseEntity<ByteArrayResource> exportExcelError(List<ImportGlTransError> transErrors) throws IOException {
+    private ResponseEntity<ByteArrayResource> exportExcelError(List<ImportGlTransResult> transErrors) throws IOException {
         String filename = "TransactionGl_Result.xlsx";
         Workbook workbook = getWorkbook(filename);
         createHeaderSheet(transErrors, workbook);
@@ -198,7 +213,7 @@ public class ImportTransactionService {
         return createOutputFile(workbook, filename);
     }
 
-    private void createHeaderSheet(List<ImportGlTransError> transErrors, Workbook workbook) {
+    private void createHeaderSheet(List<ImportGlTransResult> transErrors, Workbook workbook) {
         Sheet headerSheet = workbook.createSheet(HEADER_SHEET_NAME);
         Row headerRow = headerSheet.createRow(0);
         for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_HEADERS.length; col++) {
@@ -209,39 +224,39 @@ public class ImportTransactionService {
         cell.setCellValue("Error Message");
 
         int rowIdx = 1;
-        for (ImportGlTransError glTransError : transErrors) {
+        for (ImportGlTransResult glTransError : transErrors) {
             Row row = headerSheet.createRow(rowIdx++);
-            row.createCell(1).setCellValue(glTransError.getId());
-            row.createCell(2).setCellValue(glTransError.getCompanyId());
-            row.createCell(3).setCellValue(glTransError.getApprovedBy());
-            row.createCell(4).setCellValue(glTransError.getApprovedDate());
-            row.createCell(5).setCellValue(glTransError.getDescription());
-            row.createCell(6).setCellValue(glTransError.getDocDate());
-            row.createCell(7).setCellValue(glTransError.getDocumentTypeId());
-            row.createCell(8).setCellValue(glTransError.getEditFromId());
-            row.createCell(9).setCellValue(glTransError.getExchangeRate().toString());
-            row.createCell(10).setCellValue(glTransError.getExchangeRateId());
-            row.createCell(11).setCellValue(glTransError.getFiscalYearId());
-            row.createCell(12).setCellValue(glTransError.getFromCurrencyId());
-            row.createCell(13).setCellValue(glTransError.getFuncId());
-            row.createCell(14).setCellValue(glTransError.getFuncType());
-            row.createCell(15).setCellValue(glTransError.getModuleId());
-            row.createCell(16).setCellValue(glTransError.getPeriodId());
-            row.createCell(17).setCellValue(glTransError.getPostingDate());
-            row.createCell(18).setCellValue(glTransError.getPostingType());
-            row.createCell(19).setCellValue(glTransError.getReferenceDocument());
-            row.createCell(20).setCellValue(glTransError.getSalePersonId());
-            row.createCell(21).setCellValue(glTransError.getSobId());
-            row.createCell(22).setCellValue(glTransError.getTransactionStage());
-            row.createCell(23).setCellValue(glTransError.getTransactionTypeId());
-            row.createCell(24).setCellValue(glTransError.getMessageError());
+            row.createCell(0).setCellValue(setValue(glTransError.getId()));
+            row.createCell(1).setCellValue(setValue(glTransError.getCompanyId()));
+            row.createCell(2).setCellValue(setValue(glTransError.getApprovedBy()));
+            row.createCell(3).setCellValue(setValue(glTransError.getApprovedDate()));
+            row.createCell(4).setCellValue(setValue(glTransError.getDescription()));
+            row.createCell(5).setCellValue(setValue(glTransError.getDocDate()));
+            row.createCell(6).setCellValue(setValue(glTransError.getDocumentTypeId()));
+            row.createCell(7).setCellValue(setValue(glTransError.getEditFromId()));
+            row.createCell(8).setCellValue(setValue(glTransError.getExchangeRate().toString()));
+            row.createCell(9).setCellValue(setValue(glTransError.getExchangeRateId()));
+            row.createCell(10).setCellValue(setValue(glTransError.getFiscalYearId()));
+            row.createCell(11).setCellValue(setValue(glTransError.getFromCurrencyId()));
+            row.createCell(12).setCellValue(setValue(glTransError.getFuncId()));
+            row.createCell(13).setCellValue(setValue(glTransError.getFuncType()));
+            row.createCell(14).setCellValue(setValue(glTransError.getModuleId()));
+            row.createCell(15).setCellValue(setValue(glTransError.getPeriodId()));
+            row.createCell(16).setCellValue(setValue(glTransError.getPostingDate()));
+            row.createCell(17).setCellValue(setValue(glTransError.getPostingType()));
+            row.createCell(18).setCellValue(setValue(glTransError.getReferenceDocument()));
+            row.createCell(19).setCellValue(setValue(glTransError.getSalePersonId()));
+            row.createCell(20).setCellValue(setValue(glTransError.getSobId()));
+            row.createCell(21).setCellValue(setValue(glTransError.getTransactionStage()));
+            row.createCell(22).setCellValue(setValue(glTransError.getTransactionTypeId()));
+            row.createCell(23).setCellValue(setValue(ObjectUtils.isEmpty(glTransError.getMessageError()) ? "UNKNOWN ERROR" : glTransError.getMessageError()));
         }
         int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
         autosizeColumn(headerSheet , numberOfColumn);
     }
 
 
-    private Sheet createDetailSheet(List<ImportGlTransError> transErrors, Workbook workbook) {
+    private Sheet createDetailSheet(List<ImportGlTransResult> transErrors, Workbook workbook) {
         Sheet detailSheet = workbook.createSheet(DETAIL_SHEET_NAME);
         Row headerRow = detailSheet.createRow(0);
         for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_DETAILS.length; col++) {
@@ -252,17 +267,28 @@ public class ImportTransactionService {
         cell.setCellValue("Error Message");
 
         int rowIdx = 1;
-        for (ImportGlTransError glTransError : transErrors) {
-            Row row = detailSheet.createRow(rowIdx++);
+        for (ImportGlTransResult glTransError : transErrors) {
             for (GlTransDetailsDTO glTd : glTransError.getItems()) {
-                row.createCell(1).setCellValue(glTd.getId());
-                row.createCell(2).setCellValue(glTd.getAccountId());
-                row.createCell(3).setCellValue(glTd.getDescription());
-                row.createCell(4).setCellValue(glTransError.getId());
-                row.createCell(5).setCellValue((RichTextString) glTd.getLocalAmount());
-                row.createCell(6).setCellValue(glTd.getRecordType());
-                row.createCell(7).setCellValue((RichTextString) glTd.getTransactionAmount());
-                row.createCell(8).setCellValue(glTd.getReferenceItemId());
+                Row row = detailSheet.createRow(rowIdx++);
+
+                row.createCell(0).setCellValue(setValue(glTd.getId()));
+                row.createCell(1).setCellValue(setValue(glTd.getAccountId()));
+                row.createCell(2).setCellValue(setValue(glTd.getDescription()));
+                row.createCell(3).setCellValue(setValue(glTransError.getId()));
+                row.createCell(4).setCellValue(setValue(glTd.getLocalAmount()));
+                row.createCell(5).setCellValue(setValue(glTd.getRecordType()));
+                row.createCell(6).setCellValue(setValue(glTd.getTransactionAmount()));
+                row.createCell(7).setCellValue(setValue(glTd.getReferenceItemId()));
+                row.createCell(8).setCellValue(setValue(glTd.getSegment01()));
+                row.createCell(9).setCellValue(setValue(glTd.getSegment02()));
+                row.createCell(10).setCellValue(setValue(glTd.getSegment03()));
+                row.createCell(11).setCellValue(setValue(glTd.getSegment04()));
+                row.createCell(12).setCellValue(setValue(glTd.getSegment06()));
+                row.createCell(13).setCellValue(setValue(glTd.getSegment06()));
+                row.createCell(14).setCellValue(setValue(glTd.getSegment07()));
+                row.createCell(15).setCellValue(setValue(glTd.getSegment08()));
+                row.createCell(15).setCellValue(setValue(glTd.getSegment09()));
+                row.createCell(16).setCellValue(setValue(glTd.getSegment10()));
             }
         }
         int numberOfColumn = detailSheet.getRow(0).getPhysicalNumberOfCells();
@@ -373,7 +399,9 @@ public class ImportTransactionService {
                         break;
                 }
             }
-            glTransDetailsDTOS.add(glTransDetailsDTO);
+            if (!ObjectUtils.isEmpty(glTransDetailsDTO.getId())) {
+                glTransDetailsDTOS.add(glTransDetailsDTO);
+            }
         }
 
         return glTransDetailsDTOS;
@@ -469,5 +497,185 @@ public class ImportTransactionService {
 
     private String setValue(Object value) {
         return value != null ? value.toString() : "";
+    }
+
+    private String validateCreateGlTransRequest(String uid, CreateGlTransHeader request) {
+        StringBuilder message = new StringBuilder();
+        if (Objects.isNull(request.getTransactionTypeId())) {
+            message.append(errorMessage("transaction_type_id_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getDocumentTypeId())) {
+            message.append(errorMessage("document_type_id_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getExchangeRateId())) {
+            message.append(errorMessage("exchange_rate_id_is_null")).append(";");
+        }
+        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                && Objects.isNull(request.getFromCurrencyId())) {
+            message.append(errorMessage("from_currency_id_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getPostingDate())) {
+            message.append(errorMessage("posting_date_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getDocDate())) {
+            message.append(errorMessage("doc_date_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getSobId())) {
+            message.append(errorMessage("sob_id_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getPeriodId())) {
+            message.append(errorMessage("period_id_is_null")).append(";");
+        }
+        if (Objects.isNull(request.getDocumentNumber())) {
+            if (Objects.isNull(request.getInvoiceFormatId())) {
+                message.append(errorMessage("invoice_format_id_is_null")).append(";");
+            }
+        }
+        if (request.getExchangeRate() == null) {
+            message.append(errorMessage("exchange_rate_is_null")).append(";");
+        }
+        //funcTypeId
+        if (Objects.isNull(request.getFuncType())) {
+            message.append(errorMessage("func_type_id_is_null")).append(";");
+        } else {
+            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
+                message.append(errorMessage("func_id_is_not_null")).append(";");
+            }
+        }
+        //moduleId
+        if (Objects.isNull(request.getModuleId())) {
+            message.append(errorMessage("module_id_is_null")).append(";");
+        }
+        //postingType
+        if (Objects.isNull(request.getPostingType())) {
+            message.append(errorMessage("posting_type_is_null")).append(";");
+        }else {
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(request.getCompanyId(), uid, request.getPeriodId(), request.getModuleId());
+
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    message.append(errorMessage("period_is_not_open")).append(";");
+                }
+            }
+        }
+        //DocumentNumberRoot
+        if (Objects.nonNull(request.getDocumentNumberRoot())) {
+            if (Objects.isNull(request.getEditFromId())){
+                message.append(errorMessage("edit_from_id_is_null")).append(";");
+            }
+        }
+        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            if (Objects.isNull(request.getFiscalYearId())) {
+                message.append(errorMessage("fiscal_year_is_null")).append(";");
+            }
+        }
+
+
+        //validate account
+        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(request.getCompanyId(), uid, request.getSobId(), request.getTransactionTypeId());
+        if (transCoaDTO == null) {
+            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");
+        } else {
+            if (transCoaDTO.getGetAllAccount() != 1) {
+                List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(request.getCompanyId(), uid, request.getSobId(), request.getTransactionTypeId());
+                List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+                request.getItems().forEach(t -> {
+                    if(Objects.isNull(t.getAccountId())) {
+                        message.append(errorMessage("account_id_is_null")).append(";");
+                    }
+                    if (!accountIds.contains(t.getAccountId())) {
+                        message.append(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type")).append(";");
+                    }
+                });
+            }
+        }
+
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(request.getCompanyId(), uid);
+
+        Set<Long> listAccountIds = new HashSet<Long>();
+        for (var item : request.getItems()) {
+            if(item.getAccountId() != null){
+                listAccountIds.add(item.getAccountId());
+            }else {
+                message.append(errorMessage("account_id_is_null")).append(";");
+            }
+        }
+        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(request.getCompanyId(), uid, listAccountIds );
+
+        for (var accountId : accountIds ){
+            if (accountId.getReconAccountType() != null && request.getFuncType() == 0){
+                message.append(errorMessage("recon-account-is-not-posting")).append(";");
+            }
+
+            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
+                continue;
+            } else {
+                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                    continue;
+                } else {
+                    message.append(errorMessage("currency-account-not-equals-currency-transaction")).append(";");
+                }
+            }
+        }
+
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (GlTransDetailsDTO glItem : request.getItems()) {
+            if (ObjectUtils.isEmpty(glItem.getRecordType())) {
+                message.append(errorMessage("record_type_is_null")).append(";");
+            } else {
+                //validate credit - debit = 0
+                if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (glItem.getLocalAmount() != null) {
+                        debit = debit.add(glItem.getLocalAmount());
+                    }
+                } else {
+                    if (glItem.getLocalAmount() != null) {
+                        credit = credit.add(glItem.getLocalAmount());
+                    }
+                }
+            }
+        }
+        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+            message.append(errorMessage("debit_or_credit_is_zero")).append(";");
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            message.append(errorMessage("debit_and_credit_not_equal")).append(";");
+        }
+        return message.toString();
+    }
+
+    public ResponseEntity<ByteArrayResource> getTemplateGL(Long cid, String uid) throws IOException {
+        String filename = "Template_Import_GL.xlsx";
+        Workbook workbook = getWorkbook(filename);
+        createHeaderSheetExample(cid, uid, workbook);
+        createDetailSheetExample(cid, uid, workbook);
+
+        return createOutputFile(workbook, filename);
+    }
+
+    private void createHeaderSheetExample(Long cid, String uid, Workbook workbook) {
+        Sheet headerSheet = workbook.createSheet(HEADER_SHEET_NAME);
+        Row headerRow = headerSheet.createRow(0);
+        for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_HEADERS.length; col++) {
+            Cell cell = headerRow.createCell(col);
+            cell.setCellValue(HEADERS_IMPORT_TRANSACTION_HEADERS[col]);
+        }
+        Row exampleRow = headerSheet.createRow(1);
+        exampleRow.createCell(1).setCellValue(setValue(cid));
+        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
+        autosizeColumn(headerSheet , numberOfColumn);
+    }
+
+    private void createDetailSheetExample(Long cid, String uid, Workbook workbook) {
+        Sheet detailSheet = workbook.createSheet(DETAIL_SHEET_NAME);
+        Row headerRow = detailSheet.createRow(0);
+        for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_DETAILS.length; col++) {
+            Cell cell = headerRow.createCell(col);
+            cell.setCellValue(HEADERS_IMPORT_TRANSACTION_DETAILS[col]);
+        }
+        int numberOfColumn = detailSheet.getRow(0).getPhysicalNumberOfCells();
+        autosizeColumn(detailSheet , numberOfColumn);
     }
 }

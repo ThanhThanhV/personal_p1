@@ -13,6 +13,6 @@ import javax.persistence.MappedSuperclass;
 @NoArgsConstructor
 @SuperBuilder
 @MappedSuperclass
-public class ImportGlTransError extends CreateGlTransHeader {
+public class ImportGlTransResult extends CreateGlTransHeader {
     private String messageError;
 }
