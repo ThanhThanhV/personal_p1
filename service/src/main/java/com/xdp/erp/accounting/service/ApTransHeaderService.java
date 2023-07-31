@@ -495,8 +495,8 @@ public class ApTransHeaderService {
                         /**
                          * Update ArItem description
                          */
-                        ArTransDetails arTransDetails = arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdAndIndexAndStatus(
-                                cid, arTransHeader.getId(), item.getIndex(), Constants.ENTITY_ACTIVE
+                        ArTransDetails arTransDetails = arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdAndIndexItemAndStatus(
+                                cid, arTransHeader.getId(), item.getIndexItem(), Constants.ENTITY_ACTIVE
                         ).orElse(null);
                         if (arTransDetails != null) {
                             arTransDetails.setDescription(item.getDescription());
@@ -519,8 +519,8 @@ public class ApTransHeaderService {
                         /**
                          * Update ApItemOther description
                          */
-                        ApTransDetails apTransDetailsOther = apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdAndIndexAndStatus(
-                                cid, apTransHeaderOther.getId(), item.getIndex(), Constants.ENTITY_ACTIVE
+                        ApTransDetails apTransDetailsOther = apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdAndIndexItemAndStatus(
+                                cid, apTransHeaderOther.getId(), item.getIndexItem(), Constants.ENTITY_ACTIVE
                         ).orElse(null);
                         if (apTransDetailsOther != null) {
                             apTransDetailsOther.setDescription(item.getDescription());
@@ -897,7 +897,7 @@ public class ApTransHeaderService {
                 throw new BusinessException(errorMessage("block_status_is_null"));
             }
 
-            if (Objects.isNull(item.getIndex())) {
+            if (Objects.isNull(item.getIndexItem())) {
                 throw new BusinessException(errorMessage("index_is_null"));
             }
         }
