@@ -23,6 +23,10 @@ server:
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
   shutdown: graceful
 spring:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
   main:
     allow-bean-definition-overriding: true
   jackson:
