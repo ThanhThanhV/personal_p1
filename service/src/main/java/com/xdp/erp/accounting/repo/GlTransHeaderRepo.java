@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.repo;
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -172,4 +173,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("periodIds") List<Long> periodIds
             , @Param("accountIds") List<Long> accountIds
     );
+
+
+    @Query(value = "select th from GlTransHeader th where th.companyId = :cid and th.status = :status " +
+            "and th.transactionStage = :transactionStage")
+    List<GlTransHeader> getForPrepayment(Long cid, int transactionStage, int status);
 }
