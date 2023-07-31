@@ -45,9 +45,9 @@ public class ImportTransactionARService {
             "approved_date","credit_amount","customer_id","debit_amount",
             "description","doc_date", "document_type_id","due_date","exchange_rate_id","internal_transaction",
             "internal_unit","module_id","organization_id","period_id","posting_date", "posting_type","reference_document",
-            "sale_person_id","sob_id","tax_cal","term_id","trans_stage","transaction_type_id", "base_line_date",
+            "sale_person_id","sob_id","tax_cal","tax_id","term_id","trans_stage","transaction_type_id", "base_line_date",
             "exchange_rate","ar_doc_type","discount_amount","house_bank_id", "payment_amount","payment_method",
-            "sale_person_receive","from_currency_id","fiscal_year_id","is_clearing","clearing_header_id","cancel_status",
+            "sale_person_id_receive","from_currency_id","fiscal_year_id","is_clearing","clearing_header_id","cancel_status",
             "root_document_number"};
 
     private static final String[] HEADERS_IMPORT_TRANSACTION_DETAILS = {"id","account_id",
@@ -88,7 +88,8 @@ public class ImportTransactionARService {
                 String message = validateARRequest(cid, uid, createArTransHeaderDTO);
                 ImportArTransResult importArTransResult = MapperUtils.map(createArTransHeaderDTO, ImportArTransResult.class);
                 if (ObjectUtils.isEmpty(message)) {
-                    arTransHeaderService.createSingleArTransHeader(cid, uid, createArTransHeaderDTO);
+                    arTransHeaderService.create(cid, uid, createArTransHeaderDTO);
+
                     importArTransResult.setMessageError("Success");
                 } else {
                     importArTransResult.setMessageError(message);
@@ -241,9 +242,12 @@ public class ImportTransactionARService {
                         arTransHeaderDTO.setIsClearing(parseInteger(value) == 1);
                         break;
                     case 38:
-                        arTransHeaderDTO.setCancelStatus(parseInteger(value));
+                        arTransHeaderDTO.setClearingHeaderId(parseLong(value));
                         break;
                     case 39:
+                        arTransHeaderDTO.setCancelStatus(parseInteger(value));
+                        break;
+                    case 40:
                         arTransHeaderDTO.setRootDocumentNumber(value);
                         break;
                     default:
@@ -557,7 +561,7 @@ public class ImportTransactionARService {
     }
 
     public static Date parseStringToDate(String dateString) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+        SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
         try {
             return sdf.parse(dateString);
         } catch (ParseException e) {
