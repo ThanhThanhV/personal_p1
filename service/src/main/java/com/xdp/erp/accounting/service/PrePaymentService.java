@@ -195,7 +195,8 @@ public class PrePaymentService {
         Date startDate = periodDTO.getStartDate();
         Calendar calendar = constructDate(startDate);
         Date date = calendar.getTime();
-        List<PrePaymentSettingDTO> prePaymentSettingDTOList = prePaymentSettingRepo.findByDateBetweenStartAndEndDate(cid, date, periodDTO.getId());
+        List<PrePaymentSettingDTO> prePaymentSettingDTOList = prePaymentSettingRepo
+                .findByDateBetweenStartAndEndDate(cid, date, periodDTO.getId(), request.getPrepaymentId());
         Set<Long> prePaymentIds = prePaymentSettingDTOList.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.findByIds(cid, prePaymentIds);
         for (PrePaymentSettingDTO prePaymentSettingDTO : prePaymentSettingDTOList) {
