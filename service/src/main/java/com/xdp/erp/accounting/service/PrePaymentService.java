@@ -133,6 +133,14 @@ public class PrePaymentService {
 
     private void validatePrepayment(Long cid, PrePaymentRequest request) {
 
+        if (request.getReferenceRequest() != null) {
+            Long referenceId = request.getReferenceRequest().getReferenceId();
+            PrePayment prePayment = prePaymentRepo.getByReferenceId(cid, referenceId);
+            if (Objects.nonNull(prePayment)) {
+                throw new BusinessException(errorMessage("Reference-id-already-exists",
+                                prePayment.getPrepaymentCode()));
+            }
+        }
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         amtPerSetting = request.getSettingsRequest().stream()
                 .map(PrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
