@@ -363,7 +363,7 @@ public class ImportTransactionARService {
                 row.createCell(14).setCellValue(setValue(glTd.getBlockStatus()));
                 row.createCell(15).setCellValue(setValue(glTd.getIsExchangeRateDiff()));
                 row.createCell(16).setCellValue(setValue(glTd.getTransferAmount()));
-                row.createCell(17).setCellValue(setValue(glTd.getIndex()));
+                row.createCell(17).setCellValue(setValue(glTd.getIndexItem()));
             }
         }
         int numberOfColumn = detailSheet.getRow(0).getPhysicalNumberOfCells();
@@ -468,7 +468,7 @@ public class ImportTransactionARService {
                         arTransDetailsDTO.setTransferAmount(parseBigDecimal(value));
                         break;
                     case 17:
-                        arTransDetailsDTO.setIndex(parseInteger(value));
+                        arTransDetailsDTO.setIndexItem(parseInteger(value));
                         break;
                     default:
                         break;
@@ -665,7 +665,7 @@ public class ImportTransactionARService {
                 message.append(errorMessage("block_status_is_null")).append(";");
             }
 
-            if (Objects.isNull(item.getIndex())) {
+            if (Objects.isNull(item.getIndexItem())) {
                 message.append(errorMessage("index_is_null")).append(";");
             }
         }
