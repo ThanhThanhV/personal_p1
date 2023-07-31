@@ -8,4 +8,5 @@ public class AllocatePeriodRequest {
     private Long periodId;
     private Long transactionTypeId;
     private Long documentTypeId;
+    private Long prepaymentId;
 }

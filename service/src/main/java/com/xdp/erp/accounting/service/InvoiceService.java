@@ -38,6 +38,7 @@ public class  InvoiceService {
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 

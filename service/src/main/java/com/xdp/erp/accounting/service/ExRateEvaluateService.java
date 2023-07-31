@@ -126,6 +126,7 @@ public class ExRateEvaluateService {
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
         obj.setStatus(exRateDTO.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateDTO.getStatus());
 
         obj = repo.save(obj);
@@ -294,6 +295,7 @@ public class ExRateEvaluateService {
 
                 ereItem.setCompanyId(cid);
                 ereItem.setCreateBy(uid);
+                ereItem.setUpdateBy(uid);
                 ereItem.setStatus(Constants.ENTITY_ACTIVE);
 
                 ereItemRepo.save(ereItem);
@@ -382,6 +384,7 @@ public class ExRateEvaluateService {
             posting.setReEvaluateAccountId(EREHeader.getReEvaluateAccountId());
             posting.setCompanyId(cid);
             posting.setCreateBy(uid);
+            posting.setUpdateBy(uid);
             posting.setStatus(Constants.ENTITY_ACTIVE);
             posting.setLink(link);
             posting.setIsReverse(0);
@@ -420,6 +423,7 @@ public class ExRateEvaluateService {
             cancelPosting.setReEvaluateAccountId(EREHeader.getReEvaluateAccountId());
             cancelPosting.setCompanyId(cid);
             cancelPosting.setCreateBy(uid);
+            cancelPosting.setUpdateBy(uid);
             cancelPosting.setStatus(Constants.ENTITY_ACTIVE);
             cancelPosting.setLink(link);
             cancelPosting.setIsReverse(1);
@@ -445,6 +449,7 @@ public class ExRateEvaluateService {
             offSetPosting.setReEvaluateAccountId(null);
             offSetPosting.setCompanyId(cid);
             offSetPosting.setCreateBy(uid);
+            offSetPosting.setUpdateBy(uid);
             offSetPosting.setStatus(Constants.ENTITY_ACTIVE);
             offSetPosting.setLink(link);
             offSetPosting.setIsReverse(0);
@@ -477,6 +482,7 @@ public class ExRateEvaluateService {
             cancelOffSetPosting.setDescription("Cancel");
             cancelOffSetPosting.setCompanyId(cid);
             cancelOffSetPosting.setCreateBy(uid);
+            cancelOffSetPosting.setUpdateBy(uid);
             cancelOffSetPosting.setStatus(Constants.ENTITY_ACTIVE);
             cancelOffSetPosting.setLink(link);
             cancelOffSetPosting.setIsReverse(1);
@@ -764,6 +770,7 @@ public class ExRateEvaluateService {
                         var createGlTransHeader = new CreateGlTransHeader();
 
                         createGlTransHeader.setCreateBy(uid);
+                        createGlTransHeader.setUpdateBy(uid);
                         createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
                         createGlTransHeader.setApprovedBy(uid);
                         createGlTransHeader.setApprovedDate(new Date());

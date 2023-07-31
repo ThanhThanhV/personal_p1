@@ -127,6 +127,7 @@ public class AccountVendorHistoryService {
 
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
+            obj.setUpdateBy(uid);
             obj.setStatus(Constants.ENTITY_ACTIVE);
             obj = repo.save(obj);
 
@@ -455,6 +456,7 @@ public class AccountVendorHistoryService {
 
                 obj.setCompanyId(apItem.getCompanyId());
                 obj.setCreateBy(apItem.getCreateBy());
+                obj.setUpdateBy(apItem.getCreateBy());
                 obj.setAccountId(apItem.getAccountId());
                 obj.setVendorId(apItem.getVendorItemId());
                 obj.setPeriodId(apItem.getPeriodId());

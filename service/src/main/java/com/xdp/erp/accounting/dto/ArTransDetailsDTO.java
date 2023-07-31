@@ -53,6 +53,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Boolean isExchangeRateDiff;
 
+    private Integer indexItem = 0;
+
     private Long segment01 = 0L;
 
     private Long segment02 = 0L;

@@ -4,6 +4,7 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -949,6 +950,34 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<DocumentTypeDTO>  getAllDocumentType(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/document-type/list/all" );
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<DocumentTypeDTO> documentTypeDTOS = new ArrayList<>();
+        for (var rs : result) {
+            DocumentTypeDTO documentTypeDTO = MapperUtils.map(rs, DocumentTypeDTO.class);
+            documentTypeDTOS.add(documentTypeDTO);
+        }
+        return documentTypeDTOS;
+    }
 
     //-------------------------------------------------AccountForward-------------------------------------------------
 

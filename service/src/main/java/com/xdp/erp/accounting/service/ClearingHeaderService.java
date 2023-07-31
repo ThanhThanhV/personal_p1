@@ -89,6 +89,7 @@ public class ClearingHeaderService {
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -168,6 +169,7 @@ public class ClearingHeaderService {
 
             details.setCompanyId(cid);
             details.setCreateBy(uid);
+            details.setUpdateBy(uid);
             details.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
             if (details.getLocalAmount() != null) {
                 if (details.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {

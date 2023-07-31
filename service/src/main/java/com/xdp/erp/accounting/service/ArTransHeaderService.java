@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -66,11 +67,13 @@ public class ArTransHeaderService {
 
     private final GlTransHeaderRepo glTransHeaderRepo;
 
+    private final GlTransDetailsRepo glTransDetailsRepo;
+
     private final OffsettingHeaderRepo offsettingHeaderRepo;
 
     private final OffsettingItemRepo offsettingItemRepo;
 
-    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
+    public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -87,6 +90,7 @@ public class ArTransHeaderService {
         this.createInvoiceFormatService = createInvoiceFormatService;
         this.accountCustomerHistoryRepo = accountCustomerHistoryRepo;
         this.glTransHeaderRepo = glTransHeaderRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
     }
@@ -172,7 +176,7 @@ public class ArTransHeaderService {
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
-        obj.setUpdateBy(null);
+        obj.setUpdateBy(uid);
         obj.setModifiedDate(null);
         obj.setApprovedBy(null);
         obj.setApprovedDate(null);
@@ -235,6 +239,41 @@ public class ArTransHeaderService {
 
         for (var item : listItem) {
             listDetailsIds.add(item.getId());
+        }
+
+        /**
+         * update description in ApTransHeader
+         **/
+        ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, request.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new ApTransHeader());
+        if (!apTransHeader.isNew()) {
+            apTransHeader.setDescription(request.getDescription());
+            apTransHeader.setUpdateBy(uid);
+            apTransHeaderRepo.save(apTransHeader);
+        }
+
+        /**
+         * update description in ArTransHeaderOther
+         **/
+        ArTransHeader arTransHeaderOther = repo.findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(
+                cid, request.getDocumentNumber(), id, Constants.ENTITY_ACTIVE).orElse(new ArTransHeader());
+        if (!arTransHeaderOther.isNew()) {
+            arTransHeaderOther.setDescription(request.getDescription());
+            arTransHeaderOther.setUpdateBy(uid);
+            repo.save(arTransHeaderOther);
+        }
+
+        /**
+         * update description in GlTransHeader
+         **/
+        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(
+                cid,
+                request.getDocumentNumber(),
+                Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+
+        if (!glTransHeader.isNew()) {
+            glTransHeader.setDescription(request.getDescription());
+            glTransHeader.setUpdateBy(uid);
+            glTransHeaderRepo.save(glTransHeader);
         }
 
         var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listDetailsIds);
@@ -398,6 +437,66 @@ public class ArTransHeaderService {
 
                         item.setUpdateBy(uid);
                         item = arTransDetailsRepo.save(item);
+
+                        /**
+                         * Update GlItem description
+                         */
+                        GlTransDetails glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
+                                cid, item.getId(), Constants.ENTITY_ACTIVE
+                        ).orElse(null);
+                        if (glTransDetails != null) {
+                            glTransDetails.setDescription(item.getDescription());
+                            glTransDetails.setUpdateBy(uid);
+                            glTransDetailsRepo.save(glTransDetails);
+                        }
+
+                        /**
+                         * Update ApItem description
+                         */
+                        ApTransDetails apTransDetails = apTransDetailsRepo.findByCompanyIdAndApTransHeaderIdAndIndexItemAndStatus(
+                                cid, apTransHeader.getId(), item.getIndexItem(), Constants.ENTITY_ACTIVE
+                        ).orElse(null);
+                        if (apTransDetails != null) {
+                            apTransDetails.setDescription(item.getDescription());
+                            apTransDetails.setUpdateBy(uid);
+                            apTransDetailsRepo.save(apTransDetails);
+
+                            /**
+                             * Update GlItem description
+                             */
+                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
+                                    cid, apTransDetails.getId(), Constants.ENTITY_ACTIVE
+                            ).orElse(null);
+                            if (glTransDetails != null) {
+                                glTransDetails.setDescription(item.getDescription());
+                                glTransDetails.setUpdateBy(uid);
+                                glTransDetailsRepo.save(glTransDetails);
+                            }
+                        }
+
+                        /**
+                         * Update ArItemOther description
+                         */
+                        ArTransDetails arTransDetailsOther = arTransDetailsRepo.findByCompanyIdAndArTransHeaderIdAndIndexItemAndStatus(
+                                cid, arTransHeaderOther.getId(), item.getIndexItem(), Constants.ENTITY_ACTIVE
+                        ).orElse(null);
+                        if (arTransDetailsOther != null) {
+                            arTransDetailsOther.setDescription(item.getDescription());
+                            arTransDetailsOther.setUpdateBy(uid);
+                            arTransDetailsRepo.save(arTransDetailsOther);
+
+                            /**
+                             * Update GlItem description
+                             */
+                            glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
+                                    cid, arTransHeaderOther.getId(), Constants.ENTITY_ACTIVE
+                            ).orElse(null);
+                            if (glTransDetails != null) {
+                                glTransDetails.setDescription(item.getDescription());
+                                glTransDetails.setUpdateBy(uid);
+                                glTransDetailsRepo.save(glTransDetails);
+                            }
+                        }
                     }
                 }
             }
@@ -472,7 +571,7 @@ public class ArTransHeaderService {
     }
 
     public ArTransHeaderDTO create(Long cid, String uid, CreateArTransHeaderDTO request) {
-//        validateTransactionSequence(cid, request);
+        validateTransactionRequest(cid, uid, request);
 
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO);
@@ -632,6 +731,7 @@ public class ArTransHeaderService {
 
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
             coElement.setStatus(Constants.ENTITY_INACTIVE);
 
 
@@ -657,6 +757,137 @@ public class ArTransHeaderService {
         }
 
         return result;
+    }
+
+    private void validateTransactionRequest(Long cid, String uid, CreateArTransHeaderDTO request) {
+        if (Objects.isNull(request.getTransactionTypeId())) {
+            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+        }
+        if (Objects.isNull(request.getDocumentTypeId())) {
+            throw new BusinessException(errorMessage("document_type_id_is_null"));
+        }
+        if (Objects.isNull(request.getExchangeRateId())) {
+            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
+        }
+        if (Objects.isNull(request.getPostingDate())) {
+            throw new BusinessException(errorMessage("posting_date_is_null"));
+        }
+        if (Objects.isNull(request.getDocDate())) {
+            throw new BusinessException(errorMessage("doc_date_is_null"));
+        }
+        if (Objects.isNull(request.getSobId())) {
+            throw new BusinessException(errorMessage("sob_id_is_null"));
+        }
+        if (Objects.isNull(request.getPeriodId())) {
+            throw new BusinessException(errorMessage("period_id_is_null"));
+        }
+        if (request.getExchangeRate() == null) {
+            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+        }
+        //moduleId
+        if (Objects.isNull(request.getModuleId())) {
+            throw new BusinessException(errorMessage("module_id_is_null"));
+        }
+        if (Objects.isNull(request.getCustomerId())) {
+            throw new BusinessException(errorMessage("customer_id_is_null"));
+        }
+        if (Objects.isNull(request.getArDocType())) {
+            throw new BusinessException(errorMessage("doc_type_is_null"));
+        }
+        if (Objects.isNull(request.getCancelStatus())) {
+            throw new BusinessException(errorMessage("cancel_status_is_null"));
+        }
+        //postingType
+        if (Objects.isNull(request.getPostingType())) {
+            throw new BusinessException(errorMessage("posting_type_is_null"));
+        }else {
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
+
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    throw new BusinessException(errorMessage("period_is_not_open"));
+                }
+            }
+        }
+        //validate account
+        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+        if (transCoaDTO == null) {
+            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+        }
+        if (transCoaDTO.getGetAllAccount() != 1) {
+            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+            request.getItems().forEach(t -> {
+                if(Objects.isNull(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_null"));
+                }
+                if (!accountIds.contains(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+                }
+            });
+        }
+
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+
+        Set<Long> listAccountIds = new HashSet<Long>();
+        for (var item : request.getItems()) {
+            if(item.getAccountId() != null){
+                listAccountIds.add(item.getAccountId());
+            }else {
+                throw new BusinessException(errorMessage("account_id_is_null"));
+            }
+
+            if (Objects.isNull(item.getClearingStatus())) {
+                throw new BusinessException(errorMessage("clearing_status_is_null"));
+            }
+
+            if (Objects.isNull(item.getCustomerId())) {
+                throw new BusinessException(errorMessage("customer_id_is_null"));
+            }
+
+            if (Objects.isNull(item.getBlockStatus())) {
+                throw new BusinessException(errorMessage("block_status_is_null"));
+            }
+
+            if (Objects.isNull(item.getIndexItem())) {
+                throw new BusinessException(errorMessage("index_is_null"));
+            }
+        }
+        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
+
+        for (var accountId : accountIds ){
+            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
+                continue;
+            } else {
+                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                    continue;
+                } else {
+                    throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
+                }
+            }
+        }
+
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (ArTransDetailsDTO arItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                if (arItem.getLocalAmount() != null) {
+                    debit = debit.add(arItem.getLocalAmount());
+                }
+            } else {
+                if (arItem.getLocalAmount() != null) {
+                    credit = credit.add(arItem.getLocalAmount());
+                }
+            }
+        }
+        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
     }
 
     public List<ArTransHeaderDTO> createMulti(Long cid, String uid, List<CreateArTransHeaderDTO> requestDTOs) {
