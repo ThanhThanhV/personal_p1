@@ -250,17 +250,15 @@ public class CarryForwardService {
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, id));
 
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
-
+            obj.setSobId(request.getSobId());
+            obj.setTransactionTypeId(request.getTransactionTypeId());
+            obj.setDocumentTypeId(request.getDocumentTypeId());
             obj.setDocDate(request.getDocDate());
             obj.setPostingDate(request.getPostingDate());
             obj.setDescription(request.getDescription());
-
-
         } else if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             obj.setDescription(request.getDescription());
-
         }
-
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
