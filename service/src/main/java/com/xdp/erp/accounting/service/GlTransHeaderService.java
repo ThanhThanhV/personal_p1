@@ -495,6 +495,44 @@ public class GlTransHeaderService {
         return glTransHeader.toDTO();
     }
 
+    @Transactional
+    public GlTransHeaderDTO createGLForImport(Long cid, String uid, CreateGlTransHeader request,
+                                              SalePersonDTO salePersonDTO,
+                                              Set<Long> accountsRevenueCost,
+                                              Set<Long> accountsExpense) {
+
+        GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
+
+        if (request.getTransactionStage() == null) {
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        }
+        glTransHeader.setCreateBy(uid);
+        glTransHeader.setUpdateBy(uid);
+        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        glTransHeader = repo.save(glTransHeader);
+        //funcID
+        if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())){
+            glTransHeader.setFuncId(glTransHeader.getId());
+        }
+        //create invoiceFormatLog
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            glTransHeader = repo.save(glTransHeader);
+        }
+        for (GlTransDetailsDTO item : request.getItems()) {
+            item.setGlTransHeaderId(glTransHeader.getId());
+            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
+            if(hasSegment(item)) {
+                //create coElement
+                item.setId(glTransDetails.getId());
+                createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
+            }
+        }
+        return glTransHeader.toDTO();
+    }
+
     private boolean hasSegment(GlTransDetailsDTO item) {
         return item.getSegment01() != null || item.getSegment02() != null || item.getSegment03() != null
                 || item.getSegment04() != null || item.getSegment05() != null || item.getSegment06() != null

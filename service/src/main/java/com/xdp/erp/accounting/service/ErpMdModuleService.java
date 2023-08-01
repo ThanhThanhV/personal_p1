@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ExtendAccountDTO;
+import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
@@ -1225,4 +1227,96 @@ public class ErpMdModuleService {
 
         return result;
     }
+
+    public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(UserServiceURL + "/period/get-all-period");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
+        };
+
+        List<ExtendPeriodDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(),
+                HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<ExtendTransCoaDTO> getAllExtendTransCoa(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(UserServiceURL + "/trans-coa/get-extend-coa");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<ExtendTransCoaDTO> extendTransCoaDTOS = new ArrayList<>();
+        for (Map<String, Object> rs : result) {
+            ExtendTransCoaDTO extendTransCoaDTO = MapperUtils.map(rs, ExtendTransCoaDTO.class);
+            extendTransCoaDTOS.add(extendTransCoaDTO);
+        }
+        return extendTransCoaDTOS;
+    }
+
+    public List<ExtendAccountDTO> getAllExtendAccount(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(UserServiceURL + "/account/get-list-extend-account");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        List<ExtendAccountDTO> extendAccountDTOS = new ArrayList<>();
+        for (Map<String, Object> rs : result) {
+            ExtendAccountDTO extendAccountDTO = MapperUtils.map(rs, ExtendAccountDTO.class);
+            extendAccountDTOS.add(extendAccountDTO);
+        }
+        return extendAccountDTOS;
+    }
+
 }

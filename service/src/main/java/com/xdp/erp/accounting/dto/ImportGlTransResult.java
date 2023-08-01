@@ -11,8 +11,7 @@ import javax.persistence.MappedSuperclass;
 @AllArgsConstructor
 @Data
 @NoArgsConstructor
-@SuperBuilder
-@MappedSuperclass
-public class ImportGlTransResult extends CreateGlTransHeader {
+public class ImportGlTransResult {
+    private Long glTransId;
     private String messageError;
 }

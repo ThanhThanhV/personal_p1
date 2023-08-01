@@ -745,18 +745,25 @@ public class ArTransHeaderService {
                     }
                     transDetail = arTransDetailsRepo.save(transDetail);
 
-                    if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
-                        coElement.setTransactionItemId(transDetail.getId());
-                        coElementRepo.save(coElement);
+                    if (hasCoElement(coElementDTO)) {
+                        if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
+                            coElement.setTransactionItemId(transDetail.getId());
+                            coElementRepo.save(coElement);
+                        }
                     }
-
                 }
             }
-
-
         }
 
         return result;
+    }
+
+    private boolean hasCoElement(CoElementDTO coElementDTO) {
+        return coElementDTO.getSegment01() != null || coElementDTO.getSegment02() != null ||
+                coElementDTO.getSegment03() != null || coElementDTO.getSegment04() != null ||
+                coElementDTO.getSegment05() != null || coElementDTO.getSegment06() != null ||
+                coElementDTO.getSegment07() != null || coElementDTO.getSegment08() != null ||
+                coElementDTO.getSegment09() != null || coElementDTO.getSegment10() != null;
     }
 
     private void validateTransactionRequest(Long cid, String uid, CreateArTransHeaderDTO request) {

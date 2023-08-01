@@ -54,7 +54,8 @@ public class ImportTransactionARService {
     private static final String[] HEADERS_IMPORT_TRANSACTION_DETAILS = {"id","account_id",
             "ar_trans_header_id","base_amount","description","local_amount","record_type","customer_id","clearing_status",
             "document_number_header", "vendor_id", "due_date", "reference_item_id", "is_money", "block_status",
-            "is_exchange_rate_diff", "transfer_amount", "index"};
+            "is_exchange_rate_diff", "transfer_amount", "index", "segment01", "segment02", "segment03", "segment04", "segment05", "segment06",
+            "segment07", "segment08", "segment09", "segment10"};
 
     private static final String HEADER_SHEET_NAME = "ar_trans_header";
 
@@ -452,6 +453,36 @@ public class ImportTransactionARService {
                         break;
                     case 17:
                         arTransDetailsDTO.setIndexItem(parseInteger(value));
+                        break;
+                    case 18:
+                        arTransDetailsDTO.setSegment01(parseLong(value));
+                        break;
+                    case 19:
+                        arTransDetailsDTO.setSegment02(parseLong(value));
+                        break;
+                    case 20:
+                        arTransDetailsDTO.setSegment03(parseLong(value));
+                        break;
+                    case 21:
+                        arTransDetailsDTO.setSegment04(parseLong(value));
+                        break;
+                    case 22:
+                        arTransDetailsDTO.setSegment05(parseLong(value));
+                        break;
+                    case 23:
+                        arTransDetailsDTO.setSegment06(parseLong(value));
+                        break;
+                    case 24:
+                        arTransDetailsDTO.setSegment07(parseLong(value));
+                        break;
+                    case 25:
+                        arTransDetailsDTO.setSegment08(parseLong(value));
+                        break;
+                    case 26:
+                        arTransDetailsDTO.setSegment09(parseLong(value));
+                        break;
+                    case 27:
+                        arTransDetailsDTO.setSegment10(parseLong(value));
                         break;
                     default:
                         break;
