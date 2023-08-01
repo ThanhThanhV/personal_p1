@@ -366,18 +366,17 @@ public class PrePaymentService {
 
     private BigDecimal calculateAllocationPerPeriod(PrePayment prePayment, Calendar calendar, PrePaymentSettingDTO prePaymentSettingDTO) {
         int allocationDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
-        Date date = new Date();
-        BigDecimal allocationPerDay = prePaymentSettingDTO.getAmtReceived().divide(BigDecimal.valueOf(prePaymentSettingDTO.getDaysAllotted()), 0, RoundingMode.UP);
+        Date date = calendar.getTime();
+        BigDecimal allocationPerDay = prePaymentSettingDTO.getAmtReceived().divide(BigDecimal.valueOf(prePaymentSettingDTO.getDaysAllotted()), 0, RoundingMode.HALF_UP);
         if (prePayment.getStartDate().getMonth() == date.getMonth() && prePayment.getStartDate().getYear() == date.getYear()) {
             Date prepaymentDate = prePayment.getStartDate();
             calendar.setTime(prepaymentDate);
             int currentDay = calendar.get(Calendar.DAY_OF_MONTH);
-            allocationDays = allocationDays - currentDay;
+            allocationDays = (allocationDays - currentDay) + 1;
         } else if (prePayment.getEndDate().getMonth() == date.getMonth() && prePayment.getEndDate().getYear() == date.getYear()) {
             Date prepaymentDate = prePayment.getEndDate();
             calendar.setTime(prepaymentDate);
-            int currentDay = calendar.get(Calendar.DAY_OF_MONTH);
-            allocationDays = currentDay;
+            allocationDays = calendar.get(Calendar.DAY_OF_MONTH);
         }
         BigDecimal result = allocationPerDay.multiply(BigDecimal.valueOf(allocationDays));
         return result;
