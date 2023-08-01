@@ -3,10 +3,7 @@ package com.xdp.erp.accounting.utils;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.DataFormatter;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.core.io.ByteArrayResource;
@@ -63,6 +60,10 @@ public class ExcelCommon {
     }
 
     public static String getDataFromCellString(DataFormatter formatter, Cell cell) {
+        if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
+            SimpleDateFormat dateFormat = new SimpleDateFormat("MM/dd/yyyy"); // Change the format as needed
+            return dateFormat.format(cell.getDateCellValue());
+        }
         String data = formatter.formatCellValue(cell).trim();
         return data.length() == 0 ? "" : data;
     }
