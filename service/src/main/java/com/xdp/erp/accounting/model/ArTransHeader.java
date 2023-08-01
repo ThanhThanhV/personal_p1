@@ -171,6 +171,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
                 .build();
 
     }
@@ -242,7 +244,6 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .customerId(request.getCustomerId())
                 .termId(request.getTermId())
                 .houseBankId(request.getHouseBankId())
@@ -283,6 +284,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .version(request.getVersion())
+                .fromCurrencyId(request.getFromCurrencyId())
+                .fiscalYearId(request.getFiscalYearId())
                 .build();
     }
 

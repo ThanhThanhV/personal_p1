@@ -53,7 +53,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Boolean isExchangeRateDiff;
 
-    private Integer index = 0;
+    private Integer indexItem = 0;
 
     private Long segment01 = 0L;
 

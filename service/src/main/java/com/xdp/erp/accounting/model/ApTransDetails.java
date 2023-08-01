@@ -82,7 +82,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private Long customerId;
 
     @Column
-    private Integer index;
+    private Integer indexItem;
 
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
@@ -103,7 +103,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
-                .index(request.getIndex())
+                .indexItem(request.getIndexItem())
                 .build();
 
     }
@@ -133,7 +133,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
-                .index(request.getIndex())
+                .indexItem(request.getIndexItem())
                 .build();
 
     }

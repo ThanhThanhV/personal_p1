@@ -423,6 +423,12 @@ public class GlTransHeaderService {
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
 
+        return createGeneralLedgerWithoutValid(cid, uid, request);
+    }
+
+    @Transactional
+    public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request) {
+
         //create transaction header
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
@@ -476,37 +482,24 @@ public class GlTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
-
-
-        //create glTransDetails
-
-//        BigDecimal debitLocalAmount = BigDecimal.ZERO;
-//        BigDecimal creditLocalAmount = BigDecimal.ZERO;
-
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
 
-//            //validate credit - debit = 0
-//            if(glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                debitLocalAmount = debitLocalAmount.add(glTransDetails.getLocalAmount());
-//            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                creditLocalAmount = creditLocalAmount.add(glTransDetails.getLocalAmount());
-//            }
-
-            //create coElement
-            item.setId(glTransDetails.getId());
-            createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
-
+            if(hasSegment(item)) {
+                //create coElement
+                item.setId(glTransDetails.getId());
+                createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
+            }
         }
-//        if (debitLocalAmount.compareTo(BigDecimal.ZERO) == 0 || creditLocalAmount.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
-//        if (debitLocalAmount.add(creditLocalAmount).compareTo(BigDecimal.ZERO) != 0) {
-//            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
-//        }
-
         return glTransHeader.toDTO();
+    }
+
+    private boolean hasSegment(GlTransDetailsDTO item) {
+        return item.getSegment01() != null || item.getSegment02() != null || item.getSegment03() != null
+                || item.getSegment04() != null || item.getSegment05() != null || item.getSegment06() != null
+                || item.getSegment07() != null || item.getSegment08() != null || item.getSegment09() != null
+                || item.getSegment10() != null;
     }
 
     private GlTransDetails createTransDetail(Long cid, String uid, Integer postingType,

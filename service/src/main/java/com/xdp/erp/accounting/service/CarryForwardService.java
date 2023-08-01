@@ -14,6 +14,7 @@ import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.erp.md.share.dto.CarryForwardItemDTO;
 import com.xdp.erp.md.share.dto.ExchangeRateDTO;
+import com.xdp.erp.md.share.dto.TransactionTypeDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -69,9 +70,9 @@ public class CarryForwardService {
     public CarryForwardDTO create(Long cid, String uid, CarryForwardDTO request) {
 
         CarryForward obj = CarryForward.of(cid, uid, request);
-
         var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
 
+        validCarryForward(cid, uid, request);
         if (request.getCarryForwardStage() == null) {
             obj.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         } else {
@@ -119,6 +120,13 @@ public class CarryForwardService {
 
         return obj.toDTO();
 
+    }
+
+    private void validCarryForward(Long cid, String uid, CarryForwardDTO request) {
+        List<TransactionTypeDTO> transactionTypeDTOS = erpMdModuleService.getTransactionTypeBySobId(cid, uid, request.getSobId());
+        if (transactionTypeDTOS.stream().noneMatch(t -> t.getId().equals(request.getTransactionTypeId()))) {
+            throw new BusinessException(errorMessage("transaction-type-not-found-in-sob"));
+        }
     }
 
     public List<CarryForwardDTO> createMulti(Long cid, String uid, List<CarryForwardDTO> carryForwardDTOS) {
@@ -248,6 +256,7 @@ public class CarryForwardService {
 
 //        valid(cid, request);
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, id));
+        validCarryForward(cid, uid, request);
 
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             obj.setSobId(request.getSobId());
