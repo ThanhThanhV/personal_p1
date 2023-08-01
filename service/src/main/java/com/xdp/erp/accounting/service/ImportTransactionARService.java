@@ -134,7 +134,7 @@ public class ImportTransactionARService {
                         arTransHeaderDTO.setId(parseLong(value));
                         break;
                     case 1:
-                        arTransHeaderDTO.setCompanyId(parseLong(value));
+                        arTransHeaderDTO.setCompanyId(cid);
                         break;
                     case 2:
                         arTransHeaderDTO.setApprovedBy(value);
