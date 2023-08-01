@@ -133,6 +133,14 @@ public class PrePaymentService {
 
     private void validatePrepayment(Long cid, PrePaymentRequest request) {
 
+        if (request.getReferenceRequest() != null) {
+            Long referenceId = request.getReferenceRequest().getReferenceId();
+            PrePayment prePayment = prePaymentRepo.getByReferenceId(cid, referenceId);
+            if (Objects.nonNull(prePayment)) {
+                throw new BusinessException(errorMessage("Reference-id-already-exists",
+                                prePayment.getPrepaymentCode()));
+            }
+        }
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         amtPerSetting = request.getSettingsRequest().stream()
                 .map(PrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
@@ -187,7 +195,8 @@ public class PrePaymentService {
         Date startDate = periodDTO.getStartDate();
         Calendar calendar = constructDate(startDate);
         Date date = calendar.getTime();
-        List<PrePaymentSettingDTO> prePaymentSettingDTOList = prePaymentSettingRepo.findByDateBetweenStartAndEndDate(cid, date, periodDTO.getId());
+        List<PrePaymentSettingDTO> prePaymentSettingDTOList = prePaymentSettingRepo
+                .findByDateBetweenStartAndEndDate(cid, date, periodDTO.getId(), request.getPrepaymentId());
         Set<Long> prePaymentIds = prePaymentSettingDTOList.stream().map(PrePaymentSettingDTO::getPrePaymentId).collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.findByIds(cid, prePaymentIds);
         for (PrePaymentSettingDTO prePaymentSettingDTO : prePaymentSettingDTOList) {

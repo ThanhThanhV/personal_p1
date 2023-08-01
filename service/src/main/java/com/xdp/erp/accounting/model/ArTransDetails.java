@@ -78,7 +78,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private Long vendorId;
 
     @Column
-    private Integer index;
+    private Integer indexItem;
 
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
@@ -99,7 +99,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
-                .index(request.getIndex())
+                .indexItem(request.getIndexItem())
                 .build();
 
     }
@@ -131,7 +131,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
-                .index(request.getIndex())
+                .indexItem(request.getIndexItem())
                 .build();
     }
 
