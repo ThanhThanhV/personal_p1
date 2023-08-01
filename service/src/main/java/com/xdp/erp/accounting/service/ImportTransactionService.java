@@ -36,13 +36,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.ExcelCommon.*;
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @RequiredArgsConstructor
 public class ImportTransactionService {
 
-    private Logger logger = org.slf4j.LoggerFactory.getLogger(ImportTransactionService.class);
+    private final Logger logger = org.slf4j.LoggerFactory.getLogger(ImportTransactionService.class);
 
     private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id", "company_id","approved_by",
             "approved_date","description","doc_date","document_type_id",
@@ -333,20 +334,6 @@ public class ImportTransactionService {
         autosizeColumn(detailSheet , numberOfColumn);
     }
 
-    public ResponseEntity<ByteArrayResource> createOutputFile(Workbook workbook, String fileName) throws IOException {
-        try {
-            ByteArrayOutputStream stream = new ByteArrayOutputStream();
-            HttpHeaders header = new HttpHeaders();
-            header.setContentType(new MediaType("application", "force-download"));
-            header.set(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=" + fileName);
-            workbook.write(stream);
-            return new ResponseEntity<>(new ByteArrayResource(stream.toByteArray()),
-                    header, HttpStatus.CREATED);
-        } catch (Exception e) {
-            throw e;
-        }
-    }
-
     private List<GlTransDetailsDTO> importTransDetailGl(Long cid, String uid, MultipartFile inputFile) throws IOException {
         List<GlTransDetailsDTO> glTransDetailsDTOS = new ArrayList<>();
 
@@ -442,94 +429,6 @@ public class ImportTransactionService {
         }
 
         return glTransDetailsDTOS;
-    }
-
-
-    public void autosizeColumn(Sheet sheet, int lastColumn) {
-        Workbook workbook = sheet.getWorkbook();
-
-        if (workbook instanceof HSSFWorkbook) {
-            HSSFSheet hssfSheet = (HSSFSheet) sheet;
-            for (int columnIndex = 0; columnIndex < lastColumn; columnIndex++) {
-                hssfSheet.autoSizeColumn(columnIndex);
-            }
-        } else if (workbook instanceof XSSFWorkbook) {
-            XSSFSheet xssfSheet = (XSSFSheet) sheet;
-            for (int columnIndex = 0; columnIndex < lastColumn; columnIndex++) {
-                xssfSheet.autoSizeColumn(columnIndex);
-            }
-        } else {
-            throw new IllegalArgumentException("Workbook type not supported");
-        }
-    }
-    public Workbook getWorkbook(String excelFilePath) throws IOException {
-        Workbook workbook = null;
-
-        if (excelFilePath.endsWith("xlsx")) {
-            workbook = new XSSFWorkbook();
-        } else if (excelFilePath.endsWith("xls")) {
-            workbook = new HSSFWorkbook();
-        } else {
-            throw new IllegalArgumentException("The specified file is not Excel file");
-        }
-
-        return workbook;
-    }
-    private void checkHeader(Sheet sheet, String[] HEADERS){
-        for (int col = 0; col < sheet.getRow(0).getPhysicalNumberOfCells(); col++) {
-            if (!HEADERS[col].equals(sheet.getRow(0).getCell(col).toString())) {
-                throw new BusinessException("Header "+sheet.getRow(0).getCell(col).toString()+"is different with "+HEADERS[col]);
-            }
-        }
-    }
-
-    public String getDataFromCellString(DataFormatter formatter, Cell cell) {
-        String data = formatter.formatCellValue(cell).trim();
-        return data.length() == 0 ? "" : data;
-    }
-
-    private BigDecimal parseBigDecimal(String strValue) {
-        BigDecimal value;
-        try {
-            value = BigDecimal.valueOf(parseLong(strValue));
-        } catch (Exception e) {
-            value = null;
-        }
-        return value;
-    }
-
-    private Long parseLong(String strValue) {
-        Long value;
-        try {
-            value = Long.parseLong(strValue);
-        } catch (Exception e) {
-            value = null;
-        }
-        return value;
-    }
-
-    private Integer parseInteger(String strValue) {
-        Integer value;
-        try {
-            value = Integer.parseInt(strValue);
-        } catch (Exception e) {
-            value = null;
-        }
-        return value;
-    }
-
-    public static Date parseStringToDate(String dateString) {
-        SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
-        try {
-            return sdf.parse(dateString);
-        } catch (ParseException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    private String setValue(Object value) {
-        return value != null ? value.toString() : "";
     }
 
     private String validateCreateGlTransRequest(String uid, CreateGlTransHeader request) {
