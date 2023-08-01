@@ -117,8 +117,6 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long version;
 
-    private Long companyId;
-
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 

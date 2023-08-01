@@ -42,7 +42,7 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 public class ImportTransactionARService {
 
 
-    private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id", "company_id","approved_by",
+    private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id","approved_by",
             "approved_date","credit_amount","customer_id","debit_amount",
             "description","doc_date", "document_type_id","due_date","exchange_rate_id","internal_transaction",
             "internal_unit","module_id","organization_id","period_id","posting_date", "posting_type","reference_document",
@@ -134,121 +134,118 @@ public class ImportTransactionARService {
                         arTransHeaderDTO.setId(parseLong(value));
                         break;
                     case 1:
-                        arTransHeaderDTO.setCompanyId(cid);
-                        break;
-                    case 2:
                         arTransHeaderDTO.setApprovedBy(value);
                         break;
-                    case 3:
+                    case 2:
                         arTransHeaderDTO.setApprovedDate(parseStringToDate(value));
                         break;
-                    case 4:
+                    case 3:
                         arTransHeaderDTO.setCreditAmount(parseBigDecimal(value));
                         break;
-                    case 5:
+                    case 4:
                         arTransHeaderDTO.setCustomerId(parseLong(value));
                         break;
-                    case 6:
+                    case 5:
                         arTransHeaderDTO.setDebitAmount(parseBigDecimal(value));
                         break;
-                    case 7:
+                    case 6:
                         arTransHeaderDTO.setDescription(value);
                         break;
-                    case 8:
+                    case 7:
                         arTransHeaderDTO.setDocDate(parseStringToDate(value));
                         break;
-                    case 9:
+                    case 8:
                         arTransHeaderDTO.setDocumentTypeId(parseLong(value));
                         break;
-                    case 10:
+                    case 9:
                         arTransHeaderDTO.setDueDate(parseStringToDate(value));
                         break;
-                    case 11:
+                    case 10:
                         arTransHeaderDTO.setExchangeRateId(parseLong(value));
                         break;
-                    case 12:
+                    case 11:
                         arTransHeaderDTO.setInternalTransaction(parseInteger(value));
                         break;
-                    case 13:
+                    case 12:
                         arTransHeaderDTO.setInternalUnit(parseLong(value));
                         break;
-                    case 14:
+                    case 13:
                         arTransHeaderDTO.setModuleId(parseLong(value));
                         break;
-                    case 15:
+                    case 14:
                         arTransHeaderDTO.setOrganizationId(parseLong(value));
                         break;
-                    case 16:
+                    case 15:
                         arTransHeaderDTO.setPeriodId(parseLong(value));
                         break;
-                    case 17:
+                    case 16:
                         arTransHeaderDTO.setPostingDate(parseStringToDate(value));
                         break;
-                    case 18:
+                    case 17:
                         arTransHeaderDTO.setPostingType(parseInteger(value));
                         break;
-                    case 19:
+                    case 18:
                         arTransHeaderDTO.setReferenceDocument(value);
                         break;
-                    case 20:
+                    case 19:
                         arTransHeaderDTO.setSalePersonId(parseLong(value));
                         break;
-                    case 21:
+                    case 20:
                         arTransHeaderDTO.setSobId(parseLong(value));
                         break;
-                    case 22:
+                    case 21:
                         arTransHeaderDTO.setTaxCal(parseInteger(value));
                         break;
-                    case 23:
+                    case 22:
                         arTransHeaderDTO.setTaxId(parseLong(value));
                         break;
-                    case 24:
+                    case 23:
                         arTransHeaderDTO.setTermId(parseLong(value));
-                    case 25:
+                    case 24:
                         arTransHeaderDTO.setTransStage(parseInteger(value));
                         break;
-                    case 26:
+                    case 25:
                         arTransHeaderDTO.setTransactionTypeId(parseLong(value));
                         break;
-                    case 27:
+                    case 26:
                         arTransHeaderDTO.setBaseLineDate(parseStringToDate(value));
                         break;
-                    case 28:
+                    case 27:
                         arTransHeaderDTO.setExchangeRate(parseBigDecimal(value));
                         break;
-                    case 29:
+                    case 28:
                         arTransHeaderDTO.setArDocType(parseInteger(value));
                         break;
-                    case 30:
+                    case 29:
                         arTransHeaderDTO.setDiscountAmount(parseBigDecimal(value));
                         break;
-                    case 31:
+                    case 30:
                         arTransHeaderDTO.setHouseBankId(parseLong(value));
                         break;
-                    case 32:
+                    case 31:
                         arTransHeaderDTO.setPaymentAmount(parseBigDecimal(value));
                         break;
-                    case 33:
+                    case 32:
                         arTransHeaderDTO.setPaymentMethod(parseInteger(value));
                         break;
-                    case 34:
+                    case 33:
                         arTransHeaderDTO.setSalePersonIdReceive(parseLong(value));
                         break;
-                    case 35:
+                    case 34:
                         arTransHeaderDTO.setFromCurrencyId(parseLong(value));
-                    case 36:
+                    case 35:
                         arTransHeaderDTO.setFiscalYearId(parseLong(value));
                         break;
-                    case 37:
+                    case 36:
                         arTransHeaderDTO.setIsClearing(parseInteger(value) == 1);
                         break;
-                    case 38:
+                    case 37:
                         arTransHeaderDTO.setClearingHeaderId(parseLong(value));
                         break;
-                    case 39:
+                    case 38:
                         arTransHeaderDTO.setCancelStatus(parseInteger(value));
                         break;
-                    case 40:
+                    case 39:
                         arTransHeaderDTO.setRootDocumentNumber(value);
                         break;
                     default:
@@ -285,47 +282,46 @@ public class ImportTransactionARService {
         for (ImportArTransResult glTransError : transErrors) {
             Row row = headerSheet.createRow(rowIdx++);
             row.createCell(0).setCellValue(setValue(glTransError.getId()));
-            row.createCell(1).setCellValue(setValue(glTransError.getCompanyId()));
-            row.createCell(2).setCellValue(setValue(glTransError.getApprovedBy()));
-            row.createCell(3).setCellValue(setValue(glTransError.getApprovedDate()));
-            row.createCell(4).setCellValue(setValue(glTransError.getCreditAmount()));
-            row.createCell(5).setCellValue(setValue(glTransError.getCustomerId()));
-            row.createCell(6).setCellValue(setValue(glTransError.getDebitAmount()));
-            row.createCell(7).setCellValue(setValue(glTransError.getDescription()));
-            row.createCell(8).setCellValue(setValue(glTransError.getDocDate()));
-            row.createCell(9).setCellValue(setValue(glTransError.getDocumentTypeId()));
-            row.createCell(10).setCellValue(setValue(glTransError.getDueDate()));
-            row.createCell(11).setCellValue(setValue(glTransError.getExchangeRateId()));
-            row.createCell(12).setCellValue(setValue(glTransError.getInternalTransaction()));
-            row.createCell(13).setCellValue(setValue(glTransError.getInternalUnit()));
-            row.createCell(14).setCellValue(setValue(glTransError.getModuleId()));
-            row.createCell(15).setCellValue(setValue(glTransError.getOrganizationId()));
-            row.createCell(16).setCellValue(setValue(glTransError.getPeriodId()));
-            row.createCell(17).setCellValue(setValue(glTransError.getPostingDate()));
-            row.createCell(18).setCellValue(setValue(glTransError.getPostingType()));
-            row.createCell(19).setCellValue(setValue(glTransError.getReferenceDocument()));
-            row.createCell(20).setCellValue(setValue(glTransError.getSalePersonId()));
-            row.createCell(21).setCellValue(setValue(glTransError.getSobId()));
-            row.createCell(22).setCellValue(setValue(glTransError.getTaxCal()));
-            row.createCell(23).setCellValue(setValue(glTransError.getTaxId()));
-            row.createCell(24).setCellValue(setValue(glTransError.getTermId()));
-            row.createCell(25).setCellValue(setValue(glTransError.getTransStage()));
-            row.createCell(26).setCellValue(setValue(glTransError.getTransactionTypeId()));
-            row.createCell(27).setCellValue(setValue(glTransError.getBaseLineDate()));
-            row.createCell(28).setCellValue(setValue(glTransError.getExchangeRate()));
-            row.createCell(29).setCellValue(setValue(glTransError.getArDocType()));
-            row.createCell(30).setCellValue(setValue(glTransError.getDiscountAmount()));
-            row.createCell(31).setCellValue(setValue(glTransError.getHouseBankId()));
-            row.createCell(32).setCellValue(setValue(glTransError.getPaymentAmount()));
-            row.createCell(33).setCellValue(setValue(glTransError.getPaymentMethod()));
-            row.createCell(34).setCellValue(setValue(glTransError.getSalePersonIdReceive()));
-            row.createCell(35).setCellValue(setValue(glTransError.getFromCurrencyId()));
-            row.createCell(36).setCellValue(setValue(glTransError.getFiscalYearId()));
-            row.createCell(37).setCellValue(setValue(glTransError.getIsClearing()));
-            row.createCell(38).setCellValue(setValue(glTransError.getClearingHeaderId()));
-            row.createCell(39).setCellValue(setValue(glTransError.getCancelStatus()));
-            row.createCell(40).setCellValue(setValue(glTransError.getRootDocumentNumber()));
-            row.createCell(41).setCellValue(setValue(ObjectUtils.isEmpty(glTransError.getMessageError()) ? "UNKNOWN ERROR" : glTransError.getMessageError()));
+            row.createCell(1).setCellValue(setValue(glTransError.getApprovedBy()));
+            row.createCell(2).setCellValue(setValue(glTransError.getApprovedDate()));
+            row.createCell(3).setCellValue(setValue(glTransError.getCreditAmount()));
+            row.createCell(4).setCellValue(setValue(glTransError.getCustomerId()));
+            row.createCell(5).setCellValue(setValue(glTransError.getDebitAmount()));
+            row.createCell(6).setCellValue(setValue(glTransError.getDescription()));
+            row.createCell(7).setCellValue(setValue(glTransError.getDocDate()));
+            row.createCell(8).setCellValue(setValue(glTransError.getDocumentTypeId()));
+            row.createCell(9).setCellValue(setValue(glTransError.getDueDate()));
+            row.createCell(10).setCellValue(setValue(glTransError.getExchangeRateId()));
+            row.createCell(11).setCellValue(setValue(glTransError.getInternalTransaction()));
+            row.createCell(12).setCellValue(setValue(glTransError.getInternalUnit()));
+            row.createCell(13).setCellValue(setValue(glTransError.getModuleId()));
+            row.createCell(14).setCellValue(setValue(glTransError.getOrganizationId()));
+            row.createCell(15).setCellValue(setValue(glTransError.getPeriodId()));
+            row.createCell(16).setCellValue(setValue(glTransError.getPostingDate()));
+            row.createCell(17).setCellValue(setValue(glTransError.getPostingType()));
+            row.createCell(18).setCellValue(setValue(glTransError.getReferenceDocument()));
+            row.createCell(19).setCellValue(setValue(glTransError.getSalePersonId()));
+            row.createCell(20).setCellValue(setValue(glTransError.getSobId()));
+            row.createCell(21).setCellValue(setValue(glTransError.getTaxCal()));
+            row.createCell(22).setCellValue(setValue(glTransError.getTaxId()));
+            row.createCell(23).setCellValue(setValue(glTransError.getTermId()));
+            row.createCell(24).setCellValue(setValue(glTransError.getTransStage()));
+            row.createCell(25).setCellValue(setValue(glTransError.getTransactionTypeId()));
+            row.createCell(26).setCellValue(setValue(glTransError.getBaseLineDate()));
+            row.createCell(27).setCellValue(setValue(glTransError.getExchangeRate()));
+            row.createCell(28).setCellValue(setValue(glTransError.getArDocType()));
+            row.createCell(29).setCellValue(setValue(glTransError.getDiscountAmount()));
+            row.createCell(30).setCellValue(setValue(glTransError.getHouseBankId()));
+            row.createCell(31).setCellValue(setValue(glTransError.getPaymentAmount()));
+            row.createCell(32).setCellValue(setValue(glTransError.getPaymentMethod()));
+            row.createCell(33).setCellValue(setValue(glTransError.getSalePersonIdReceive()));
+            row.createCell(34).setCellValue(setValue(glTransError.getFromCurrencyId()));
+            row.createCell(35).setCellValue(setValue(glTransError.getFiscalYearId()));
+            row.createCell(36).setCellValue(setValue(glTransError.getIsClearing()));
+            row.createCell(37).setCellValue(setValue(glTransError.getClearingHeaderId()));
+            row.createCell(38).setCellValue(setValue(glTransError.getCancelStatus()));
+            row.createCell(39).setCellValue(setValue(glTransError.getRootDocumentNumber()));
+            row.createCell(40).setCellValue(setValue(ObjectUtils.isEmpty(glTransError.getMessageError()) ? "UNKNOWN ERROR" : glTransError.getMessageError()));
         }
         int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
         autosizeColumn(headerSheet , numberOfColumn);

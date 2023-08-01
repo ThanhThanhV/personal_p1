@@ -45,7 +45,7 @@ public class ImportTransactionService {
 
     private final Logger logger = org.slf4j.LoggerFactory.getLogger(ImportTransactionService.class);
 
-    private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id", "company_id","approved_by",
+    private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id","approved_by",
             "approved_date","description","doc_date","document_type_id",
             "edit_from_id","exchange_rate","exchange_rate_id", "fiscal_year_id","from_currency_id","func_id","func_type",
             "module_id","period_id","posting_date","posting_type","reference_document", "sale_person_id",
@@ -112,7 +112,7 @@ public class ImportTransactionService {
     private void processChunk(Long cid, String uid, List<CreateGlTransHeader> chunk, List<ImportGlTransResult> glTransResults) {
         for (CreateGlTransHeader createGlTransHeader : chunk) {
             try {
-                String message = validateCreateGlTransRequest(uid, createGlTransHeader);
+                String message = validateCreateGlTransRequest(cid, uid, createGlTransHeader);
                 ImportGlTransResult importGlTransResult = MapperUtils.map(createGlTransHeader, ImportGlTransResult.class);
                 if (ObjectUtils.isEmpty(message)) {
                     glTransHeaderService.createGeneralLedgerWithoutValid(cid, uid, createGlTransHeader);
@@ -167,69 +167,66 @@ public class ImportTransactionService {
                         glTransHeaderDTO.setId(parseLong(value));
                         break;
                     case 1:
-                        glTransHeaderDTO.setCompanyId(cid);
-                        break;
-                    case 2:
                         glTransHeaderDTO.setApprovedBy(value);
                         break;
-                    case 3:
+                    case 2:
                         glTransHeaderDTO.setApprovedDate(parseStringToDate(value));
                         break;
-                    case 4:
+                    case 3:
                         glTransHeaderDTO.setDescription(value);
                         break;
-                    case 5:
+                    case 4:
                         glTransHeaderDTO.setDocDate(parseStringToDate(value));
                         break;
-                    case 6:
+                    case 5:
                         glTransHeaderDTO.setDocumentTypeId(parseLong(value));
                         break;
-                    case 7:
+                    case 6:
                         glTransHeaderDTO.setEditFromId(parseLong(value));
                         break;
-                    case 8:
+                    case 7:
                         glTransHeaderDTO.setExchangeRate(parseBigDecimal(value));
                         break;
-                    case 9:
+                    case 8:
                         glTransHeaderDTO.setExchangeRateId(parseLong(value));
                         break;
-                    case 10:
+                    case 9:
                         glTransHeaderDTO.setFiscalYearId(parseLong(value));
                         break;
-                    case 11:
+                    case 10:
                         glTransHeaderDTO.setFromCurrencyId(parseLong(value));
                         break;
-                    case 12:
+                    case 11:
                         glTransHeaderDTO.setFuncId(parseLong(value));
                         break;
-                    case 13:
+                    case 12:
                         glTransHeaderDTO.setFuncType(parseInteger(value));
                         break;
-                    case 14:
+                    case 13:
                         glTransHeaderDTO.setModuleId(parseLong(value));
                         break;
-                    case 15:
+                    case 14:
                         glTransHeaderDTO.setPeriodId(parseLong(value));
                         break;
-                    case 16:
+                    case 15:
                         glTransHeaderDTO.setPostingDate(parseStringToDate(value));
                         break;
-                    case 17:
+                    case 16:
                         glTransHeaderDTO.setPostingType(parseInteger(value));
                         break;
-                    case 18:
+                    case 17:
                         glTransHeaderDTO.setReferenceDocument(value);
                         break;
-                    case 19:
+                    case 18:
                         glTransHeaderDTO.setSalePersonId(parseLong(value));
                         break;
-                    case 20:
+                    case 19:
                         glTransHeaderDTO.setSobId(parseLong(value));
                         break;
-                    case 21:
+                    case 20:
                         glTransHeaderDTO.setTransactionStage(parseInteger(value));
                         break;
-                    case 22:
+                    case 21:
                         glTransHeaderDTO.setTransactionTypeId(parseLong(value));
                         break;
                     default:
@@ -266,29 +263,28 @@ public class ImportTransactionService {
         for (ImportGlTransResult glTransError : transErrors) {
             Row row = headerSheet.createRow(rowIdx++);
             row.createCell(0).setCellValue(setValue(glTransError.getId()));
-            row.createCell(1).setCellValue(setValue(glTransError.getCompanyId()));
-            row.createCell(2).setCellValue(setValue(glTransError.getApprovedBy()));
-            row.createCell(3).setCellValue(setValue(glTransError.getApprovedDate()));
-            row.createCell(4).setCellValue(setValue(glTransError.getDescription()));
-            row.createCell(5).setCellValue(setValue(glTransError.getDocDate()));
-            row.createCell(6).setCellValue(setValue(glTransError.getDocumentTypeId()));
-            row.createCell(7).setCellValue(setValue(glTransError.getEditFromId()));
-            row.createCell(8).setCellValue(setValue(glTransError.getExchangeRate().toString()));
-            row.createCell(9).setCellValue(setValue(glTransError.getExchangeRateId()));
-            row.createCell(10).setCellValue(setValue(glTransError.getFiscalYearId()));
-            row.createCell(11).setCellValue(setValue(glTransError.getFromCurrencyId()));
-            row.createCell(12).setCellValue(setValue(glTransError.getFuncId()));
-            row.createCell(13).setCellValue(setValue(glTransError.getFuncType()));
-            row.createCell(14).setCellValue(setValue(glTransError.getModuleId()));
-            row.createCell(15).setCellValue(setValue(glTransError.getPeriodId()));
-            row.createCell(16).setCellValue(setValue(glTransError.getPostingDate()));
-            row.createCell(17).setCellValue(setValue(glTransError.getPostingType()));
-            row.createCell(18).setCellValue(setValue(glTransError.getReferenceDocument()));
-            row.createCell(19).setCellValue(setValue(glTransError.getSalePersonId()));
-            row.createCell(20).setCellValue(setValue(glTransError.getSobId()));
-            row.createCell(21).setCellValue(setValue(glTransError.getTransactionStage()));
-            row.createCell(22).setCellValue(setValue(glTransError.getTransactionTypeId()));
-            row.createCell(23).setCellValue(setValue(ObjectUtils.isEmpty(glTransError.getMessageError()) ? "UNKNOWN ERROR" : glTransError.getMessageError()));
+            row.createCell(1).setCellValue(setValue(glTransError.getApprovedBy()));
+            row.createCell(2).setCellValue(setValue(glTransError.getApprovedDate()));
+            row.createCell(3).setCellValue(setValue(glTransError.getDescription()));
+            row.createCell(4).setCellValue(setValue(glTransError.getDocDate()));
+            row.createCell(5).setCellValue(setValue(glTransError.getDocumentTypeId()));
+            row.createCell(6).setCellValue(setValue(glTransError.getEditFromId()));
+            row.createCell(7).setCellValue(setValue(glTransError.getExchangeRate().toString()));
+            row.createCell(8).setCellValue(setValue(glTransError.getExchangeRateId()));
+            row.createCell(9).setCellValue(setValue(glTransError.getFiscalYearId()));
+            row.createCell(10).setCellValue(setValue(glTransError.getFromCurrencyId()));
+            row.createCell(11).setCellValue(setValue(glTransError.getFuncId()));
+            row.createCell(12).setCellValue(setValue(glTransError.getFuncType()));
+            row.createCell(13).setCellValue(setValue(glTransError.getModuleId()));
+            row.createCell(14).setCellValue(setValue(glTransError.getPeriodId()));
+            row.createCell(15).setCellValue(setValue(glTransError.getPostingDate()));
+            row.createCell(16).setCellValue(setValue(glTransError.getPostingType()));
+            row.createCell(17).setCellValue(setValue(glTransError.getReferenceDocument()));
+            row.createCell(18).setCellValue(setValue(glTransError.getSalePersonId()));
+            row.createCell(19).setCellValue(setValue(glTransError.getSobId()));
+            row.createCell(20).setCellValue(setValue(glTransError.getTransactionStage()));
+            row.createCell(21).setCellValue(setValue(glTransError.getTransactionTypeId()));
+            row.createCell(22).setCellValue(setValue(ObjectUtils.isEmpty(glTransError.getMessageError()) ? "UNKNOWN ERROR" : glTransError.getMessageError()));
         }
         int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
         autosizeColumn(headerSheet , numberOfColumn);
@@ -431,7 +427,7 @@ public class ImportTransactionService {
         return glTransDetailsDTOS;
     }
 
-    private String validateCreateGlTransRequest(String uid, CreateGlTransHeader request) {
+    private String validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         StringBuilder message = new StringBuilder();
         if (Objects.isNull(request.getTransactionTypeId())) {
             message.append(errorMessage("transaction_type_id_null")).append(";");
@@ -482,7 +478,7 @@ public class ImportTransactionService {
         if (Objects.isNull(request.getPostingType())) {
             message.append(errorMessage("posting_type_null")).append(";");
         }else {
-            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(request.getCompanyId(), uid, request.getPeriodId(), request.getModuleId());
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
             for (var item : periodDTO) {
                 if (!item.getIsOpen()) {
                     message.append(errorMessage("period_not_open")).append(";");
@@ -502,15 +498,15 @@ public class ImportTransactionService {
         }
 
         //validate account
-        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(request.getCompanyId(), uid, request.getSobId(), request.getTransactionTypeId());
+        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         if (transCoaDTO == null) {
             message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");
         }
 
         //getBaseCurrency
-        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(request.getCompanyId(), uid);
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAccountBySobIdAndTransTypeId(request.getCompanyId(), uid, request.getSobId(), request.getTransactionTypeId());
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         List<Long> accountIds = accountDTOs.stream().map(AccountDTO::getId).collect(Collectors.toList());
 
         for (var item : request.getItems()) {

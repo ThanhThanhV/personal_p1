@@ -67,7 +67,5 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private Long fiscalYearId;
 
-    private Long companyId;
-
 }
 
