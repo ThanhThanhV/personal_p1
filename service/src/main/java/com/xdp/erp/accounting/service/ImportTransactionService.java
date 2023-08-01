@@ -167,7 +167,7 @@ public class ImportTransactionService {
                         glTransHeaderDTO.setId(parseLong(value));
                         break;
                     case 1:
-                        glTransHeaderDTO.setCompanyId(parseLong(value));
+                        glTransHeaderDTO.setCompanyId(cid);
                         break;
                     case 2:
                         glTransHeaderDTO.setApprovedBy(value);
