@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
+import com.xdp.erp.accounting.dto.GlTransPrepaymentDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.CoElement;
@@ -847,6 +848,30 @@ public class GlTransHeaderService {
 
         return result;
 
+    }
+
+    public List<GlTransPrepaymentDTO> getTransGLForPrepayment(Long cid, String uid) {
+        List<GlTransHeader> listTransactionHeader = repo.getForPrepayment(cid, Constants.TRANSACTION_HEADER_STATUS.approved.v(), Constants.ENTITY_ACTIVE);
+        List<GlTransPrepaymentDTO> glTransPrepaymentDTOS = MapperUtils.map(listTransactionHeader, GlTransPrepaymentDTO.class);
+        for (GlTransPrepaymentDTO glTransPrepaymentDTO : glTransPrepaymentDTOS) {
+            List<GlTransDetails> items = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransPrepaymentDTO.getId(), Constants.ENTITY_ACTIVE);
+            glTransPrepaymentDTO.setTotalLocalAmount(items.stream().reduce(BigDecimal.ZERO, (a, b) -> a.add(b.getLocalAmount().abs()), BigDecimal::add));
+            glTransPrepaymentDTO.setTotalTransactionAmount(items.stream().reduce(BigDecimal.ZERO, (a, b) -> a.add(b.getTransactionAmount().abs()), BigDecimal::add));
+        }
+        List<GlTransPrepaymentDTO> validGlTransPrepaymentDTOS = new ArrayList<>(glTransPrepaymentDTOS);
+
+        for (GlTransPrepaymentDTO glTransPrepaymentDTO : glTransPrepaymentDTOS) {
+            if(glTransPrepaymentDTO.getEditFromId() != null) {
+                GlTransPrepaymentDTO glPrepaymentDTO = validGlTransPrepaymentDTOS.stream()
+                        .filter(x -> x.getId().equals(glTransPrepaymentDTO.getEditFromId())).findFirst().orElse(null);
+                if(glPrepaymentDTO != null) {
+                    glPrepaymentDTO.setTotalLocalAmount(glPrepaymentDTO.getTotalLocalAmount().abs().subtract(glPrepaymentDTO.getTotalLocalAmount().abs()));
+                    glPrepaymentDTO.setTotalTransactionAmount(glPrepaymentDTO.getTotalTransactionAmount().abs().subtract(glPrepaymentDTO.getTotalTransactionAmount().abs()));
+                    validGlTransPrepaymentDTOS.remove(glTransPrepaymentDTO);
+                }
+            }
+        }
+        return validGlTransPrepaymentDTOS;
     }
 }
 

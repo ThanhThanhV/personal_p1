@@ -316,4 +316,25 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/get-gl-trans-prepayment")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View All Gl Trans Header For Prepayment "
+            , description = "View All Gl For Prepayment"
+            , tags = { "GlTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getTransGLPrepayment(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.getTransGLForPrepayment(cid, uid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
 }
