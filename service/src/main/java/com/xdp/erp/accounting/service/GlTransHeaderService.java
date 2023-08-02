@@ -437,7 +437,7 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
+        glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
