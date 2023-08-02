@@ -6,6 +6,8 @@ import com.xdp.erp.accounting.dto.ImportTransResult;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.model.ImportLog;
+import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
@@ -18,6 +20,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -25,8 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
@@ -59,7 +61,12 @@ public class ImportTransactionService {
 
     private final ExecutorService executorService;
 
-    public ResponseEntity<ByteArrayResource> handleImportGlTrans(Long cid, String uid, MultipartFile inputFile) throws IOException {
+    private final GlTransHeaderRepo glTransHeaderRepo;
+
+    private final ImportLogService importLogService;
+
+
+    public void handleImportGlTrans(Long cid, String uid, MultipartFile inputFile) throws IOException, ExecutionException, InterruptedException {
         logger.info("Start import transaction at {}", System.currentTimeMillis());
         List<GlTransHeaderDTO> glTransHeaderDTOS = importTransGL(cid, uid, inputFile);
         logger.info("Import gl transaction done at {}", System.currentTimeMillis());
@@ -81,8 +88,8 @@ public class ImportTransactionService {
 
         logger.info("Get all md done at {}", System.currentTimeMillis());
 
-        List<ImportTransResult> importTransResult = new ArrayList<>();
         Map<Long, Long> glIdMap = new HashMap<>();
+        List<CreateGlTransHeader> createGlTransHeaders = new ArrayList<>();
 
         logger.info("Starting create gl at {}", System.currentTimeMillis());
         for (GlTransHeaderDTO glTransHeaderDTO : glTransHeaderDTOS) {
@@ -95,53 +102,65 @@ public class ImportTransactionService {
                     .findFirst().orElse(new DocumentTypeDTO());
             createGlTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 
-            executorService.execute(() -> createGLTrans(cid, uid, createGlTransHeader,
-                    importTransResult, fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
+            createGlTransHeaders.add(createGlTransHeader);
+        }
+
+        CountDownLatch latch = new CountDownLatch(createGlTransHeaders.size());
+        for (CreateGlTransHeader createGlTransHeader : createGlTransHeaders) {
+            Future<Long> createdTransGL = executorService.submit(() ->  createGLTrans(cid, uid, createGlTransHeader,
+                    fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
                     salePersonDTO, accountRevenueCost, accountExpense, glIdMap));
+            latch.countDown();
+            glIdMap.put(createGlTransHeader.getId(), createdTransGL.get());
         }
         logger.info("End create gl at {}", System.currentTimeMillis());
 
         try {
-            executorService.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+            latch.await();
+            // All tasks are completed at this point
+            onLoopFinished(glIdMap);
         } catch (InterruptedException e) {
-            logger.error("Error when import transaction", e);
+            // Handle the interruption if needed
         }
+    }
+    private void onLoopFinished(Map<Long, Long> glIdMap) {
+        // The function to be triggered when the loop is finished
         Set<Long> createdGlIds = new HashSet<>(glIdMap.values());
         List<GlTransHeader> glTransHeaders = glTransHeaderService.getByListIds(createdGlIds);
         glTransHeaders.forEach(gl -> {
             if (gl.getEditFromId() != null) {
                 gl.setEditFromId(glIdMap.get(gl.getEditFromId()));
+                glTransHeaderRepo.save(gl);
             }
         });
-        return createResultSheet(importTransResult, HEADER_SHEET_NAME);
     }
-
-    private void createGLTrans(Long cid, String uid, CreateGlTransHeader createGlTransHeader,
-                               List<ImportTransResult> glTransResults,
-                               Long fromCurrency,
-                               List<ExtendPeriodDTO> extendPeriodDTOS,
-                               List<ExtendTransCoaDTO> transCoaDTOS,
-                               List<ExtendAccountDTO> extendAccountDTOS,
-                               ExtendSalePersonDTO salePersonDTO,
-                               Set<Long> accountRevenueCost,
-                               Set<Long> accountExpense,
-                               Map<Long, Long> glIdMap) {
-        ImportTransResult importTransResult = new ImportTransResult(createGlTransHeader.getId(), "Success");
+    private Long createGLTrans(Long cid, String uid, CreateGlTransHeader createGlTransHeader,
+                       Long fromCurrency,
+                       List<ExtendPeriodDTO> extendPeriodDTOS,
+                       List<ExtendTransCoaDTO> transCoaDTOS,
+                       List<ExtendAccountDTO> extendAccountDTOS,
+                       ExtendSalePersonDTO salePersonDTO,
+                       Set<Long> accountRevenueCost,
+                       Set<Long> accountExpense,
+                       Map<Long, Long> glIdMap) {
+        Long createdGlId = null;
+        String message = "";
         try {
-            String message = validateCreateGlTransRequest(cid, uid, createGlTransHeader,
+             message = validateCreateGlTransRequest(cid, uid, createGlTransHeader,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
-            importTransResult = new ImportTransResult(createGlTransHeader.getId(), "Success");
             if (ObjectUtils.isEmpty(message)) {
+                message = "Success";
+                logger.info("Create gl {} at {}",createGlTransHeader.getId(), System.currentTimeMillis());
                 GlTransHeaderDTO createdGl = glTransHeaderService.createGLForImport(cid, uid, createGlTransHeader,
                         salePersonDTO, accountRevenueCost, accountExpense);
+                createdGlId = createdGl.getId();
                 glIdMap.put(createGlTransHeader.getId(), createdGl.getId());
-            } else {
-                importTransResult.setMessageError(message);
             }
         } catch (Exception e) {
-            importTransResult.setMessageError(e.getMessage());
+            message = e.getMessage();
         }
-        glTransResults.add(importTransResult);
+        importLogService.saveImportLog(cid, uid, createGlTransHeader.getId(), createdGlId, Constants.MODULE_ID.GL.v().intValue(), message);
+        return createdGlId;
     }
 
     private List<GlTransHeaderDTO> importTransGL(Long cid, String uid, MultipartFile inputFile) throws IOException {
@@ -423,7 +442,7 @@ public class ImportTransactionService {
         ExtendTransCoaDTO transCoaDTO = transCoaDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).findFirst().orElse(null);
         if (transCoaDTO == null) {
-            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");
+            message.append("TransCoa-not-found-with-sobId-and-transTypeId").append(";");
         }
 
         List<ExtendAccountDTO> accountDTOs = extendAccountDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
@@ -436,26 +455,31 @@ public class ImportTransactionService {
             if(item.getAccountId() != null) {
                 if (transCoaDTO != null && transCoaDTO.getGetAllAccount() != 1) {
                     if (!accountIds.contains(item.getAccountId())) {
-                        message.append(errorMessage("accountId_not_exist_in_sob_and_trans_type")).append(";");
+                        String msg = "account_id_"+item.getId()+"_not_exist_in_sob_and_trans_type";
+                        message.append(msg).append(";");
                     }
                 }
                 ExtendAccountDTO accountDTO = accountDTOs.stream().filter(a -> a.getId().equals(item.getAccountId())).findFirst().orElse(null);
                 if (accountDTO != null) {
                     if (accountDTO.getReconAccountType() != null && request.getFuncType() == 0){
-                        message.append(errorMessage("recon-account-is-not-posting")).append(";");
+                        String msg = item.getId()+" recon-account-is-not-posting";
+                        message.append(msg).append(";");
                     }
                     if (!accountDTO.getCurrencyId().equals(fromCurrency)){
                         if (!accountDTO.getCurrencyId().equals(request.getFromCurrencyId())){
-                            message.append(errorMessage("currency-account-not-equals-currency-transaction")).append(";");
-                        } 
+                            String msg = item.getId()+" currency-account-not-equals-currency-transaction";
+                            message.append(msg).append(";");
+                        }
                     }
                 }
             } else {
-                message.append(errorMessage("account_id_null")).append(";");
+                String msg = item.getId()+" account_id_null";
+                message.append(msg).append(";");
             }
 
             if (ObjectUtils.isEmpty(item.getRecordType())) {
-                message.append(errorMessage("record_type_null", item.getId().toString())).append(";");
+                String msg = item.getId()+" record_type_null";
+                message.append(msg).append(";");
             } else {
                 //validate credit - debit = 0
                 if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {

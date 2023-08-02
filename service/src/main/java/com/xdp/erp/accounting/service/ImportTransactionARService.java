@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
@@ -20,7 +21,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
@@ -54,9 +57,12 @@ public class ImportTransactionARService {
 
     private final ErpMdModuleService erpMdModuleService;
 
+    private final ImportLogService importLogService;
+
     private final ExecutorService executorService;
 
-    public ResponseEntity<ByteArrayResource> handleImportARTrans(Long cid, String uid, MultipartFile inputFile) throws IOException {
+
+    public void handleImportARTrans(Long cid, String uid, MultipartFile inputFile) throws IOException {
         List<ArTransHeaderDTO> arTransHeaderDTOS = importTransAR(cid, uid, inputFile);
         List<ArTransDetailsDTO> arTransDetailsDTOS = importTransDetailAR(cid, uid, inputFile);
 
@@ -73,7 +79,6 @@ public class ImportTransactionARService {
         Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
         Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
 
-        List<ImportTransResult> importTransResult = new ArrayList<>();
         for (ArTransHeaderDTO arTransHeaderDTO : arTransHeaderDTOS) {
             CreateArTransHeaderDTO createArTransHeaderDTO = MapperUtils.map(arTransHeaderDTO, CreateArTransHeaderDTO.class);
             List<ArTransDetailsDTO> items = arTransDetailsDTOS.stream().filter(dt -> dt.getArTransHeaderId().equals(createArTransHeaderDTO.getId()))
@@ -84,15 +89,13 @@ public class ImportTransactionARService {
                     .findFirst().orElse(new DocumentTypeDTO());
             createArTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 
-            executorService.execute(() -> createARTrans(cid, uid, createArTransHeaderDTO, importTransResult,
+            executorService.submit(() ->  createARTrans(cid, uid, createArTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
                     salePersonDTO, accountRevenueCost, accountExpense));
         }
-        return createResultSheet(importTransResult, HEADER_SHEET_NAME);
     }
 
     private void createARTrans(Long cid, String uid, CreateArTransHeaderDTO createArTransHeaderDTO,
-                               List<ImportTransResult> glTransResults,
                                Long fromCurrency,
                                List<ExtendPeriodDTO> extendPeriodDTOS,
                                List<ExtendTransCoaDTO> transCoaDTOS,
@@ -100,22 +103,21 @@ public class ImportTransactionARService {
                                ExtendSalePersonDTO salePersonDTO,
                                Set<Long> accountRevenueCost,
                                Set<Long> accountExpense) {
-        ImportTransResult importTransResult = new ImportTransResult(createArTransHeaderDTO.getId(), "Success");
+        String message = "";
+        Long arTransId = null;
         try {
-            String message = validateARRequest(cid, uid, createArTransHeaderDTO,
+            message = validateARRequest(cid, uid, createArTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
-            ImportTransResult importArTransResult = new ImportTransResult(createArTransHeaderDTO.getId(), "Success");
             if (ObjectUtils.isEmpty(message)) {
                 ArTransHeaderDTO arTransHeader = arTransHeaderService.createForImport(cid, uid, createArTransHeaderDTO,
                         salePersonDTO, accountRevenueCost, accountExpense);
+                arTransId = arTransHeader.getId();
                 arTransHeaderService.createGlForImport(cid, uid, arTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
-            } else {
-                importArTransResult.setMessageError(message);
             }
         } catch (Exception e) {
-            importTransResult.setMessageError(e.getMessage());
+            message = e.getMessage();
         }
-        glTransResults.add(importTransResult);
+        importLogService.saveImportLog(cid, uid, createArTransHeaderDTO.getId(), arTransId, Constants.MODULE_ID.AR.v().intValue(), message);
     }
 
     private String validateARRequest(Long cid, String uid,
