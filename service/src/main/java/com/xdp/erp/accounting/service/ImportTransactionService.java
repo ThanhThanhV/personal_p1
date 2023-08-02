@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
-import com.xdp.erp.accounting.dto.ImportGlTransResult;
+import com.xdp.erp.accounting.dto.ImportTransResult;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
@@ -81,7 +81,7 @@ public class ImportTransactionService {
 
         logger.info("Get all md done at {}", System.currentTimeMillis());
 
-        List<ImportGlTransResult> importTransResult = new ArrayList<>();
+        List<ImportTransResult> importTransResult = new ArrayList<>();
         Map<Long, Long> glIdMap = new HashMap<>();
 
         logger.info("Starting create gl at {}", System.currentTimeMillis());
@@ -113,11 +113,11 @@ public class ImportTransactionService {
                 gl.setEditFromId(glIdMap.get(gl.getEditFromId()));
             }
         });
-        return exportExcelError(importTransResult);
+        return createResultSheet(importTransResult, HEADER_SHEET_NAME);
     }
 
     private void createGLTrans(Long cid, String uid, CreateGlTransHeader createGlTransHeader,
-                               List<ImportGlTransResult> glTransResults,
+                               List<ImportTransResult> glTransResults,
                                Long fromCurrency,
                                List<ExtendPeriodDTO> extendPeriodDTOS,
                                List<ExtendTransCoaDTO> transCoaDTOS,
@@ -126,22 +126,22 @@ public class ImportTransactionService {
                                Set<Long> accountRevenueCost,
                                Set<Long> accountExpense,
                                Map<Long, Long> glIdMap) {
-        ImportGlTransResult importGlTransResult = new ImportGlTransResult(createGlTransHeader.getId(), "Success");
+        ImportTransResult importTransResult = new ImportTransResult(createGlTransHeader.getId(), "Success");
         try {
             String message = validateCreateGlTransRequest(cid, uid, createGlTransHeader,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
-            importGlTransResult = new ImportGlTransResult(createGlTransHeader.getId(), "Success");
+            importTransResult = new ImportTransResult(createGlTransHeader.getId(), "Success");
             if (ObjectUtils.isEmpty(message)) {
                 GlTransHeaderDTO createdGl = glTransHeaderService.createGLForImport(cid, uid, createGlTransHeader,
                         salePersonDTO, accountRevenueCost, accountExpense);
                 glIdMap.put(createGlTransHeader.getId(), createdGl.getId());
             } else {
-                importGlTransResult.setMessageError(message);
+                importTransResult.setMessageError(message);
             }
         } catch (Exception e) {
-            importGlTransResult.setMessageError(e.getMessage());
+            importTransResult.setMessageError(e.getMessage());
         }
-        glTransResults.add(importGlTransResult);
+        glTransResults.add(importTransResult);
     }
 
     private List<GlTransHeaderDTO> importTransGL(Long cid, String uid, MultipartFile inputFile) throws IOException {
@@ -245,32 +245,6 @@ public class ImportTransactionService {
             }
         }
         return glTransHeaderList;
-    }
-
-    private ResponseEntity<ByteArrayResource> exportExcelError(List<ImportGlTransResult> transErrors) throws IOException {
-        String filename = "TransactionGl_Result.xlsx";
-        Workbook workbook = getWorkbook(filename);
-        createResultSheet(transErrors, workbook);
-
-        return createOutputFile(workbook, filename);
-    }
-
-    private void createResultSheet(List<ImportGlTransResult> transErrors, Workbook workbook) {
-        Sheet headerSheet = workbook.createSheet(HEADER_SHEET_NAME);
-        Row headerRow = headerSheet.createRow(0);
-        Cell cellId = headerRow.createCell(0);
-        cellId.setCellValue("Id");
-        Cell cell = headerRow.createCell(1);
-        cell.setCellValue("Error Message");
-
-        int rowIdx = 1;
-        for (ImportGlTransResult glTransError : transErrors) {
-            Row row = headerSheet.createRow(rowIdx++);
-            row.createCell(0).setCellValue(setValue(glTransError.getGlTransId()));
-            row.createCell(1).setCellValue(setValue(glTransError.getMessageError()));
-        }
-        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
-        autosizeColumn(headerSheet , numberOfColumn);
     }
 
 
@@ -456,6 +430,8 @@ public class ImportTransactionService {
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).collect(Collectors.toList());
         Set<Long> accountIds = accountDTOs.stream().map(ExtendAccountDTO::getId).collect(Collectors.toSet());
 
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
         for (var item : request.getItems()) {
             if(item.getAccountId() != null) {
                 if (transCoaDTO != null && transCoaDTO.getGetAllAccount() != 1) {
@@ -477,26 +453,23 @@ public class ImportTransactionService {
             } else {
                 message.append(errorMessage("account_id_null")).append(";");
             }
-        }
 
-        BigDecimal debit = BigDecimal.ZERO;
-        BigDecimal credit = BigDecimal.ZERO;
-        for (GlTransDetailsDTO glItem : request.getItems()) {
-            if (ObjectUtils.isEmpty(glItem.getRecordType())) {
-                message.append(errorMessage("record_type_null", glItem.getId().toString())).append(";");
+            if (ObjectUtils.isEmpty(item.getRecordType())) {
+                message.append(errorMessage("record_type_null", item.getId().toString())).append(";");
             } else {
                 //validate credit - debit = 0
-                if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                    if (glItem.getLocalAmount() != null) {
-                        debit = debit.add(glItem.getLocalAmount());
+                if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (item.getLocalAmount() != null) {
+                        debit = debit.add(item.getLocalAmount());
                     }
                 } else {
-                    if (glItem.getLocalAmount() != null) {
-                        credit = credit.add(glItem.getLocalAmount());
+                    if (item.getLocalAmount() != null) {
+                        credit = credit.add(item.getLocalAmount());
                     }
                 }
             }
         }
+
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
             message.append(errorMessage("debit_or_credit_equals_zero", request.getId().toString())).append(";");
         }

@@ -535,10 +535,14 @@ public class GlTransHeaderService {
     }
 
     private boolean hasSegment(GlTransDetailsDTO item) {
-        return item.getSegment01() != null || item.getSegment02() != null || item.getSegment03() != null
-                || item.getSegment04() != null || item.getSegment05() != null || item.getSegment06() != null
-                || item.getSegment07() != null || item.getSegment08() != null || item.getSegment09() != null
-                || item.getSegment10() != null;
+        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
+                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
+                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
+                || hasValue(item.getSegment10());
+    }
+
+    private boolean hasValue(Long segment) {
+        return segment != null && segment != 0;
     }
 
     private GlTransDetails createTransDetail(Long cid, String uid, Integer postingType,

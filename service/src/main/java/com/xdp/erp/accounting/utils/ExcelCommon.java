@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.utils;
 
+import com.xdp.erp.accounting.dto.ImportTransResult;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 
 public class ExcelCommon {
     public static void autosizeColumn(Sheet sheet, int lastColumn) {
@@ -124,6 +126,29 @@ public class ExcelCommon {
         } catch (Exception e) {
             throw e;
         }
+    }
+
+    public static ResponseEntity<ByteArrayResource> createResultSheet(List<ImportTransResult> transErrors, String sheetName) throws IOException {
+        String filename = "TransactionGl_Result.xlsx";
+        Workbook workbook = getWorkbook(filename);
+
+        Sheet headerSheet = workbook.createSheet(sheetName);
+        Row headerRow = headerSheet.createRow(0);
+        Cell cellId = headerRow.createCell(0);
+        cellId.setCellValue("Id");
+        Cell cell = headerRow.createCell(1);
+        cell.setCellValue("Error Message");
+
+        int rowIdx = 1;
+        for (ImportTransResult glTransError : transErrors) {
+            Row row = headerSheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(setValue(glTransError.getTransId()));
+            row.createCell(1).setCellValue(setValue(glTransError.getMessageError()));
+        }
+        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
+        autosizeColumn(headerSheet , numberOfColumn);
+
+        return createOutputFile(workbook, filename);
     }
 
 }
