@@ -506,6 +506,7 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
+        glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
@@ -527,7 +528,7 @@ public class GlTransHeaderService {
             if(hasSegment(item)) {
                 //create coElement
                 item.setId(glTransDetails.getId());
-                createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
+                createCoElement(cid, uid, item, new ArrayList<>(accountsRevenueCost), new ArrayList<>(accountsExpense));
             }
         }
         return glTransHeader.toDTO();
@@ -910,6 +911,10 @@ public class GlTransHeaderService {
             }
         }
         return validGlTransPrepaymentDTOS;
+    }
+
+    public List<GlTransHeader> getByListIds(Set<Long> createdGlIds) {
+        return repo.getByListId(createdGlIds);
     }
 }
 

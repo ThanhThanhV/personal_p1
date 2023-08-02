@@ -10,10 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
@@ -178,4 +175,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "select th from GlTransHeader th where th.companyId = :cid and th.status = :status " +
             "and th.transactionStage = :transactionStage")
     List<GlTransHeader> getForPrepayment(Long cid, int transactionStage, int status);
+
+    @Query(value = "select th from GlTransHeader th where th.status = 1 and th.id in :createdGlIds")
+    List<GlTransHeader> getByListId(Set<Long> createdGlIds);
 }

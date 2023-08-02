@@ -54,7 +54,7 @@ public class ExcelCommon {
     public static void checkHeader(Sheet sheet, String[] HEADERS){
         for (int col = 0; col < sheet.getRow(0).getPhysicalNumberOfCells(); col++) {
             if (!HEADERS[col].equals(sheet.getRow(0).getCell(col).toString())) {
-                throw new BusinessException("Header "+sheet.getRow(0).getCell(col).toString()+"is different with "+HEADERS[col]);
+                throw new BusinessException("Header "+sheet.getRow(0).getCell(col).toString()+" is different with "+HEADERS[col]);
             }
         }
     }

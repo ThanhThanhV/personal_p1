@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.dto.ImportGlTransResult;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
@@ -50,7 +51,7 @@ public class ImportTransactionService {
 
     private static final String HEADER_SHEET_NAME = "gl_trans_header";
 
-    private static final String DETAIL_SHEET_NAME = "gl_trans_details";
+    private static final String DETAIL_SHEET_NAME = "gl_trans_detail";
 
     private final GlTransHeaderService glTransHeaderService;
 
@@ -81,6 +82,7 @@ public class ImportTransactionService {
         logger.info("Get all md done at {}", System.currentTimeMillis());
 
         List<ImportGlTransResult> importTransResult = new ArrayList<>();
+        Map<Long, Long> glIdMap = new HashMap<>();
 
         logger.info("Starting create gl at {}", System.currentTimeMillis());
         for (GlTransHeaderDTO glTransHeaderDTO : glTransHeaderDTOS) {
@@ -95,7 +97,7 @@ public class ImportTransactionService {
 
             executorService.execute(() -> createGLTrans(cid, uid, createGlTransHeader,
                     importTransResult, fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
-                    salePersonDTO, accountRevenueCost, accountExpense));
+                    salePersonDTO, accountRevenueCost, accountExpense, glIdMap));
         }
         logger.info("End create gl at {}", System.currentTimeMillis());
 
@@ -104,6 +106,13 @@ public class ImportTransactionService {
         } catch (InterruptedException e) {
             logger.error("Error when import transaction", e);
         }
+        Set<Long> createdGlIds = new HashSet<>(glIdMap.values());
+        List<GlTransHeader> glTransHeaders = glTransHeaderService.getByListIds(createdGlIds);
+        glTransHeaders.forEach(gl -> {
+            if (gl.getEditFromId() != null) {
+                gl.setEditFromId(glIdMap.get(gl.getEditFromId()));
+            }
+        });
         return exportExcelError(importTransResult);
     }
 
@@ -115,15 +124,17 @@ public class ImportTransactionService {
                                List<ExtendAccountDTO> extendAccountDTOS,
                                ExtendSalePersonDTO salePersonDTO,
                                Set<Long> accountRevenueCost,
-                               Set<Long> accountExpense) {
+                               Set<Long> accountExpense,
+                               Map<Long, Long> glIdMap) {
         ImportGlTransResult importGlTransResult = new ImportGlTransResult(createGlTransHeader.getId(), "Success");
         try {
             String message = validateCreateGlTransRequest(cid, uid, createGlTransHeader,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
             importGlTransResult = new ImportGlTransResult(createGlTransHeader.getId(), "Success");
             if (ObjectUtils.isEmpty(message)) {
-                glTransHeaderService.createGLForImport(cid, uid, createGlTransHeader,
+                GlTransHeaderDTO createdGl = glTransHeaderService.createGLForImport(cid, uid, createGlTransHeader,
                         salePersonDTO, accountRevenueCost, accountExpense);
+                glIdMap.put(createGlTransHeader.getId(), createdGl.getId());
             } else {
                 importGlTransResult.setMessageError(message);
             }
@@ -415,13 +426,12 @@ public class ImportTransactionService {
         if (Objects.isNull(request.getPostingType())) {
             message.append(errorMessage("posting_type_null")).append(";");
         }else {
-            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())
-                    && p.getModuleId().equals(request.getModuleId())).collect(Collectors.toList());
-            for (var item : periodDTO) {
-                if (!item.getIsOpen()) {
-                    message.append(errorMessage("period_not_open")).append(";");
-                }
-            }
+//            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
+//            for (var item : periodDTO) {
+//                if (!item.getIsOpen()) {
+//                    message.append(errorMessage("period_not_open")).append(";");
+//                }
+//            }
         }
         //DocumentNumberRoot
         if (Objects.nonNull(request.getDocumentNumberRoot())) {
