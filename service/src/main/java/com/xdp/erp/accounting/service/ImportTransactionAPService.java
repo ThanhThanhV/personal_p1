@@ -64,8 +64,8 @@ public class ImportTransactionAPService {
 
 
     public void handleImportAPTrans(Long cid, String uid, MultipartFile inputFile) throws IOException {
-        List<ApTransHeaderDTO> arTransHeaderDTOS = importTransAP(cid, uid, inputFile);
-        List<ApTransDetailDTO> arTransDetailsDTOS = importTransDetailAP(cid, uid, inputFile);
+        List<ApTransHeaderDTO> apTransHeaderDTOS = importTransAP(cid, uid, inputFile);
+        List<ApTransDetailDTO> apTransDetailsDTOS = importTransDetailAP(cid, uid, inputFile);
 
         List<DocumentTypeDTO> documentTypeDTOS = erpMdModuleService.getAllDocumentType(cid, uid);
 
@@ -79,10 +79,9 @@ public class ImportTransactionAPService {
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
         Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
-        List<CreateApTransHeaderDTO> createApTransHeaderDTOS = new ArrayList<>();
-        for (ApTransHeaderDTO arTransHeaderDTO : arTransHeaderDTOS) {
-            CreateApTransHeaderDTO createApTransHeaderDTO = MapperUtils.map(arTransHeaderDTO, CreateApTransHeaderDTO.class);
-            List<ApTransDetailDTO> items = arTransDetailsDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
+        for (ApTransHeaderDTO apTransHeaderDTO : apTransHeaderDTOS) {
+            CreateApTransHeaderDTO createApTransHeaderDTO = MapperUtils.map(apTransHeaderDTO, CreateApTransHeaderDTO.class);
+            List<ApTransDetailDTO> items = apTransDetailsDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
                     .collect(Collectors.toList());
             createApTransHeaderDTO.setItems(items);
 
@@ -90,7 +89,6 @@ public class ImportTransactionAPService {
                     .findFirst().orElse(new DocumentTypeDTO());
             createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 
-            createApTransHeaderDTOS.add(createApTransHeaderDTO);
             executorService.submit(() ->  createAPTrans(cid, uid, createApTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
                     salePersonDTO, accountRevenueCost, accountExpense));
@@ -110,13 +108,13 @@ public class ImportTransactionAPService {
         try {
             message = validateAPRequest(cid, uid, createApTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
-//            if (ObjectUtils.isEmpty(message)) {
-//                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
-//                        salePersonDTO, accountRevenueCost, accountExpense);
-//                message = "success";
-//                apTransId = apTransHeader.getId();
-//                apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
-//            }
+            if (ObjectUtils.isEmpty(message)) {
+                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
+                        salePersonDTO, accountRevenueCost, accountExpense);
+                message = "success";
+                apTransId = apTransHeader.getId();
+                apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
+            }
         } catch (Exception e) {
             message = "DEV_ERROR";
         }
