@@ -76,7 +76,7 @@ public class ExcelCommon {
     public static BigDecimal parseBigDecimal(String strValue) {
         BigDecimal value;
         try {
-            value = BigDecimal.valueOf(parseLong(strValue));
+            value = BigDecimal.valueOf(Double.parseDouble(strValue));
         } catch (Exception e) {
             value = null;
         }

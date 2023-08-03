@@ -169,12 +169,12 @@ public class ImportTransactionARService {
         if (Objects.isNull(request.getPostingType())) {
             message.append(errorMessage("posting_type_is_null")).append(";");
         } else {
-//            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
-//            for (var item : periodDTO) {
-//                if (!item.getIsOpen()) {
-//                    message.append(errorMessage("period_not_open")).append(";");
-//                }
-//            }
+            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    message.append(errorMessage("period_not_open")).append(";");
+                }
+            }
         }
         //validate account
         ExtendTransCoaDTO transCoaDTO = transCoaDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
@@ -221,6 +221,11 @@ public class ImportTransactionARService {
 
             if (Objects.isNull(item.getIndexItem())) {
                 message.append(errorMessage("index_is_null")).append(";");
+            }
+
+            if (item.getLocalAmount() == null || item.getLocalAmount().compareTo(BigDecimal.ZERO) == 0) {
+                String msg = "local_amount_"+ item.getId()+"_is_null_or_zero";
+                message.append(msg).append(";");
             }
 
             //validate credit - debit = 0

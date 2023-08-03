@@ -428,12 +428,12 @@ public class ImportTransactionGLService {
         if (Objects.isNull(request.getPostingType())) {
             message.append(errorMessage("posting_type_null")).append(";");
         }else {
-//            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
-//            for (var item : periodDTO) {
-//                if (!item.getIsOpen()) {
-//                    message.append(errorMessage("period_not_open")).append(";");
-//                }
-//            }
+            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    message.append(errorMessage("period_not_open")).append(";");
+                }
+            }
         }
         //DocumentNumberRoot
         if (Objects.nonNull(request.getDocumentNumberRoot())) {

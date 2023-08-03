@@ -2660,8 +2660,8 @@ public class ApTransHeaderService {
         }
         transHeaderDTO.setItems(listGlDetails);
 
-//        var glHeaderDTO = glTransHeaderService.createGLForImport(cid, uid, transHeaderDTO,
-//                salePersonDTO, accountRevenueCost,
-//                accountExpense);
+        var glHeaderDTO = glTransHeaderService.createGLForImport(cid, uid, transHeaderDTO,
+                salePersonDTO, accountRevenueCost,
+                accountExpense);
     }
 }

@@ -95,8 +95,6 @@ public class ImportTransactionAPService {
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
                     salePersonDTO, accountRevenueCost, accountExpense));
         }
-//        List<ApTransDetailDTO> apTransDetailDTOS = createApTransHeaderDTOS.stream().map(CreateApTransHeaderDTO::getItems)
-//                .flatMap(Collection::stream).collect(Collectors.toList());
     }
 
     private void createAPTrans(Long cid, String uid, CreateApTransHeaderDTO createApTransHeaderDTO,
@@ -117,7 +115,7 @@ public class ImportTransactionAPService {
                         salePersonDTO, accountRevenueCost, accountExpense);
                 message = "success";
                 apTransId = apTransHeader.getId();
-//                apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
+                apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
             }
         } catch (Exception e) {
             message = e.getMessage();
@@ -174,12 +172,12 @@ public class ImportTransactionAPService {
         if (Objects.isNull(request.getPostingType())) {
             message.append(errorMessage("posting_type_is_null")).append(";");
         } else {
-//            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
-//            for (var item : periodDTO) {
-//                if (!item.getIsOpen()) {
-//                    message.append(errorMessage("period_not_open")).append(";");
-//                }
-//            }
+            List<ExtendPeriodDTO> periodDTO = extendPeriodDTOS.stream().filter(p -> p.getId().equals(request.getPeriodId())).collect(Collectors.toList());
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    message.append(errorMessage("period_not_open")).append(";");
+                }
+            }
         }
         //validate account
         ExtendTransCoaDTO transCoaDTO = transCoaDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
