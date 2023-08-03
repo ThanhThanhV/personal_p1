@@ -102,6 +102,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .customerId(apTransDetails.getCustomerId())
                 .isMoney(apTransDetails.getIsMoney())
                 .isExchangeRateDiff(apTransDetails.getIsExchangeRateDiff())
+                .indexItem(apTransDetails.getIndexItem())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())
