@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.service.ImportTransactionAPService;
 import com.xdp.erp.accounting.service.ImportTransactionARService;
-import com.xdp.erp.accounting.service.ImportTransactionService;
+import com.xdp.erp.accounting.service.ImportTransactionGLService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -24,9 +25,11 @@ import java.util.concurrent.ExecutionException;
 @RequiredArgsConstructor
 public class ImportTransactionApi {
 
-    private final ImportTransactionService importTransactionService;
+    private final ImportTransactionGLService importTransactionGLService;
 
     private final ImportTransactionARService importTransactionARService;
+
+    private final ImportTransactionAPService importTransactionAPService;
 
     @PostMapping(value = "/import-trans-gl"
             , consumes = {MediaType.APPLICATION_JSON_VALUE,
@@ -41,23 +44,8 @@ public class ImportTransactionApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException, ExecutionException, InterruptedException {
-        importTransactionService.handleImportGlTrans(cid, uid, file);
+        importTransactionGLService.handleImportGlTrans(cid, uid, file);
         return ResponseUtils.handlerSuccess();
-    }
-
-    @GetMapping(value = "/get-template-gl"
-            , consumes = {MediaType.APPLICATION_JSON_VALUE,
-            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
-            produces = {"application/json"})
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Import transaction from excel",
-            description = "Import transaction from excel")
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    public ResponseEntity<ByteArrayResource> getTemplateGL(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
-        return importTransactionService.getTemplateGL(cid, uid);
     }
 
     @PostMapping(value = "/import-trans-ar"
@@ -76,4 +64,61 @@ public class ImportTransactionApi {
         importTransactionARService.handleImportARTrans(cid, uid, file);
         return ResponseUtils.handlerSuccess();
     }
+
+
+    @PostMapping(value = "/import-trans-ap"
+            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+            produces = {"application/json"})
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import transaction from excel",
+            description = "Import transaction from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity importTransactionAP(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "file") MultipartFile file) throws IOException {
+        importTransactionAPService.handleImportAPTrans(cid, uid, file);
+        return ResponseUtils.handlerSuccess();
+    }
+
+    @GetMapping(value = "/get-template-gl")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import transaction from excel",
+            description = "Import transaction from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity<ByteArrayResource> getTemplateGL(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+        return importTransactionGLService.getTemplateGL(cid, uid);
+    }
+
+    @GetMapping(value = "/get-template-ar")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import transaction from excel",
+            description = "Import transaction from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity<ByteArrayResource> getTemplateAR(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+        return importTransactionARService.getTemplateAR(cid, uid);
+    }
+
+    @GetMapping(value = "/get-template-ap")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import transaction from excel",
+            description = "Import transaction from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity<ByteArrayResource> getTemplateAP(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+        return importTransactionAPService.getTemplateAP(cid, uid);
+    }
+
+
+
 }

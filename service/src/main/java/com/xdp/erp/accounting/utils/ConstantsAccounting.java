@@ -5,6 +5,8 @@ import java.util.List;
 
 public  class ConstantsAccounting {
     public static final List<Integer> TAX_CATEGORY = new ArrayList<>(List.of(1, 2, 3));
+
+    public static final String DATE_IMPORT_FORMAT = "MM/dd/yyyy";
     public enum PREPAYMENT_TYPE {
         REVENUE(1), COST(2), OTHER(3);
         Integer value;

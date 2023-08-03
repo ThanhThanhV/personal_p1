@@ -39,9 +39,9 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @RequiredArgsConstructor
-public class ImportTransactionService {
+public class ImportTransactionGLService {
 
-    private final Logger logger = org.slf4j.LoggerFactory.getLogger(ImportTransactionService.class);
+    private final Logger logger = org.slf4j.LoggerFactory.getLogger(ImportTransactionGLService.class);
 
     private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id","approved_by",
             "approved_date","description","doc_date","document_type_id",
@@ -514,38 +514,9 @@ public class ImportTransactionService {
 
     public ResponseEntity<ByteArrayResource> getTemplateGL(Long cid, String uid) throws IOException {
         String filename = "Template_Import_GL.xlsx";
-        Workbook workbook = getWorkbook(filename);
-        createHeaderSheetExample(cid, uid, workbook);
-        createDetailSheetExample(cid, uid, workbook);
-
-        return createOutputFile(workbook, filename);
+        return exportTemplateExample(cid, uid, filename, HEADER_SHEET_NAME, HEADERS_IMPORT_TRANSACTION_HEADERS,
+                DETAIL_SHEET_NAME, HEADERS_IMPORT_TRANSACTION_DETAILS);
     }
-
-    private void createHeaderSheetExample(Long cid, String uid, Workbook workbook) {
-        Sheet headerSheet = workbook.createSheet(HEADER_SHEET_NAME);
-        Row headerRow = headerSheet.createRow(0);
-        for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_HEADERS.length; col++) {
-            Cell cell = headerRow.createCell(col);
-            cell.setCellValue(HEADERS_IMPORT_TRANSACTION_HEADERS[col]);
-        }
-        Row exampleRow = headerSheet.createRow(1);
-        exampleRow.createCell(0).setCellValue(1);
-        exampleRow.createCell(1).setCellValue("2021-01-01");
-        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
-        autosizeColumn(headerSheet , numberOfColumn);
-    }
-
-    private void createDetailSheetExample(Long cid, String uid, Workbook workbook) {
-        Sheet detailSheet = workbook.createSheet(DETAIL_SHEET_NAME);
-        Row headerRow = detailSheet.createRow(0);
-        for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_DETAILS.length; col++) {
-            Cell cell = headerRow.createCell(col);
-            cell.setCellValue(HEADERS_IMPORT_TRANSACTION_DETAILS[col]);
-        }
-        int numberOfColumn = detailSheet.getRow(0).getPhysicalNumberOfCells();
-        autosizeColumn(detailSheet , numberOfColumn);
-    }
-
     private Set<Long> getAccountIdsByType(List<ExtendAccountDTO> accountDTOS, Integer type) {
         Set<Long> accountIds = new HashSet<>();
         for (ExtendAccountDTO accountDTO : accountDTOS) {

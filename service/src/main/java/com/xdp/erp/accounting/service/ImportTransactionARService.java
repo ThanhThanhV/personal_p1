@@ -111,6 +111,7 @@ public class ImportTransactionARService {
             if (ObjectUtils.isEmpty(message)) {
                 ArTransHeaderDTO arTransHeader = arTransHeaderService.createForImport(cid, uid, createArTransHeaderDTO,
                         salePersonDTO, accountRevenueCost, accountExpense);
+                message = "Success";
                 arTransId = arTransHeader.getId();
                 arTransHeaderService.createGlForImport(cid, uid, arTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
             }
@@ -243,42 +244,14 @@ public class ImportTransactionARService {
         return message.toString();
     }
 
-
-    public ResponseEntity<ByteArrayResource> getTemplateGL(Long cid, String uid) throws IOException {
-        String filename = "Template_Import_GL.xlsx";
-        Workbook workbook = getWorkbook(filename);
-        createHeaderSheetExample(cid, uid, workbook);
-        createDetailSheetExample(cid, uid, workbook);
-
-        return createOutputFile(workbook, filename);
-    }
-
-    private void createHeaderSheetExample(Long cid, String uid, Workbook workbook) {
-        Sheet headerSheet = workbook.createSheet(HEADER_SHEET_NAME);
-        Row headerRow = headerSheet.createRow(0);
-        for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_HEADERS.length; col++) {
-            Cell cell = headerRow.createCell(col);
-            cell.setCellValue(HEADERS_IMPORT_TRANSACTION_HEADERS[col]);
-        }
-        Row exampleRow = headerSheet.createRow(1);
-        exampleRow.createCell(1).setCellValue(setValue(cid));
-        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
-        autosizeColumn(headerSheet , numberOfColumn);
-    }
-
-    private void createDetailSheetExample(Long cid, String uid, Workbook workbook) {
-        Sheet detailSheet = workbook.createSheet(DETAIL_SHEET_NAME);
-        Row headerRow = detailSheet.createRow(0);
-        for (int col = 0; col < HEADERS_IMPORT_TRANSACTION_DETAILS.length; col++) {
-            Cell cell = headerRow.createCell(col);
-            cell.setCellValue(HEADERS_IMPORT_TRANSACTION_DETAILS[col]);
-        }
-        int numberOfColumn = detailSheet.getRow(0).getPhysicalNumberOfCells();
-        autosizeColumn(detailSheet , numberOfColumn);
+    public ResponseEntity<ByteArrayResource> getTemplateAR(Long cid, String uid) throws IOException {
+        String filename = "Template_Import_AR.xlsx";
+        return exportTemplateExample(cid, uid, filename, HEADER_SHEET_NAME, HEADERS_IMPORT_TRANSACTION_HEADERS,
+                DETAIL_SHEET_NAME, HEADERS_IMPORT_TRANSACTION_DETAILS);
     }
 
     private List<ArTransHeaderDTO> importTransAR(Long cid, String uid, MultipartFile inputFile) throws IOException {
-        List<ArTransHeaderDTO> glTransHeaderList = new ArrayList<>();
+        List<ArTransHeaderDTO> arTransHeaderList = new ArrayList<>();
         InputStream file = inputFile.getInputStream();
         Workbook workbook;
         workbook = new XSSFWorkbook(file);
@@ -430,10 +403,10 @@ public class ImportTransactionARService {
                 }
             }
             if (!ObjectUtils.isEmpty(arTransHeaderDTO.getId())) {
-                glTransHeaderList.add(arTransHeaderDTO);
+                arTransHeaderList.add(arTransHeaderDTO);
             }
         }
-        return glTransHeaderList;
+        return arTransHeaderList;
     }
 
     private List<ArTransDetailsDTO> importTransDetailAR(Long cid, String uid, MultipartFile inputFile) throws IOException {
