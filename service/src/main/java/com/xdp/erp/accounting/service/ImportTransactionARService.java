@@ -289,9 +289,13 @@ public class ImportTransactionARService {
         Iterator<Row> rows = sheet.iterator();
         int rowNumber = 0;
         while (rows.hasNext()) {
+
             Row currentRow = rows.next();
             if (rowNumber == 0) {
                 rowNumber++;
+                continue;
+            }
+            if (!hasData(currentRow)) {
                 continue;
             }
             Iterator<Cell> cellInRow = currentRow.iterator();
@@ -432,7 +436,6 @@ public class ImportTransactionARService {
         return glTransHeaderList;
     }
 
-
     private List<ArTransDetailsDTO> importTransDetailAR(Long cid, String uid, MultipartFile inputFile) throws IOException {
         List<ArTransDetailsDTO> arTransDetailsDTOS = new ArrayList<>();
 
@@ -453,6 +456,9 @@ public class ImportTransactionARService {
             Row currentRow = rows.next();
             if (rowNumber == 0) {
                 rowNumber++;
+                continue;
+            }
+            if (!hasData(currentRow)) {
                 continue;
             }
             Iterator<Cell> cellInRow = currentRow.iterator();

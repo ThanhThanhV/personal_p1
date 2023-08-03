@@ -2,14 +2,15 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
-import com.xdp.erp.accounting.dto.ImportTransResult;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.accounting.model.ImportLog;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
-import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.dto.DocumentTypeDTO;
+import com.xdp.erp.md.share.dto.ExchangeRateDTO;
+import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
+import com.xdp.erp.md.share.dto.ExtendSalePersonDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,7 +28,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.concurrent.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.*;
@@ -180,6 +183,9 @@ public class ImportTransactionService {
                 rowNumber++;
                 continue;
             }
+            if (!hasData(currentRow)) {
+                continue;
+            }
             Iterator<Cell> cellInRow = currentRow.iterator();
             //Create new transaction
             GlTransHeaderDTO glTransHeaderDTO = new GlTransHeaderDTO();
@@ -287,6 +293,9 @@ public class ImportTransactionService {
             Row currentRow = rows.next();
             if (rowNumber == 0) {
                 rowNumber++;
+                continue;
+            }
+            if (!hasData(currentRow)) {
                 continue;
             }
             Iterator<Cell> cellInRow = currentRow.iterator();
@@ -520,7 +529,8 @@ public class ImportTransactionService {
             cell.setCellValue(HEADERS_IMPORT_TRANSACTION_HEADERS[col]);
         }
         Row exampleRow = headerSheet.createRow(1);
-        exampleRow.createCell(1).setCellValue(setValue(cid));
+        exampleRow.createCell(0).setCellValue(1);
+        exampleRow.createCell(1).setCellValue("2021-01-01");
         int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
         autosizeColumn(headerSheet , numberOfColumn);
     }

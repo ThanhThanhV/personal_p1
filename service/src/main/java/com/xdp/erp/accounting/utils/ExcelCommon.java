@@ -110,6 +110,14 @@ public class ExcelCommon {
         }
     }
 
+    public static boolean hasData(Row row) {
+        for (Cell cell : row) {
+            if (cell.getCellType() != CellType.BLANK) {
+                return true;
+            }
+        }
+        return false;
+    }
     public static String setValue(Object value) {
         return value != null ? value.toString() : "";
     }
