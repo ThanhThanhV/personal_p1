@@ -437,7 +437,7 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
+        glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
@@ -495,11 +495,54 @@ public class GlTransHeaderService {
         return glTransHeader.toDTO();
     }
 
+    @Transactional
+    public GlTransHeaderDTO createGLForImport(Long cid, String uid, CreateGlTransHeader request,
+                                              SalePersonDTO salePersonDTO,
+                                              Set<Long> accountsRevenueCost,
+                                              Set<Long> accountsExpense) {
+
+        GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
+
+        if (request.getTransactionStage() == null) {
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        }
+        glTransHeader.setCompanyId(cid);
+        glTransHeader.setCreateBy(uid);
+        glTransHeader.setUpdateBy(uid);
+        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        glTransHeader = repo.save(glTransHeader);
+        //funcID
+        if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())){
+            glTransHeader.setFuncId(glTransHeader.getId());
+        }
+        //create invoiceFormatLog
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            glTransHeader = repo.save(glTransHeader);
+        }
+        for (GlTransDetailsDTO item : request.getItems()) {
+            item.setGlTransHeaderId(glTransHeader.getId());
+            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
+            if(hasSegment(item)) {
+                //create coElement
+                item.setId(glTransDetails.getId());
+                createCoElement(cid, uid, item, new ArrayList<>(accountsRevenueCost), new ArrayList<>(accountsExpense));
+            }
+        }
+        return glTransHeader.toDTO();
+    }
+
     private boolean hasSegment(GlTransDetailsDTO item) {
-        return item.getSegment01() != null || item.getSegment02() != null || item.getSegment03() != null
-                || item.getSegment04() != null || item.getSegment05() != null || item.getSegment06() != null
-                || item.getSegment07() != null || item.getSegment08() != null || item.getSegment09() != null
-                || item.getSegment10() != null;
+        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
+                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
+                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
+                || hasValue(item.getSegment10());
+    }
+
+    private boolean hasValue(Long segment) {
+        return segment != null && segment != 0;
     }
 
     private GlTransDetails createTransDetail(Long cid, String uid, Integer postingType,
@@ -872,6 +915,10 @@ public class GlTransHeaderService {
             }
         }
         return validGlTransPrepaymentDTOS;
+    }
+
+    public List<GlTransHeader> getByListIds(Set<Long> createdGlIds) {
+        return repo.getByListId(createdGlIds);
     }
 }
 

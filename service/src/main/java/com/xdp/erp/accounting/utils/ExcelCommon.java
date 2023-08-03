@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.utils;
 
+import com.xdp.erp.accounting.dto.ImportTransResult;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 
 public class ExcelCommon {
     public static void autosizeColumn(Sheet sheet, int lastColumn) {
@@ -52,16 +54,19 @@ public class ExcelCommon {
     }
 
     public static void checkHeader(Sheet sheet, String[] HEADERS){
+        if (sheet == null) {
+            throw new BusinessException("Sheet name is wrong");
+        }
         for (int col = 0; col < sheet.getRow(0).getPhysicalNumberOfCells(); col++) {
             if (!HEADERS[col].equals(sheet.getRow(0).getCell(col).toString())) {
-                throw new BusinessException("Header "+sheet.getRow(0).getCell(col).toString()+"is different with "+HEADERS[col]);
+                throw new BusinessException("Format header is not correct: Header "+sheet.getRow(0).getCell(col).toString()+" is different with "+HEADERS[col]);
             }
         }
     }
 
     public static String getDataFromCellString(DataFormatter formatter, Cell cell) {
         if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-            SimpleDateFormat dateFormat = new SimpleDateFormat("MM/dd/yyyy"); // Change the format as needed
+            SimpleDateFormat dateFormat = new SimpleDateFormat(ConstantsAccounting.DATE_IMPORT_FORMAT); // Change the format as needed
             return dateFormat.format(cell.getDateCellValue());
         }
         String data = formatter.formatCellValue(cell).trim();
@@ -71,7 +76,7 @@ public class ExcelCommon {
     public static BigDecimal parseBigDecimal(String strValue) {
         BigDecimal value;
         try {
-            value = BigDecimal.valueOf(parseLong(strValue));
+            value = BigDecimal.valueOf(Double.parseDouble(strValue));
         } catch (Exception e) {
             value = null;
         }
@@ -99,7 +104,7 @@ public class ExcelCommon {
     }
 
     public static Date parseStringToDate(String dateString) {
-        SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
+        SimpleDateFormat sdf = new SimpleDateFormat(ConstantsAccounting.DATE_IMPORT_FORMAT);
         try {
             return sdf.parse(dateString);
         } catch (ParseException e) {
@@ -108,8 +113,38 @@ public class ExcelCommon {
         }
     }
 
+    public static boolean hasData(Row row) {
+        for (Cell cell : row) {
+            if (cell.getCellType() != CellType.BLANK) {
+                return true;
+            }
+        }
+        return false;
+    }
     public static String setValue(Object value) {
         return value != null ? value.toString() : "";
+    }
+
+    public static ResponseEntity<ByteArrayResource> exportTemplateExample(Long cid, String uid, String fileName,
+                                                String sheetNameHeader, String[] headerTrans,
+                                                String sheetNameDetail, String[] headerDetail) throws IOException {
+        Workbook workbook = getWorkbook(fileName);
+        createHeaderSheetExample(cid, uid, workbook, sheetNameHeader, headerTrans);
+        createHeaderSheetExample(cid, uid, workbook, sheetNameDetail, headerDetail);
+
+        return createOutputFile(workbook, fileName);
+
+    }
+
+    private static void createHeaderSheetExample(Long cid, String uid, Workbook workbook, String sheetName, String[] headers) {
+        Sheet headerSheet = workbook.createSheet(sheetName);
+        Row headerRow = headerSheet.createRow(0);
+        for (int col = 0; col < headers.length; col++) {
+            Cell cell = headerRow.createCell(col);
+            cell.setCellValue(headers[col]);
+        }
+        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
+        autosizeColumn(headerSheet , numberOfColumn);
     }
 
     public static ResponseEntity<ByteArrayResource> createOutputFile(Workbook workbook, String fileName) throws IOException {
@@ -124,6 +159,31 @@ public class ExcelCommon {
         } catch (Exception e) {
             throw e;
         }
+    }
+
+
+
+    public static ResponseEntity<ByteArrayResource> createResultSheet(List<ImportTransResult> transErrors, String sheetName) throws IOException {
+        String filename = "TransactionGl_Result.xlsx";
+        Workbook workbook = getWorkbook(filename);
+
+        Sheet headerSheet = workbook.createSheet(sheetName);
+        Row headerRow = headerSheet.createRow(0);
+        Cell cellId = headerRow.createCell(0);
+        cellId.setCellValue("Id");
+        Cell cell = headerRow.createCell(1);
+        cell.setCellValue("Error Message");
+
+        int rowIdx = 1;
+        for (ImportTransResult glTransError : transErrors) {
+            Row row = headerSheet.createRow(rowIdx++);
+            row.createCell(0).setCellValue(setValue(glTransError.getTransId()));
+            row.createCell(1).setCellValue(setValue(glTransError.getMessageError()));
+        }
+        int numberOfColumn = headerSheet.getRow(0).getPhysicalNumberOfCells();
+        autosizeColumn(headerSheet , numberOfColumn);
+
+        return createOutputFile(workbook, filename);
     }
 
 }
