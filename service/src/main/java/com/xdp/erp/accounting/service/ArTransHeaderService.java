@@ -1378,7 +1378,8 @@ public class ArTransHeaderService {
                 for (var paymentDetails : listDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
                     if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
-                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() == true)) {
+                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())
+                                    && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
                         if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
@@ -1503,7 +1504,8 @@ public class ArTransHeaderService {
                 for (var paymentDetails : arTransDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
                     if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
-                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() == true)) {
+                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())
+                                    && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId());
                         if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
