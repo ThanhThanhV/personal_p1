@@ -110,15 +110,15 @@ public class ImportTransactionAPService {
         try {
             message = validateAPRequest(cid, uid, createApTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
-            if (ObjectUtils.isEmpty(message)) {
-                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
-                        salePersonDTO, accountRevenueCost, accountExpense);
-                message = "success";
-                apTransId = apTransHeader.getId();
-                apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
-            }
+//            if (ObjectUtils.isEmpty(message)) {
+//                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
+//                        salePersonDTO, accountRevenueCost, accountExpense);
+//                message = "success";
+//                apTransId = apTransHeader.getId();
+//                apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
+//            }
         } catch (Exception e) {
-            message = e.getMessage();
+            message = "DEV_ERROR";
         }
         importLogService.saveImportLog(cid, uid, createApTransHeaderDTO.getId(), apTransId, Constants.MODULE_ID.AP.v().intValue(), message);
     }

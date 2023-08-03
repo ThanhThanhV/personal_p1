@@ -160,7 +160,7 @@ public class ImportTransactionGLService {
                 glIdMap.put(createGlTransHeader.getId(), createdGl.getId());
             }
         } catch (Exception e) {
-            message = e.getMessage();
+            message = "DEV_ERROR";
         }
         importLogService.saveImportLog(cid, uid, createGlTransHeader.getId(), createdGlId, Constants.MODULE_ID.GL.v().intValue(), message);
         return createdGlId;

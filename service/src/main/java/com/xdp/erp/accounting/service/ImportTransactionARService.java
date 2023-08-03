@@ -116,7 +116,7 @@ public class ImportTransactionARService {
                 arTransHeaderService.createGlForImport(cid, uid, arTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
             }
         } catch (Exception e) {
-            message = e.getMessage();
+            message = "DEV_ERROR";
         }
         importLogService.saveImportLog(cid, uid, createArTransHeaderDTO.getId(), arTransId, Constants.MODULE_ID.AR.v().intValue(), message);
     }
