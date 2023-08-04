@@ -792,22 +792,18 @@ public class GlTransHeaderService {
     public GlTransHeaderDTO editFrom(Long cid, String uid, CreateGlTransHeader request) {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new GlTransHeader());
-
+        validEditFromTransHeader(cid, uid, request, transactionHeader);
         if (transactionHeader.getEditFromId() != null) {
             throw new BusinessException("cant-edit-from-this-transaction");
         }
 
-        if (transactionHeader.getFuncType().equals(Constants.FUNC_TYPE.allocation_of_prepayment.v()) && (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())
-            || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v()))) {
-            editFromTransPrepayment(cid, uid, request, transactionHeader);
-        }
         var result = create(cid, uid, request);
 
         return result;
     }
 
-    private void editFromTransPrepayment(Long cid, String uid, CreateGlTransHeader request,
-                                         GlTransHeader transactionHeader) {
+    private void validEditFromTransHeader(Long cid, String uid, CreateGlTransHeader request,
+                                          GlTransHeader transactionHeader) {
         BigDecimal localAmountEdit = BigDecimal.ZERO;
         for (GlTransDetailsDTO item : request.getItems()) {
             if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -827,7 +823,6 @@ public class GlTransHeaderService {
         if (!request.getFromCurrencyId().equals(transactionHeader.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("from-currency-id-not-equal-from-currency-id"));
         }
-        cancelGlTransHeaderPrepayment(uid, transactionHeader);
     }
 
     public List<GlTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) throws ParseException {
@@ -871,6 +866,17 @@ public class GlTransHeaderService {
 
                 var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
                 transactionHeader.setFiscalYearId(period.getFiscalYearId());
+
+                Long editFromId = transactionHeader.getEditFromId();
+                if (editFromId != null) {
+                    GlTransHeader editFromTransHeader = repo.findByCompanyIdAndId(cid, editFromId)
+                            .orElseThrow(() -> new BusinessException(errorMessage("trans-edit-from-not-existed")));
+                    if (editFromTransHeader.getFuncType().equals(Constants.FUNC_TYPE.allocation_of_prepayment.v())
+                            && (transactionHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())
+                            || transactionHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v()))) {
+                        cancelGlTransHeaderPrepayment(uid, editFromTransHeader);
+                    }
+                }
 
                 //update AccountHistory
 
