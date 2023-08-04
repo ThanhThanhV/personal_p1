@@ -171,8 +171,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
-                .approvedBy(request.getApprovedBy())
-                .approvedDate(request.getApprovedDate())
+                .fiscalYearId(request.getFiscalYearId())
+                .fromCurrencyId(request.getFromCurrencyId())
                 .build();
 
     }

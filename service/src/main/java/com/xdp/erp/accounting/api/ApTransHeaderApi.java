@@ -140,7 +140,7 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody ApTransHeaderDTO request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createSingleArTransHeader(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.createSingleApTransHeader(cid, uid, request, null));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
