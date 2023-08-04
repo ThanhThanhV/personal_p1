@@ -18,7 +18,8 @@ public interface PrePaymentSettingRepo extends JpaRepository<PrePaymentSetting, 
             "from PrePayment p inner join PrePaymentSetting ps on p.id = ps.prepaymentId " +
             "WHERE p.companyId = :cid and p.allowStatus = 1 and p.status = 1 and ps.status = 1 " +
             "and (:prepaymentId is null or p.id = :prepaymentId) " +
-            "and p.id not in (select ph.prepaymentId from PrePaymentHis ph where ph.prepaymentId = p.id and ph.periodId = :periodId) " +
+            "and p.id not in (select ph.prepaymentId from PrePaymentHis ph " +
+            "where ph.status = 1 and ph.prepaymentId = p.id and ph.periodId = :periodId) " +
             "and (DATE_PART('YEAR', CAST(p.startDate AS date)) < DATE_PART('YEAR', CAST(:date AS date)) " +
             "or (DATE_PART('YEAR', CAST(p.startDate AS date)) = DATE_PART('YEAR', CAST(:date AS date)) " +
             "and DATE_PART('MONTH', CAST(p.startDate AS date)) <= DATE_PART('MONTH', CAST(:date AS date)))) " +
