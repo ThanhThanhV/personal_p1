@@ -102,6 +102,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .dueDate(arTransDetails.getDueDate())
                 .isMoney(arTransDetails.getIsMoney())
                 .isExchangeRateDiff(arTransDetails.getIsExchangeRateDiff())
+                .indexItem(arTransDetails.getIndexItem())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())
