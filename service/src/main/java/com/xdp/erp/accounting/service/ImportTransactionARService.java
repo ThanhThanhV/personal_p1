@@ -79,6 +79,9 @@ public class ImportTransactionARService {
         Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
         Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
 
+        List<AccountDTO> listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+        List<AccountDTO> listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
         for (ArTransHeaderDTO arTransHeaderDTO : arTransHeaderDTOS) {
             CreateArTransHeaderDTO createArTransHeaderDTO = MapperUtils.map(arTransHeaderDTO, CreateArTransHeaderDTO.class);
             List<ArTransDetailsDTO> items = arTransDetailsDTOS.stream().filter(dt -> dt.getArTransHeaderId().equals(createArTransHeaderDTO.getId()))
@@ -91,7 +94,7 @@ public class ImportTransactionARService {
 
             executorService.submit(() ->  createARTrans(cid, uid, createArTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
-                    salePersonDTO, accountRevenueCost, accountExpense));
+                    salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer,listAccountVendor));
         }
     }
 
@@ -102,7 +105,9 @@ public class ImportTransactionARService {
                                List<ExtendAccountDTO> extendAccountDTOS,
                                ExtendSalePersonDTO salePersonDTO,
                                Set<Long> accountRevenueCost,
-                               Set<Long> accountExpense) {
+                               Set<Long> accountExpense,
+                               List<AccountDTO> listAccountCustomer,
+                               List<AccountDTO> listAccountVendor) {
         String message = "";
         Long arTransId = null;
         try {
@@ -110,7 +115,7 @@ public class ImportTransactionARService {
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
             if (ObjectUtils.isEmpty(message)) {
                 ArTransHeaderDTO arTransHeader = arTransHeaderService.createForImport(cid, uid, createArTransHeaderDTO,
-                        salePersonDTO, accountRevenueCost, accountExpense);
+                        salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor);
                 message = "Success";
                 arTransId = arTransHeader.getId();
                 arTransHeaderService.createGlForImport(cid, uid, arTransHeader, salePersonDTO, accountRevenueCost, accountExpense);

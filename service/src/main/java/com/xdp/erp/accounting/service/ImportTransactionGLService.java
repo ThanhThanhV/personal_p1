@@ -56,7 +56,7 @@ public class ImportTransactionGLService {
 
     private static final String HEADER_SHEET_NAME = "gl_trans_header";
 
-    private static final String DETAIL_SHEET_NAME = "gl_trans_detail";
+    private static final String DETAIL_SHEET_NAME = "gl_trans_details";
 
     private final GlTransHeaderService glTransHeaderService;
 
