@@ -245,7 +245,14 @@ public class PrePaymentService {
             prePaymentHis.setPrepaymentId(prePayment.getId());
             prePaymentHis.setAllowcationInit(prePayment.getPrepaymentSum());
             prePaymentHis.setAllowcationAmt(amtSetting);
-            prePaymentHis.setAllowcationRemain(prePayment.getPrepaymentSum().subtract(amtSetting));
+            prePaymentHis.setUpdateBy(uid);
+            prePaymentHis.setCreateBy(uid);
+
+            List<PrePaymentHis> prePaymentsHis = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
+            BigDecimal allocatedAmt = BigDecimal.ZERO;
+            allocatedAmt = prePaymentsHis.stream().map(PrePaymentHis::getAllowcationAmt).reduce(allocatedAmt, BigDecimal::add);
+
+            prePaymentHis.setAllowcationRemain(prePayment.getPrepaymentSum().subtract(allocatedAmt).subtract(amtSetting));
             prePaymentHis.setCompanyId(cid);
 
             prePaymentHisRepo.save(prePaymentHis);
@@ -544,4 +551,5 @@ public class PrePaymentService {
         prePaymentReference.ifPresent(paymentReference -> prepaymentDetailDTO.setReferenceDTO(mapper.convertValue(paymentReference, PrePaymentReferenceDTO.class)));
         return prepaymentDetailDTO;
     }
+
 }
