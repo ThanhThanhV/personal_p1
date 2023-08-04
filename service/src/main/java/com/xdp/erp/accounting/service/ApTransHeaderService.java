@@ -2519,7 +2519,9 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO createForImport(Long cid, String uid, CreateApTransHeaderDTO request,
                                             ExtendSalePersonDTO salePersonDTO, Set<Long> accountRevenueCost,
-                                            Set<Long> accountExpense) {
+                                            Set<Long> accountExpense,
+                                            List<AccountDTO> accountCustomerList,
+                                            List<AccountDTO> accountVendorList) {
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, salePersonDTO);
 
@@ -2585,10 +2587,10 @@ public class ApTransHeaderService {
                 }
             }
 
-            if (request.getApDocType() == Constants.AP_DOC_TYPE.vendorInvoice.v()) {
+            if (Objects.equals(request.getApDocType(), Constants.AP_DOC_TYPE.vendorInvoice.v())) {
                 transDetail.setDueDate(request.getDueDate());
             }
-            transDetail.setCustomerId(item.getCustomerId());
+            transDetail.setVendorId(item.getVendorId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail.setUpdateBy(uid);
@@ -2610,6 +2612,47 @@ public class ApTransHeaderService {
                             coElement.setTransactionItemId(transDetail.getId());
                             coElementRepo.save(coElement);
                         }
+                    }
+
+                    ApTransDetails finalTransDetail = transDetail;
+                    var accountVendor = accountVendorList.stream().filter(x -> x.getId().equals(finalTransDetail.getAccountId())).findFirst().orElse(null);
+                    //Save account vendor history
+                    if (accountVendor != null) {
+                        AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
+                        dtoVendor.setAccountId(transDetail.getAccountId());
+                        dtoVendor.setPeriodId(request.getPeriodId());
+                        dtoVendor.setVendorId(transDetail.getVendorId());
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoVendor.setDebitAmount(transDetail.getLocalAmount());
+                            dtoVendor.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoVendor.setCreditAmount(transDetail.getLocalAmount());
+                            dtoVendor.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountVendorHistoryService.create(cid, uid, dtoVendor);
+                    }
+
+                    var accountCustomer = accountCustomerList.stream().filter(x -> x.getId().equals(finalTransDetail.getAccountId())).findFirst().orElse(null);
+                    //Save account customer history
+                    if (accountCustomer != null) {
+                        AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                        dtoCustomer.setAccountId(transDetail.getAccountId());
+                        dtoCustomer.setPeriodId(request.getPeriodId());
+                        dtoCustomer.setCustomerId(transDetail.getCustomerId());
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(transDetail.getLocalAmount());
+                            dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(transDetail.getLocalAmount());
+                            dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
                 }
             }

@@ -757,7 +757,9 @@ public class ArTransHeaderService {
     public ArTransHeaderDTO createForImport(Long cid, String uid, CreateArTransHeaderDTO request,
                                             SalePersonDTO salePersonDTO,
                                             Set<Long> listAccountIdType1,
-                                            Set<Long> listAccountIdType3) {
+                                            Set<Long> listAccountIdType3,
+                                            List<AccountDTO> accountCustomers,
+                                            List<AccountDTO> accountVendors) {
 
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, salePersonDTO);
@@ -769,6 +771,8 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        List<ArTransDetails> arTransDetailsList = new ArrayList<>();
+
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
 
@@ -824,7 +828,7 @@ public class ArTransHeaderService {
                 }
             }
 
-            if (request.getArDocType() == Constants.AR_DOC_TYPE.customerInvoice.v()) {
+            if (Objects.equals(request.getArDocType(), Constants.AR_DOC_TYPE.customerInvoice.v())) {
                 transDetail.setDueDate(request.getDueDate());
             }
             transDetail.setCustomerId(item.getCustomerId());
@@ -845,11 +849,52 @@ public class ArTransHeaderService {
             if (transDetail.getLocalAmount() != null) {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                     transDetail = arTransDetailsRepo.save(transDetail);
+                    arTransDetailsList.add(transDetail);
                     if (hasCoElement(coElementDTO)) {
                         if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                             coElement.setTransactionItemId(transDetail.getId());
                             coElementRepo.save(coElement);
                         }
+                    }
+                    ArTransDetails finalTransDetail = transDetail;
+                    var accountCustomer = accountCustomers.stream().filter(x -> x.getId().equals(finalTransDetail.getAccountId())).findFirst().orElse(null);
+                    //Save account customer history
+                    if (accountCustomer != null) {
+                        AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                        dtoCustomer.setAccountId(transDetail.getAccountId());
+                        dtoCustomer.setPeriodId(request.getPeriodId());
+                        dtoCustomer.setCustomerId(transDetail.getCustomerId());
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(transDetail.getLocalAmount());
+                            dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(transDetail.getLocalAmount());
+                            dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                    }
+
+                    var accountVendor = accountVendors.stream().filter(x -> x.getId().equals(finalTransDetail.getAccountId())).findFirst().orElse(null);
+                    //Save account vendor history
+                    if (accountVendor != null) {
+                        AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
+                        dtoVendor.setAccountId(transDetail.getAccountId());
+                        dtoVendor.setPeriodId(request.getPeriodId());
+                        dtoVendor.setVendorId(transDetail.getVendorId());
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoVendor.setDebitAmount(transDetail.getLocalAmount());
+                            dtoVendor.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoVendor.setCreditAmount(transDetail.getLocalAmount());
+                            dtoVendor.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountVendorHistoryService.create(cid, uid, dtoVendor);
                     }
                 }
             }

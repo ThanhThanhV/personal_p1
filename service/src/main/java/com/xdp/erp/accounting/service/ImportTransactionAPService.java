@@ -5,10 +5,7 @@ import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
-import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
-import com.xdp.erp.md.share.dto.ExtendSalePersonDTO;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
@@ -79,6 +76,10 @@ public class ImportTransactionAPService {
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
         Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
+
+        List<AccountDTO> listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+        List<AccountDTO> listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
         for (ApTransHeaderDTO apTransHeaderDTO : apTransHeaderDTOS) {
             CreateApTransHeaderDTO createApTransHeaderDTO = MapperUtils.map(apTransHeaderDTO, CreateApTransHeaderDTO.class);
             List<ApTransDetailDTO> items = apTransDetailsDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
@@ -91,7 +92,7 @@ public class ImportTransactionAPService {
 
             executorService.submit(() ->  createAPTrans(cid, uid, createApTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
-                    salePersonDTO, accountRevenueCost, accountExpense));
+                    salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor));
         }
     }
 
@@ -102,7 +103,9 @@ public class ImportTransactionAPService {
                                List<ExtendAccountDTO> extendAccountDTOS,
                                ExtendSalePersonDTO salePersonDTO,
                                Set<Long> accountRevenueCost,
-                               Set<Long> accountExpense) {
+                               Set<Long> accountExpense,
+                               List<AccountDTO> listAccountCustomer,
+                               List<AccountDTO> listAccountVendor) {
         String message = "";
         Long apTransId = null;
         try {
@@ -110,7 +113,7 @@ public class ImportTransactionAPService {
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
             if (ObjectUtils.isEmpty(message)) {
                 ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
-                        salePersonDTO, accountRevenueCost, accountExpense);
+                        salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor);
                 message = "success";
                 apTransId = apTransHeader.getId();
                 apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
