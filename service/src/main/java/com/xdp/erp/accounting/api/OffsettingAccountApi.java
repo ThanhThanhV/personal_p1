@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.AutomationOffsetRequest;
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
 import com.xdp.erp.accounting.service.OffsettingAccountService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -102,6 +103,26 @@ public class OffsettingAccountApi {
         try {
             service.updateOffsetStatus(cid, uid, transHeaderId);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/auto-offsetting-document")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Automation Document Offsetting"
+            , description = "Automation Document Offsetting"
+            , tags = { "Document Offsetting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity autoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @RequestParam(value = "fromPostingDate") Date fromPostingDate,
+                                                @RequestParam(value = "toPostingDate", required = false) Date toPostingDate,
+                                                @RequestBody(required = false) AutomationOffsetRequest automationOffsetRequest) {
+        try {
+            return ResponseUtils.handlerSuccess(service.autoOffsettingDocument(cid, uid, fromPostingDate, toPostingDate, automationOffsetRequest));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
