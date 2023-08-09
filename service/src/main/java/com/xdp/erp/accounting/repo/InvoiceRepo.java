@@ -17,6 +17,7 @@ import java.util.Optional;
 public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
 
     Optional<Invoice> findByCompanyIdAndId(long cid, Long id);
+    Optional<Invoice> findByCompanyIdAndTransHeaderId(long cid, Long id);
     Optional<Invoice> findByCompanyIdAndTransHeaderIdAndStatus(long cid, Long id, Integer status);
 
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);

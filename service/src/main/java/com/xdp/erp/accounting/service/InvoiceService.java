@@ -83,6 +83,11 @@ public class  InvoiceService {
         return obj.toDTO();
     }
 
+    public InvoiceDTO findByCompanyIdAndTransHeaderId(Long cid, Long id) {
+        Invoice obj = repo.findByCompanyIdAndTransHeaderId(cid, id).orElse(new Invoice());
+        return obj.toDTO();
+    }
+
     public List<InvoiceDTO> findByCompanyIdAndStatus(Long cid, Integer status) {
 
         var result = new ArrayList<InvoiceDTO>();
