@@ -98,6 +98,25 @@ public class InvoiceApi {
         }
     }
 
+    @GetMapping("/get-by-trans-header/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Invoice Item by Id "
+            , description = "View single Invoice item, path param is InvoiceItemId"
+            , tags = { "Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByTransHeaderId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+        try {
+            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndTransHeaderId(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/list")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View List Invoice Item by Id "
