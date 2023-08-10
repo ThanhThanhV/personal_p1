@@ -397,12 +397,28 @@ public class ArTransHeaderService {
                     existItems = arTransDetailsRepo.save(existItems);
                 }
 
-                for (var co : listCo) {
-                    if (co.getTransactionItemId().equals(itemDTO.getId())) {
-                        MapperUtils.copyWithoutAudit(itemDTO, co);
-                        co.setUpdateBy(uid);
-                        coElementRepo.save(co);
-                        break;
+                if( listCo != null && !listCo.isEmpty()){
+                    for (var co : listCo) {
+                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
+                            MapperUtils.copyWithoutAudit(itemDTO, co);
+                            co.setUpdateBy(uid);
+                            coElementRepo.save(co);
+                            break;
+                        }
+                    }
+                } else {
+                    CoElementDTO coElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, itemDTO);
+                    CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                    coElement.setCompanyId(cid);
+                    coElement.setCreateBy(uid);
+                    coElement.setUpdateBy(uid);
+                    coElement.setStatus(Constants.ENTITY_ACTIVE);
+
+                    if (itemDTO.getLocalAmount() != null) {
+                        arTransDetailsRepo.save(existItems);
+                        coElement.setTransactionItemId(existItems.getId());
+                        coElementRepo.save(coElement);
                     }
                 }
             }
