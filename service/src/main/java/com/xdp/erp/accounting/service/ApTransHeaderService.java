@@ -456,7 +456,7 @@ public class ApTransHeaderService {
                         }
                     }
                 } else {
-                    CoElementDTO coElementDTO = CoElement.toDTOFromArDetailsDTO(cid, uid, itemDTO);
+                    CoElementDTO coElementDTO = CoElement.toDTOFromApDetailsDTO(cid, uid, itemDTO);
                     CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
                     coElement.setCompanyId(cid);
@@ -465,7 +465,7 @@ public class ApTransHeaderService {
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
 
                     if (itemDTO.getLocalAmount() != null) {
-                        arTransDetailsRepo.save(existItems);
+                        apTransDetailsRepo.save(existItems);
                         coElement.setTransactionItemId(existItems.getId());
                         coElementRepo.save(coElement);
                     }
