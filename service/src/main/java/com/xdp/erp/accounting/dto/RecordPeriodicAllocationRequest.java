@@ -12,8 +12,5 @@ import java.util.List;
 public class RecordPeriodicAllocationRequest {
     private Long fiscalYearId;
     private Long periodId;
-    private Long transactionTypeId;
-    private Long documentTypeId;
-    private Long invoiceFormatId;
     List<PrePaymentSettingDTO> prePaymentSettings;
 }

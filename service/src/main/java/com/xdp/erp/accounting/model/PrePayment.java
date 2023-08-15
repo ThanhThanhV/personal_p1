@@ -32,6 +32,10 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column
     private Integer prepaymentType;
     @Column
+    private Long transactionTypeId;
+    @Column
+    private Long documentTypeId;
+    @Column
     private Date startDate;
     @Column
     private Date endDate;
@@ -40,9 +44,35 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column(name = "prepayment_sumamt")
     private BigDecimal prepaymentSum;
     @Column
+    private String description;
+    @Column
     private Integer prepaymentMethod;
     @Column
     private Long prepaymentAcct;
+    @Column
+    private Long referenceId;
+    @Column
+    private Integer recordType;
+    @Column
+    private Long segment1ObjectId;
+    @Column
+    private Long segment2ObjectId;
+    @Column
+    private Long segment3ObjectId;
+    @Column
+    private Long segment4ObjectId;
+    @Column
+    private Long segment5ObjectId;
+    @Column
+    private Long segment6ObjectId;
+    @Column
+    private Long segment7ObjectId;
+    @Column
+    private Long segment8ObjectId;
+    @Column
+    private Long segment9ObjectId;
+    @Column
+    private Long segment10ObjectId;
     @Column
     private Long coaId;
     @Column
@@ -53,5 +83,7 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     private Integer numPeriodAllo;
     @Column(name = "num_days")
     private Integer numDayAllo;
+    @Column
+    private Integer actionType;
 }
 
