@@ -17,6 +17,7 @@ public class PrepaymentDetailDTO {
     private String prepaymentName;
     private Long documentTypeId;
     private Long transactionTypeId;
+    private String description;
     private Integer prepaymentType;
     private Date startDate;
     private Date endDate;

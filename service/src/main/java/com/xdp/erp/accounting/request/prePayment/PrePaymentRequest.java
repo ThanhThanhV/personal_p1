@@ -30,5 +30,6 @@ public class PrePaymentRequest {
     private Integer numDays;
     private List<PrePaymentSettingRequest> settingsRequest;
     private Integer actionAllo;
+    private String description;
 
 }

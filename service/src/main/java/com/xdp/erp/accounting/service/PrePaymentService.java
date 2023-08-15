@@ -85,6 +85,8 @@ public class PrePaymentService {
         prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
         prePayment.setNumPeriodAllo(request.getNumPeriods());
         prePayment.setNumDayAllo(request.getNumDays());
+        prePayment.setActionAllo(request.getActionAllo());
+        prePayment.setDescription(request.getDescription());
         prePayment.setCompanyId(cid);
         prePayment.setCreateBy(uid);
         prePayment.setUpdateBy(uid);
