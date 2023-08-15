@@ -1050,9 +1050,9 @@ public class ArTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-            if (Objects.isNull(item.getCustomerId())) {
-                throw new BusinessException(errorMessage("customer_id_is_null"));
-            }
+//            if (Objects.isNull(item.getCustomerId())) {
+//                throw new BusinessException(errorMessage("customer_id_is_null"));
+//            }
 
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
@@ -1090,9 +1090,9 @@ public class ArTransHeaderService {
                 }
             }
         }
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
