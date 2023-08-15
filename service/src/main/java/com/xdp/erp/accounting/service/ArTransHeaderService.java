@@ -1050,9 +1050,9 @@ public class ArTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-            if (Objects.isNull(item.getCustomerId())) {
-                throw new BusinessException(errorMessage("customer_id_is_null"));
-            }
+//            if (Objects.isNull(item.getCustomerId())) {
+//                throw new BusinessException(errorMessage("customer_id_is_null"));
+//            }
 
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
