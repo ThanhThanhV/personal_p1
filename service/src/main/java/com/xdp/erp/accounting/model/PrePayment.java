@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -84,6 +83,6 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column(name = "num_days")
     private Integer numDayAllo;
     @Column
-    private Integer actionType;
+    private Integer actionAllo;
 }
 

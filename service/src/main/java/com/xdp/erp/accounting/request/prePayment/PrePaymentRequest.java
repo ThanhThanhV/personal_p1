@@ -29,4 +29,6 @@ public class PrePaymentRequest {
     private Integer numPeriods;
     private Integer numDays;
     private List<PrePaymentSettingRequest> settingsRequest;
+    private Integer actionAllo;
+
 }
