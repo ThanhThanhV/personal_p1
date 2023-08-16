@@ -13,7 +13,6 @@ import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingHeaderRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
-import com.xdp.erp.accounting.request.AutomationOffsetRequest;
 import com.xdp.erp.accounting.request.OffsettingAccountItemRequest;
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
 import com.xdp.erp.md.share.utils.Constants;
@@ -273,19 +272,10 @@ public class OffsettingAccountService {
     }
 
     @Transactional
-    public List<ResultAutoOffsetDTO> autoOffsettingDocument(Long cid, String uid, Date fromPostingDate, Date toPostingDate,
-                                                            AutomationOffsetRequest request) {
+    public List<ResultAutoOffsetDTO> autoOffsettingDocument(Long cid, String uid, List<Long> tranIds) {
         List<ResultAutoOffsetDTO> resultAutoOffsetDTOS = new ArrayList<>();
 
-        if (fromPostingDate == null) {
-            throw new BusinessException("from-posting-date-is-required");
-        }
-        List<Long> glTransIds = null;
-        if (request != null) {
-            glTransIds = request.getTransHeaderIds();
-        }
-        List<GlTransHeader> glTransHeaders = transHeaderRepo.getForAutoOffset(cid, glTransIds,
-                fromPostingDate, toPostingDate, Constants.ENTITY_ACTIVE);
+        List<GlTransHeader> glTransHeaders = transHeaderRepo.getForAutoOffset(cid, tranIds, Constants.ENTITY_ACTIVE);
         for (GlTransHeader glTransHeader : glTransHeaders) {
             List<GlTransDetails> glTransDetails = transDetailsRepo
                     .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
