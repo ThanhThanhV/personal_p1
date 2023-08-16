@@ -292,6 +292,8 @@ public class OffsettingAccountService {
             resultAutoOffsetDTO.setPostingDate(glTransHeader.getPostingDate());
             resultAutoOffsetDTO.setDocumentNumber(glTransHeader.getDocumentNumber());
             resultAutoOffsetDTO.setCreatedBy(uid);
+            resultAutoOffsetDTO.setPeriodId(glTransHeader.getPeriodId());
+            resultAutoOffsetDTO.setFiscalYearId(glTransHeader.getFiscalYearId());
 
             if(ObjectUtils.isEmpty(message)) {
                 //success
@@ -316,6 +318,7 @@ public class OffsettingAccountService {
                 }
                 resultAutoOffsetDTO.setNote(message);
                 resultAutoOffsetDTO.setOffsetStatus(1);
+
             } else {
                 resultAutoOffsetDTO.setNote(message);
                 resultAutoOffsetDTO.setOffsetStatus(0);

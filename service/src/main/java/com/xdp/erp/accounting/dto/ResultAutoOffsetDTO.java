@@ -12,6 +12,8 @@ import java.util.Date;
 public class ResultAutoOffsetDTO {
     private String documentNumber;
     private Long documentTypeId;
+    private Long periodId;
+    private Long fiscalYearId;
     private Date postingDate;
     private String createdBy;
     private int offsetStatus;
