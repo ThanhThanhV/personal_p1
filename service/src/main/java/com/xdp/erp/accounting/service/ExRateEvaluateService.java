@@ -284,7 +284,7 @@ public class ExRateEvaluateService {
                 }
 
                 //diffExRate
-                var diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate())).multiply(ereItem.getTransactionAmount());
+                var diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate())).multiply(ereItem.getTransactionAmount().abs());
 
                 ereItem.setDiffExRate(diffExRate);
 
