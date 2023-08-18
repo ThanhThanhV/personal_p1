@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.request.AutomationOffsetRequest;
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
 import com.xdp.erp.accounting.service.OffsettingAccountService;
 import com.xdp.lib.annotation.ActionMapping;
@@ -17,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
+import java.util.List;
 
 @RestController
 @RequestMapping("offsetting-account")
@@ -118,11 +118,9 @@ public class OffsettingAccountApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity autoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                @RequestParam(value = "fromPostingDate") Date fromPostingDate,
-                                                @RequestParam(value = "toPostingDate", required = false) Date toPostingDate,
-                                                @RequestBody(required = false) AutomationOffsetRequest automationOffsetRequest) {
+                                                @RequestBody List<Long> transHeaderIds) {
         try {
-            return ResponseUtils.handlerSuccess(service.autoOffsettingDocument(cid, uid, fromPostingDate, toPostingDate, automationOffsetRequest));
+            return ResponseUtils.handlerSuccess(service.autoOffsettingDocument(cid, uid, transHeaderIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

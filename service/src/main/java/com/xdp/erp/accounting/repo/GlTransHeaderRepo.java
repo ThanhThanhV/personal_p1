@@ -182,9 +182,6 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "select th from GlTransHeader th where th.companyId = :cid and th.status = :status " +
             "and th.transactionStage = 3 " +
             "and th.id not in (select oah.transHeaderId from OffsettingAccountHeader oah where oah.offsetStatus = 1) " +
-            "and (th.postingDate >= :fromPostingDate) " +
-            "and (coalesce(:toPostingDate, null) is null or th.postingDate <= :toPostingDate)" +
-            "and (coalesce(:glTransIds, null) is null or th.id in :glTransIds)")
-    List<GlTransHeader> getForAutoOffset(Long cid, List<Long> glTransIds,
-                                         Date fromPostingDate, Date toPostingDate, int status);
+            "and (th.id in :glTransIds)")
+    List<GlTransHeader> getForAutoOffset(Long cid, List<Long> glTransIds, int status);
 }
