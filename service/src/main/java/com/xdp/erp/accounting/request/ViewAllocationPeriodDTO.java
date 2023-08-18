@@ -23,4 +23,6 @@ public class ViewAllocationPeriodDTO {
     private BigDecimal amount;
     private Date postingDate;
     private PrePaymentAlloDTO prePaymentAllo;
+    private int status;
+    private boolean isAccountPrepayment;
 }
