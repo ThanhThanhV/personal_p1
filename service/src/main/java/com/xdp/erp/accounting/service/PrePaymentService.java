@@ -255,12 +255,19 @@ public class PrePaymentService {
             }
 
             PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSetting.getId());
-            itemDTO.setPrePaymentAllo(MapperUtils.map(prePaymentAllo, PrePaymentAlloDTO.class));
+            if (prePaymentAllo != null) {
+                itemDTO.setPrePaymentAllo(MapperUtils.map(prePaymentAllo, PrePaymentAlloDTO.class));
+            }
             allocationPeriodDTOS.add(itemDTO);
         }
         BigDecimal totalAmtReceived = allocationPeriodDTOS.stream().map(ViewAllocationPeriodDTO::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        PrePaymentAlloDTO prePaymentAlloDTO = null;
         PrePaymentAllo alloPaymentAccount = MapperUtils.map(prePayment, PrePaymentAllo.class);
+        if (checkAccountHasSegment(alloPaymentAccount)) {
+            prePaymentAlloDTO = MapperUtils.map(alloPaymentAccount, PrePaymentAlloDTO.class);
+        }
         ViewAllocationPeriodDTO paymentAccount = ViewAllocationPeriodDTO.builder()
                 .account(prePayment.getPrepaymentAcct())
                 .prePaymentId(prePayment.getId())
@@ -270,7 +277,7 @@ public class PrePaymentService {
                 .prepaymentName(prePayment.getPrepaymentName())
                 .postingDate(lastDayOfMonth)
                 .isAccountPrepayment(true)
-                .prePaymentAllo(MapperUtils.map(alloPaymentAccount, PrePaymentAlloDTO.class))
+                .prePaymentAllo(prePaymentAlloDTO)
                 .status(status)
                 .build();
         allocationPeriodDTOS.add(paymentAccount);
@@ -410,6 +417,13 @@ public class PrePaymentService {
 
     private boolean hasValue(Long segment) {
         return segment != null && segment != 0;
+    }
+
+    private boolean checkAccountHasSegment(PrePaymentAllo item) {
+        return hasValue(item.getSegment1ObjectId()) || hasValue(item.getSegment2ObjectId()) || hasValue(item.getSegment3ObjectId())
+                || hasValue(item.getSegment4ObjectId()) || hasValue(item.getSegment5ObjectId()) || hasValue(item.getSegment6ObjectId())
+                || hasValue(item.getSegment7ObjectId()) || hasValue(item.getSegment8ObjectId()) || hasValue(item.getSegment9ObjectId())
+                || hasValue(item.getSegment10ObjectId());
     }
     private List<PrePayment> validateWritePrepaymentRequest(List<PrePayment> prePayments, List<PrePaymentSettingDTO> settingDTOS) {
         List<PrePayment> prePaymentsValid = new ArrayList<>();
