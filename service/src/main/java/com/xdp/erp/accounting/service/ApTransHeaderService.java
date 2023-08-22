@@ -1712,6 +1712,8 @@ public class ApTransHeaderService {
         for (var taxCategory : listTaxCategory) {
 
             var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
+            //sort listDocumentReport by invoiceDate then invoiceNumber
+            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
             var level = 0;
             var sumRevenueAmount = BigDecimal.ZERO;
 
@@ -2160,7 +2162,7 @@ public class ApTransHeaderService {
                 resultAddTempLine.add(resultLine);
 
                 //Set So chung tu phat sinh
-                listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+                listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
                 List<ApTransHeader> listApDocumentByVendor = new ArrayList<>();
                 listApDocumentByVendor.addAll(listApDocument.stream().filter(x -> x.getVendorId().compareTo(vendorLine) == 0).collect(Collectors.toList()));
 
@@ -2454,7 +2456,7 @@ public class ApTransHeaderService {
             resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
-            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {

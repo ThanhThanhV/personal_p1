@@ -1953,6 +1953,8 @@ public class ArTransHeaderService {
         for (var taxId : listTaxIds) {
 
             var listDocumentReport = listDocument.stream().filter(x -> x.get("taxId").equals(taxId)).collect(Collectors.toList());
+            //sort listDocumentReport by invoiceDate then invoiceNumber
+            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
             var level = 0;
             var sumRevenueAmount = BigDecimal.ZERO;
 
@@ -2409,7 +2411,7 @@ public class ArTransHeaderService {
                 resultAddTempLine.add(resultLine);
 
                 //Set So chung tu phat sinh
-                listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+                listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate));
                 List<ArTransHeader> listArDocumentByCustomer = new ArrayList<>();
                 listArDocumentByCustomer.addAll(listArDocument.stream().filter(x -> x.getCustomerId().compareTo(customerLine) == 0).collect(Collectors.toList()));
                 List<ArTransDetails> arDocumentDetails = listArDocumentDetails.stream().filter(x -> x.getCustomerId().compareTo(customerLine) == 0).collect(Collectors.toList());
@@ -2702,7 +2704,7 @@ public class ArTransHeaderService {
             resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
-            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate));
             List<ArTransDetails> arDocumentDetails = listArDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var arDocument : listArDocument) {
