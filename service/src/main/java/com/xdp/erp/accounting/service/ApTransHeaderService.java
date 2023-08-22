@@ -1924,7 +1924,7 @@ public class ApTransHeaderService {
             resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
-            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {
