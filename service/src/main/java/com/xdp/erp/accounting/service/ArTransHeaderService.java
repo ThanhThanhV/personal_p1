@@ -2174,7 +2174,7 @@ public class ArTransHeaderService {
             resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
-            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate).reversed());
+            listArDocument.sort(Comparator.comparing(ArTransHeader::getPostingDate));
             List<ArTransDetails> arDocumentDetails = listArDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var arDocument : listArDocument) {
