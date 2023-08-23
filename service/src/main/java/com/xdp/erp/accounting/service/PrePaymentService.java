@@ -177,8 +177,8 @@ public class PrePaymentService {
                 .orElseThrow(() -> new BusinessException(errorMessage("Prepayment not found")));
         List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid);
         List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p -> Objects.equals(p.getModuleId(), Constants.MODULE_ID.GL.v())
-                && (p.getStartDate().compareTo(prePayment.getStartDate()) >= 0)
-                && (p.getEndDate().compareTo(prePayment.getEndDate()) <= 0))
+                && (p.getStartDate().getMonth() >= (prePayment.getStartDate().getMonth()))
+                && (p.getEndDate().getMonth() <= (prePayment.getEndDate().getMonth())))
                 .collect(Collectors.toList());
         PeriodDTO periodDTO = periodPayments.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
         if (periodDTO == null) {
