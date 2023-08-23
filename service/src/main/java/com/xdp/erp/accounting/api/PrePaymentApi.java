@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.RecordPeriodicAllocationRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
@@ -97,7 +96,7 @@ public class PrePaymentApi {
     protected ResponseEntity writeAllocatePeriod(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @RequestBody RecordPeriodicAllocationRequest request){
+            @RequestBody AllocatePeriodRequest request){
         try {
             service.writeAllocationPeriod(cid, uid, request);
             return ResponseUtils.handlerSuccess();

@@ -178,4 +178,10 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
     @Query(value = "select th from GlTransHeader th where th.status = 1 and th.id in :createdGlIds")
     List<GlTransHeader> getByListId(Set<Long> createdGlIds);
+
+    @Query(value = "select th from GlTransHeader th where th.companyId = :cid and th.status = :status " +
+            "and th.transactionStage = 3 " +
+            "and th.id not in (select oah.transHeaderId from OffsettingAccountHeader oah where oah.offsetStatus = 1) " +
+            "and (th.id in :glTransIds)")
+    List<GlTransHeader> getForAutoOffset(Long cid, List<Long> glTransIds, int status);
 }

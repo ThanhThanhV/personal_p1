@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
+import java.util.List;
 
 @RestController
 @RequestMapping("offsetting-account")
@@ -102,6 +103,24 @@ public class OffsettingAccountApi {
         try {
             service.updateOffsetStatus(cid, uid, transHeaderId);
             return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/auto-offsetting-document")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Automation Document Offsetting"
+            , description = "Automation Document Offsetting"
+            , tags = { "Document Offsetting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity autoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @RequestBody List<Long> transHeaderIds) {
+        try {
+            return ResponseUtils.handlerSuccess(service.autoOffsettingDocument(cid, uid, transHeaderIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

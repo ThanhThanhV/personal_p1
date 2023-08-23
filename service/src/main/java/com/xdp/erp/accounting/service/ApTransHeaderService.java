@@ -446,12 +446,28 @@ public class ApTransHeaderService {
                     existItems = apTransDetailsRepo.save(existItems);
                 }
 
-                for (var co : listCo) {
-                    if (co.getTransactionItemId().equals(itemDTO.getId())) {
-                        MapperUtils.copyWithoutAudit(itemDTO, co);
-                        co.setUpdateBy(uid);
-                        coElementRepo.save(co);
-                        break;
+                if( listCo != null && !listCo.isEmpty()){
+                    for (var co : listCo) {
+                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
+                            MapperUtils.copyWithoutAudit(itemDTO, co);
+                            co.setUpdateBy(uid);
+                            coElementRepo.save(co);
+                            break;
+                        }
+                    }
+                } else {
+                    CoElementDTO coElementDTO = CoElement.toDTOFromApDetailsDTO(cid, uid, itemDTO);
+                    CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                    coElement.setCompanyId(cid);
+                    coElement.setCreateBy(uid);
+                    coElement.setUpdateBy(uid);
+                    coElement.setStatus(Constants.ENTITY_ACTIVE);
+
+                    if (itemDTO.getLocalAmount() != null) {
+                        apTransDetailsRepo.save(existItems);
+                        coElement.setTransactionItemId(existItems.getId());
+                        coElementRepo.save(coElement);
                     }
                 }
             }
@@ -889,9 +905,9 @@ public class ApTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-            if (Objects.isNull(item.getVendorId())) {
-                throw new BusinessException(errorMessage("vendor_id_is_null"));
-            }
+//            if (Objects.isNull(item.getVendorId())) {
+//                throw new BusinessException(errorMessage("vendor_id_is_null"));
+//            }
 
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
@@ -929,9 +945,9 @@ public class ApTransHeaderService {
                 }
             }
         }
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -1373,6 +1389,7 @@ public class ApTransHeaderService {
                     apDoc.setDescription(details.getDescription());
                     apDoc.setInvoiceId(invoice.getId());
                     apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
+                    apDoc.setDueDate(details.getDueDate());
 
                     result.add(apDoc);
                 }
@@ -1695,6 +1712,8 @@ public class ApTransHeaderService {
         for (var taxCategory : listTaxCategory) {
 
             var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
+            //sort listDocumentReport by invoiceDate then invoiceNumber
+            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
             var level = 0;
             var sumRevenueAmount = BigDecimal.ZERO;
 
@@ -1908,7 +1927,7 @@ public class ApTransHeaderService {
             resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
-            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {
@@ -2143,7 +2162,7 @@ public class ApTransHeaderService {
                 resultAddTempLine.add(resultLine);
 
                 //Set So chung tu phat sinh
-                listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+                listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
                 List<ApTransHeader> listApDocumentByVendor = new ArrayList<>();
                 listApDocumentByVendor.addAll(listApDocument.stream().filter(x -> x.getVendorId().compareTo(vendorLine) == 0).collect(Collectors.toList()));
 
@@ -2437,7 +2456,7 @@ public class ApTransHeaderService {
             resultTemp.add(resultLine);
 
             //Set So chung tu phat sinh
-            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate).reversed());
+            listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {

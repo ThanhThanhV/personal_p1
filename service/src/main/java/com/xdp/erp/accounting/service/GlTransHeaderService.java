@@ -7,9 +7,11 @@ import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.model.PrePaymentHis;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
+import com.xdp.erp.accounting.repo.PrePaymentHisRepo;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.dto.*;
@@ -45,14 +47,18 @@ public class GlTransHeaderService {
     private final AccountHistoryService accountHistoryService;
 
     private final CreateInvoiceFormatService createInvoiceFormatService;
+    private final PrePaymentHisRepo prePaymentHisRepo;
 
-    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo, CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService, AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService) {
+    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo,
+                                CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService,
+                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryService = accountHistoryService;
         this.createInvoiceFormatService = createInvoiceFormatService;
+        this.prePaymentHisRepo = prePaymentHisRepo;
     }
 
     /**
@@ -782,18 +788,41 @@ public class GlTransHeaderService {
         return result;
     }
 
+    @Transactional
     public GlTransHeaderDTO editFrom(Long cid, String uid, CreateGlTransHeader request) {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getEditFromId()).orElse(new GlTransHeader());
-
+        validEditFromTransHeader(cid, uid, request, transactionHeader);
         if (transactionHeader.getEditFromId() != null) {
             throw new BusinessException("cant-edit-from-this-transaction");
         }
 
         var result = create(cid, uid, request);
 
-
         return result;
+    }
+
+    private void validEditFromTransHeader(Long cid, String uid, CreateGlTransHeader request,
+                                          GlTransHeader transactionHeader) {
+        BigDecimal localAmountEdit = BigDecimal.ZERO;
+        for (GlTransDetailsDTO item : request.getItems()) {
+            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                localAmountEdit = localAmountEdit.add(item.getLocalAmount());
+            }
+        }
+        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, transactionHeader.getId(), Constants.ENTITY_ACTIVE);
+        BigDecimal localAmount = BigDecimal.ZERO;
+        for (GlTransDetails item : glTransDetails) {
+            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                localAmount = localAmount.add(item.getLocalAmount());
+            }
+        }
+        if (localAmountEdit.compareTo(localAmount) != 0) {
+            throw new BusinessException(errorMessage("local-amount-edit-not-equal-local-amount"));
+        }
+        if (!request.getFromCurrencyId().equals(transactionHeader.getFromCurrencyId())) {
+            throw new BusinessException(errorMessage("from-currency-id-not-equal-from-currency-id"));
+        }
     }
 
     public List<GlTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveTransactionRequest> items) throws ParseException {
@@ -838,6 +867,17 @@ public class GlTransHeaderService {
                 var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
                 transactionHeader.setFiscalYearId(period.getFiscalYearId());
 
+                Long editFromId = transactionHeader.getEditFromId();
+                if (editFromId != null) {
+                    GlTransHeader editFromTransHeader = repo.findByCompanyIdAndId(cid, editFromId)
+                            .orElseThrow(() -> new BusinessException(errorMessage("trans-edit-from-not-existed")));
+                    if (editFromTransHeader.getFuncType().equals(Constants.FUNC_TYPE.allocation_of_prepayment.v())
+                            && (transactionHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())
+                            || transactionHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v()))) {
+                        cancelGlTransHeaderPrepayment(uid, editFromTransHeader);
+                    }
+                }
+
                 //update AccountHistory
 
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
@@ -865,6 +905,9 @@ public class GlTransHeaderService {
 
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+                if (transactionHeader.getFuncType().equals(Constants.FUNC_TYPE.allocation_of_prepayment.v())) {
+                    cancelGlTransHeaderPrepayment(uid, transactionHeader);
+                }
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
@@ -919,6 +962,18 @@ public class GlTransHeaderService {
 
     public List<GlTransHeader> getByListIds(Set<Long> createdGlIds) {
         return repo.getByListId(createdGlIds);
+    }
+
+    public void cancelGlTransHeaderPrepayment(String uid, GlTransHeader glTransHeader) {
+        Long prepaymentId = glTransHeader.getFuncId();
+        Long periodId = glTransHeader.getPeriodId();
+        PrePaymentHis prePaymentHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodId(prepaymentId, periodId);
+        if (prePaymentHis == null) {
+            throw new BusinessException("Prepayment History not found");
+        }
+        prePaymentHis.setStatus(Constants.ENTITY_INACTIVE);
+        prePaymentHis.setUpdateBy(uid);
+        prePaymentHisRepo.save(prePaymentHis);
     }
 }
 

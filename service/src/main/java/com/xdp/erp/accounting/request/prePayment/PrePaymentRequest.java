@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
@@ -16,17 +17,19 @@ public class PrePaymentRequest {
     private String prepaymentCode;
     private String prepaymentName;
     private Integer prepaymentType;
+    private Long transactionTypeId;
+    private Long documentTypeId;
     private Long coaId;
     private Long sobId;
     private Integer prepaymentMethod;
-    private Long prepaymentAcct;
+    private PrepaymentAccountDTO prepaymentObject;
     private Date startDate;
     private Date endDate;
-    private BigDecimal prepaymentSum = BigDecimal.ZERO;
     private Long exchangeRateId;
     private Integer numPeriods;
     private Integer numDays;
     private List<PrePaymentSettingRequest> settingsRequest;
+    private Integer actionAllo;
+    private String description;
 
-    private PrePaymentReferenceRequest referenceRequest;
 }

@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -16,13 +15,15 @@ public class PrepaymentDetailDTO {
     private Long id;
     private String prepaymentCode;
     private String prepaymentName;
+    private Long documentTypeId;
+    private Long transactionTypeId;
+    private String description;
     private Integer prepaymentType;
     private Date startDate;
     private Date endDate;
     private Long exchangeRateId;
-    private BigDecimal prepaymentSum;
     private Integer prepaymentMethod;
-    private Long prepaymentAcct;
+    private PrepaymentAccountDTO prepaymentObject;
     private Long coaId;
     private Long sobId;
     private Integer allowStatus;
@@ -31,4 +32,5 @@ public class PrepaymentDetailDTO {
     private List<PrePaymentSettingDetailDTO> settingDTOS;
     private PrePaymentReferenceDTO referenceDTO;
     private boolean isAllocated;
+    private Integer actionAllo;
 }
