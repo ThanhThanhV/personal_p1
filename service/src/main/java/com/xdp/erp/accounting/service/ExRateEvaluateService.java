@@ -200,8 +200,10 @@ public class ExRateEvaluateService {
             periodIdsQuery.add(period.getId());
         }
 
+        Long exchangeRateEvaluateId = EREHeader.getId();
         //Get transaction to evaluate
-        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery,EREHeader.getPeriodId());
+        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId,
+                periodIdsQuery,EREHeader.getPeriodId(), exchangeRateEvaluateId);
         List<Map<String, Object>> _items = new ArrayList<>(itemsData);
 
         Set<Long> referenceItemIds = itemsData.stream().map(x -> Long.parseLong(x.get("referenceItemId").toString())).collect(Collectors.toSet());
@@ -800,11 +802,7 @@ public class ExRateEvaluateService {
                         }
                         createGlTransHeader.setSobId(EREHeader.getSobId());
                         createGlTransHeader.setSalePersonId(salePerson.getId());
-                        if (accountPosting.getIsReverse() == 0) {
-                            createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-                        }else {
-                            createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
-                        }
+                        createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
 
                         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.exchange_rate_evaluate.v());
                         createGlTransHeader.setFuncId(EREHeader.getId());

@@ -92,17 +92,17 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             "                     where t3.companyId = :companyId" +
             "                     and t3.periodId =:periodId"  +
             "                     and t3.status = 1" +
-            "                     and t3.exRateEvaluateStage in (1,2,3))"
-            + " and t2.status = 1 "
-             )
+            "                     and t3.exRateEvaluateStage in (1,2,3) " +
+            "and (:exchangeRateEvaluateId is null or t3.id <> :exchangeRateEvaluateId)) " +
+            "and t2.status = 1 ")
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
             @Param("sobId") Long sobId,
             @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
             @Param("accountsId") HashSet<Long> accountIdsQuery,
             @Param("periodIds") HashSet<Long> periodIdsQuery,
-            @Param("periodId") Long periodId
-
+            @Param("periodId") Long periodId,
+            @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
 
     @Query(value = "select t1 " +
