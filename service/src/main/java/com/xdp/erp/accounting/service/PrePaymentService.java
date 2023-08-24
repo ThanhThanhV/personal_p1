@@ -127,14 +127,6 @@ public class PrePaymentService {
         if (request.getPrepaymentObject() == null) {
             throw new BusinessException(errorMessage("Prepayment-object-is-required"));
         }
-        Long referenceId = request.getPrepaymentObject().getReferenceId();
-        if (Objects.nonNull(referenceId)) {
-            PrePayment prePayment = prePaymentRepo.getByReferenceId(cid, referenceId);
-            if (Objects.nonNull(prePayment)) {
-                throw new BusinessException(errorMessage("Reference-id-already-exists",
-                        prePayment.getPrepaymentCode()));
-            }
-        }
 
         BigDecimal amtPerSetting = BigDecimal.ZERO;
         BigDecimal sumRequest = request.getPrepaymentObject().getPrepaymentSum();
