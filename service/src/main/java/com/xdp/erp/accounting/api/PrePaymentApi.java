@@ -136,10 +136,9 @@ public class PrePaymentApi {
     protected ResponseEntity changeAllowStatus(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @PathVariable(value = "prepaymentId") Long prepaymentId,
-            @RequestParam(value = "allowStatus") Integer allowStatus){
+            @PathVariable(value = "prepaymentId") Long prepaymentId){
         try {
-            service.changeAllowStatus(cid, uid, prepaymentId, allowStatus);
+            service.changeAllowStatus(cid, uid, prepaymentId);
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

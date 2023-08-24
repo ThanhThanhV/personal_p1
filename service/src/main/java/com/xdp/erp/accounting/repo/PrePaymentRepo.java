@@ -36,8 +36,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     Optional<PrePayment> findByIdAndStatus(Long cid, Long prepaymentId);
 
 
-    @Query(value = "select p " +
-            "from PrePayment p " +
-            "where p.companyId = :cid and p.status = 1 and p.referenceId = :referenceId")
-    PrePayment getByReferenceId(Long cid, Long referenceId);
+    @Query("select p from PrePayment p where p.companyId = :cid " +
+            "and p.id = :prepaymentId and p.allowStatus = 1 and p.status = 1")
+    Optional<PrePayment> viewAllocation(Long cid, Long prepaymentId);
 }

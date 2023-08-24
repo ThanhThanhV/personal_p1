@@ -165,7 +165,7 @@ public class PrePaymentService {
     public List<ViewAllocationPeriodDTO> viewAllocationPeriod(Long cid, String uid, AllocatePeriodRequest request) {
         List<ViewAllocationPeriodDTO> allocationPeriodDTOS = new ArrayList<>();
 
-        PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, request.getPrepaymentId())
+        PrePayment prePayment = prePaymentRepo.viewAllocation(cid, request.getPrepaymentId())
                 .orElseThrow(() -> new BusinessException(errorMessage("Prepayment not found")));
         List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid);
         List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p -> Objects.equals(p.getModuleId(), Constants.MODULE_ID.GL.v())
@@ -468,9 +468,9 @@ public class PrePaymentService {
         }
     }
 
-    public void changeAllowStatus(Long cid, String uid, Long prepaymentId, Integer allowStatus) {
+    public void changeAllowStatus(Long cid, String uid, Long prepaymentId) {
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid,prepaymentId).orElseThrow(() -> new BusinessException("Prepayment not found"));
-        prePayment.setAllowStatus(allowStatus);
+        prePayment.setAllowStatus(0);
         prePaymentRepo.save(prePayment);
     }
 
