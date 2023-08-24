@@ -321,12 +321,12 @@ public class PrePaymentService {
 
             prePaymentHisRepo.save(prePaymentHis);
 
-            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, prePayment, amtSetting, viewAllocationPeriodDTOS, request.getPeriodId(), exchangeRateDTO);
+            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, prePayment, viewAllocationPeriodDTOS, request.getPeriodId(), exchangeRateDTO);
         }
     }
 
     private GlTransHeaderDTO createGlTransHeader(Long cid, String uid,
-                                                 PrePayment prePayment, BigDecimal amtSetting,
+                                                 PrePayment prePayment,
                                                  List<ViewAllocationPeriodDTO> viewAllocationPeriodDTOS, Long periodId, ExchangeRateDTO exchangeRateDTO) {
         CreateGlTransHeader createGlTransHeader = new CreateGlTransHeader();
         createGlTransHeader.setTransactionTypeId(prePayment.getTransactionTypeId());
@@ -336,6 +336,7 @@ public class PrePaymentService {
         createGlTransHeader.setReferenceDocument(prePayment.getPrepaymentCode());
         createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v());
         createGlTransHeader.setExchangeRate(exchangeRateDTO.getExchangeRate());
+        createGlTransHeader.setFromCurrencyId(exchangeRateDTO.getFromCurrency());
 
         ViewAllocationPeriodDTO viewAllocationPeriodDTO = viewAllocationPeriodDTOS
                 .stream().filter(ps -> !ps.isAccountPrepayment()).findFirst().orElse(null);
