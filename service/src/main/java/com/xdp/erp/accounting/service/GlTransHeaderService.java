@@ -866,18 +866,6 @@ public class GlTransHeaderService {
 
                 var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
                 transactionHeader.setFiscalYearId(period.getFiscalYearId());
-
-                Long editFromId = transactionHeader.getEditFromId();
-                if (editFromId != null) {
-                    GlTransHeader editFromTransHeader = repo.findByCompanyIdAndId(cid, editFromId)
-                            .orElseThrow(() -> new BusinessException(errorMessage("trans-edit-from-not-existed")));
-                    if (editFromTransHeader.getFuncType().equals(Constants.FUNC_TYPE.allocation_of_prepayment.v())
-                            && (transactionHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())
-                            || transactionHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v()))) {
-                        cancelGlTransHeaderPrepayment(uid, editFromTransHeader);
-                    }
-                }
-
                 //update AccountHistory
 
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
@@ -905,9 +893,6 @@ public class GlTransHeaderService {
 
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
-                if (transactionHeader.getFuncType().equals(Constants.FUNC_TYPE.allocation_of_prepayment.v())) {
-                    cancelGlTransHeaderPrepayment(uid, transactionHeader);
-                }
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
@@ -962,18 +947,6 @@ public class GlTransHeaderService {
 
     public List<GlTransHeader> getByListIds(Set<Long> createdGlIds) {
         return repo.getByListId(createdGlIds);
-    }
-
-    public void cancelGlTransHeaderPrepayment(String uid, GlTransHeader glTransHeader) {
-        Long prepaymentId = glTransHeader.getFuncId();
-        Long periodId = glTransHeader.getPeriodId();
-        PrePaymentHis prePaymentHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodId(prepaymentId, periodId);
-        if (prePaymentHis == null) {
-            throw new BusinessException("Prepayment History not found");
-        }
-        prePaymentHis.setStatus(Constants.ENTITY_INACTIVE);
-        prePaymentHis.setUpdateBy(uid);
-        prePaymentHisRepo.save(prePaymentHis);
     }
 }
 
