@@ -178,7 +178,7 @@ public class PrePaymentService {
                     .collect(Collectors.toList());
             PeriodDTO periodDTO = periodPayments.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
             if (periodDTO == null) {
-                return allocationPeriodDTOS;
+                continue;
             }
             //validate: allocate period by sequence
             periodPayments = periodPayments.stream().sorted(Comparator.comparing(PeriodDTO::getStartDate)).collect(Collectors.toList());
