@@ -191,7 +191,7 @@ public class PrePaymentService {
             for (PeriodDTO beforePeriod : beforeRequestPeriod) {
                 PrePaymentHis prePaymentHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodId(prePayment.getId(), beforePeriod.getId());
                 if (prePaymentHis == null) {
-                    throw new BusinessException(errorMessage("Before periods have not allocated yet"));
+                    throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
                 }
             }
 
@@ -312,15 +312,20 @@ public class PrePaymentService {
     public void writeAllocationPeriod(Long cid, String uid, AllocatePeriodRequest request) {
         List<ViewAllocationPeriodDTO> viewAllocationPeriodDTOS = viewAllocationPeriod(cid, uid, request);
         if (viewAllocationPeriodDTOS == null) {
-            throw new BusinessException(errorMessage("Allocation period not found"));
-        }
-        int status = viewAllocationPeriodDTOS.get(0).getStatus();
-        if (status == 1) {
-            throw new BusinessException(errorMessage("Allocation period already allocated"));
+            return;
         }
         Set<Long> prepaymentIds = new HashSet<>(request.getPrepaymentIds());
         List<PrePayment> prePayments = prePaymentRepo.viewAllocation(cid, prepaymentIds);
         for (PrePayment prePayment : prePayments) {
+            ViewAllocationPeriodDTO accountPrepayment = viewAllocationPeriodDTOS.stream()
+                    .filter(v -> v.isAccountPrepayment() && v.getPrePaymentId().equals(prePayment.getId()))
+                    .findFirst().orElse(null);
+            if (accountPrepayment == null) {
+                throw new BusinessException("somethings went wrong");
+            }
+            if (prePayment.getStatus() == 1) {
+                continue;
+            }
             ExchangeRateDTO exchangeRateDTO = mdModuleService.getBaseExchangeRate(cid, uid);
             BigDecimal amtSetting = BigDecimal.ZERO;
 
