@@ -20,7 +20,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.swing.text.View;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
@@ -170,8 +169,8 @@ public class PrePaymentService {
         if (prePayments.isEmpty()) {
             return allocationPeriodDTOS;
         }
+        List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid);
         for (PrePayment prePayment : prePayments) {
-            List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid);
             List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p -> Objects.equals(p.getModuleId(), Constants.MODULE_ID.GL.v())
                             && (p.getStartDate().getMonth() >= (prePayment.getStartDate().getMonth()))
                             && (p.getEndDate().getMonth() <= (prePayment.getEndDate().getMonth())))
@@ -208,6 +207,8 @@ public class PrePaymentService {
             if (prePaymentHis != null) {
                 status = 1;
             }
+
+            List<ViewAllocationPeriodDTO> itemPrepayment = new ArrayList<>();
             List<PrePaymentSetting> prePaymentSettingDTOList = prePaymentSettingRepo
                     .findAllByPrePaymentId(prePayment.getId());
             for (PrePaymentSetting prePaymentSetting : prePaymentSettingDTOList) {
@@ -224,39 +225,47 @@ public class PrePaymentService {
                 } else {
                     itemDTO.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                 }
-                if (periodDTO.getId().equals(firstPeriod.getId())) {
-                    //check is first period
-                    BigDecimal allocationPerPeriod;
-                    if (Objects.equals(prePayment.getPrepaymentMethod(), ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v())) {
-                        allocationPerPeriod = calculateAllocationPerPeriod(prePayment, calendar, prePaymentSetting);
+                BigDecimal allocationPerPeriod;
+                //start_date
+                if (Objects.equals(prePayment.getPrepaymentMethod(), ConstantsAccounting.PREPAYMENT_METHOD.START_DATE.v())) {
+                    if (periodDTO.getId().equals(firstPeriod.getId())) {
+                        allocationPerPeriod = calculateAllocationFirstPeriod(prePayment, calendar, prePaymentSetting);
+                    } else if (periodDTO.getId().equals(lastPeriod.getId())) {
+                        List<PrePaymentHis> prePaymentHis1 = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
+                        BigDecimal allocatedAmt = prePaymentHis1.stream().reduce(BigDecimal.ZERO, (sum, p) ->
+                                sum.add(p.getAllowcationAmt()), BigDecimal::add);
+                        allocationPerPeriod = prePaymentSetting.getAmtReceived().subtract(allocatedAmt);
                     } else {
                         int numPeriodAllo = prePayment.getNumPeriodAllo();
-                        allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo), 2, RoundingMode.HALF_UP);
+                        allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo - 1)
+                                , 0, RoundingMode.HALF_UP);
                     }
-                    itemDTO.setAmount(allocationPerPeriod);
-                } else if (periodDTO.getId().equals(lastPeriod.getId())) {
-                    //check is last period
-                    BigDecimal allocationPerPeriod;
-                    int numPeriodAllo = prePayment.getNumPeriodAllo();
-                    allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo), 2, RoundingMode.HALF_UP);
-                    BigDecimal allocatedAmt = allocationPerPeriod.multiply(BigDecimal.valueOf(numPeriodAllo - 1));
-                    BigDecimal remainAmt = prePaymentSetting.getAmtReceived().subtract(allocatedAmt);
-                    itemDTO.setAmount(remainAmt);
                 } else {
-                    // during period
-                    BigDecimal allocationPerPeriod;
-                    int numPeriodAllo = prePayment.getNumPeriodAllo();
-                    allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo), 2, RoundingMode.HALF_UP);
-                    itemDTO.setAmount(allocationPerPeriod);
+                    //full_month
+                    if (periodDTO.getId().equals(firstPeriod.getId())) {
+                        //check is first period
+                        int numPeriodAllo = prePayment.getNumPeriodAllo();
+                        allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo), 0, RoundingMode.HALF_UP);
+                    } else if (periodDTO.getId().equals(lastPeriod.getId())) {
+                        //check is last period
+                        List<PrePaymentHis> prePaymentHis1 = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
+                        BigDecimal allocatedAmt = prePaymentHis1.stream().reduce(BigDecimal.ZERO, (sum, p) ->
+                                sum.add(p.getAllowcationAmt()), BigDecimal::add);
+                        allocationPerPeriod = prePaymentSetting.getAmtReceived().subtract(allocatedAmt);
+                    } else {
+                        // during period
+                        int numPeriodAllo = prePayment.getNumPeriodAllo();
+                        allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo), 0, RoundingMode.HALF_UP);
+                    }
                 }
-
+                itemDTO.setAmount(allocationPerPeriod);
                 PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSetting.getId());
                 if (prePaymentAllo != null) {
                     itemDTO.setPrePaymentAllo(MapperUtils.map(prePaymentAllo, PrePaymentAlloDTO.class));
                 }
-                allocationPeriodDTOS.add(itemDTO);
+                itemPrepayment.add(itemDTO);
             }
-            BigDecimal totalAmtReceived = allocationPeriodDTOS.stream().map(ViewAllocationPeriodDTO::getAmount)
+            BigDecimal totalAmtReceived = itemPrepayment.stream().map(ViewAllocationPeriodDTO::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             PrePaymentAlloDTO prePaymentAlloDTO = null;
@@ -277,6 +286,7 @@ public class PrePaymentService {
                     .status(status)
                     .build();
             allocationPeriodDTOS.add(paymentAccount);
+            allocationPeriodDTOS.addAll(itemPrepayment);
         }
         return allocationPeriodDTOS;
     }
@@ -449,11 +459,11 @@ public class PrePaymentService {
         return prePaymentsValid;
     }
 
-    private BigDecimal calculateAllocationPerPeriod(PrePayment prePayment, Calendar calendar, PrePaymentSetting prePaymentSettingDTO) {
+    private BigDecimal calculateAllocationFirstPeriod(PrePayment prePayment, Calendar calendar, PrePaymentSetting prePaymentSettingDTO) {
         int dayOfMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH);
         BigDecimal allocationPerDay = prePaymentSettingDTO.getAmtReceived()
-                .divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo()), 2, RoundingMode.HALF_UP)
-                .divide(BigDecimal.valueOf(dayOfMonth), 2, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(prePayment.getNumPeriodAllo() - 1), 0, RoundingMode.HALF_UP)
+                .divide(BigDecimal.valueOf(dayOfMonth), 0, RoundingMode.HALF_UP);
         Date prepaymentDate = prePayment.getStartDate();
         calendar.setTime(prepaymentDate);
         int currentDay = calendar.get(Calendar.DAY_OF_MONTH);
