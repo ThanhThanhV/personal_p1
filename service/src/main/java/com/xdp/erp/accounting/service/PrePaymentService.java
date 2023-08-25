@@ -14,6 +14,7 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -49,10 +50,12 @@ public class PrePaymentService {
 
     private final ErpMdModuleService erpMdModuleService;
 
+    private final PrepaymentSettingHisRepo prepaymentSettingHisRepo;
+
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentHisRepo prePaymentHisRepo,
                              PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService,
-                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, ErpMdModuleService erpMdModuleService) {
+                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, ErpMdModuleService erpMdModuleService, PrepaymentSettingHisRepo prepaymentSettingHisRepo) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -62,6 +65,7 @@ public class PrePaymentService {
         this.glTransHeaderService = glTransHeaderService;
         this.coElementService = coElementService;
         this.erpMdModuleService = erpMdModuleService;
+        this.prepaymentSettingHisRepo = prepaymentSettingHisRepo;
     }
 
     @Transactional
@@ -85,7 +89,6 @@ public class PrePaymentService {
         prePayment.setExchangeRateId(request.getExchangeRateId());
         prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
         prePayment.setNumPeriodAllo(request.getNumPeriods());
-        prePayment.setNumDayAllo(request.getNumDays());
         prePayment.setActionAllo(request.getActionAllo());
         prePayment.setDescription(request.getDescription());
         prePayment.setCompanyId(cid);
@@ -214,6 +217,7 @@ public class PrePaymentService {
             for (PrePaymentSetting prePaymentSetting : prePaymentSettingDTOList) {
                 ViewAllocationPeriodDTO itemDTO = new ViewAllocationPeriodDTO();
                 itemDTO.setPrePaymentId(prePayment.getId());
+                itemDTO.setPrePaymentSettingId(prePaymentSetting.getId());
                 itemDTO.setPrepaymentCode(prePayment.getPrepaymentCode());
                 itemDTO.setPrepaymentName(prePayment.getPrepaymentName());
                 itemDTO.setAccount(prePaymentSetting.getAcctReceived());
@@ -231,10 +235,7 @@ public class PrePaymentService {
                     if (periodDTO.getId().equals(firstPeriod.getId())) {
                         allocationPerPeriod = calculateAllocationFirstPeriod(prePayment, calendar, prePaymentSetting);
                     } else if (periodDTO.getId().equals(lastPeriod.getId())) {
-                        List<PrePaymentHis> prePaymentHis1 = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
-                        BigDecimal allocatedAmt = prePaymentHis1.stream().reduce(BigDecimal.ZERO, (sum, p) ->
-                                sum.add(p.getAllowcationAmt()), BigDecimal::add);
-                        allocationPerPeriod = prePaymentSetting.getAmtReceived().subtract(allocatedAmt);
+                        allocationPerPeriod = calculateLastPeriod(prePayment, prePaymentSetting);
                     } else {
                         int numPeriodAllo = prePayment.getNumPeriodAllo();
                         allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo - 1)
@@ -248,10 +249,7 @@ public class PrePaymentService {
                         allocationPerPeriod = prePaymentSetting.getAmtReceived().divide(BigDecimal.valueOf(numPeriodAllo), 0, RoundingMode.HALF_UP);
                     } else if (periodDTO.getId().equals(lastPeriod.getId())) {
                         //check is last period
-                        List<PrePaymentHis> prePaymentHis1 = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
-                        BigDecimal allocatedAmt = prePaymentHis1.stream().reduce(BigDecimal.ZERO, (sum, p) ->
-                                sum.add(p.getAllowcationAmt()), BigDecimal::add);
-                        allocationPerPeriod = prePaymentSetting.getAmtReceived().subtract(allocatedAmt);
+                        allocationPerPeriod = calculateLastPeriod(prePayment, prePaymentSetting);
                     } else {
                         // during period
                         int numPeriodAllo = prePayment.getNumPeriodAllo();
@@ -291,6 +289,20 @@ public class PrePaymentService {
         return allocationPeriodDTOS;
     }
 
+    @NotNull
+    private BigDecimal calculateLastPeriod(PrePayment prePayment, PrePaymentSetting prePaymentSetting) {
+        BigDecimal allocationPerPeriod;
+        List<PrePaymentHis> prePaymentHisList = prePaymentHisRepo.findByPrePaymentId(prePayment.getId());
+        BigDecimal allocatedAmt = BigDecimal.ZERO;
+        for (PrePaymentHis his : prePaymentHisList) {
+            PrePaymentSettingHis prePaymentSettingHis = prepaymentSettingHisRepo
+                    .findByHisIdAndPrepaymentSettingId(his.getId(), prePaymentSetting.getId());
+            allocatedAmt = allocatedAmt.add(prePaymentSettingHis.getAllowcationAmt());
+        }
+        allocationPerPeriod = prePaymentSetting.getAmtReceived().subtract(allocatedAmt);
+        return allocationPerPeriod;
+    }
+
     private Calendar constructDate(Date date) {
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(date);
@@ -311,9 +323,13 @@ public class PrePaymentService {
         for (PrePayment prePayment : prePayments) {
             ExchangeRateDTO exchangeRateDTO = mdModuleService.getBaseExchangeRate(cid, uid);
             BigDecimal amtSetting = BigDecimal.ZERO;
-            amtSetting = viewAllocationPeriodDTOS.stream()
-                    .filter(v -> !v.isAccountPrepayment())
-                    .map(ViewAllocationPeriodDTO::getAmount).reduce(amtSetting, BigDecimal::add);
+
+            List<ViewAllocationPeriodDTO> items = viewAllocationPeriodDTOS.stream()
+                    .filter(v -> !v.isAccountPrepayment() && v.getPrePaymentId().equals(prePayment.getId()))
+                    .collect(Collectors.toList());
+
+            amtSetting = items.stream().map(ViewAllocationPeriodDTO::getAmount).reduce(amtSetting, BigDecimal::add);
+
             PrePaymentHis prePaymentHis = new PrePaymentHis();
             prePaymentHis.setPeriodId(request.getPeriodId());
             prePaymentHis.setPrepaymentId(prePayment.getId());
@@ -329,15 +345,28 @@ public class PrePaymentService {
             prePaymentHis.setAllowcationRemain(prePayment.getPrepaymentSum().subtract(allocatedAmt).subtract(amtSetting));
             prePaymentHis.setCompanyId(cid);
 
-            prePaymentHisRepo.save(prePaymentHis);
+            prePaymentHis = prePaymentHisRepo.save(prePaymentHis);
 
-            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, prePayment, viewAllocationPeriodDTOS, request.getPeriodId(), exchangeRateDTO);
+            List<PrePaymentSettingHis> prePaymentSettingHisList = new ArrayList<>();
+            for (ViewAllocationPeriodDTO item : items) {
+                PrePaymentSettingHis his = new PrePaymentSettingHis();
+                his.setPrepaymentHisId(prePaymentHis.getId());
+                his.setPrepaymentItemId(item.getPrePaymentSettingId());
+                his.setAllowcationAmt(item.getAmount());
+                his.setCompanyId(cid);
+                his.setCreateBy(uid);
+                his.setUpdateBy(uid);
+                prePaymentSettingHisList.add(his);
+            }
+            prepaymentSettingHisRepo.saveAll(prePaymentSettingHisList);
+            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, prePayment, viewAllocationPeriodDTOS,
+                    request.getFiscalYearId(), request.getPeriodId(), exchangeRateDTO);
         }
     }
 
     private GlTransHeaderDTO createGlTransHeader(Long cid, String uid,
                                                  PrePayment prePayment,
-                                                 List<ViewAllocationPeriodDTO> viewAllocationPeriodDTOS, Long periodId, ExchangeRateDTO exchangeRateDTO) {
+                                                 List<ViewAllocationPeriodDTO> viewAllocationPeriodDTOS, Long fiscalYearId, Long periodId, ExchangeRateDTO exchangeRateDTO) {
         CreateGlTransHeader createGlTransHeader = new CreateGlTransHeader();
         createGlTransHeader.setTransactionTypeId(prePayment.getTransactionTypeId());
         createGlTransHeader.setDocumentTypeId(prePayment.getDocumentTypeId());
@@ -360,6 +389,7 @@ public class PrePaymentService {
         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.allocation_of_prepayment.v());
         createGlTransHeader.setFuncId(prePayment.getId());
         createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        createGlTransHeader.setFiscalYearId(fiscalYearId);
 
         List<GlTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
 
@@ -519,7 +549,6 @@ public class PrePaymentService {
             prePayment.setExchangeRateId(request.getExchangeRateId());
             prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
             prePayment.setNumPeriodAllo(request.getNumPeriods());
-            prePayment.setNumDayAllo(request.getNumDays());
             prePayment.setUpdateBy(uid);
             PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
             List<Long> oldSettingIds = prePaymentSettingRepo.findAllByPrePaymentId(request.getId()).stream()
