@@ -737,6 +737,10 @@ public class GlTransHeaderService {
         }
         List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
 
+        var exchangeRateIds = new HashSet<Long>();
+        exchangeRateIds.add(request.getExchangeRateId());
+
+
         for (var accountId : accountIds ){
             if (accountId.getReconAccountType() != null && request.getFuncType() == 0){
                 throw new BusinessException(errorMessage("recon-account-is-not-posting"));
@@ -745,7 +749,9 @@ public class GlTransHeaderService {
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
                 continue;
             } else {
-                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
+
+                if (accountId.getCurrencyId().equals(listExchangeRateDTO.get(0).getFromCurrency())){
                     continue;
                 } else {
                     throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
