@@ -1,10 +1,12 @@
 package com.xdp.erp.accounting.repo;
+
 import com.xdp.erp.accounting.model.EREAccountingDeclaration;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,7 +25,6 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
     List<EREAccountingDeclaration> listAll(
             @Param("companyId") Long companyId);
 
-    //
     @Query(value = "select t1.id as id" +
             ",t1.accDeclarationCode as accDeclarationCode" +
             ",t1.accDeclarationName as accDeclarationName" +

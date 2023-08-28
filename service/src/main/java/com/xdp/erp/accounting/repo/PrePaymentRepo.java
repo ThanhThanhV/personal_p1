@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.dto.AllocationPrepaymentPeriodDTO;
 import com.xdp.erp.accounting.model.PrePayment;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.data.domain.Page;
@@ -25,18 +24,24 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
                                       @Param("toDate") Date toDate,
                                       Pageable pageable);
 
-    @Query("select p from PrePayment p where p.companyId = :cid and p.status = 1 and p.id in :prePaymentIds")
-    List<PrePayment> findByIds(Long cid, Set<Long> prePaymentIds);
-
     @Query(value = "select case when count(p) > 0 then true else false end " +
             "from PrePayment p where p.status = 1 and p.companyId = :cid and p.prepaymentCode = :prepaymentCode")
-    boolean existsByCode(Long cid, String prepaymentCode);
+    boolean existsByCode(
+            @Param("cid") Long cid,
+            @Param("prepaymentCode") String prepaymentCode
+    );
 
     @Query("select p from PrePayment p where p.companyId = :cid and p.id = :prepaymentId and p.status = 1")
-    Optional<PrePayment> findByIdAndStatus(Long cid, Long prepaymentId);
+    Optional<PrePayment> findByIdAndStatus(
+            @Param("cid") Long cid,
+            @Param("prepaymentId") Long prepaymentId
+    );
 
 
     @Query("select p from PrePayment p where p.companyId = :cid " +
             "and p.id in (:prepaymentIds) and p.allowStatus = 1 and p.status = 1")
-    List<PrePayment> viewAllocation(Long cid, Set<Long> prepaymentIds);
+    List<PrePayment> viewAllocation(
+            @Param("cid")Long cid,
+            @Param("prepaymentIds") Set<Long> prepaymentIds
+    );
 }

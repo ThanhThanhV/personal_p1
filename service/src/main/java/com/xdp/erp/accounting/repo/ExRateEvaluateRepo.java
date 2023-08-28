@@ -105,19 +105,5 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
 
-    @Query(value = "select t1 " +
-            " from AccountHistory t1 " +
-            " where t1.companyId = :companyId " +
-            " and t1.periodId = :periodId" +
-            " and t1.status = 1" +
-            " and t1.accountId = :accountsId" +
-            " and t1.endBalance <> 0"
-    )
-    Optional<AccountHistory> getAccountHis(
-            @Param("companyId") Long cid
-            ,@Param("periodId") Long periodId,
-            @Param("accountsId") Long accountsId
-    );
-
 }
 
