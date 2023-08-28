@@ -246,6 +246,8 @@ public class ExRateEvaluateService {
                     continue;
                 }
 
+                ereItem.setReferenceId(Long.parseLong(item.get("referenceItemId").toString()));
+
                 //accountId
                 ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
 
@@ -285,8 +287,14 @@ public class ExRateEvaluateService {
                     ereItem.setExRateEvaluate(null);
                 }
 
+                ApTransDetails apTransDetails = itemsDetailAp.stream().filter(x -> x.getId()
+                        .equals(ereItem.getReferenceId())).findAny().orElse(null);
                 //diffExRate
-                var diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate())).multiply(ereItem.getTransactionAmount().abs());
+                var diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate()))
+                        .multiply(ereItem.getTransactionAmount().abs());
+                if (apTransDetails != null) {
+                    diffExRate = diffExRate.negate();
+                }
 
                 ereItem.setDiffExRate(diffExRate);
 
