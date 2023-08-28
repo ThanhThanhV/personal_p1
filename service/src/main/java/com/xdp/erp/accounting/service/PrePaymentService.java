@@ -314,7 +314,10 @@ public class PrePaymentService {
         if (viewAllocationPeriodDTOS == null) {
             return;
         }
-        Set<Long> prepaymentIds = new HashSet<>(request.getPrepaymentIds());
+        Set<Long> prepaymentIds = viewAllocationPeriodDTOS.stream()
+                .filter(ViewAllocationPeriodDTO::isAccountPrepayment)
+                .map(ViewAllocationPeriodDTO::getPrePaymentId)
+                .collect(Collectors.toSet());
         List<PrePayment> prePayments = prePaymentRepo.viewAllocation(cid, prepaymentIds);
         for (PrePayment prePayment : prePayments) {
             ViewAllocationPeriodDTO accountPrepayment = viewAllocationPeriodDTOS.stream()
@@ -323,7 +326,7 @@ public class PrePaymentService {
             if (accountPrepayment == null) {
                 throw new BusinessException("somethings went wrong");
             }
-            if (prePayment.getStatus() == 1) {
+            if (accountPrepayment.getStatus() == 1) {
                 continue;
             }
             ExchangeRateDTO exchangeRateDTO = mdModuleService.getBaseExchangeRate(cid, uid);
