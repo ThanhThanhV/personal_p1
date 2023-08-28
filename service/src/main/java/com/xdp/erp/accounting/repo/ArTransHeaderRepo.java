@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -24,13 +23,10 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     Optional<ArTransHeader> findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(Long cid, String documentNumber, Long id, Integer status);
 
-    List<ArTransHeader> findByCompanyIdAndCustomerIdAndStatus(Long cid, Long customerId, Integer status);
 
     List<ArTransHeader> findByCompanyIdAndCustomerIdInAndStatus(Long cid, List<Long> customerId, Integer status);
 
     List<ArTransHeader> findByTransStage(Integer stage);
-
-    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
 
@@ -221,7 +217,6 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
             " and (ath.id in :ids or 0 in :ids) " +
-//            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
     List<ArTransHeader> listByArReport(
@@ -276,35 +271,6 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
             , @Param("listTaxIds") List<Long> listTaxIds
-    );
-
-    @Query(value = "select ath.id as id " +
-            ", ath.documentNumber as documentNumber " +
-            ", ath.postingDate as postingDate " +
-            ", ath.description as description " +
-            ", atd.baseAmount as baseAmount " +
-            ", atd.localAmount as localAmount " +
-            ", ath.customerId as customerIdHeader " +
-            ", atd.customerId as customerIdHeaderDetail " +
-            " from ArTransHeader ath " +
-            " inner join ArTransDetails atd on atd.arTransHeaderId = ath.id and atd.status = 1 " +
-            " where ath.companyId = :companyId " +
-            " and ath.status = 1" +
-            " and ath.transStage = 3" +
-            " and ath.cancelStatus = 0" +
-            " and ath.customerId = :customerId" +
-//            " and atd.customerId = :customerId" +
-            " and atd.accountId = :accountId" +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
-    )
-
-    List<Map<String, Object>> TrialBalanceDetailReport(
-            @Param("companyId") Long cid
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("customerId") Long customerId
-            , @Param("accountId") Long accountId
     );
 
     @Query(value = "select new com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO(" +

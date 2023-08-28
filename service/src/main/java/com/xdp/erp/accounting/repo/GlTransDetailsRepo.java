@@ -17,8 +17,6 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdAndStatus(Long cid, Long transactionHeaderId, Integer status);
 
-    List<GlTransDetails> findAllByCompanyIdAndAccountIdInAndStatus(Long cid, List<Long> items, Integer status);
-
     @Query(value = "select ti " +
             " from GlTransDetails ti " +
             " where (ti.companyId = :companyId) " +

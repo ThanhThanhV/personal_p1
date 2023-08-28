@@ -1,9 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
-import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -174,14 +172,22 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
     @Query(value = "select th from GlTransHeader th where th.companyId = :cid and th.status = :status " +
             "and th.transactionStage = :transactionStage")
-    List<GlTransHeader> getForPrepayment(Long cid, int transactionStage, int status);
+    List<GlTransHeader> getForPrepayment(
+            @Param("cid") Long cid,
+            @Param("transactionStage")int transactionStage,
+            @Param("status") int status);
 
     @Query(value = "select th from GlTransHeader th where th.status = 1 and th.id in :createdGlIds")
-    List<GlTransHeader> getByListId(Set<Long> createdGlIds);
+    List<GlTransHeader> getByListId(
+            @Param("createdGlIds") Set<Long> createdGlIds
+    );
 
     @Query(value = "select th from GlTransHeader th where th.companyId = :cid and th.status = :status " +
             "and th.transactionStage = 3 " +
             "and th.id not in (select oah.transHeaderId from OffsettingAccountHeader oah where oah.offsetStatus = 1) " +
             "and (th.id in :glTransIds)")
-    List<GlTransHeader> getForAutoOffset(Long cid, List<Long> glTransIds, int status);
+    List<GlTransHeader> getForAutoOffset(
+            @Param("cid") Long cid,
+            @Param("glTransIds") List<Long> glTransIds,
+            @Param("status") int status);
 }

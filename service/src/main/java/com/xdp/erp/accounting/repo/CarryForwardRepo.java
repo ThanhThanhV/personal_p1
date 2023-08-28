@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.CarryForward;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
