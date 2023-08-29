@@ -367,7 +367,10 @@ public class PrePaymentService {
                 prePaymentSettingHisList.add(his);
             }
             prepaymentSettingHisRepo.saveAll(prePaymentSettingHisList);
-            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, prePayment, viewAllocationPeriodDTOS,
+            List<ViewAllocationPeriodDTO> itemPrepayment = viewAllocationPeriodDTOS.stream()
+                    .filter(v -> v.getPrePaymentId().equals(prePayment.getId()))
+                    .collect(Collectors.toList());
+            GlTransHeaderDTO transHeaderDTO = createGlTransHeader(cid, uid, prePayment, itemPrepayment,
                     request.getFiscalYearId(), request.getPeriodId(), exchangeRateDTO);
         }
     }
