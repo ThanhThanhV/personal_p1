@@ -2,11 +2,11 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.model.OffsettingAccountHeader;
-import org.apache.kafka.common.quota.ClientQuotaAlteration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Date;
 import java.util.Optional;
@@ -34,14 +34,18 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +
             "order by th.createDate desc")
-    Page<DocumentOffsettingDTO> getDocumentOffsetting(Long cid, String key,
-                                                      Date fromDate, Date toDate,
-                                                      Integer stage,
-                                                      String documentNumber,
-                                                      Long documentTypeId,
-                                                      String createdBy,
-                                                      Integer offsetStatus,
-                                                      Pageable pageable);
+    Page<DocumentOffsettingDTO> getDocumentOffsetting(
+            @Param("cid")  Long cid,
+            @Param("key") String key,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate")  Date toDate,
+            @Param("stage") Integer stage,
+            @Param("documentNumber") String documentNumber,
+            @Param("documentTypeId") Long documentTypeId,
+            @Param("createdBy") String createdBy,
+            @Param("offsetStatus") Integer offsetStatus,
+            Pageable pageable
+    );
 
     @Query(value = "select " +
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
@@ -50,13 +54,22 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "from GlTransHeader th " +
             "where th.companyId = :cid and th.status = 1 and th.transactionStage = :stage " +
             "and th.id = :transHeaderId")
-    DocumentOffsettingDTO getDocumentOffsettingDetail(Long cid, Long transHeaderId, Integer stage);
+    DocumentOffsettingDTO getDocumentOffsettingDetail(
+            @Param("cid") Long cid,
+            @Param("transHeaderId") Long transHeaderId,
+            @Param("stage") Integer stage
+    );
 
     @Query(value = "select case when count(oah) > 0 then true else false end from OffsettingAccountHeader oah " +
             "where oah.transHeaderId = :transHeaderId and oah.offsetStatus = :status")
-    boolean existByTransHeaderIdAndOffsetStatus(Long transHeaderId, Integer status);
+    boolean existByTransHeaderIdAndOffsetStatus(
+            @Param("transHeaderId") Long transHeaderId,
+            @Param("status") Integer status);
 
     @Query(value = "select oah from OffsettingAccountHeader oah " +
             "where oah.companyId = :cid and oah.offsetStatus = 1 and oah.transHeaderId = :transHeaderId")
-    OffsettingAccountHeader findByCompanyIdAndTransHeaderId(Long cid, Long transHeaderId);
+    OffsettingAccountHeader findByCompanyIdAndTransHeaderId(
+            @Param("cid") Long cid,
+            @Param("transHeaderId") Long transHeaderId
+    );
 }

@@ -13,24 +13,15 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     Optional<ApTransDetails> findByCompanyIdAndApTransHeaderIdAndIndexItemAndStatus(Long cid, Long id, Integer index, Integer status);
     List<ApTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
     List<ApTransDetails> findByCompanyIdAndAccountIdInAndClearingStatus(long cid, List<Long> accountIds, Integer clearingStatus);
-
     List<ApTransDetails> findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(long cid, Long accountId, Long apTransHeaderId, Integer clearingStatus);
-
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
-
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long apTransId,
                                                                                         List<Long> accountIds, Integer status);
-
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndAccountIdInAndStatus(Long cid, List<Long> apTransIds,
                                                                                      List<Long> accountIds, Integer status);
-
     List<ApTransDetails> findAllByCompanyIdAndVendorIdInAndAccountIdInAndStatus(
             Long cid, HashSet<Long> vendorIds, HashSet<Long> accountIds, Integer status);
 
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndClearingStatus(Long cid, Long apTransId,
-                                                                                     List<Long> accountIds, Integer status, Integer clearingStatus);
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatus(Long cid, Long apTransId,
-                                                                                                      List<Long> accountIds, Integer status, Integer clearingStatus);
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatusAndBlockStatusAndClearingStatusAndVendorId
             (Long cid
             , Long apTransId
@@ -60,12 +51,6 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("companyId") Long cid
             ,@Param("clearingStatus") Integer clearingStatus);
 
-    @Query(value = "select a " +
-            " from ApTransDetails a " +
-            " where a.status = 1 and a.companyId = :cid " +
-            " and a.vendorId = :vendorId")
-    List<ApTransDetails> findAllByCidAndVendorId(Long cid, Long vendorId);
-
     @Query(value = "select t1" +
             " from ApTransDetails t1 " +
             " where (t1.companyId = :companyId)" +
@@ -80,5 +65,8 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     );
 
     @Query(value = "select atd from ApTransDetails atd where atd.companyId = :cid and atd.status = 1 and atd.id in :referenceItemIds")
-    List<ApTransDetails> findApTransDetailByIds(Long cid, Set<Long> referenceItemIds);
+    List<ApTransDetails> findApTransDetailByIds(
+            @Param("cid") Long cid,
+            @Param("referenceItemIds") Set<Long> referenceItemIds
+    );
 }

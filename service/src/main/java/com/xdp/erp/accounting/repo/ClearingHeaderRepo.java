@@ -18,14 +18,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
 
     Optional<ClearingHeader> findByCompanyIdAndId(long cid, Long id);
 
-//    List<ClearingHeader> findByTransStage(Integer stage);
-
-//    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
-//
-//    Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
-//
-//    Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
-
     @Query(value = "select clh.id as clearingHeaderId " +
             ", cld.id as clearingDetailsId " +
             ", cld.clearingStatus as clearingStatus " +
@@ -46,8 +38,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " inner join ArTransDetails cld on cld.arTransHeaderId = clh.id " +
             " and (clh.customerId in :customerIds or 0 in :customerIds) " +
             " and (cld.customerId in :customerIds or 0 in :customerIds) " +
-//            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
-//            " and cld.clearingStatus in :clearingStatus or -1 = :clearingStatus " +
             " where cld.companyId = :companyId " +
             " and (cld.accountId in :accountIds or 0 in :accountIds) " +
             " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
@@ -90,8 +80,6 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " inner join ApTransDetails cld on cld.apTransHeaderId = clh.id " +
             " and (clh.vendorId in :vendorIds or 0 in :vendorIds) " +
             " and (cld.vendorId in :vendorIds or 0 in :vendorIds) " +
-//            " and (cld.accountId in :accountIds or 0 in :accountIds) " +
-//            " and cld.clearingStatus in :clearingStatus or 0 = :clearingStatus " +
             " where cld.companyId = :companyId " +
             " and (cld.accountId in :accountIds or 0 in :accountIds) " +
             " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +

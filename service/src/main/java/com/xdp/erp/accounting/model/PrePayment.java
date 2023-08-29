@@ -80,8 +80,6 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     private Integer allowStatus;
     @Column(name = "num_period")
     private Integer numPeriodAllo;
-    @Column(name = "num_days")
-    private Integer numDayAllo;
     @Column
     private Integer actionAllo;
 }

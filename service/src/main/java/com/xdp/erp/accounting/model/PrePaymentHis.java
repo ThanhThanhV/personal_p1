@@ -29,8 +29,6 @@ public class PrePaymentHis extends XDPBasePersistModel<Long> {
     @Column
     private Long periodId;
     @Column
-    private String sequence;
-    @Column
     private BigDecimal allowcationInit;
     @Column
     private BigDecimal allowcationAmt;

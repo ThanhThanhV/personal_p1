@@ -200,8 +200,10 @@ public class ExRateEvaluateService {
             periodIdsQuery.add(period.getId());
         }
 
+        Long exchangeRateEvaluateId = EREHeader.getId();
         //Get transaction to evaluate
-        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId, periodIdsQuery,EREHeader.getPeriodId());
+        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), fromCurrencyIds, accountsId,
+                periodIdsQuery,EREHeader.getPeriodId(), exchangeRateEvaluateId);
         List<Map<String, Object>> _items = new ArrayList<>(itemsData);
 
         Set<Long> referenceItemIds = itemsData.stream().map(x -> Long.parseLong(x.get("referenceItemId").toString())).collect(Collectors.toSet());
@@ -244,6 +246,8 @@ public class ExRateEvaluateService {
                     continue;
                 }
 
+                ereItem.setFuncType(Integer.parseInt(item.get("funcType").toString()));
+
                 //accountId
                 ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
 
@@ -283,8 +287,19 @@ public class ExRateEvaluateService {
                     ereItem.setExRateEvaluate(null);
                 }
 
+                int funcType = ereItem.getFuncType();
+
                 //diffExRate
-                var diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate())).multiply(ereItem.getTransactionAmount().abs());
+                var diffExRate = BigDecimal.ZERO;
+                if (funcType == Constants.FUNC_TYPE.vendor_invoice.v()
+                        || funcType == Constants.FUNC_TYPE.vendor_down_payment.v()
+                        || funcType == Constants.FUNC_TYPE.vendor_outgoing_payment.v()) {
+                     diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate()))
+                            .multiply(ereItem.getTransactionAmount()).negate();
+                } else {
+                    diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate()))
+                            .multiply(ereItem.getTransactionAmount());
+                }
 
                 ereItem.setDiffExRate(diffExRate);
 
@@ -800,11 +815,7 @@ public class ExRateEvaluateService {
                         }
                         createGlTransHeader.setSobId(EREHeader.getSobId());
                         createGlTransHeader.setSalePersonId(salePerson.getId());
-                        if (accountPosting.getIsReverse() == 0) {
-                            createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-                        }else {
-                            createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
-                        }
+                        createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
 
                         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.exchange_rate_evaluate.v());
                         createGlTransHeader.setFuncId(EREHeader.getId());
