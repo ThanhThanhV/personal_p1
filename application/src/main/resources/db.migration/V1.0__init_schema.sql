@@ -1,0 +1,1 @@
+CREATE SCHEMA IF NOT EXISTS erp_accounting_service;

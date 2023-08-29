@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 
-import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.ExRateEvaluate;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -12,9 +11,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
-    Optional<ExRateEvaluate> findByCompanyIdAndId(long cid, Long id);
+    Optional<ExRateEvaluate> findByCompanyIdAndId(Long cid, Long id);
 
-    Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
+    Long countByCompanyIdAndIdLessThanEqual(Long cid, Long id);
 
     @Query(value = " select e.id as id" +
             ", e.fiscalYearId as fiscalYearId " +
@@ -43,11 +42,11 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " like lower(concat('%',:search,'%')))" +
             " and e.status = 1 ")
     Page<List<Map<String, Object>>> search(
-            @Param("companyId") Long cid
+            @Param("companyId") Long companyId
             , @Param("search") String search
-            , @Param("exRateEvaluateStage") List<Integer> exRateEvaluateStageToQuerys
-            , Date fromDate
-            , Date toDate
+            , @Param("exRateEvaluateStage") List<Integer> exRateEvaluateStage
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate")Date toDate
             , Pageable pageable
     );
 
@@ -61,7 +60,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             " and t1.exRateEvaluateStage in (1,2)"
     )
     List<ExRateEvaluate> validERECreate(
-            @Param("companyId") Long cid
+            @Param("companyId") Long companyId
             ,@Param("fiscalYearId") Long fiscalYearId
             ,@Param("accountingDeclarationId") Long accountingDeclarationId
             ,@Param("periodId") Long periodId
@@ -97,11 +96,11 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             "and (:exchangeRateEvaluateId is null or t3.id <> :exchangeRateEvaluateId)) " +
             "and t2.status = 1 ")
     List<Map<String, Object>> getEREItems(
-            @Param("companyId") Long cid,
+            @Param("companyId") Long companyId,
             @Param("sobId") Long sobId,
             @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
-            @Param("accountsId") HashSet<Long> accountIdsQuery,
-            @Param("periodIds") HashSet<Long> periodIdsQuery,
+            @Param("accountsId") HashSet<Long> accountsId,
+            @Param("periodIds") HashSet<Long> periodIds,
             @Param("periodId") Long periodId,
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
