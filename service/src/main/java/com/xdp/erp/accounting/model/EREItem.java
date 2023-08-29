@@ -53,7 +53,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private Long transactionItemId;
 
-    private Long referenceId;
+    private Integer funcType;
     public static EREItem of(Long cid, String uid, EREItemDTO request) {
         return EREItem.builder()
 

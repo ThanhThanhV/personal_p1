@@ -246,7 +246,7 @@ public class ExRateEvaluateService {
                     continue;
                 }
 
-                ereItem.setReferenceId(Long.parseLong(item.get("referenceItemId").toString()));
+                ereItem.setFuncType(Integer.parseInt(item.get("funcType").toString()));
 
                 //accountId
                 ereItem.setAccountId(Long.parseLong(item.get("accountId").toString()));
@@ -287,13 +287,18 @@ public class ExRateEvaluateService {
                     ereItem.setExRateEvaluate(null);
                 }
 
-                ApTransDetails apTransDetails = itemsDetailAp.stream().filter(x -> x.getId()
-                        .equals(ereItem.getReferenceId())).findAny().orElse(null);
+                int funcType = ereItem.getFuncType();
+
                 //diffExRate
-                var diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate()))
-                        .multiply(ereItem.getTransactionAmount().abs());
-                if (apTransDetails != null) {
-                    diffExRate = diffExRate.negate();
+                var diffExRate = BigDecimal.ZERO;
+                if (funcType == Constants.FUNC_TYPE.vendor_invoice.v()
+                        || funcType == Constants.FUNC_TYPE.vendor_down_payment.v()
+                        || funcType == Constants.FUNC_TYPE.vendor_outgoing_payment.v()) {
+                     diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate()))
+                            .multiply(ereItem.getTransactionAmount()).negate();
+                } else {
+                    diffExRate = (ereItem.getExRateEvaluate().subtract(ereItem.getDocumentExRate()))
+                            .multiply(ereItem.getTransactionAmount());
                 }
 
                 ereItem.setDiffExRate(diffExRate);
