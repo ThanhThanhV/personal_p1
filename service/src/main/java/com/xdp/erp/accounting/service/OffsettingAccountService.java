@@ -352,8 +352,8 @@ public class OffsettingAccountService {
             off.setCompanyId(cid);
             off.setCreateBy(uid);
             off.setUpdateBy(uid);
-            off.setLocalAmount(detail.getLocalAmount());
-            off.setTransactionAmount(detail.getTransactionAmount());
+            off.setLocalAmount(detail.getLocalAmount().abs());
+            off.setTransactionAmount(detail.getTransactionAmount().abs());
             off.setOffsetHeaderId(offsetHeaderId);
             off.setPostingType(postingType);
             if (Objects.equals(isOffset.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
