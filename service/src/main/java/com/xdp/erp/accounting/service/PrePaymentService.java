@@ -411,6 +411,11 @@ public class PrePaymentService {
             glTransDetailsDTO.setLocalAmount(allocationPeriodDTO.getAmount());
             glTransDetailsDTO.setTransactionAmount(allocationPeriodDTO.getAmount());
             glTransDetailsDTO.setDescription(prePayment.getPrepaymentName());
+            if (allocationPeriodDTO.isAccountPrepayment()) {
+                glTransDetailsDTO.setReferenceItemId(allocationPeriodDTO.getPrePaymentId());
+            } else {
+                glTransDetailsDTO.setReferenceItemId(allocationPeriodDTO.getPrePaymentSettingId());
+            }
             PrePaymentAlloDTO prePaymentAllo = allocationPeriodDTO.getPrePaymentAllo();
             if (prePaymentAllo != null) {
                 glTransDetailsDTO.setSegment01(prePaymentAllo.getSegment1ObjectId());

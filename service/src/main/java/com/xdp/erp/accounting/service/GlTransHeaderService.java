@@ -705,7 +705,6 @@ public class GlTransHeaderService {
             }
         }
 
-
         //validate account
         TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
         if (transCoaDTO == null) {
@@ -762,6 +761,9 @@ public class GlTransHeaderService {
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
+            if (Objects.isNull(glItem.getReferenceItemId())) {
+                throw new BusinessException(errorMessage("reference_item_id_is_null"));
+            }
             //validate credit - debit = 0
             if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (glItem.getLocalAmount() != null) {
