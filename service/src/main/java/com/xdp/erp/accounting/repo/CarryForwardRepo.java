@@ -42,9 +42,9 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " and (c.carryForwardStage in (:carryForwardStages) or 0 in (:carryForwardStages))"+
             " and ((COALESCE(:fromDate, '#') = '#') or (c.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (c.postingDate < :toDate))" +
-            " and (lower(nspace.public.vietnamese_unaccent(concat(coalesce(c.carryForwardNumber, '')) ))" +
-            " like lower(nspace.public.vietnamese_unaccent((concat('%',:search,'%')))) " +
-            " or coalesce(:search, '#') = '#') "
+            " and (lower(concat('%',coalesce(c.carryForwardNumber, ''),'%')) " +
+            " like lower(concat('%',:search,'%'))) " +
+            " or (coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid
