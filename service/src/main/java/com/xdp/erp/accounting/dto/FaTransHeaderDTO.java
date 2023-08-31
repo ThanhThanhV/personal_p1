@@ -1,12 +1,12 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -38,6 +38,29 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private String approvedBy;
     private Date approvedDate;
     private Long fiscalYearId;
+    private Long invoiceFormatId;
 
+    public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
+
+        return CreateGlTransHeader.builder()
+                .transactionTypeId(request.getTransactionTypeId())
+                .documentTypeId(request.getDocumentTypeId())
+                .exchangeRate(request.getExchangeRate())
+                .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
+                .periodId(request.getPeriodId())
+                .transactionStage(request.getTransactionStage())
+                .salePersonId(request.getSalePersonId())
+                .postingType(request.getPostingType())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .moduleId(request.getModuleId())
+                .fiscalYearId(request.getFiscalYearId())
+                .build();
+    }
 }
 

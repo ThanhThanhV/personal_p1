@@ -120,9 +120,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (ath.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
-            " and (lower(coalesce(ath.documentNumber, ''))" +
-            " like lower((concat('%',:search,'%'))) " +
-            " or coalesce(:search, '#') = '#') "
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.documentNumber,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long cid

@@ -1,0 +1,111 @@
+package com.xdp.erp.accounting.repo;
+
+import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.lib.repo.BaseRepo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
+
+    Optional<FaTransHeader> findByCompanyIdAndId(long cid, Long id);
+
+    List<FaTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
+
+    Optional<FaTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<FaTransHeader> findByTransactionStage(Integer stage);
+
+    @Query(value = " select ath.id as id " +
+            ", ath.status as status  " +
+            ", ath.createBy as createBy  " +
+            ", ath.updateBy as updateBy  " +
+            ", ath.modifiedDate as modifiedDate  " +
+            ", ath.createDate as createDate  " +
+            ", ath.periodId as periodId  " +
+            ", ath.currencyId as currencyId  " +
+            ", ath.exchangeRate as exchangeRate  " +
+            ", ath.transactionStage as transactionStage  " +
+            ", ath.moduleId as moduleId  " +
+            ", ath.description as description  " +
+            ", ath.documentNumber as documentNumber  " +
+            ", ath.referenceDocument as referenceDocument  " +
+            ", ath.postingType as postingType  " +
+            ", ath.editFromId as editFromId  " +
+            ", ath.docDate as docDate  " +
+            ", ath.postingDate as postingDate  " +
+            ", ath.sobId as sobId  " +
+            ", ath.transactionTypeId as transactionTypeId  " +
+            ", ath.funcType as funcType  " +
+            ", ath.documentTypeId as documentTypeId  " +
+            ", ath.assetId as assetId  " +
+            ", ath.salePersonId as salePersonId  " +
+            ", ath.approvedBy as approvedBy  " +
+            ", ath.approvedDate as approvedDate  " +
+            ", ath.fiscalYearId as fiscalYearId  " +
+            " from FaTransHeader ath " +
+            " where ath.status = 1 " +
+            " and ath.companyId = :companyId" +
+            " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
+            " and (ath.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and ((COALESCE(:fromDocDate, '#') = '#') or (ath.docDate >= :fromDocDate))" +
+            " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
+            " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
+            " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.documentNumber,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
+    )
+    Page<Map<String, Object>> search(
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDocDate") Date fromDocDate
+            , @Param("toDocDate") Date toDocDate
+            , @Param("fromPostingDate") Date fromPostingDate
+            , @Param("toPostingDate") Date toPostingDate
+            , Pageable pageable
+    );
+
+    @Query(value = " select ath.id as id " +
+            ", ath.status as status  " +
+            ", ath.createBy as createBy  " +
+            ", ath.updateBy as updateBy  " +
+            ", ath.modifiedDate as modifiedDate  " +
+            ", ath.createDate as createDate  " +
+            ", ath.periodId as periodId  " +
+            ", ath.currencyId as currencyId  " +
+            ", ath.exchangeRate as exchangeRate  " +
+            ", ath.transactionStage as transactionStage  " +
+            ", ath.moduleId as moduleId  " +
+            ", ath.description as description  " +
+            ", ath.documentNumber as documentNumber  " +
+            ", ath.referenceDocument as referenceDocument  " +
+            ", ath.postingType as postingType  " +
+            ", ath.editFromId as editFromId  " +
+            ", ath.docDate as docDate  " +
+            ", ath.postingDate as postingDate  " +
+            ", ath.sobId as sobId  " +
+            ", ath.transactionTypeId as transactionTypeId  " +
+            ", ath.funcType as funcType  " +
+            ", ath.documentTypeId as documentTypeId  " +
+            ", ath.assetId as assetId  " +
+            ", ath.salePersonId as salePersonId  " +
+            ", ath.approvedBy as approvedBy  " +
+            ", ath.approvedDate as approvedDate  " +
+            ", ath.fiscalYearId as fiscalYearId  " +
+            " from FaTransHeader ath " +
+            " where ath.status = 1 " +
+            " and ath.companyId = :companyId"
+
+    )
+    List<Map<String, Object>> list(
+            @Param("companyId") Long cid
+    );
+}
