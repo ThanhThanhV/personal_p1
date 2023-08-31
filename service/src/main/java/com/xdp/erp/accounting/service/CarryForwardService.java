@@ -388,6 +388,7 @@ public class CarryForwardService {
                             }
                             detailReceiver.setAccountId(listItemInSeq.get(i).getAccountIdReceiver());
                             detailReceiver.setDescription(listItemInSeq.get(i).getDescription());
+                            detailReceiver.setReferenceItemId(listItemInSeq.get(i).getId());
                             items.add(detailReceiver);
                         }
 
@@ -411,6 +412,7 @@ public class CarryForwardService {
                         }
                         detailSender.setAccountId(listItemInSeq.get(i).getAccountIdSender());
                         detailSender.setDescription(listItemInSeq.get(i).getDescription());
+                        detailSender.setReferenceItemId(items.get(0).getId());
                         items.add(detailSender);
                     }
                     createGlTransHeader.setItems(items);

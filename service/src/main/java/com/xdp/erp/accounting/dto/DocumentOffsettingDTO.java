@@ -35,9 +35,13 @@ public class DocumentOffsettingDTO {
 
     private List<OffsettingAccountItemDTO> offsettingAccountItemDTOS;
 
+    private Date createdDate;
+
+    private Date updateDate;
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId,
                                  Long documentTypeId, Date postingDate, Long periodId,
-                                 String createdBy, String description, Long exchangeRateId, Long fromCurrencyId) {
+                                 String description, Long exchangeRateId, Long fromCurrencyId,
+                                 String updateBy, Date updateDate, String createdBy, Date createdDate) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
         this.fiscalYearId = fiscalYearId;
@@ -48,5 +52,8 @@ public class DocumentOffsettingDTO {
         this.description = description;
         this.exchangeRateId = exchangeRateId;
         this.fromCurrencyId = fromCurrencyId;
+        this.updateBy = updateBy;
+        this.updateDate = updateDate;
+        this.createdDate = createdDate;
     }
 }

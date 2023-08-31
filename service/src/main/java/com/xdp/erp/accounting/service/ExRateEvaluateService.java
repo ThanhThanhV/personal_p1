@@ -843,6 +843,7 @@ public class ExRateEvaluateService {
                         transDetail.setAccountId(accountPosting.getAccountId());
                         transDetail.setTransactionAmount(accountPosting.getTransactionAmount());
                         transDetail.setDescription(accountPosting.getDescription());
+                        transDetail.setReferenceItemId(accountPosting.getId());
                         items.add(transDetail);
 
                         var listOffSetAccount = erePostingRepo.getOffSetAccount(cid, EREHeader.getId(), accountPosting.getLink());
@@ -859,6 +860,7 @@ public class ExRateEvaluateService {
                                 offSetTransDetail.setAccountId(offSetAccount.getAccountId());
                                 offSetTransDetail.setTransactionAmount(offSetAccount.getTransactionAmount());
                                 offSetTransDetail.setDescription(offSetAccount.getDescription());
+                                offSetTransDetail.setReferenceItemId(offSetAccount.getId());
                                 items.add(offSetTransDetail);
                             }
                         }
