@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CoElementDTO;
@@ -179,6 +180,28 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .accountId(item.getAccountId())
                 .recordType(item.getRecordType())
                 .originalAmount(item.getBaseAmount())
+                .localAmount(item.getLocalAmount())
+                .description(item.getDescription())
+
+                .segment01(item.getSegment01() == null ? 0l : item.getSegment01())
+                .segment02(item.getSegment02() == null ? 0l : item.getSegment02())
+                .segment03(item.getSegment03() == null ? 0l : item.getSegment03())
+                .segment04(item.getSegment04() == null ? 0l : item.getSegment04())
+                .segment05(item.getSegment05() == null ? 0l : item.getSegment05())
+                .segment06(item.getSegment06() == null ? 0l : item.getSegment06())
+                .segment07(item.getSegment07() == null ? 0l : item.getSegment07())
+                .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
+                .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
+                .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .build();
+    }
+
+    public static CoElementDTO toDTOFromFaDetailsDTO(Long cid, String uid, FaTransDetailsDTO item){
+        return CoElementDTO.builder()
+
+                .accountId(item.getAccountId())
+                .recordType(item.getRecordType())
+                .originalAmount(item.getTransactionAmount())
                 .localAmount(item.getLocalAmount())
                 .description(item.getDescription())
 

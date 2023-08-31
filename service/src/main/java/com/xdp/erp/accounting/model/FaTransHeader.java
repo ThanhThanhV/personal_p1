@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
+
 import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
@@ -67,6 +70,107 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     private Date approvedDate;
     @Column
     private Long fiscalYearId;
+
+    public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
+        return FaTransHeader.builder()
+
+                .periodId(request.getPeriodId())
+                .currencyId(request.getCurrencyId())
+                .exchangeRate(request.getExchangeRate())
+                .transactionStage(request.getTransactionStage())
+                .moduleId(request.getModuleId())
+                .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .postingType(request.getPostingType())
+                .editFromId(request.getEditFromId())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .funcType(request.getFuncType())
+                .documentTypeId(request.getDocumentTypeId())
+                .assetId(request.getAssetId())
+                .salePersonId(request.getSalePersonId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .fiscalYearId(request.getFiscalYearId())
+                .build();
+
+    }
+
+    public static FaTransHeaderDTO toDTO(FaTransHeader request){
+        return FaTransHeaderDTO.builder()
+
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .periodId(request.getPeriodId())
+                .currencyId(request.getCurrencyId())
+                .exchangeRate(request.getExchangeRate())
+                .transactionStage(request.getTransactionStage())
+                .moduleId(request.getModuleId())
+                .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .postingType(request.getPostingType())
+                .editFromId(request.getEditFromId())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .funcType(request.getFuncType())
+                .documentTypeId(request.getDocumentTypeId())
+                .assetId(request.getAssetId())
+                .salePersonId(request.getSalePersonId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .fiscalYearId(request.getFiscalYearId())
+                .build();
+    }
+
+    public FaTransHeaderDTO toDTO(){
+        return toDTO(this);
+    }
+
+    public static FaTransHeaderDTO toDTOFromFaTransHeader(Long cid, String uid, CreateFaTransHeader request){
+
+        return FaTransHeaderDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+
+                .periodId(request.getPeriodId())
+                .currencyId(request.getCurrencyId())
+                .exchangeRate(request.getExchangeRate())
+                .transactionStage(request.getTransactionStage())
+                .moduleId(request.getModuleId())
+                .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .postingType(request.getPostingType())
+                .editFromId(request.getEditFromId())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .funcType(request.getFuncType())
+                .documentTypeId(request.getDocumentTypeId())
+                .assetId(request.getAssetId())
+                .salePersonId(request.getSalePersonId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .fiscalYearId(request.getFiscalYearId())
+                .build();
+    }
 }
 
 
