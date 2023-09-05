@@ -47,7 +47,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " or (coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
-            @Param("companyId" ) Long cid
+            @Param("companyId" ) Long companyId
             , @Param("search" ) String search
             , @Param("carryForwardStages") List<Integer> carryForwardStageToQuerys
             , @Param("fromDate" ) Date fromDate
