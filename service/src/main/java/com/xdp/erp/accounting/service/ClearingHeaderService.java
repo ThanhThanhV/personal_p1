@@ -442,9 +442,9 @@ public class ClearingHeaderService {
                     if (clearingTrans.get("description") != null) {
                         clearingDocDTO.setDescription(clearingTrans.get("description").toString());
                     }
-                    //exchangeRateId
-                    if (clearingTrans.get("exchangeRateId") != null) {
-                        clearingDocDTO.setExchangeRateId(Long.parseLong(clearingTrans.get("exchangeRateId").toString()));
+                    //fromCurrencyId
+                    if (clearingTrans.get("fromCurrencyId") != null) {
+                        clearingDocDTO.setFromCurrencyId(Long.parseLong(clearingTrans.get("fromCurrencyId").toString()));
                     }
                     if (debitStatus == null) {
                         result.add(clearingDocDTO);
@@ -557,9 +557,9 @@ public class ClearingHeaderService {
                     if (clearingTrans.get("description") != null) {
                         clearingDocDTO.setDescription(clearingTrans.get("description").toString());
                     }
-                    //exchangeRateId
-                    if (clearingTrans.get("exchangeRateId") != null) {
-                        clearingDocDTO.setExchangeRateId(Long.parseLong(clearingTrans.get("exchangeRateId").toString()));
+                    //fromCurrencyId
+                    if (clearingTrans.get("fromCurrencyId") != null) {
+                        clearingDocDTO.setFromCurrencyId(Long.parseLong(clearingTrans.get("fromCurrencyId").toString()));
                     }
                     if (debitStatus == null) {
                         result.add(clearingDocDTO);
