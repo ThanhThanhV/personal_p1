@@ -642,12 +642,8 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
-        if (Objects.isNull(request.getExchangeRateId())) {
-            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
-        }
-        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())
-            && Objects.isNull(request.getFromCurrencyId())) {
-            throw new BusinessException(errorMessage("from_currency_id_is_null"));
+        if (Objects.isNull(request.getCurrencyId())) {
+            throw new BusinessException(errorMessage("currency_id_is_null"));
         }
         if (Objects.isNull(request.getPostingDate())) {
             throw new BusinessException(errorMessage("posting_date_is_null"));

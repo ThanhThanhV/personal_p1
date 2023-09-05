@@ -38,6 +38,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private Long documentTypeId;
 
     @Column
+    private Long currencyId;
+
+    @Column
     private Long exchangeRateId;
 
     @Column
@@ -108,6 +111,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .documentNumber(request.getDocumentNumber())
@@ -123,37 +127,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .funcId(request.getFuncId())
                 .funcType(request.getFuncType())
                 .moduleId(request.getModuleId())
-
-                .build();
-    }
-
-    public static GlTransHeaderDTO toDTOFromCreateTransactionHeader(Long cid, String uid, CreateGlTransHeader request){
-        return GlTransHeaderDTO.builder()
-                .id(request.getId())
-                .status(request.getStatus())
-                .createBy(request.getCreateBy())
-                .updateBy(request.getUpdateBy())
-                .modifiedDate(request.getModifiedDate())
-                .createDate(request.getCreateDate())
-                .transactionTypeId(request.getTransactionTypeId())
-                .exchangeRateId(request.getExchangeRateId())
-                .documentTypeId(request.getDocumentTypeId())
-                .referenceDocument(request.getReferenceDocument())
-                .description(request.getDescription())
-                .documentNumber(request.getDocumentNumber())
-                .docDate(request.getDocDate())
-                .postingDate(request.getPostingDate())
-                .periodId(request.getPeriodId())
-                .transactionStage(request.getTransactionStage())
-                .salePersonId(request.getSalePersonId())
-                .editFromId(request.getEditFromId())
-                .sobId(request.getSobId())
-                .exchangeRate(request.getExchangeRate())
-                .postingType(request.getPostingType())
-                .funcType(request.getFuncType())
-                .funcId(request.getFuncId())
-                .moduleId(request.getModuleId())
-                .invoiceFormatId(request.getInvoiceFormatId())
 
                 .build();
     }
@@ -165,6 +138,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .documentNumber(request.getDocumentNumber())
@@ -204,6 +178,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .transactionTypeId(request.getTransactionTypeId())
                 .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .documentTypeId(request.getDocumentTypeId())
                 .referenceDocument(request.getReferenceDocument())
                 .documentNumber(request.getDocumentNumber())
