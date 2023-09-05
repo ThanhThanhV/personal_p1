@@ -185,18 +185,18 @@ public class ArTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String fromCurrencyIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
-        var exchangeRateIdsToQuery = new ArrayList<Long>();
+        var fromCurrencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
 
-        for (String x : exchangeRateIds.split(",")) {
-            exchangeRateIdsToQuery.add(Long.parseLong(x));
+        for (String x : fromCurrencyIds.split(",")) {
+            fromCurrencyIdsToQuery.add(Long.parseLong(x));
         }
 
         for (String x : transactionStages.split(",")) {
@@ -210,7 +210,7 @@ public class ArTransHeaderService {
             toDate = c.getTime();
         }
 
-        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
 
         return result;
     }
@@ -974,8 +974,11 @@ public class ArTransHeaderService {
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
-        if (Objects.isNull(request.getExchangeRateId())) {
-            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
+//        if (Objects.isNull(request.getExchangeRateId())) {
+//            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
+//        }
+        if (Objects.isNull(request.getFromCurrencyId())) {
+            throw new BusinessException(errorMessage("currency_is_null"));
         }
         if (Objects.isNull(request.getPostingDate())) {
             throw new BusinessException(errorMessage("posting_date_is_null"));
@@ -1138,8 +1141,8 @@ public class ArTransHeaderService {
 
         if (!request.getStage().equals(arTransHeader.getTransStage())) {
 
-            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
-            arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
+//            var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, arTransHeader.getExchangeRateId());
+//            arTransHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
             var period = erpMdModuleService.getPeriod(cid, uid, arTransHeader.getPeriodId());
             arTransHeader.setFiscalYearId(period.getFiscalYearId());

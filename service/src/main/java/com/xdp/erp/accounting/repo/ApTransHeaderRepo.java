@@ -84,6 +84,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.transactionTypeId as transactionTypeId  " +
             ", a.documentTypeId as documentTypeId  " +
             ", a.exchangeRateId as exchangeRateId  " +
+            ", a.fromCurrencyId as fromCurrencyId  " +
             ", a.exchangeRate as exchangeRate  " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
@@ -128,7 +129,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where a.status = 1 " +
             " and a.companyId = :companyId" +
             " and (a.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
-            " and (a.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
+            " and (a.fromCurrencyId in (:fromCurrencyIdsToQuery) or 0 in (:fromCurrencyIdsToQuery)) " +
             " and (a.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and (a.vendorId = :vendorId or 0 = :vendorId) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
@@ -140,7 +141,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("search") String search
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
-            , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
+            , @Param("fromCurrencyIdsToQuery") List<Long> fromCurrencyIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
@@ -154,6 +155,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.transactionTypeId as transactionTypeId  " +
             ", a.documentTypeId as documentTypeId  " +
             ", a.exchangeRateId as exchangeRateId  " +
+            ", a.fromCurrencyId as fromCurrencyId  " +
             ", a.exchangeRate as exchangeRate " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
