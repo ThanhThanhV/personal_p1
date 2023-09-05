@@ -29,7 +29,7 @@ public class DocumentOffsettingDTO {
 
     private Long exchangeRateId;
 
-    private Long fromCurrencyId;
+    private Long currencyId;
 
     private List<GlTransDetailsDTO> transDetailsDTOList;
 
@@ -40,7 +40,7 @@ public class DocumentOffsettingDTO {
     private Date updateDate;
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId,
                                  Long documentTypeId, Date postingDate, Long periodId,
-                                 String description, Long exchangeRateId, Long fromCurrencyId,
+                                 String description, Long exchangeRateId, Long currencyId,
                                  String updateBy, Date updateDate, String createdBy, Date createdDate) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
@@ -51,7 +51,7 @@ public class DocumentOffsettingDTO {
         this.createdBy = createdBy;
         this.description = description;
         this.exchangeRateId = exchangeRateId;
-        this.fromCurrencyId = fromCurrencyId;
+        this.currencyId = currencyId;
         this.updateBy = updateBy;
         this.updateDate = updateDate;
         this.createdDate = createdDate;

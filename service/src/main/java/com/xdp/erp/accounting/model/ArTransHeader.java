@@ -113,7 +113,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private BigDecimal paymentAmount;
 
     @Column
-    private Integer arDocType; //ar doc type 1: công nợ phải thu, 2: khách hàng trả trước, 3: thu tiền khách hàng
+    private Integer arDocType; //ar doc type 1: cong no phai thu, 2: khach hang tra truoc, 3: thu tien khach hang
 
     @Column
     private Long houseBankId;

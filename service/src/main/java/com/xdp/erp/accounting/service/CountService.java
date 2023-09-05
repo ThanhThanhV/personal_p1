@@ -166,8 +166,7 @@ public class CountService {
             var c = exchangeRateDTO.stream().filter(x -> x.getId().equals(item.getExchangeRateId())).findAny().orElse(null);
 
             if (c != null) {
-
-                item.setFromCurrencyId(c.getFromCurrency());
+//                item.setFromCurrencyId(c.getFromCurrency());
                 glTransHeaderRepo.save(item);
             }
         }

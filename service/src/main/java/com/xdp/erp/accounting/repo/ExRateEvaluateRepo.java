@@ -75,7 +75,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", t1.localAmount as localAmount " +
             ", t2.exchangeRateId as exchangeRateId " +
             ", t2.exchangeRate as exchangeRate " +
-            ", t2.fromCurrencyId as fromCurrencyId" +
+            ", t2.currencyId as currencyId" +
             ", t1.referenceItemId as referenceItemId" +
             ", t2.funcType as funcType " +
             " from GlTransDetails t1 " +
@@ -84,7 +84,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t2.sobId = :sobId"
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
-            + " and t2.fromCurrencyId in :fromCurrencyIds"
+            + " and t2.currencyId in :fromCurrencyIds"
             + " and t2.funcType not in (2,4,7)"
             + " and t2.id not in (select t4.transactionHeaderId " +
             "                     from ExRateEvaluate t3" +

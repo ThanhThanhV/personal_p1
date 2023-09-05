@@ -95,9 +95,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private Long moduleId;
 
     @Column
-    private Long fromCurrencyId;
-
-    @Column
     private Long fiscalYearId;
 
     public static GlTransHeaderDTO toDTO( GlTransHeader request){
@@ -155,7 +152,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .approvedDate(request.getApprovedDate() != null ? request.getApprovedDate() : null)
                 .approvedBy(request.getApprovedBy() != null ? request.getApprovedBy() : null)
                 .moduleId(request.getModuleId())
-                .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
                 .editFromId(request.getEditFromId())
                 .build();
@@ -194,7 +190,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .funcId(request.getFuncId())
                 .funcType(request.getFuncType())
                 .moduleId(request.getModuleId())
-                .fromCurrencyId(request.getFromCurrencyId())
 
                 .build();
     }

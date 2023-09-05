@@ -52,7 +52,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private BigDecimal exchangeRate;
 
     @Column
-    private Integer postingType; // 1 - thông thường | 2 - ghi âm | 3 - ghi đảo
+    private Integer postingType; // 1 - thong thuong | 2 - ghi am | 3 - ghi dao
 
     @Column
     private Long vatTaxId; // tax.tax_id với tax_type = 1 , 2
@@ -130,7 +130,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Integer paymentMethod;
 
     @Column
-    private Long salePersonIdReceive; // 1 - Tiền mặt | 2 - Chuyển khoản
+    private Long salePersonIdReceive; // 1 - Tien mat | 2 - Chuyen khoan
 
     @Column
     private Date baseLineDate;
@@ -160,7 +160,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long clearingHeaderId;
 
     @Column
-    private Integer apDocType; //ar doc type 1: công nợ phải thu, 2: khách hàng trả trước, 3: thu tiền khách hàng
+    private Integer apDocType; //ar doc type 1: cong no phai thu, 2: khach hang tra truoc, 3: thu tien khach
 
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
