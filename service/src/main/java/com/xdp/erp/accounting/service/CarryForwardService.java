@@ -417,7 +417,7 @@ public class CarryForwardService {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
-                if (listItems.size() < 0) {
+                if (listItems.isEmpty()) {
                     throw new BusinessException(errorMessage("carryforward-item-not-found"));
                 }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
