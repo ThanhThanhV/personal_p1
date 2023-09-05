@@ -279,13 +279,9 @@ public class CarryForwardService {
             for (ApproveRequest request : requests) {
                 changeStage(cid, uid, request);
             }
-
             return "success";
         }
-
         return "nothing change";
-
-
     }
 
 
@@ -311,7 +307,7 @@ public class CarryForwardService {
                         listSequenceSet.add(item.getSequence());
                     }
                 } else {
-                    throw new BusinessException(errorMessage("Item-not-found"));
+                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
                 }
                 List<Integer> listSequence = new ArrayList<Integer>(listSequenceSet);
                 Collections.sort(listSequence);
@@ -420,6 +416,10 @@ public class CarryForwardService {
             else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+                if (listItems.size() < 0) {
+                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
+                }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 
