@@ -253,8 +253,6 @@ public class CarryForwardService {
     }
 
     public CarryForwardDTO update(Long cid, String uid, Long id, CarryForwardDTO request) {
-
-//        valid(cid, request);
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, id));
         validCarryForward(cid, uid, request);
 

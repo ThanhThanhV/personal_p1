@@ -138,6 +138,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .carryForwardStage(request.getCarryForwardStage())
+                .currencyId(request.getCurrencyId())
                 .exchangeRate(request.getExchangeRate())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
