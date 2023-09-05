@@ -42,7 +42,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.postingDate as postingDate  " +
             ", th.documentNumber as documentNumber  " +
             ", th.description as description  " +
-            ", th.exchangeRateId as exchangeRateId  " +
+            ", th.currencyId as currencyId  " +
             ", th.transactionStage as transactionStage  " +
             ", th.createBy as createBy  " +
             ", th.createDate as createDate  " +
@@ -70,7 +70,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
-            " and (coalesce(:exchangeRateIdsToQuery, null) is null or th.exchangeRateId in (:exchangeRateIdsToQuery)) " +
+            " and (th.currencyId in (:currencyIdsToQuery) or 0 in (:currencyIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
@@ -85,7 +85,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("companyId" ) Long cid
             , @Param("search" ) String search
             , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
-            , @Param("exchangeRateIdsToQuery" ) List<Long> exchangeRateIdsToQuery
+            , @Param("currencyIdsToQuery" ) List<Long> currencyIdsToQuery
             , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
             , @Param("fromDate" ) Date fromDate
             , @Param("toDate" ) Date toDate
