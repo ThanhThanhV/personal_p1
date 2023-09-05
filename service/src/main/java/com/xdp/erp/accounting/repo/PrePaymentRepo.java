@@ -25,7 +25,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
                                       Pageable pageable);
 
     @Query(value = "select case when count(p) > 0 then true else false end " +
-            "from PrePayment p where p.status = 1 and p.companyId = :cid and p.prepaymentCode = :prepaymentCode")
+            "from PrePayment p where p.status = 1 and p.allowStatus = 1 and p.companyId = :cid and p.prepaymentCode = :prepaymentCode")
     boolean existsByCode(
             @Param("cid") Long cid,
             @Param("prepaymentCode") String prepaymentCode
