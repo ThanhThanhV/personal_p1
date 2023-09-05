@@ -854,9 +854,6 @@ public class GlTransHeaderService {
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, transactionHeader.getExchangeRateId());
-                transactionHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
-
                 var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
                 transactionHeader.setFiscalYearId(period.getFiscalYearId());
                 //update AccountHistory
