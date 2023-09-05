@@ -744,7 +744,7 @@ public class GlTransHeaderService {
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
             if (Objects.isNull(glItem.getReferenceItemId())) {
-                if (request.getFuncType() != Constants.FUNC_TYPE.gl.v()) {
+                if (request.getModuleId() != Constants.MODULE_ID.GL.v()) {
                     throw new BusinessException(errorMessage("reference_item_id_is_null"));
                 }
             }
