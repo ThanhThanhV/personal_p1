@@ -346,7 +346,7 @@ public class CarryForwardService {
                     createGlTransHeader.setApprovedDate(new Date());
                     createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                     createGlTransHeader.setTransactionTypeId(carryForward.getTransactionTypeId());
-                    createGlTransHeader.setExchangeRateId(carryForward.getExchangeRateId());
+                    createGlTransHeader.setCurrencyId(carryForward.getCurrencyId());
                     createGlTransHeader.setExchangeRate(baseExchangeRate.getExchangeRate());
                     createGlTransHeader.setDocumentTypeId(carryForward.getDocumentTypeId());
                     createGlTransHeader.setReferenceDocument(carryForward.getCarryForwardNumber());

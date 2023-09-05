@@ -26,7 +26,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.carryForwardNumber as carryForwardNumber " +
             " , c.description as description " +
             " , c.exchangeRate as exchangeRate " +
-            " , c.exchangeRateId as exchangeRateId " +
+            " , c.currencyId as currencyId " +
             " , c.createDate as createDate " +
             " , c.createBy as createBy " +
             " , c.modifiedDate as modifiedDate " +
@@ -43,11 +43,10 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " and ((COALESCE(:fromDate, '#') = '#') or (c.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (c.postingDate < :toDate))" +
             " and (lower(concat('%',coalesce(c.carryForwardNumber, ''),'%')) " +
-            " like lower(concat('%',:search,'%'))) " +
-            " or (coalesce(:search, '#') = '#')"
+            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#')) "
     )
     Page<Map<String, Object>> search(
-            @Param("companyId" ) Long companyId
+            @Param("companyId" ) Long cid
             , @Param("search" ) String search
             , @Param("carryForwardStages") List<Integer> carryForwardStageToQuerys
             , @Param("fromDate" ) Date fromDate

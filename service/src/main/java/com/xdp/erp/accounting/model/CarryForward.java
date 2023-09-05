@@ -34,7 +34,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     @Column
     private Long sobId;
     @Column
-    private Long exchangeRateId;
+    private Long currencyId;
     @Column
     private String description;
 
@@ -87,9 +87,8 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .sobId(request.getSobId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
@@ -115,7 +114,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .sobId(request.getSobId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
@@ -133,7 +132,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
         return CarryForward.builder()
 
                 .sobId(request.getSobId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
