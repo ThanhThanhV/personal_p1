@@ -813,7 +813,7 @@ public class GlTransHeaderService {
         if (localAmountEdit.compareTo(localAmount) != 0) {
             throw new BusinessException(errorMessage("local-amount-edit-not-equal-local-amount"));
         }
-        if (!request.getFromCurrencyId().equals(transactionHeader.getFromCurrencyId())) {
+        if (!request.getCurrencyId().equals(transactionHeader.getCurrencyId())) {
             throw new BusinessException(errorMessage("from-currency-id-not-equal-from-currency-id"));
         }
     }

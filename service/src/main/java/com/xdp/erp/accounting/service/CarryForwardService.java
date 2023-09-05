@@ -361,7 +361,7 @@ public class CarryForwardService {
                     createGlTransHeader.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
                     createGlTransHeader.setFuncId(carryForward.getId());
                     createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
-                    createGlTransHeader.setFromCurrencyId(baseExchangeRate.getFromCurrency());
+                    createGlTransHeader.setCurrencyId(baseExchangeRate.getFromCurrency());
                     createGlTransHeader.setFiscalYearId(carryForward.getFiscalYearId());
 
                     var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());

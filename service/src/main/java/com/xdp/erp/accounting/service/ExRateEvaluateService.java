@@ -822,7 +822,7 @@ public class ExRateEvaluateService {
                         createGlTransHeader.setApprovedBy(uid);
                         createGlTransHeader.setApprovedDate(new Date());
                         createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
-                        createGlTransHeader.setFromCurrencyId(currencyId);
+                        createGlTransHeader.setCurrencyId(currencyId);
                         createGlTransHeader.setFiscalYearId(EREHeader.getFiscalYearId());
 
                         if (accountPosting.getIsReverse() == 0) {

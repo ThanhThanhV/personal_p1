@@ -150,7 +150,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", ath.createBy" +
             ", ath.postingDate" +
             ", ath.documentNumber" +
-            ", ath.fromCurrencyId" +
+            ", ath.currencyId" +
             ", ath.periodId" +
             ", atd.id" +
             ", atd.recordType" +
