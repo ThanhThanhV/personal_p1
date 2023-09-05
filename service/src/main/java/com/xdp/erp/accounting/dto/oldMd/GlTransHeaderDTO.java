@@ -23,6 +23,8 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
+    private Long currencyId;
+
     private BigDecimal exchangeRate;
 
     private String description;
