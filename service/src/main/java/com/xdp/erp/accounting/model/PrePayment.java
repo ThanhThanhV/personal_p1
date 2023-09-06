@@ -39,7 +39,7 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column
     private Date endDate;
     @Column
-    private Long exchangeRateId;
+    private Long currencyId;
     @Column(name = "prepayment_sumamt")
     private BigDecimal prepaymentSum;
     @Column

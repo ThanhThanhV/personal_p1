@@ -25,7 +25,7 @@ public class PrePaymentRequest {
     private PrepaymentAccountDTO prepaymentObject;
     private Date startDate;
     private Date endDate;
-    private Long exchangeRateId;
+    private Long currencyId;
     private Integer numPeriods;
     private Integer numDays;
     private List<PrePaymentSettingRequest> settingsRequest;

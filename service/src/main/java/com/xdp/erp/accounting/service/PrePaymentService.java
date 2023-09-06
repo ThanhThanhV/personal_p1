@@ -86,7 +86,7 @@ public class PrePaymentService {
         prePayment.setStartDate(request.getStartDate());
         prePayment.setEndDate(request.getEndDate());
         prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
-        prePayment.setExchangeRateId(request.getExchangeRateId());
+        prePayment.setCurrencyId(request.getCurrencyId());
         prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
         prePayment.setNumPeriodAllo(request.getNumPeriods());
         prePayment.setActionAllo(request.getActionAllo());
@@ -562,7 +562,7 @@ public class PrePaymentService {
             prePayment.setStartDate(request.getStartDate());
             prePayment.setEndDate(request.getEndDate());
             prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
-            prePayment.setExchangeRateId(request.getExchangeRateId());
+            prePayment.setCurrencyId(request.getCurrencyId());
             prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
             prePayment.setNumPeriodAllo(request.getNumPeriods());
             prePayment.setUpdateBy(uid);
