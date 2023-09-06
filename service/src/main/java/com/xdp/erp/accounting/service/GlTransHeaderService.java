@@ -730,9 +730,9 @@ public class GlTransHeaderService {
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
                 continue;
             } else {
-                var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
+//                var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
 
-                if (accountId.getCurrencyId().equals(listExchangeRateDTO.get(0).getFromCurrency())){
+                if (accountId.getCurrencyId().equals(request.getCurrencyId())){
                     continue;
                 } else {
                     throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
