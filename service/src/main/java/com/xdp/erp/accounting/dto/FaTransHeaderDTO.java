@@ -45,6 +45,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
         return CreateGlTransHeader.builder()
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
+                .currencyId(request.getCurrencyId())
                 .exchangeRate(request.getExchangeRate())
                 .description(request.getDescription())
                 .documentNumber(request.getDocumentNumber())
