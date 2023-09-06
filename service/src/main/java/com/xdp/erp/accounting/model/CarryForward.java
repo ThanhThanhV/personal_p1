@@ -112,7 +112,6 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .sobId(request.getSobId())
                 .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
@@ -145,8 +144,6 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .periodId(request.getPeriodId())
                 .fiscalYearId(request.getFiscalYearId())
-
-
                 .build();
 
     }
