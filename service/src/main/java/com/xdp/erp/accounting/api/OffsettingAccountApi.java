@@ -40,7 +40,7 @@ public class OffsettingAccountApi {
                                              @RequestParam(value = "fromDate", required = false) Date fromDate,
                                              @RequestParam(value = "toDate", required = false) Date toDate,
                                              @RequestParam(value = "documentNumber", required = false) String documentNumber,
-                                             @RequestParam(value = "documentTypeId", required = false) Long documentTypeId,
+                                             @RequestParam(value = "documentTypeId", defaultValue = "0", required = false) String documentTypeId,
                                              @RequestParam(value = "offsetStatus", required = false) Integer offsetStatus,
                                              @RequestParam(value = "createdBy", required = false) String createdBy,
                                              Pageable pageable
