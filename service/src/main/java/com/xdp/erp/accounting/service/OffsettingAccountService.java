@@ -55,13 +55,19 @@ public class OffsettingAccountService {
     public Page<DocumentOffsettingDTO> getDocumentOffsetting(Long cid, String uid, String key,
                                                              Date fromDate, Date toDate,
                                                              String documentNumber,
-                                                             Long documentTypeId,
+                                                             String documentTypeId,
                                                              Integer offsetStatus,
                                                              String createdBy,
                                                              Pageable pageable) {
+        var documentTypeIdsToQuery = new ArrayList<Long>();
+
+        for (String x : documentTypeId.split(",")) {
+            documentTypeIdsToQuery.add(Long.parseLong(x));
+        }
+
         Page<DocumentOffsettingDTO> documentOffsettingDTOS = offsettingHeaderRepo
                 .getDocumentOffsetting(cid, key, fromDate, toDate, Constants.TRANSACTION_HEADER_STATUS.approved.v(), documentNumber,
-                        documentTypeId, createdBy, offsetStatus,  pageable);
+                        documentTypeIdsToQuery, createdBy, offsetStatus,  pageable);
         for (DocumentOffsettingDTO documentOffsettingDTO : documentOffsettingDTOS) {
             if (offsettingHeaderRepo.existByTransHeaderIdAndOffsetStatus(documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE)) {
                 documentOffsettingDTO.setStatusOffsetting(1);

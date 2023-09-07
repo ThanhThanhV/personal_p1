@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 
 public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHeader, Long> {
@@ -27,7 +28,7 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "and exists (select oah.id from OffsettingAccountHeader oah where oah.offsetStatus = 1 and oah.transHeaderId = th.id))" +
             "or (:offsetStatus = 0 " +
             "and not exists (select oah.id from OffsettingAccountHeader oah where oah.offsetStatus = 1 and oah.transHeaderId = th.id))) " +
-            "and (coalesce(:documentTypeId, null) is null or th.documentTypeId = :documentTypeId)" +
+            "and (th.documentTypeId in (:documentTypeIdsToQuery) or 0 in (:documentTypeIdsToQuery)) " +
             "and (coalesce(:createdBy, null) is null or th.createBy = :createdBy)" +
             "and (:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%'))) " +
             "and (coalesce(:documentNumber, null) is null or th.documentNumber = :documentNumber) " +
@@ -41,7 +42,7 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             @Param("toDate")  Date toDate,
             @Param("stage") Integer stage,
             @Param("documentNumber") String documentNumber,
-            @Param("documentTypeId") Long documentTypeId,
+            @Param("documentTypeIdsToQuery" ) List<Long> documentTypeIdsToQuery,
             @Param("createdBy") String createdBy,
             @Param("offsetStatus") Integer offsetStatus,
             Pageable pageable
