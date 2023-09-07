@@ -595,7 +595,11 @@ public class GlTransHeaderService {
         if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
-            glTransDetails.setReferenceItemId(item.getReferenceItemId());
+            if (item.getReferenceItemId() == null) {
+                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+            }else {
+                glTransDetails.setReferenceItemId(item.getReferenceItemId());
+            }
         }
         return glTransDetails;
     }
@@ -730,8 +734,6 @@ public class GlTransHeaderService {
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
                 continue;
             } else {
-//                var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
-
                 if (accountId.getCurrencyId().equals(request.getCurrencyId())){
                     continue;
                 } else {
