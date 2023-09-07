@@ -632,9 +632,7 @@ public class ArTransHeaderService {
                 }
             }
         }
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
