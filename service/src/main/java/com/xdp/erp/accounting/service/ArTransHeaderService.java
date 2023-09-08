@@ -746,7 +746,7 @@ public class ArTransHeaderService {
 
 
             if (transDetail.getLocalAmount() != null) {
-                if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0 || request.getArDocType() == Constants.AR_DOC_TYPE.postWithClearing.v()) {
                     if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
 //                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
