@@ -276,14 +276,16 @@ public class ArTransHeaderService {
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arItem.getLocalAmount() != null) {
-                    debit = debit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
+                    debit = debit.add(arItem.getLocalAmount());
                 }
             } else {
                 if (arItem.getLocalAmount() != null) {
-                    debit = debit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
+                    credit = credit.add(arItem.getLocalAmount());
                 }
             }
         }
+        debit = debit.setScale(0, RoundingMode.HALF_UP);
+        credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
             throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
         }
@@ -1068,19 +1070,19 @@ public class ArTransHeaderService {
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arItem.getLocalAmount() != null) {
-//                    debit = debit.add(arItem.getLocalAmount());
-                    debit = debit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
+                    debit = debit.add(arItem.getLocalAmount());
                 }
             } else {
                 if (arItem.getLocalAmount() != null) {
-//                    credit = credit.add(arItem.getLocalAmount());
-                    credit = credit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
+                    credit = credit.add(arItem.getLocalAmount());
                 }
             }
         }
 //        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
 //            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
 //        }
+        debit = debit.setScale(0, RoundingMode.HALF_UP);
+        credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
