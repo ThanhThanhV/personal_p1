@@ -245,9 +245,9 @@ public class ImportTransactionARService {
             }
         }
 
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            message.append(errorMessage("debit_or_credit_is_zero")).append(";");
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            message.append(errorMessage("debit_or_credit_is_zero")).append(";");
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             message.append(errorMessage("debit_and_credit_not_equal")).append(";");
         }
