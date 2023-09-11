@@ -276,11 +276,11 @@ public class ArTransHeaderService {
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arItem.getLocalAmount() != null) {
-                    debit = debit.add(arItem.getLocalAmount());
+                    debit = debit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                 }
             } else {
                 if (arItem.getLocalAmount() != null) {
-                    credit = credit.add(arItem.getLocalAmount());
+                    debit = debit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                 }
             }
         }
@@ -620,26 +620,6 @@ public class ArTransHeaderService {
             }
 
         }
-
-        BigDecimal debit = BigDecimal.ZERO;
-        BigDecimal credit = BigDecimal.ZERO;
-        for (ArTransDetailsDTO arItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (arItem.getBaseAmount() != null) {
-                    debit = debit.add(arItem.getBaseAmount());
-                }
-            } else {
-                if (arItem.getBaseAmount() != null) {
-                    credit = credit.add(arItem.getBaseAmount());
-                }
-            }
-        }
-
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
-        }
-
 
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
@@ -1088,11 +1068,13 @@ public class ArTransHeaderService {
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arItem.getLocalAmount() != null) {
-                    debit = debit.add(arItem.getLocalAmount());
+//                    debit = debit.add(arItem.getLocalAmount());
+                    debit = debit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                 }
             } else {
                 if (arItem.getLocalAmount() != null) {
-                    credit = credit.add(arItem.getLocalAmount());
+//                    credit = credit.add(arItem.getLocalAmount());
+                    credit = credit.add(arItem.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                 }
             }
         }
