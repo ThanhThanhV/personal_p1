@@ -359,6 +359,7 @@ public class ArTransHeaderService {
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
 
                     if (itemDTO.getLocalAmount() != null) {
+                        item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         arTransDetailsRepo.save(item);
                         coElement.setTransactionItemId(item.getId());
                         coElementRepo.save(coElement);
@@ -394,6 +395,7 @@ public class ArTransHeaderService {
                     }
 
                     existItems.setUpdateBy(uid);
+                    existItems.setLocalAmount(existItems.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     existItems = arTransDetailsRepo.save(existItems);
                 }
 
@@ -444,6 +446,7 @@ public class ArTransHeaderService {
                         }
 
                         item.setUpdateBy(uid);
+                        item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = arTransDetailsRepo.save(item);
 
                         /**
@@ -753,6 +756,8 @@ public class ArTransHeaderService {
                     if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
 //                        transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
+                    //round local amount to 0 decimal place
+                    transDetail.setLocalAmount(transDetail.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     transDetail = arTransDetailsRepo.save(transDetail);
 
                     if (hasCoElement(coElementDTO)) {

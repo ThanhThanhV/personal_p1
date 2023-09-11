@@ -408,6 +408,7 @@ public class ApTransHeaderService {
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
 
                     if (itemDTO.getLocalAmount() != null) {
+                        item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         apTransDetailsRepo.save(item);
                         coElement.setTransactionItemId(item.getId());
                         coElementRepo.save(coElement);
@@ -443,6 +444,7 @@ public class ApTransHeaderService {
                     }
 
                     existItems.setUpdateBy(uid);
+                    existItems.setLocalAmount(existItems.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     existItems = apTransDetailsRepo.save(existItems);
                 }
 
@@ -494,6 +496,7 @@ public class ApTransHeaderService {
                         }
 
                         item.setUpdateBy(uid);
+                        item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = apTransDetailsRepo.save(item);
 
                         /**
@@ -2330,8 +2333,8 @@ public class ApTransHeaderService {
             toDateFilter = c.getTime();
         }
 
-        for (String customer : vendorIds.split(",")) {
-            listVendorIds.add(Long.parseLong(customer));
+        for (String vendor : vendorIds.split(",")) {
+            listVendorIds.add(Long.parseLong(vendor));
         }
 
         for (String account : accountIds.split(",")) {
