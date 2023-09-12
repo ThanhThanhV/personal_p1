@@ -401,7 +401,7 @@ public class ArTransHeaderService {
                     existItems = arTransDetailsRepo.save(existItems);
                 }
 
-                if( listCo != null && !listCo.isEmpty()){
+                if (listCo != null && !listCo.isEmpty()) {
                     for (var co : listCo) {
                         if (co.getTransactionItemId().equals(itemDTO.getId())) {
                             MapperUtils.copyWithoutAudit(itemDTO, co);
@@ -794,8 +794,7 @@ public class ArTransHeaderService {
                     }
                 }
 
-            }
-            else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+            } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
 
                 transDetail.setRecordType(transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
 
@@ -940,6 +939,7 @@ public class ArTransHeaderService {
                 salePersonDTO, accountRevenueCost,
                 accountExpense);
     }
+
     private boolean hasCoElement(CoElementDTO coElementDTO) {
         return hasValue(coElementDTO.getSegment01()) || hasValue(coElementDTO.getSegment02()) ||
                 hasValue(coElementDTO.getSegment03()) || hasValue(coElementDTO.getSegment04()) ||
@@ -996,7 +996,7 @@ public class ArTransHeaderService {
         //postingType
         if (Objects.isNull(request.getPostingType())) {
             throw new BusinessException(errorMessage("posting_type_is_null"));
-        }else {
+        } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
             for (var item : periodDTO) {
@@ -1014,7 +1014,7 @@ public class ArTransHeaderService {
             List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
             List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
             request.getItems().forEach(t -> {
-                if(Objects.isNull(t.getAccountId())) {
+                if (Objects.isNull(t.getAccountId())) {
                     throw new BusinessException(errorMessage("account_id_is_null"));
                 }
                 if (!accountIds.contains(t.getAccountId())) {
@@ -1028,9 +1028,9 @@ public class ArTransHeaderService {
 
         Set<Long> listAccountIds = new HashSet<Long>();
         for (var item : request.getItems()) {
-            if(item.getAccountId() != null){
+            if (item.getAccountId() != null) {
                 listAccountIds.add(item.getAccountId());
-            }else {
+            } else {
                 throw new BusinessException(errorMessage("account_id_is_null"));
             }
 
@@ -1050,13 +1050,13 @@ public class ArTransHeaderService {
                 throw new BusinessException(errorMessage("index_is_null"));
             }
         }
-        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds );
+        List<AccountDTO> accountIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
-        for (var accountId : accountIds ){
-            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
+        for (var accountId : accountIds) {
+            if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                 continue;
             } else {
-                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())){
+                if (accountId.getCurrencyId().equals(request.getFromCurrencyId())) {
                     continue;
                 } else {
                     throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
@@ -1720,14 +1720,14 @@ public class ArTransHeaderService {
                     if (paymentDetails.getTransferAmount() != null) {
                         if (arTransHeader.getCustomerId().equals(paymentDetails.getCustomerId())
                                 && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ) {
+                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                                 amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getTransferAmount());
                             } else {
                                 amountTotalPayment = amountTotalPayment.add(paymentDetails.getTransferAmount());
                             }
                         } else if (!arTransHeader.getCustomerId().equals(paymentDetails.getCustomerId())
                                 && paymentDetails.getTransferAmount().compareTo(BigDecimal.ZERO) != 0) {
-                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ) {
+                            if (paymentDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                                 amountTotalPayment = amountTotalPayment.add(paymentDetails.getTransferAmount());
                             } else {
                                 amountTotalPayment = amountTotalPayment.subtract(paymentDetails.getTransferAmount());
@@ -2186,6 +2186,72 @@ public class ArTransHeaderService {
                                 arDocumentDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
                                 Constants.ENTITY_ACTIVE
                         );
+
+                        //Get another offset document
+                        if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
+                            var apDocument = apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(
+                                    cid,
+                                    arDocument.getDocumentNumber(),
+                                    Constants.ENTITY_ACTIVE
+                            ).orElse(new ApTransHeader());
+
+                            if (apDocument.isNew() == false) {
+                                var apDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(
+                                        cid,
+                                        apDocument.getId(),
+                                        Constants.ENTITY_ACTIVE
+                                );
+
+                                List<ApTransDetails> apAccountDetails = apDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
+
+                                listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
+                                        cid,
+                                        offsetDocument.getId(),
+                                        apAccountDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                        Constants.ENTITY_ACTIVE
+                                );
+
+                                listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                        cid,
+                                        offsetDocument.getId(),
+                                        apAccountDetails.stream().map(ApTransDetails::getId).collect(Collectors.toList()),
+                                        Constants.ENTITY_ACTIVE
+                                );
+                            }
+
+                            if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
+                                var arDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                        cid,
+                                        arDocument.getDocumentNumber(),
+                                        Constants.ENTITY_ACTIVE
+                                ).orElse(new ArTransHeader());
+
+                                if (arDocumentOther.isNew() == false) {
+                                    var arDetailsOther = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(
+                                            cid,
+                                            arDocumentOther.getId(),
+                                            Constants.ENTITY_ACTIVE
+                                    );
+
+                                    List<ArTransDetails> arAccountDetails = arDetailsOther.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
+
+                                    listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
+                                            cid,
+                                            offsetDocument.getId(),
+                                            arAccountDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                            Constants.ENTITY_ACTIVE
+                                    );
+
+                                    listOffsetCreditDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(
+                                            cid,
+                                            offsetDocument.getId(),
+                                            arAccountDetails.stream().map(ArTransDetails::getId).collect(Collectors.toList()),
+                                            Constants.ENTITY_ACTIVE
+                                    );
+                                }
+                            }
+                        }
+
                         for (var offsetCreditDocumentDetail : listOffsetCreditDocumentDetails) {
                             var descriptionDetail = arDocumentDetails.stream().filter(x -> x.getId().compareTo(offsetCreditDocumentDetail.getReferenceCreditId()) == 0).findFirst().orElse(new ArTransDetails());
                             resultLine = new ArTrialBalanceDetailReportDTO();
