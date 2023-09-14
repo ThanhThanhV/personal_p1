@@ -39,9 +39,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
 
     private BigDecimal transactionAmount;
 
-    private Long exchangeRateId;
-
-    private Long fromCurrencyId;
+    private Long currencyId;
 
     private BigDecimal documentExRate;
 
@@ -62,8 +60,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .documentNumber(request.getDocumentNumber())
                 .documentTypeId(request.getDocumentTypeId())
                 .transactionAmount(request.getTransactionAmount())
-                .exchangeRateId(request.getExchangeRateId())
-                .fromCurrencyId(request.getFromCurrencyId())
+                .currencyId(request.getCurrencyId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
                 .diffExRate(request.getDiffExRate())
@@ -86,8 +83,7 @@ public class EREItem extends XDPBasePersistModel<Long> {
                 .documentNumber(request.getDocumentNumber())
                 .documentTypeId(request.getDocumentTypeId())
                 .transactionAmount(request.getTransactionAmount())
-                .exchangeRateId(request.getExchangeRateId())
-                .fromCurrencyId(request.getFromCurrencyId())
+                .currencyId(request.getCurrencyId())
                 .documentExRate(request.getDocumentExRate())
                 .exRateEvaluate(request.getExRateEvaluate())
                 .diffExRate(request.getDiffExRate())

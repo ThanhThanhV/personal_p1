@@ -16,11 +16,9 @@ public class ERERateDTO extends XDPBaseDTO {
 
     private Long id;
 
-    private Long exRateEvaluateId;
+    private Long exchangeRateEvaluateId;
 
-    private Long exchangeRateId;
-
-    private Long fromCurrencyId;
+    private Long currencyId;
 
     private BigDecimal exchangeRate;
 
