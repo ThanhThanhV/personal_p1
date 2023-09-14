@@ -26,22 +26,20 @@ public class ERERate extends XDPBasePersistModel<Long> {
     private Long id;
 
     @Column
-    private Long exRateEvaluateId;
+    private Long exchangeRateEvaluateId;
 
     @Column
     private Long exchangeRateId;
 
     @Column
-    private Long fromCurrencyId;
+    private Long currencyId;
 
     @Column
     private BigDecimal exchangeRate;
 
-
     public static ERERate of(Long cid, String uid, ERERateDTO request) {
         return ERERate.builder()
-                .exRateEvaluateId(request.getExRateEvaluateId())
-                .exchangeRateId(request.getExchangeRateId())
+                .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .build();
 
     }
@@ -55,8 +53,9 @@ public class ERERate extends XDPBasePersistModel<Long> {
                 .id(request.getId())
                 .status(request.getStatus())
 
-                .exRateEvaluateId(request.getExRateEvaluateId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
+                .exchangeRate(request.getExchangeRate())
+                .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .build();
     }
 
