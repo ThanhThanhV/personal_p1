@@ -23,7 +23,7 @@ public class EREPostingDTO extends XDPBaseDTO {
 
     private Long accountId;
 
-    private Long fromCurrencyId;
+    private Long currencyId;
 
     private Integer recordType;
 
