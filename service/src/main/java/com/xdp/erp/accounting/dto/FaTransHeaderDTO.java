@@ -34,6 +34,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Integer funcType;
     private Long documentTypeId;
     private Long assetId;
+    private Long newAssetGroupId;
     private Long salePersonId;
     private String approvedBy;
     private Date approvedDate;
