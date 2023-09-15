@@ -316,6 +316,13 @@ public class FaTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
+        if (request.getNewAssetGroupId() != null) {
+            AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
+            assetMassChangeDTO.setAssetGroupId(request.getNewAssetGroupId());
+            assetMassChangeDTO.setUpdateBy(request.getUpdateBy());
+            erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, request.getAssetId());
+        }
+
         return obj.toDTO();
     }
 
@@ -481,6 +488,13 @@ public class FaTransHeaderService {
         }
 
         obj = repo.save(obj);
+
+        if (request.getNewAssetGroupId() != null) {
+            AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
+            assetMassChangeDTO.setAssetGroupId(request.getNewAssetGroupId());
+            assetMassChangeDTO.setUpdateBy(request.getUpdateBy());
+            erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, request.getAssetId());
+        }
 
         return obj.toDTO();
     }

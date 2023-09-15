@@ -52,6 +52,38 @@ public class ErpMdModuleService {
         return headers;
     }
 
+    // -------------------------------------------------Asset-------------------------------------------------
+    public AssetDTO massChangeAsset (Long cid, String uid, AssetMassChangeDTO request, Long id) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("assetGroupId", request.getAssetGroupId());
+        map.put("updateBy", request.getUpdateBy());
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset").queryParam("id", id);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
+        };
+
+        AssetDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.PUT, requestHttp, responseType);
+
+        var body = response.getBody();
+
+        result = body.getData();
+
+        return result;
+    }
+
     //-------------------------------------------------Account-------------------------------------------------
     public List<AccountDTO> getAllAccountByCid(Long cid) {
 
