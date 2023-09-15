@@ -68,7 +68,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset").queryParam("id", id);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change").queryParam("id", id);
 
         var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
         };
