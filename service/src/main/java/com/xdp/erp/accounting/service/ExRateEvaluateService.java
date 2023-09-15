@@ -371,10 +371,10 @@ public class ExRateEvaluateService {
             String[] parts = entry.getKey().split("-");
             if (accountingDeclaration.get().getPostingAccountId() != null){
                 posting.setAccountId(postingAccount.getId());
-                posting.setFromCurrencyId(Long.parseLong(parts[1]));
+                posting.setCurrencyId(Long.parseLong(parts[1]));
             }else{
                 posting.setAccountId(Long.parseLong(parts[0]));
-                posting.setFromCurrencyId(Long.parseLong(parts[1]));
+                posting.setCurrencyId(Long.parseLong(parts[1]));
             }
 
             if (entry.getDiffExRate().compareTo(BigDecimal.ZERO) == 0) {
@@ -414,10 +414,10 @@ public class ExRateEvaluateService {
 
             if (accountingDeclaration.get().getPostingAccountId() != null){
                 cancelPosting.setAccountId(postingAccount.getId());
-                cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
+                cancelPosting.setCurrencyId(Long.parseLong(parts[1]));
             }else{
                 cancelPosting.setAccountId(Long.parseLong(parts[0]));
-                cancelPosting.setFromCurrencyId(Long.parseLong(parts[1]));
+                cancelPosting.setCurrencyId(Long.parseLong(parts[1]));
             }
 
             if (posting.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -642,88 +642,81 @@ public class ExRateEvaluateService {
     }
 
     public CreateExRateEvaluate update(Long cid, String uid, Long id, CreateExRateEvaluate request) {
-//
-//        var listRateResult = new ArrayList<ERERateDTO>();
-//
-////        valid(request);
-//        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ExRateEvaluate.class, id));
-//        MapperUtils.copyWithoutAudit(request, obj);
-//
-//        //update rate
-//        var listRateCurrent = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
-//
-//        var listRateCurrentId = new ArrayList<Long>();
-//        var listRateRequestId = new ArrayList<Long>();
-//
-//        for (var exRateCurrent : listRateCurrent) {
-//            listRateCurrentId.add(exRateCurrent.getExchangeRateId());
-//        }
-//
-//        for (var exRateRequest : request.getExRateDTOList()) {
-//            listRateRequestId.add(exRateRequest.getExchangeRateId());
-//
-//            if (!listRateCurrentId.contains(exRateRequest.getExchangeRateId())) {
-//                ERERate ereRate = ERERate.of(cid, uid, exRateRequest);
-//                ereRate.setCompanyId(cid);
-//                ereRate.setCreateBy(uid);
-//                ereRate.setUpdateBy(uid);
-//                ereRate.setStatus(exRateRequest.getStatus() == null ? Constants.ENTITY_ACTIVE : exRateRequest.getStatus());
-//                ereRate.setExRateEvaluateId(obj.getId());
-//            }
-//        }
-//
-//        for (var exRateCurrent : listRateCurrent) {
-//            if (!listRateRequestId.contains(exRateCurrent.getExchangeRateId())) {
-//                exRateCurrent.setUpdateBy(uid);
-//                exRateCurrent.setStatus(Constants.ENTITY_INACTIVE);
-//                ereRateRepo.save(exRateCurrent);
-//            }
-//        }
-//
-//        var listRate = ereRateRepo.findByCompanyIdAndExRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
-//        for (var exRate : listRate) {
-//            listRateResult.add(exRate.toDTO());
-//        }
-//
-//        obj.setUpdateBy(uid);
-//        obj = repo.save(obj);
-//
-//        var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
-//        result.setExRateDTOList(listRateResult);
-//
-//        //update items
-//        var itemsData = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
-//
-//        for (var item : itemsData) {
-//            item.setUpdateBy(uid);
-//            item.setStatus(Constants.ENTITY_INACTIVE);
-//            ereItemRepo.save(item);
-//        }
-//
-//        //update posting
-//        var postingData = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
-//
-//        for (var posting : postingData) {
-//            posting.setUpdateBy(uid);
-//            posting.setStatus(Constants.ENTITY_INACTIVE);
-//            erePostingRepo.save(posting);
-//        }
-//
-//
-//        var ListEREAccount = ereAccountRepo.getListEREAccount(cid, request.getAccountingDeclarationId());
-//
-//        if (ListEREAccount.size() > 0){
-//
-//            var updateItems = createItem(cid, uid, result, listRateResult, ListEREAccount);
-//
-//            if (updateItems != null) {
-//                createPosting(cid, uid, result , updateItems);
-//            }
-//        }else{
-//            throw new BusinessException(errorMessage("ERE_account-not-found"));
-//        }
-//
-       return null;
+
+        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ExRateEvaluate.class, id));
+        MapperUtils.copyWithoutAudit(request, obj);
+        var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
+
+        //inactive rate
+        var listRateCurrent = ereRateRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+        for (var exRateCurrent : listRateCurrent) {
+            exRateCurrent.setUpdateBy(uid);
+            exRateCurrent.setStatus(Constants.ENTITY_INACTIVE);
+            ereRateRepo.save(exRateCurrent);
+        }
+
+        Optional<EREAccountingDeclaration> EREAccountingDeclaration  = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, request.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
+
+        var currencyIdList = new HashSet<Long>();
+        for (var currencyId : request.getExRateDTOList()) {
+            currencyIdList.add(currencyId.getCurrencyId());
+        }
+
+        List<ExchangeRateDTO> exchangeRateByDate = erpMdModuleService.getExchangeRateByDate(cid, uid, request.getPostingDate(), currencyIdList, EREAccountingDeclaration.get().getExchangeRateTypeId());
+
+        var listERERate = new ArrayList<ERERateDTO>();
+        for (var ereRate : exchangeRateByDate){
+            ERERate ereRateDTO = new ERERate();
+            ereRateDTO.setCompanyId(cid);
+            ereRateDTO.setCreateBy(uid);
+            ereRateDTO.setUpdateBy(uid);
+            ereRateDTO.setStatus(Constants.ENTITY_ACTIVE);
+            ereRateDTO.setExchangeRateEvaluateId(obj.getId());
+            ereRateDTO.setExchangeRateId(ereRate.getId());
+            ereRateDTO.setCurrencyId(ereRate.getFromCurrency());
+            ereRateDTO.setExchangeRate(ereRate.getExchangeRate());
+
+            ereRateDTO = ereRateRepo.save(ereRateDTO);
+            listERERate.add(ereRateDTO.toDTO());
+            result.setExRateDTOList(listERERate);
+        }
+
+        obj.setUpdateBy(uid);
+        obj = repo.save(obj);
+
+
+        //update items
+        var itemsData = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var item : itemsData) {
+            item.setUpdateBy(uid);
+            item.setStatus(Constants.ENTITY_INACTIVE);
+            ereItemRepo.save(item);
+        }
+
+        //update posting
+        var postingData = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+
+        for (var posting : postingData) {
+            posting.setUpdateBy(uid);
+            posting.setStatus(Constants.ENTITY_INACTIVE);
+            erePostingRepo.save(posting);
+        }
+
+        var ListEREAccount = ereAccountRepo.getListEREAccount(cid, request.getAccountingDeclarationId());
+
+        if (ListEREAccount.size() > 0){
+
+            var updateItems = createItem(cid, uid, result, listERERate, ListEREAccount);
+
+            if (updateItems != null) {
+                createPosting(cid, uid, result , updateItems);
+            }
+        }else{
+            throw new BusinessException(errorMessage("ERE_account-not-found"));
+        }
+
+        return result;
     }
 
     public String massChangeStage(Long cid, String uid, List<ApproveRequest> requests) {

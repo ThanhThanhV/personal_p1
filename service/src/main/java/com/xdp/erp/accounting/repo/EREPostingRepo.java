@@ -19,7 +19,7 @@ public interface EREPostingRepo extends XDPBaseRepo<EREPosting, Long> {
             " where t1.companyId = :companyId"
             + " and t1.exchangeRateEvaluateId = :exchangeRateEvaluateId"
             + " and t1.reEvaluateAccountId is not null"
-            + " and t1.fromCurrencyId = :fromCurrencyId and t1.status = 1 "
+            + " and t1.currencyId = :fromCurrencyId and t1.status = 1 "
             + " order by t1.accountId"
     )
     List<EREPosting> getAccountPosting(
