@@ -64,11 +64,13 @@ public class ErpMdModuleService {
         Map<String, Object> map = new HashMap<>();
 
         map.put("assetGroupId", request.getAssetGroupId());
-        map.put("updateBy", request.getUpdateBy());
+        map.put("updateBy", uid);
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change").queryParam("id", id);
+        // build url with path variable
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/${id}");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/" + id);
 
         var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
         };
