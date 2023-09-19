@@ -30,6 +30,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             ",t1.accDeclarationName as accDeclarationName" +
             ",t1.coaId as coaId" +
             ",t1.postingAccountId as postingAccountId" +
+            ",t1.reEvaluateAccountId as reEvaluateAccountId" +
             ",t1.exchangeRateTypeId as exchangeRateTypeId" +
             ",t1.description as description" +
             ",t1.status as status" +
@@ -52,6 +53,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             ",t1.accDeclarationName as accDeclarationName" +
             ",t1.coaId as coaId" +
             ",t1.postingAccountId as postingAccountId" +
+            ",t1.reEvaluateAccountId as reEvaluateAccountId" +
             ",t1.exchangeRateTypeId as exchangeRateTypeId" +
             ",t1.description as description" +
             ",t1.status as status" +

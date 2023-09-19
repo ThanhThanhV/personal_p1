@@ -12,11 +12,11 @@ import java.util.Optional;
 public interface ERERateRepo extends XDPBaseRepo<ERERate, Long> {
     Optional<ERERate> findByCompanyIdAndId(long cid, Long id);
 
-    List<ERERate> findByCompanyIdAndExRateEvaluateIdAndStatus(Long cid, Long exRateEvaluateId, Integer status);
+    List<ERERate> findByCompanyIdAndExchangeRateEvaluateIdAndStatus(Long cid, Long id, Integer status);
 
     @Query(value = " select t2" +
             " from ExRateEvaluate t1 " +
-            " inner join ERERate t2 on t1.id = t2.exRateEvaluateId" +
+            " inner join ERERate t2 on t1.id = t2.exchangeRateEvaluateId" +
             " where t1.companyId = :companyId"
             + " and t1.fiscalYearId = :fiscalYearId"
             + " and t1.status = 1"

@@ -34,7 +34,7 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     @Column
     private Long sobId;
     @Column
-    private Long exchangeRateId;
+    private Long currencyId;
     @Column
     private String description;
 
@@ -87,9 +87,8 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .sobId(request.getSobId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
@@ -113,9 +112,8 @@ public class CarryForward extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .sobId(request.getSobId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
@@ -133,20 +131,19 @@ public class CarryForward extends XDPBasePersistModel<Long> {
         return CarryForward.builder()
 
                 .sobId(request.getSobId())
-                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
                 .description(request.getDescription())
                 .carryForwardNumber(request.getCarryForwardNumber())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .carryForwardStage(request.getCarryForwardStage())
+                .currencyId(request.getCurrencyId())
                 .exchangeRate(request.getExchangeRate())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .moduleId(request.getModuleId())
                 .periodId(request.getPeriodId())
                 .fiscalYearId(request.getFiscalYearId())
-
-
                 .build();
 
     }

@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -44,6 +44,43 @@ public class FaTransDetails extends XDPBasePersistModel<Long> {
 
     @Column
     private String description;
+
+    public static FaTransDetails of(Long cid, String uid, FaTransDetailsDTO request){
+        return FaTransDetails.builder()
+
+                .faTransHeaderId(request.getFaTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .transactionAmount(request.getTransactionAmount())
+                .description(request.getDescription())
+                .build();
+
+    }
+
+    public static FaTransDetailsDTO toDTO(FaTransDetails request){
+
+        return FaTransDetailsDTO.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+
+                .faTransHeaderId(request.getFaTransHeaderId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount())
+                .transactionAmount(request.getTransactionAmount())
+                .description(request.getDescription())
+                .build();
+    }
+
+    public FaTransDetailsDTO toDTO(){
+        return toDTO(this);
+    }
 
 }
 

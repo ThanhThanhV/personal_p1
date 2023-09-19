@@ -36,6 +36,8 @@ public class EREAccountingDeclaration extends XDPBasePersistModel<Long> {
     @Column
     private Long postingAccountId;
     @Column
+    private Long reEvaluateAccountId;
+    @Column
     private Long exchangeRateTypeId;
     @Column
     private String description;
@@ -46,6 +48,7 @@ public class EREAccountingDeclaration extends XDPBasePersistModel<Long> {
                 .accDeclarationName(request.getAccDeclarationName())
                 .coaId(request.getCoaId())
                 .postingAccountId(request.getPostingAccountId())
+                .reEvaluateAccountId(request.getReEvaluateAccountId())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .description(request.getDescription())
 
@@ -59,6 +62,7 @@ public class EREAccountingDeclaration extends XDPBasePersistModel<Long> {
                 .accDeclarationName(request.getAccDeclarationName())
                 .coaId(request.getCoaId())
                 .postingAccountId(request.getPostingAccountId())
+                .reEvaluateAccountId(request.getReEvaluateAccountId())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .description(request.getDescription())
                 .status(request.getStatus())
@@ -75,6 +79,7 @@ public class EREAccountingDeclaration extends XDPBasePersistModel<Long> {
                 .accDeclarationName(request.getAccDeclarationName())
                 .coaId(request.getCoaId())
                 .postingAccountId(request.getPostingAccountId())
+                .reEvaluateAccountId(request.getReEvaluateAccountId())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .description(request.getDescription())
                 .build();

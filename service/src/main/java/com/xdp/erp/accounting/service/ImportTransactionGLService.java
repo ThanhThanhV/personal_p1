@@ -226,7 +226,7 @@ public class ImportTransactionGLService {
                         glTransHeaderDTO.setFiscalYearId(parseLong(value));
                         break;
                     case 10:
-                        glTransHeaderDTO.setFromCurrencyId(parseLong(value));
+                        glTransHeaderDTO.setCurrencyId(parseLong(value));
                         break;
                     case 11:
                         glTransHeaderDTO.setFuncId(parseLong(value));
@@ -389,7 +389,7 @@ public class ImportTransactionGLService {
             message.append(errorMessage("exchange_rate_id_null")).append(";");
         }
         if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())
-                && Objects.isNull(request.getFromCurrencyId())) {
+                && Objects.isNull(request.getCurrencyId())) {
             message.append(errorMessage("from_currency_id_null")).append(";");
         }
         if (Objects.isNull(request.getPostingDate())) {
@@ -475,7 +475,7 @@ public class ImportTransactionGLService {
                         message.append(msg).append(";");
                     }
                     if (!accountDTO.getCurrencyId().equals(fromCurrency)){
-                        if (!accountDTO.getCurrencyId().equals(request.getFromCurrencyId())){
+                        if (!accountDTO.getCurrencyId().equals(request.getCurrencyId())){
                             String msg = item.getId()+" currency-account-not-equals-currency-transaction";
                             message.append(msg).append(";");
                         }

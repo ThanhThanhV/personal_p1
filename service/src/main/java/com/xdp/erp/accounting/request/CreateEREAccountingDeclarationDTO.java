@@ -23,6 +23,7 @@ public class CreateEREAccountingDeclarationDTO extends EREAccountingDeclarationD
                 .accDeclarationName(request.getAccDeclarationName())
                 .coaId(request.getCoaId())
                 .postingAccountId(request.getPostingAccountId())
+                .reEvaluateAccountId(request.getReEvaluateAccountId())
                 .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .description(request.getDescription())
                 .status(request.getStatus())

@@ -1,6 +1,8 @@
 //apply plugin: "org.springframework.boot
 version '1.0.3'
 apply plugin: 'maven-publish'
+compileJava {options.encoding = "UTF-8"}
+
 dependencies {
     implementation 'com.xdp:ns-lib'
     implementation "com.xdp:ns-kafka"

@@ -253,8 +253,6 @@ public class CarryForwardService {
     }
 
     public CarryForwardDTO update(Long cid, String uid, Long id, CarryForwardDTO request) {
-
-//        valid(cid, request);
         CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, id));
         validCarryForward(cid, uid, request);
 
@@ -281,13 +279,9 @@ public class CarryForwardService {
             for (ApproveRequest request : requests) {
                 changeStage(cid, uid, request);
             }
-
             return "success";
         }
-
         return "nothing change";
-
-
     }
 
 
@@ -313,7 +307,7 @@ public class CarryForwardService {
                         listSequenceSet.add(item.getSequence());
                     }
                 } else {
-                    throw new BusinessException(errorMessage("Item-not-found"));
+                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
                 }
                 List<Integer> listSequence = new ArrayList<Integer>(listSequenceSet);
                 Collections.sort(listSequence);
@@ -346,7 +340,7 @@ public class CarryForwardService {
                     createGlTransHeader.setApprovedDate(new Date());
                     createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
                     createGlTransHeader.setTransactionTypeId(carryForward.getTransactionTypeId());
-                    createGlTransHeader.setExchangeRateId(carryForward.getExchangeRateId());
+                    createGlTransHeader.setCurrencyId(carryForward.getCurrencyId());
                     createGlTransHeader.setExchangeRate(baseExchangeRate.getExchangeRate());
                     createGlTransHeader.setDocumentTypeId(carryForward.getDocumentTypeId());
                     createGlTransHeader.setReferenceDocument(carryForward.getCarryForwardNumber());
@@ -361,7 +355,7 @@ public class CarryForwardService {
                     createGlTransHeader.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
                     createGlTransHeader.setFuncId(carryForward.getId());
                     createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
-                    createGlTransHeader.setFromCurrencyId(baseExchangeRate.getFromCurrency());
+                    createGlTransHeader.setCurrencyId(baseExchangeRate.getFromCurrency());
                     createGlTransHeader.setFiscalYearId(carryForward.getFiscalYearId());
 
                     var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
@@ -422,6 +416,10 @@ public class CarryForwardService {
             else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+                var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatus(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
+                if (listItems.isEmpty()) {
+                    throw new BusinessException(errorMessage("carryforward-item-not-found"));
+                }
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
             }
 

@@ -108,7 +108,6 @@ public class GlTransHeaderService {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
-        var exchangeRateIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
@@ -123,20 +122,7 @@ public class GlTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        if (toDate != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDate);
-            c.add(Calendar.DATE, 1);
-            toDate = c.getTime();
-        }
-        if (currencyIdsToQuery.size() > 0) {
-            List<ExchangeRateDTO> exchangeRateDTOS = erpMdModuleService.getExchangeRateByCurrencyIds(cid, uid, currencyIdsToQuery);
-            for (ExchangeRateDTO exchangeRateDTO : exchangeRateDTOS) {
-                exchangeRateIdsToQuery.add(exchangeRateDTO.getId());
-            }
-        }
-
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
         
         return result;
     }
@@ -205,9 +191,9 @@ public class GlTransHeaderService {
                 }
             }
         }
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -609,7 +595,11 @@ public class GlTransHeaderService {
         if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
-            glTransDetails.setReferenceItemId(item.getReferenceItemId());
+            if (item.getReferenceItemId() == null) {
+                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+            }else {
+                glTransDetails.setReferenceItemId(item.getReferenceItemId());
+            }
         }
         return glTransDetails;
     }
@@ -642,12 +632,8 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
-        if (Objects.isNull(request.getExchangeRateId())) {
-            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
-        }
-        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())
-            && Objects.isNull(request.getFromCurrencyId())) {
-            throw new BusinessException(errorMessage("from_currency_id_is_null"));
+        if (Objects.isNull(request.getCurrencyId())) {
+            throw new BusinessException(errorMessage("currency_id_is_null"));
         }
         if (Objects.isNull(request.getPostingDate())) {
             throw new BusinessException(errorMessage("posting_date_is_null"));
@@ -748,9 +734,7 @@ public class GlTransHeaderService {
             if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())){
                 continue;
             } else {
-                var listExchangeRateDTO = erpMdModuleService.listExchangeRateByIds(cid, uid, exchangeRateIds.stream().collect(Collectors.toList()));
-
-                if (accountId.getCurrencyId().equals(listExchangeRateDTO.get(0).getFromCurrency())){
+                if (accountId.getCurrencyId().equals(request.getCurrencyId())){
                     continue;
                 } else {
                     throw new BusinessException(errorMessage("currency-account-not-equals-currency-transaction"));
@@ -762,8 +746,11 @@ public class GlTransHeaderService {
         BigDecimal credit = BigDecimal.ZERO;
         for (GlTransDetailsDTO glItem : request.getItems()) {
             if (Objects.isNull(glItem.getReferenceItemId())) {
-                throw new BusinessException(errorMessage("reference_item_id_is_null"));
+                if (request.getModuleId() != Constants.MODULE_ID.GL.v()) {
+                    throw new BusinessException(errorMessage("reference_item_id_is_null"));
+                }
             }
+
             //validate credit - debit = 0
             if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (glItem.getLocalAmount() != null) {
@@ -775,9 +762,9 @@ public class GlTransHeaderService {
                 }
             }
         }
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -828,7 +815,7 @@ public class GlTransHeaderService {
         if (localAmountEdit.compareTo(localAmount) != 0) {
             throw new BusinessException(errorMessage("local-amount-edit-not-equal-local-amount"));
         }
-        if (!request.getFromCurrencyId().equals(transactionHeader.getFromCurrencyId())) {
+        if (!request.getCurrencyId().equals(transactionHeader.getCurrencyId())) {
             throw new BusinessException(errorMessage("from-currency-id-not-equal-from-currency-id"));
         }
     }
@@ -868,9 +855,6 @@ public class GlTransHeaderService {
                 transactionHeader.setApprovedDate(new Date());
 
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-                var exchangeRate = erpMdModuleService.getExchangeRate(cid, uid, transactionHeader.getExchangeRateId());
-                transactionHeader.setFromCurrencyId(exchangeRate.getFromCurrency());
 
                 var period = erpMdModuleService.getPeriod(cid, uid, transactionHeader.getPeriodId());
                 transactionHeader.setFiscalYearId(period.getFiscalYearId());

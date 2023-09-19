@@ -14,7 +14,6 @@ public class ExtendAccountDTO {
     private Long accountParentId;
     private Integer reconAccountType;
     private Long houseBankId;
-    private Integer isEvaluateAccount;
     private Long sobId;
     private Long transactionTypeId;
 }

@@ -23,6 +23,8 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
+    private Long currencyId;
+
     private BigDecimal exchangeRate;
 
     private String description;
@@ -62,10 +64,8 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private Date approvedDate;
 
     private Long moduleId;
-
-    private Long fromCurrencyId;
-
     private Long fiscalYearId;
+    private Integer paymentMethod;
 
 }
 

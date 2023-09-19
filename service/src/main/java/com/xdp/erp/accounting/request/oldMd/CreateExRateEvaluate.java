@@ -30,8 +30,6 @@ public class CreateExRateEvaluate {
 
     private Integer exRateEvaluateStage;
 
-    private Long exchangeRateTypeId;
-
     private Date postingDate;
 
     private Date docDate;
@@ -43,8 +41,6 @@ public class CreateExRateEvaluate {
     private Long invoiceFormatId;
 
     private Long accountingDeclarationId;
-
-    private Long reEvaluateAccountId;
 
     private Date createDate;
 
@@ -70,12 +66,11 @@ public class CreateExRateEvaluate {
                 .sobId(request.getSobId())
                 .exRateEvaluateNumber(request.getExRateEvaluateNumber())
                 .exRateEvaluateStage(request.getExRateEvaluateStage())
-                .exchangeRateTypeId(request.getExchangeRateTypeId())
                 .postingDate(request.getPostingDate())
                 .docDate(request.getDocDate())
                 .invoiceFormatId(request.getInvoiceFormatId())
                 .accountingDeclarationId(request.getAccountingDeclarationId())
-                .reEvaluateAccountId(request.getReEvaluateAccountId())
+
                 .createDate(request.getCreateDate())
                 .createBy(request.getCreateBy())
                 .modifiedDate(request.getModifiedDate())

@@ -27,7 +27,7 @@ public class PrePaymentDTO {
     
     private Date endDate;
     
-    private Long exchangeRateId;
+    private Long currencyId;
 
     private BigDecimal prepaymentSum;
 

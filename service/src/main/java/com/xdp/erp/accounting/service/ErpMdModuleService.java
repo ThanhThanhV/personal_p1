@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
@@ -49,6 +50,40 @@ public class ErpMdModuleService {
         headers.set("cid", String.valueOf(companyId));
         headers.set("key", UserServiceKey);
         return headers;
+    }
+
+    // -------------------------------------------------Asset-------------------------------------------------
+    public AssetDTO massChangeAsset (Long cid, String uid, AssetMassChangeDTO request, Long id) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("assetGroupId", request.getAssetGroupId());
+        map.put("updateBy", uid);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        // build url with path variable
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/${id}");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/" + id);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
+        };
+
+        AssetDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.PUT, requestHttp, responseType);
+
+        var body = response.getBody();
+
+        result = body.getData();
+
+        return result;
     }
 
     //-------------------------------------------------Account-------------------------------------------------
@@ -569,6 +604,39 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-exchange-rate-by-currency").queryParam("currencyIds", currencyIdsParam);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {};
+
+        List<ExchangeRateDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+
+    public List<ExchangeRateDTO> getExchangeRateByDate(Long cid, String uid, Date postingDate, HashSet<Long> currencyIdList, Long exchangeRateTypeId) {
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
+        String dateParam = simpleDateFormat.format(postingDate);
+
+        String currencyIds = String.join(",", currencyIdList.stream().map(String::valueOf).toArray(String[]::new));
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-by-date")
+                .queryParam("postingDate",dateParam )
+                .queryParam("currencyId", currencyIds)
+                .queryParam("exchangeRateTypeId", exchangeRateTypeId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {};
 
         List<ExchangeRateDTO> result = null;

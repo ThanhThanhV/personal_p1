@@ -119,6 +119,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getFromCurrencyId())
                 .exchangeRate(request.getExchangeRate())
                 .description(request.getDescription())
                 .documentNumber(request.getDocumentNumber())
@@ -133,7 +134,6 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .approvedBy(request.getApproveBy())
                 .approvedDate(request.getApproveDate())
                 .moduleId(request.getModuleId())
-                .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
                 .build();
     }

@@ -32,7 +32,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
 
     private Long accountId;
 
-    private Long fromCurrencyId;
+    private Long currencyId;
 
     private Integer recordType;
 
@@ -56,7 +56,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
         return EREPosting.builder()
                 .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .accountId(request.getAccountId())
-                .fromCurrencyId(request.getFromCurrencyId())
+                .currencyId(request.getCurrencyId())
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())
@@ -73,7 +73,7 @@ public class EREPosting extends XDPBasePersistModel<Long> {
         return EREPostingDTO.builder()
                 .exchangeRateEvaluateId(request.getExchangeRateEvaluateId())
                 .accountId(request.getAccountId())
-                .fromCurrencyId(request.getFromCurrencyId())
+                .currencyId(request.getCurrencyId())
                 .recordType(request.getRecordType())
                 .transactionAmount(request.getTransactionAmount())
                 .localAmount(request.getLocalAmount())

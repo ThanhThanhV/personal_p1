@@ -86,7 +86,7 @@ public class PrePaymentService {
         prePayment.setStartDate(request.getStartDate());
         prePayment.setEndDate(request.getEndDate());
         prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
-        prePayment.setExchangeRateId(request.getExchangeRateId());
+        prePayment.setCurrencyId(request.getCurrencyId());
         prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
         prePayment.setNumPeriodAllo(request.getNumPeriods());
         prePayment.setActionAllo(request.getActionAllo());
@@ -386,7 +386,7 @@ public class PrePaymentService {
         createGlTransHeader.setReferenceDocument(prePayment.getPrepaymentCode());
         createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v());
         createGlTransHeader.setExchangeRate(exchangeRateDTO.getExchangeRate());
-        createGlTransHeader.setFromCurrencyId(exchangeRateDTO.getFromCurrency());
+        createGlTransHeader.setCurrencyId(exchangeRateDTO.getFromCurrency());
 
         ViewAllocationPeriodDTO viewAllocationPeriodDTO = viewAllocationPeriodDTOS
                 .stream().filter(ps -> !ps.isAccountPrepayment()).findFirst().orElse(null);
@@ -562,7 +562,7 @@ public class PrePaymentService {
             prePayment.setStartDate(request.getStartDate());
             prePayment.setEndDate(request.getEndDate());
             prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
-            prePayment.setExchangeRateId(request.getExchangeRateId());
+            prePayment.setCurrencyId(request.getCurrencyId());
             prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
             prePayment.setNumPeriodAllo(request.getNumPeriods());
             prePayment.setUpdateBy(uid);

@@ -77,6 +77,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.transactionTypeId as transactionTypeId  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.exchangeRateId as exchangeRateId  " +
+            ", ath.fromCurrencyId as fromCurrencyId  " +
             ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +
@@ -116,19 +117,18 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
-            " and (ath.exchangeRateId in (:exchangeRateIdsToQuery) or 0 in (:exchangeRateIdsToQuery)) " +
+            " and (ath.fromCurrencyId in (:fromCurrencyIdsToQuery) or 0 in (:fromCurrencyIdsToQuery)) " +
             " and (ath.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
-            " and (lower(coalesce(ath.documentNumber, ''))" +
-            " like lower((concat('%',:search,'%'))) " +
-            " or coalesce(:search, '#') = '#') "
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.documentNumber,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long cid
             , @Param("search") String search
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
-            , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
+            , @Param("fromCurrencyIdsToQuery") List<Long> fromCurrencyIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
@@ -141,6 +141,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.transactionTypeId as transactionTypeId  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.exchangeRateId as exchangeRateId  " +
+            ", ath.fromCurrencyId as fromCurrencyId  " +
             ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +

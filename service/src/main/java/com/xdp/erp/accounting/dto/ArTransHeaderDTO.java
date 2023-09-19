@@ -124,6 +124,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getFromCurrencyId())
                 .exchangeRate(request.getExchangeRate())
                 .description(request.getDescription())
                 .documentNumber(request.getDocumentNumber())
@@ -138,7 +139,6 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .moduleId(request.getModuleId())
-                .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
                 .build();
     }

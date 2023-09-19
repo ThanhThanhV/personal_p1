@@ -26,7 +26,6 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.docDate as docDate " +
             ", e.description as description " +
             ", e.exRateEvaluateNumber as exRateEvaluateNumber " +
-            ", e.exchangeRateTypeId as exchangeRateTypeId " +
             ", e.createBy as createBy " +
             ", e.createDate as createDate " +
             ", e.updateBy as updateBy " +
@@ -73,9 +72,8 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", t2.documentTypeId as documentTypeId " +
             ", t1.transactionAmount as transactionAmount" +
             ", t1.localAmount as localAmount " +
-            ", t2.exchangeRateId as exchangeRateId " +
             ", t2.exchangeRate as exchangeRate " +
-            ", t2.fromCurrencyId as fromCurrencyId" +
+            ", t2.currencyId as currencyId" +
             ", t1.referenceItemId as referenceItemId" +
             ", t2.funcType as funcType " +
             " from GlTransDetails t1 " +
@@ -84,7 +82,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t2.sobId = :sobId"
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
-            + " and t2.fromCurrencyId in :fromCurrencyIds"
+            + " and t2.currencyId in :currencyIds"
             + " and t2.funcType not in (2,4,7)"
             + " and t2.id not in (select t4.transactionHeaderId " +
             "                     from ExRateEvaluate t3" +
@@ -98,7 +96,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long companyId,
             @Param("sobId") Long sobId,
-            @Param("fromCurrencyIds") HashSet<Long> fromCurrencyIds,
+            @Param("currencyIds") HashSet<Long> currencyIds,
             @Param("accountsId") HashSet<Long> accountsId,
             @Param("periodIds") HashSet<Long> periodIds,
             @Param("periodId") Long periodId,

@@ -27,6 +27,8 @@ public class EREAccountingDeclarationDTO extends XDPBaseDTO  {
 
     private Long postingAccountId;
 
+    private Long reEvaluateAccountId;
+
     private Long exchangeRateTypeId;
 
     private String description;
