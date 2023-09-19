@@ -383,6 +383,9 @@ public class FaTransHeaderService {
         if (request.getExchangeRate() == null) {
             throw new BusinessException(errorMessage("exchange_rate_is_null"));
         }
+        if (Objects.isNull(request.getCancelStatus())) {
+            throw new BusinessException(errorMessage("cancel_status_is_null"));
+        }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
             throw new BusinessException(errorMessage("module_id_is_null"));
