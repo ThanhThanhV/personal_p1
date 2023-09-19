@@ -86,6 +86,42 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public AssetDTO massChangeAssetTransfer (Long cid, String uid, AssetTransferMassChangeDTO request, Long id) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("organizationId", request.getOrganizationId());
+        map.put("branchId", request.getBranchId());
+        map.put("inchargeUserId", request.getInchargeUserId());
+        map.put("assetUserId", request.getAssetUserId());
+        map.put("updateBy", uid);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        // build url with path variable
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/${id}");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change-transfer/" + id);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
+        };
+
+        AssetDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.PUT, requestHttp, responseType);
+
+        var body = response.getBody();
+
+        result = body.getData();
+
+        return result;
+    }
+
     //-------------------------------------------------Account-------------------------------------------------
     public List<AccountDTO> getAllAccountByCid(Long cid) {
 
