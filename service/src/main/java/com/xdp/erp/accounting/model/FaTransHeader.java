@@ -70,6 +70,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     private Date approvedDate;
     @Column
     private Long fiscalYearId;
+    @Column
+    private Integer cancelStatus;
 
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
@@ -95,6 +97,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .fiscalYearId(request.getFiscalYearId())
+                .cancelStatus(request.getCancelStatus())
                 .build();
 
     }
@@ -130,6 +133,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .fiscalYearId(request.getFiscalYearId())
+                .cancelStatus(request.getCancelStatus())
                 .build();
     }
 
@@ -169,6 +173,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .fiscalYearId(request.getFiscalYearId())
+                .cancelStatus(request.getCancelStatus())
                 .build();
     }
 }
