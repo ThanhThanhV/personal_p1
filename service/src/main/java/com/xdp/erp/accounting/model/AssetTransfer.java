@@ -1,0 +1,98 @@
+package com.xdp.erp.accounting.model;
+
+import com.xdp.erp.accounting.dto.AssetTransferDTO;
+import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.GenericGenerator;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import java.util.Date;
+
+@Entity
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class AssetTransfer extends XDPBasePersistModel<Long> {
+    @Id
+    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GeneratedValue(generator = "id")
+    private Long id;
+
+    @Column
+    private String documentNumber;
+
+    @Column
+    private Date transferDate;
+
+    @Column
+    private Long assetId;
+
+    @Column
+    private Long assetGroupId;
+
+    @Column
+    private Long srcEmployeeId;
+
+    @Column
+    private Long destEmployeeId;
+
+    @Column
+    private Long srcOrgId;
+
+    @Column
+    private Long destOrgId;
+
+    @Column
+    private String reason;
+
+    public static AssetTransfer of(Long cid, String uid, AssetTransferDTO request){
+        return AssetTransfer.builder()
+
+                .documentNumber(request.getDocumentNumber())
+                .transferDate(request.getTransferDate())
+                .assetId(request.getAssetId())
+                .assetGroupId(request.getAssetGroupId())
+                .srcEmployeeId(request.getSrcEmployeeId())
+                .destEmployeeId(request.getDestEmployeeId())
+                .srcOrgId(request.getSrcOrgId())
+                .destOrgId(request.getDestOrgId())
+                .reason(request.getReason())
+                .build();
+
+    }
+
+    public static AssetTransferDTO toDTO(AssetTransfer request){
+        return AssetTransferDTO.builder()
+
+                .id(request.getId())
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .documentNumber(request.getDocumentNumber())
+                .transferDate(request.getTransferDate())
+                .assetId(request.getAssetId())
+                .assetGroupId(request.getAssetGroupId())
+                .srcEmployeeId(request.getSrcEmployeeId())
+                .destEmployeeId(request.getDestEmployeeId())
+                .srcOrgId(request.getSrcOrgId())
+                .destOrgId(request.getDestOrgId())
+                .reason(request.getReason())
+                .build();
+    }
+
+    public AssetTransferDTO toDTO(){
+        return toDTO(this);
+    }
+}
