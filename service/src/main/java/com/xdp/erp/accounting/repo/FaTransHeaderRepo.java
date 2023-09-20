@@ -54,6 +54,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.approvedBy as approvedBy  " +
             ", ath.approvedDate as approvedDate  " +
             ", ath.fiscalYearId as fiscalYearId  " +
+            ", ath.cancelStatus as cancelStatus  " +
             " from FaTransHeader ath " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
@@ -105,6 +106,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.approvedBy as approvedBy  " +
             ", ath.approvedDate as approvedDate  " +
             ", ath.fiscalYearId as fiscalYearId  " +
+            ", ath.cancelStatus as cancelStatus  " +
             " from FaTransHeader ath " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId"
