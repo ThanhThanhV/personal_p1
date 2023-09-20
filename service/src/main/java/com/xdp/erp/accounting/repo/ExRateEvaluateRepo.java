@@ -83,24 +83,33 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t1.accountId in :accountsId"
             + " and t2.periodId in :periodIds"
             + " and t2.currencyId in :currencyIds"
-            + " and t2.funcType not in (2,4,7)"
-            + " and t2.id not in (select t4.transactionHeaderId " +
-            "                     from ExRateEvaluate t3" +
-            "                     inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId" +
-            "                     where t3.companyId = :companyId" +
-            "                     and t3.periodId =:periodId"  +
-            "                     and t3.status = 1" +
-            "                     and t4.status = 1" +
-            "                     and t3.exRateEvaluateStage in (1,2,3) " +
-            "and (:exchangeRateEvaluateId is null or t3.id <> :exchangeRateEvaluateId)) " +
-            "and t1.status = 1 " +
-            "and t2.status = 1 ")
+            + " and t2.funcType not in (2)"
+            + " and t1.status = 1 "
+            + " and t2.status = 1 ")
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
             @Param("sobId") Long sobId,
             @Param("currencyIds") HashSet<Long> currencyIds,
             @Param("accountsId") HashSet<Long> accountsId,
             @Param("periodIds") HashSet<Long> periodIds,
+            @Param("periodId") Long periodId
+    );
+
+    @Query(value = " select t3 " +
+            "from ExRateEvaluate t3 " +
+            "inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId  " +
+            "where t3.companyId = :companyId " +
+            "and t3.periodId =:periodId " +
+            "and t3.sobId =:sobId " +
+            "and t3.status = 1 " +
+            "and t4.status = 1 " +
+            "and t3.exRateEvaluateStage in (1,2,3) " +
+            "and t4.accountId = :accountId " +
+            "and (:exchangeRateEvaluateId is null or t3.id <> :exchangeRateEvaluateId)")
+    List<Map<String, Object>> accountIsUsing(
+            @Param("companyId") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("accountId") Long accountId,
             @Param("periodId") Long periodId,
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
