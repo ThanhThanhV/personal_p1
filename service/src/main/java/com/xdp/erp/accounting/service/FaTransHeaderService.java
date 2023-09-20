@@ -853,5 +853,19 @@ public class FaTransHeaderService {
         return faTransHeader.toDTO();
     }
 
+    public FaTransHeaderDTO getApprovedAsset(Long cid, String uid, Long assetId, Integer funcType) {
+        FaTransHeaderDTO result = new FaTransHeaderDTO();
+
+        FaTransHeader exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+                cid, assetId, funcType, Constants.TRANSACTION_HEADER_STATUS.approved.v(), Constants.ENTITY_ACTIVE
+        ).orElse(null);
+
+        if (exist != null) {
+            result = exist.toDTO();
+        }
+
+        return result;
+    }
+
 
 }
