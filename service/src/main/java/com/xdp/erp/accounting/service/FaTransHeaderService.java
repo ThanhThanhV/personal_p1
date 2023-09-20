@@ -362,6 +362,23 @@ public class FaTransHeaderService {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
+        if (Objects.isNull(request.getAssetId())) {
+            throw new BusinessException(errorMessage("asset_id_is_null"));
+        } else {
+            List<FaTransHeader> exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+                    cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.draft.v(), Constants.ENTITY_ACTIVE
+            );
+            if (exist.size() > 0) {
+                throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+            } else {
+                exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+                        cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.waiting.v(), Constants.ENTITY_ACTIVE
+                );
+                if (exist.size() > 0) {
+                    throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+                }
+            }
+        }
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
@@ -853,15 +870,15 @@ public class FaTransHeaderService {
         return faTransHeader.toDTO();
     }
 
-    public FaTransHeaderDTO getApprovedAsset(Long cid, String uid, Long assetId, Integer funcType) {
-        FaTransHeaderDTO result = new FaTransHeaderDTO();
+    public List<FaTransHeaderDTO> getApprovedAsset(Long cid, String uid, Long assetId, Integer funcType) {
+        var result = new ArrayList<FaTransHeaderDTO>();
 
-        FaTransHeader exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+        List<FaTransHeader> exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
                 cid, assetId, funcType, Constants.TRANSACTION_HEADER_STATUS.approved.v(), Constants.ENTITY_ACTIVE
-        ).orElse(null);
+        );
 
-        if (exist != null) {
-            result = exist.toDTO();
+        for (FaTransHeader item : exist) {
+            result.add(item.toDTO());
         }
 
         return result;
