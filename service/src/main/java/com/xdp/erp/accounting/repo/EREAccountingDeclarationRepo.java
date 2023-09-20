@@ -16,7 +16,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
 
     Optional<EREAccountingDeclaration> findByCompanyIdAndIdAndStatus(long cid, Long id, Integer status);
 
-    Optional<EREAccountingDeclaration> findByCompanyIdAndAccDeclarationCodeAndStatus(Long cid, String AccDeclaration, Integer status);
+    Optional<EREAccountingDeclaration> findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(Long cid, String AccDeclaration, Integer status);
 
     @Query(value = "select t1" +
             " from EREAccountingDeclaration t1" +
