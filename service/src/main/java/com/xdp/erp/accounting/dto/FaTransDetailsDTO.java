@@ -33,6 +33,8 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
 
     private String description;
 
+    private Boolean isAuto;
+
     private Long segment01 = 0l;
 
     private Long segment02 = 0l;
