@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -119,5 +120,29 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     )
     List<Map<String, Object>> list(
             @Param("companyId") Long cid
+    );
+
+    @Query(value = "select ath" +
+            " from FaTransHeader ath" +
+            " where ath.status = 1 " +
+            " and ath.companyId = :companyId" +
+            " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
+            " and (ath.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and ((COALESCE(:fromDocDate, '#') = '#') or (ath.docDate >= :fromDocDate))" +
+            " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
+            " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
+            " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
+    )
+    List<FaTransHeader> listByCompanyId(
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDocDate") Date fromDocDate
+            , @Param("toDocDate") Date toDocDate
+            , @Param("fromPostingDate") Date fromPostingDate
+            , @Param("toPostingDate") Date toPostingDate
     );
 }
