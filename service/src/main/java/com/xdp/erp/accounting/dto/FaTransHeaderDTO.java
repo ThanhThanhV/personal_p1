@@ -34,6 +34,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Integer funcType;
     private Long documentTypeId;
     private Long assetId;
+    private Long assetGroupId;
     private Long newAssetGroupId;
     private Long salePersonId;
     private String approvedBy;
@@ -41,6 +42,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Long fiscalYearId;
     private Long invoiceFormatId;
     private Integer cancelStatus;
+    private Date startDeprDate;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
