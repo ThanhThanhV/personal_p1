@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ApDocumentDTO;
+import com.xdp.erp.accounting.dto.FaDocumentDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
@@ -15,6 +17,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,6 +91,64 @@ public class FaTransHeaderService {
         }
 
         var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, pageable);
+
+        return result;
+    }
+
+    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, Pageable pageable) {
+
+        var listFaDocument = new ArrayList<FaDocumentDTO>();
+
+        var transactionTypeIdsToQuery = new ArrayList<Long>();
+        var transactionStagesToQuery = new ArrayList<Integer>();
+
+        for (String x : transactionTypeIds.split(",")) {
+            transactionTypeIdsToQuery.add(Long.parseLong(x));
+        }
+
+        for (String x : transactionStages.split(",")) {
+            transactionStagesToQuery.add(Integer.parseInt(x));
+        }
+
+        if (toDocDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDocDate);
+            c.add(Calendar.DATE, 1);
+            toDocDate = c.getTime();
+        }
+
+        if (toPostingDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toPostingDate);
+            c.add(Calendar.DATE, 1);
+            toPostingDate = c.getTime();
+        }
+
+        var listFaTrans = repo.listByCompanyId(
+                cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate);
+
+        if (!listFaTrans.isEmpty()) {
+            for (FaTransHeader faTransHeader : listFaTrans) {
+                var faDocument = new FaDocumentDTO();
+
+                faDocument = FaDocumentDTO.toDTOFromApTrans(faTransHeader.toDTO());
+                faDocument.setOriginalCreditAmount(BigDecimal.ZERO);
+
+                var listDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
+
+                for (var paymentDetails : listDetails) {
+                    if (paymentDetails.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_DEBIT) {
+                        faDocument.setOriginalCreditAmount(faDocument.getOriginalCreditAmount().add(paymentDetails.getTransactionAmount()));
+                    }
+                }
+                listFaDocument.add(faDocument);
+            }
+        }
+        int start = (int) pageable.getOffset();
+
+        final int end = Math.min((start + pageable.getPageSize()), listFaDocument.size());
+
+        final Page<FaDocumentDTO> result = new PageImpl<>(listFaDocument.subList(start, end), pageable, listFaDocument.size());
 
         return result;
     }

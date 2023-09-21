@@ -255,4 +255,32 @@ public class FaTransHeaderApi {
         }
     }
 
+    @GetMapping("/search/all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all FaTrans "
+            , description = "Search all FaTrans "
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchAllDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
+            , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
+            , @RequestParam(value = "fromDocDate", required = false) Date fromDocDate
+            , @RequestParam(value = "toDocDate", required = false) Date toDocDate
+            , @RequestParam(value = "fromPostingDate", required = false) Date fromPostingDate
+            , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
+            , Pageable pageable) {
+        try {
+
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
