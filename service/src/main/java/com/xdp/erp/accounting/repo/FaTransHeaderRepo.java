@@ -49,11 +49,14 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.funcType as funcType  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.assetId as assetId  " +
+            ", ath.assetGroupId as assetGroupId  " +
+            ", ath.newAssetGroupId as newAssetGroupId  " +
             ", ath.salePersonId as salePersonId  " +
             ", ath.approvedBy as approvedBy  " +
             ", ath.approvedDate as approvedDate  " +
             ", ath.fiscalYearId as fiscalYearId  " +
             ", ath.cancelStatus as cancelStatus  " +
+            ", ath.startDeprDate as startDeprDate  " +
             " from FaTransHeader ath " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
@@ -101,11 +104,14 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.funcType as funcType  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.assetId as assetId  " +
+            ", ath.assetGroupId as assetGroupId  " +
+            ", ath.newAssetGroupId as newAssetGroupId  " +
             ", ath.salePersonId as salePersonId  " +
             ", ath.approvedBy as approvedBy  " +
             ", ath.approvedDate as approvedDate  " +
             ", ath.fiscalYearId as fiscalYearId  " +
             ", ath.cancelStatus as cancelStatus  " +
+            ", ath.startDeprDate as startDeprDate  " +
             " from FaTransHeader ath " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId"

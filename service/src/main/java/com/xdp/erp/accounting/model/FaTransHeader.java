@@ -63,6 +63,10 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long assetId;
     @Column
+    private Long assetGroupId;
+    @Column
+    private Long newAssetGroupId;
+    @Column
     private Long salePersonId;
     @Column
     private String approvedBy;
@@ -72,6 +76,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     private Long fiscalYearId;
     @Column
     private Integer cancelStatus;
+    @Column
+    private Date startDeprDate;
 
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
@@ -93,11 +99,14 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .funcType(request.getFuncType())
                 .documentTypeId(request.getDocumentTypeId())
                 .assetId(request.getAssetId())
+                .assetGroupId(request.getAssetGroupId())
+                .newAssetGroupId(request.getNewAssetGroupId())
                 .salePersonId(request.getSalePersonId())
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .fiscalYearId(request.getFiscalYearId())
                 .cancelStatus(request.getCancelStatus())
+                .startDeprDate(request.getStartDeprDate())
                 .build();
 
     }
@@ -129,11 +138,14 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .funcType(request.getFuncType())
                 .documentTypeId(request.getDocumentTypeId())
                 .assetId(request.getAssetId())
+                .assetGroupId(request.getAssetGroupId())
+                .newAssetGroupId(request.getNewAssetGroupId())
                 .salePersonId(request.getSalePersonId())
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .fiscalYearId(request.getFiscalYearId())
                 .cancelStatus(request.getCancelStatus())
+                .startDeprDate(request.getStartDeprDate())
                 .build();
     }
 
