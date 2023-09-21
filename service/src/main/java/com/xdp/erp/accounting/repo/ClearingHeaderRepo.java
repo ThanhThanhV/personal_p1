@@ -48,10 +48,13 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (cld.recordType = :recordType or 0 = :recordType)" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
+            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))" +
+            " and (lower(concat(coalesce(clh.documentNumber,''), coalesce(clh.description,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     List<Map<String, Object>> listByCustomerId(
             @Param("companyId") Long cid
+            , @Param("search") String search
             , @Param("customerIds") List<Long> customerIds
             , @Param("accountIds") List<Long> accountIds
             , @Param("clearingStatus") Integer clearingStatus
@@ -91,10 +94,13 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " and (cld.recordType = :recordType or 0 = :recordType)" +
             " and cld.status = 1" +
             " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate < :toDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))"
+            " and ((COALESCE(:toDate, '#') = '#') or (clh.postingDate >= :fromDate))" +
+            " and (lower(concat(coalesce(clh.documentNumber,''), coalesce(clh.description,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     List<Map<String, Object>> listByVendorId(
             @Param("companyId") Long cid
+            , @Param("search") String search
             , @Param("vendorIds") List<Long> vendorIds
             , @Param("accountIds") List<Long> accountIds
             , @Param("clearingStatus") Integer clearingStatus
