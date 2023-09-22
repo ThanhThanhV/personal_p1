@@ -879,7 +879,12 @@ public class FaTransHeaderService {
                 } else {
                     assetMassChangeDTO.setAssetGroupId(faTransHeader.getAssetGroupId());
                 }
-                assetMassChangeDTO.setStartDeprDate(faTransHeader.getStartDeprDate());
+                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
+                    assetMassChangeDTO.setLiquidateDate(faTransHeader.getDocDate());
+                }
+                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
+                    assetMassChangeDTO.setStartDeprDate(faTransHeader.getStartDeprDate());
+                }
                 assetMassChangeDTO.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                 assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
                 erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
