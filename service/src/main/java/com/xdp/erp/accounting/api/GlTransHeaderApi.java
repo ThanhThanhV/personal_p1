@@ -105,6 +105,25 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/integrate")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Integrate with GL Transactions"
+            , description = "Integrate with GL Transactions"
+            , tags = { "GlTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity integrate(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateGlTransHeader request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("create-single-header")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create TransactionHeader "
