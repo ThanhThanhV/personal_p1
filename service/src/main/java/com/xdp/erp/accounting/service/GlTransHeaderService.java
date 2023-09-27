@@ -620,7 +620,7 @@ public class GlTransHeaderService {
     }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-//        request.setFuncType(Constants.FUNC_TYPE.gl.v());
+        request.setFuncType(Constants.FUNC_TYPE.gl.v());
         var result = createGeneralLedger(cid, uid, request);
         return result;
     }
@@ -658,10 +658,10 @@ public class GlTransHeaderService {
         //funcTypeId
         if (Objects.isNull(request.getFuncType())) {
             throw new BusinessException(errorMessage("func_type_id_is_null"));
-//        } else {
-//            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
-//                throw new BusinessException(errorMessage("func_id_is_not_null"));
-//            }
+        } else {
+            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
+                throw new BusinessException(errorMessage("func_id_is_not_null"));
+            }
         }
         //moduleId
         if (Objects.isNull(request.getModuleId())) {
