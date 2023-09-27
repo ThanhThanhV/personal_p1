@@ -319,23 +319,27 @@ public class ApTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ApTransDetailDTO apItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (apItem.getLocalAmount() != null) {
-                    debit = debit.add(apItem.getLocalAmount());
-                }
-            } else {
-                if (apItem.getLocalAmount() != null) {
-                    credit = credit.add(apItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ApTransDetailDTO apItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (apItem.getLocalAmount() != null) {
+                        debit = debit.add(apItem.getLocalAmount());
+                    }
+                } else {
+                    if (apItem.getLocalAmount() != null) {
+                        credit = credit.add(apItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -893,9 +897,9 @@ public class ApTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-//            if (Objects.isNull(item.getVendorId())) {
-//                throw new BusinessException(errorMessage("vendor_id_is_null"));
-//            }
+            if (Objects.isNull(item.getVendorId()) && request.getApDocType() != Constants.AP_DOC_TYPE.postWithClearing.v()) {
+                throw new BusinessException(errorMessage("vendor_id_is_null"));
+            }
 
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
