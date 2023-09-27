@@ -23,6 +23,8 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
 
     private Long faTransHeaderId;
 
+    private Long assetId;
+
     private Long accountId;
 
     private Integer recordType;
