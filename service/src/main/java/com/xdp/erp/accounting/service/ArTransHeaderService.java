@@ -1038,9 +1038,9 @@ public class ArTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-//            if (Objects.isNull(item.getCustomerId())) {
-//                throw new BusinessException(errorMessage("customer_id_is_null"));
-//            }
+            if (Objects.isNull(item.getCustomerId()) && request.getArDocType() != Constants.AR_DOC_TYPE.postWithClearing.v()) {
+                throw new BusinessException(errorMessage("customer_id_is_null"));
+            }
 
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
@@ -1066,17 +1066,21 @@ public class ArTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ArTransDetailsDTO arItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (arItem.getLocalAmount() != null) {
-                    debit = debit.add(arItem.getLocalAmount());
-                }
-            } else {
-                if (arItem.getLocalAmount() != null) {
-                    credit = credit.add(arItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ArTransDetailsDTO arItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (arItem.getLocalAmount() != null) {
+                        debit = debit.add(arItem.getLocalAmount());
+                    }
+                } else {
+                    if (arItem.getLocalAmount() != null) {
+                        credit = credit.add(arItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
 //        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
 //            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
