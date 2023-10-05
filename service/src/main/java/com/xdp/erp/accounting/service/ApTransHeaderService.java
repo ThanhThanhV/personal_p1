@@ -879,11 +879,9 @@ public class ApTransHeaderService {
                 if (Objects.isNull(t.getAccountId())) {
                     throw new BusinessException(errorMessage("account_id_is_null"));
                 }
-                if (!Objects.isNull(t.getPurchaseOrderId())) {
-                    if (!accountIds.contains(t.getAccountId())) {
-                        throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-                    }
-                }
+//                if (!accountIds.contains(t.getAccountId())) {
+//                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+//                }
             });
         }
 
