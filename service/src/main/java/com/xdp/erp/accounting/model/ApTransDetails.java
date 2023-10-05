@@ -46,6 +46,15 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private BigDecimal baseAmount;
 
     @Column
+    private Long taxID;
+
+    @Column
+    private Long purchaseOrderId;
+
+    @Column
+    private Long purchaseOrderItemId;
+
+    @Column
     private BigDecimal transferAmount;
 
     @Column

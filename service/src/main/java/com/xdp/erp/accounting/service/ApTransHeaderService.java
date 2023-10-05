@@ -683,6 +683,9 @@ public class ApTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
+            item.setTaxID(item.getTaxID());
+            item.setPurchaseOrderId(item.getPurchaseOrderId());
+            item.setPurchaseOrderItemId(item.getReferenceItemId());
 
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
