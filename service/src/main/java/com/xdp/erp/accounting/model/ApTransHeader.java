@@ -64,6 +64,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private String documentNumber;
 
     @Column
+    private String purchaseOrderIds;
+
+    @Column
     private String referenceDocument;
 
     @Column
@@ -177,6 +180,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
+                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -220,7 +224,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
-
                 .vendorId(request.getVendorId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
@@ -232,6 +235,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
+                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -292,6 +296,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
+                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())

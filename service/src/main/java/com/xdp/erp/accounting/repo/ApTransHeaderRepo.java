@@ -88,6 +88,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.exchangeRate as exchangeRate  " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
+            ", a.purchaseOrderIds as purchaseOrderIds " +
             ", a.referenceDocument as referenceDocument  " +
             ", a.cancelStatus as cancelStatus  " +
             ", a.rootDocumentNumber as rootDocumentNumber  " +
