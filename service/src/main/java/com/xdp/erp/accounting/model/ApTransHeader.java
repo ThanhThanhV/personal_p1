@@ -64,9 +64,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private String documentNumber;
 
     @Column
-    private Long purchaseOrderIds;
-
-    @Column
     private String referenceDocument;
 
     @Column
@@ -180,7 +177,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
-                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -236,7 +232,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
-                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -297,7 +292,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
-                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
