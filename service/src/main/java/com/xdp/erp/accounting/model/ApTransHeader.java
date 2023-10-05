@@ -64,7 +64,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private String documentNumber;
 
     @Column
-    private Long purchaseOrderIds;
+    private String purchaseOrderIds;
 
     @Column
     private String referenceDocument;
@@ -223,7 +223,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
 
                 .vendorId(request.getVendorId())
                 .termId(request.getTermId())
