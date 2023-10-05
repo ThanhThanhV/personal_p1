@@ -113,6 +113,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .taxID(request.getTaxID())
+                .purchaseOrderId(request.getPurchaseOrderId())
+                .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .build();
 
     }
@@ -143,6 +146,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .taxID(request.getTaxID())
+                .purchaseOrderId(request.getPurchaseOrderId())
+                .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .build();
 
     }
