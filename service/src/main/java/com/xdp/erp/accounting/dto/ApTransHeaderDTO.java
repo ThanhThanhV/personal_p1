@@ -40,6 +40,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private String documentNumber;
 
+    private Long purchaseOrderIds;
+
     private String referenceDocument;
 
     private Integer cancelStatus;
