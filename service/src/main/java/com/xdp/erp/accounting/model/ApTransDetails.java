@@ -46,7 +46,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private BigDecimal baseAmount;
 
     @Column
-    private Long taxID;
+    private Long taxId;
 
     @Column
     private Long purchaseOrderId;
@@ -113,7 +113,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
-                .taxID(request.getTaxID())
+                .taxId(request.getTaxId())
                 .purchaseOrderId(request.getPurchaseOrderId())
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .build();
@@ -146,7 +146,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
-                .taxID(request.getTaxID())
+                .taxId(request.getTaxId())
                 .purchaseOrderId(request.getPurchaseOrderId())
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .build();
