@@ -49,9 +49,10 @@ public class FaTransHeaderService {
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     private final GlTransHeaderService glTransHeaderService;
+    private final AssetAccountingRepo assetAccountingRepo;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -60,6 +61,7 @@ public class FaTransHeaderService {
         this.erpMdModuleService = erpMdModuleService;
         this.createInvoiceFormatService = createInvoiceFormatService;
         this.glTransHeaderService = glTransHeaderService;
+        this.assetAccountingRepo = assetAccountingRepo;
     }
 
 
@@ -880,6 +882,31 @@ public class FaTransHeaderService {
                 faTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
                 faTransHeader = repo.save(faTransHeader);
+
+                var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                var detailIsAuto = details.stream().filter(o -> o.getIsAuto()).findFirst().orElse(null);
+                AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
+
+                if (assetAccounting.isNew()) {
+                    assetAccounting.setAssetId(faTransHeader.getAssetId());
+                    assetAccounting.setStartDeprDate(faTransHeader.getStartDeprDate());
+
+                    assetAccounting.setCompanyId(faTransHeader.getCompanyId());
+                    assetAccounting.setCreateBy(faTransHeader.getUpdateBy());
+                    assetAccounting.setUpdateBy(faTransHeader.getUpdateBy());
+                    assetAccounting.setStatus(Constants.ENTITY_ACTIVE);
+                } else {
+                    assetAccounting.setUpdateBy(faTransHeader.getUpdateBy());
+                }
+                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
+                    assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                    assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getCurrentValue()));
+                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getInitialValue()));
+
+                    assetAccountingRepo.save(assetAccounting);
+                }
+
+
 
 //                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
 //                if (faTransHeader.getNewAssetGroupId() != null) {
