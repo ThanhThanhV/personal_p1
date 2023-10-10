@@ -485,22 +485,22 @@ public class FaTransHeaderService {
             }
         }
         //validate account
-        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-        if (transCoaDTO == null) {
-            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
-        }
-        if (transCoaDTO.getGetAllAccount() != 1) {
-            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
-            request.getItems().forEach(t -> {
-                if (Objects.isNull(t.getAccountId())) {
-                    throw new BusinessException(errorMessage("account_id_is_null"));
-                }
-                if (!accountIds.contains(t.getAccountId())) {
-                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-                }
-            });
-        }
+//        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+//        if (transCoaDTO == null) {
+//            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
+//        }
+//        if (transCoaDTO.getGetAllAccount() != 1) {
+//            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
+//            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
+//            request.getItems().forEach(t -> {
+//                if (Objects.isNull(t.getAccountId())) {
+//                    throw new BusinessException(errorMessage("account_id_is_null"));
+//                }
+//                if (!accountIds.contains(t.getAccountId())) {
+//                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+//                }
+//            });
+//        }
 
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
@@ -881,21 +881,21 @@ public class FaTransHeaderService {
 
                 faTransHeader = repo.save(faTransHeader);
 
-                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
-                if (faTransHeader.getNewAssetGroupId() != null) {
-                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getNewAssetGroupId());
-                } else {
-                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getAssetGroupId());
-                }
-                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
-                    assetMassChangeDTO.setLiquidateDate(faTransHeader.getDocDate());
-                }
-                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
-                    assetMassChangeDTO.setStartDeprDate(faTransHeader.getStartDeprDate());
-                }
-                assetMassChangeDTO.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
-                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
-                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
+//                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
+//                if (faTransHeader.getNewAssetGroupId() != null) {
+//                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getNewAssetGroupId());
+//                } else {
+//                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getAssetGroupId());
+//                }
+//                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
+//                    assetMassChangeDTO.setLiquidateDate(faTransHeader.getDocDate());
+//                }
+//                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
+//                    assetMassChangeDTO.setStartDeprDate(faTransHeader.getStartDeprDate());
+//                }
+//                assetMassChangeDTO.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+//                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
+//                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
 
 
                 var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(faTransHeader.toDTO());
