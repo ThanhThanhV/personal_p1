@@ -26,6 +26,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
             Long cid, Long assetId, Integer funcType, Integer transactionStage, Integer status
     );
+    List<FaTransHeader> findByCompanyIdAndAssetIdAndStatus(
+            Long cid, Long assetId, Integer status
+    );
 
     @Query(value = " select ath.id as id " +
             ", ath.status as status  " +

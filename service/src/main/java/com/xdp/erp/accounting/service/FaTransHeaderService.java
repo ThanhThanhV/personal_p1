@@ -154,7 +154,7 @@ public class FaTransHeaderService {
     }
 
     public FaTransHeaderDTO update(Long cid, String uid, Long id, CreateFaTransHeader request) {
-//        valid(cid, request);
+        validateTransactionRequest(cid, uid, request);
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
         var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 
@@ -419,19 +419,27 @@ public class FaTransHeaderService {
         if (Objects.isNull(request.getAssetId())) {
             throw new BusinessException(errorMessage("asset_id_is_null"));
         } else {
-            List<FaTransHeader> exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
-                    cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.draft.v(), Constants.ENTITY_ACTIVE
-            );
-            if (exist.size() > 0) {
-                throw new BusinessException(errorMessage("approve_another_transaction_asset"));
-            } else {
-                exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
-                        cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.waiting.v(), Constants.ENTITY_ACTIVE
-                );
-                if (exist.size() > 0) {
-                    throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+            List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
+            if (request.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
+                var exitAssetAcquisition = existAssets.stream().filter(o -> (o.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || o.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) && o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()).collect(Collectors.toList());
+                if (exitAssetAcquisition.size() > 0) {
+                    throw new BusinessException(errorMessage("retirement_disposal_another_transaction_asset"));
                 }
             }
+
+//            List<FaTransHeader> exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+//                    cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.draft.v(), Constants.ENTITY_ACTIVE
+//            );
+//            if (exist.size() > 0) {
+//                throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+//            } else {
+//                exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+//                        cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.waiting.v(), Constants.ENTITY_ACTIVE
+//                );
+//                if (exist.size() > 0) {
+//                    throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+//                }
+//            }
         }
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
