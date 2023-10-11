@@ -55,6 +55,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private Long purchaseOrderItemId;
 
     @Column
+    private Integer quantity;
+
+    @Column
     private BigDecimal transferAmount;
 
     @Column
@@ -116,6 +119,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .taxId(request.getTaxId())
                 .purchaseOrderId(request.getPurchaseOrderId())
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
+                .quantity(request.getQuantity())
                 .build();
 
     }
