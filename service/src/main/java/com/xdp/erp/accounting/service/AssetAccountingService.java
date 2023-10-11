@@ -20,7 +20,10 @@ public class AssetAccountingService {
 
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
-        return asset.get().toDTO();
+        if (asset != null) {
+            return asset.get().toDTO();
+        }
+        return null;
     }
 
 }
