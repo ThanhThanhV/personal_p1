@@ -32,7 +32,7 @@ public class AssetAccountingApi {
     protected ResponseEntity getAsset(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "from Date") @RequestParam Long assetId) {
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId) {
         try {
             return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId));
         } catch (Exception ex) {
