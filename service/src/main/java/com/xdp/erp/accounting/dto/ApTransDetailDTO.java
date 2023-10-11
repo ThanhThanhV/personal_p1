@@ -37,6 +37,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long purchaseOrderItemId;
 
+    private Integer quantity;
+
     private BigDecimal transferAmount;
 
     private String description;
@@ -98,6 +100,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .taxId(apTransDetails.getTaxId())
                 .purchaseOrderId(apTransDetails.getPurchaseOrderId())
                 .purchaseOrderItemId(apTransDetails.getPurchaseOrderItemId())
+                .quantity(apTransDetails.getQuantity())
                 .transferAmount(apTransDetails.getTransferAmount())
                 .description(apTransDetails.getDescription())
                 .clearingStatus(apTransDetails.getClearingStatus())
