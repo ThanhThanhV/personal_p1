@@ -902,6 +902,8 @@ public class FaTransHeaderService {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                     assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getCurrentValue()));
                     assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getInitialValue()));
+                    assetAccounting.setExpiredUl(0);
+                    assetAccounting.setAccumulatedDepr(BigDecimal.ZERO);
 
                     assetAccountingRepo.save(assetAccounting);
                 }
