@@ -3,8 +3,8 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.AssetTransferDTO;
 import com.xdp.erp.accounting.model.AssetTransfer;
 import com.xdp.erp.accounting.repo.AssetTransferRepo;
-import com.xdp.erp.md.share.dto.AssetMassChangeDTO;
-import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
+//import com.xdp.erp.md.share.dto.AssetMassChangeDTO;
+//import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
@@ -56,46 +56,46 @@ public class AssetTransferService {
         return result;
     }
 
-    public AssetTransferDTO create(Long cid, String uid, AssetTransferDTO request) {
-//        valid(cid, request);
+//    public AssetTransferDTO create(Long cid, String uid, AssetTransferDTO request) {
+////        valid(cid, request);
+//
+//        AssetTransfer obj = AssetTransfer.of(cid, uid, request);
+//
+//        obj.setCompanyId(cid);
+//        obj.setCreateBy(uid);
+//        obj.setUpdateBy(uid);
+//        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+//        obj = repo.save(obj);
+//
+//        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
+//        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
+//        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
+//        assetTransferMassChangeDTO.setInchargeUserId(request.getDestEmployeeId());
+//        assetTransferMassChangeDTO.setAssetUserId(request.getNewAssetUserId());
+//        assetTransferMassChangeDTO.setUpdateBy(request.getUpdateBy());
+//        erpMdModuleService.massChangeAssetTransfer(cid, uid, assetTransferMassChangeDTO, request.getAssetId());
+//
+//
+//        return obj.toDTO();
+//    }
 
-        AssetTransfer obj = AssetTransfer.of(cid, uid, request);
-
-        obj.setCompanyId(cid);
-        obj.setCreateBy(uid);
-        obj.setUpdateBy(uid);
-        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        obj = repo.save(obj);
-
-        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
-        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
-        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
-        assetTransferMassChangeDTO.setInchargeUserId(request.getDestEmployeeId());
-        assetTransferMassChangeDTO.setAssetUserId(request.getNewAssetUserId());
-        assetTransferMassChangeDTO.setUpdateBy(request.getUpdateBy());
-        erpMdModuleService.massChangeAssetTransfer(cid, uid, assetTransferMassChangeDTO, request.getAssetId());
-
-
-        return obj.toDTO();
-    }
-
-    public AssetTransferDTO update(Long cid, String uid, Long id, AssetTransferDTO request) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(AssetTransfer.class, id));
-        MapperUtils.copyWithoutAudit(request, obj);
-        obj.setUpdateBy(uid);
-        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        obj = repo.save(obj);
-
-        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
-        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
-        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
-        assetTransferMassChangeDTO.setInchargeUserId(request.getDestEmployeeId());
-        assetTransferMassChangeDTO.setAssetUserId(request.getNewAssetUserId());
-        assetTransferMassChangeDTO.setUpdateBy(request.getUpdateBy());
-        erpMdModuleService.massChangeAssetTransfer(cid, uid, assetTransferMassChangeDTO, request.getAssetId());
-
-        return obj.toDTO();
-    }
+//    public AssetTransferDTO update(Long cid, String uid, Long id, AssetTransferDTO request) {
+//        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(AssetTransfer.class, id));
+//        MapperUtils.copyWithoutAudit(request, obj);
+//        obj.setUpdateBy(uid);
+//        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+//        obj = repo.save(obj);
+//
+//        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
+//        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
+//        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
+//        assetTransferMassChangeDTO.setInchargeUserId(request.getDestEmployeeId());
+//        assetTransferMassChangeDTO.setAssetUserId(request.getNewAssetUserId());
+//        assetTransferMassChangeDTO.setUpdateBy(request.getUpdateBy());
+//        erpMdModuleService.massChangeAssetTransfer(cid, uid, assetTransferMassChangeDTO, request.getAssetId());
+//
+//        return obj.toDTO();
+//    }
 
     public AssetTransferDTO markDelete(Long cid, String uid, Long id) {
         AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(AssetTransfer.class, id));
