@@ -1,0 +1,43 @@
+package com.xdp.erp.accounting.api;
+
+import com.xdp.erp.accounting.service.AssetAccountingService;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+
+@RestController
+@RequestMapping("asset-accounting")
+@RequiredArgsConstructor
+@Tag(name = "AssetAccounting", description = "AssetAccounting API ")
+public class AssetAccountingApi {
+    private final AssetAccountingService service;
+
+    @GetMapping("/asset/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "info data AssetAccounting"
+            , description = "info data AssetAccounting"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAsset(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+}
