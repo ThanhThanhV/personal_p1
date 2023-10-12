@@ -76,44 +76,44 @@ public class AssetTransferApi {
         }
     }
 
-//    @PostMapping("")
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Create AssetTransfer"
-//            , description = "Create AssetTransfer"
-//            , tags = { "AssetTransfer" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity create(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody AssetTransferDTO request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create AssetTransfer"
+            , description = "Create AssetTransfer"
+            , tags = { "AssetTransfer" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity create(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody AssetTransferDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
-//    @PutMapping("/{id}")
-//    @ActionMapping(action = Permission.UPDATE)
-//    @Operation(summary = "Update AssetTransfer by Id "
-//            , description = "Update single AssetTransfer, path param is AssetTransferId"
-//            , tags = { "AssetTransfer" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity update(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-//            , @RequestBody AssetTransferDTO dto) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PutMapping("/{id}")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Update AssetTransfer by Id "
+            , description = "Update single AssetTransfer, path param is AssetTransferId"
+            , tags = { "AssetTransfer" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity update(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            , @RequestBody AssetTransferDTO dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)

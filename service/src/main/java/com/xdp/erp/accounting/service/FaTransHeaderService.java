@@ -830,111 +830,111 @@ public class FaTransHeaderService {
         return result;
     }
 
-//    public List<FaTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) throws ParseException {
-//        var result = new ArrayList<FaTransHeaderDTO>();
-//
-//        for (ApproveRequest item : items) {
-//            var faTransHeaderDTO = changeStage(cid, uid, item);
-//            result.add(faTransHeaderDTO);
-//        }
-//
-//        return result;
-//    }
+    public List<FaTransHeaderDTO> massChangeStage(Long cid, String uid, List<ApproveRequest> items) throws ParseException {
+        var result = new ArrayList<FaTransHeaderDTO>();
 
-//    public FaTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
+        for (ApproveRequest item : items) {
+            var faTransHeaderDTO = changeStage(cid, uid, item);
+            result.add(faTransHeaderDTO);
+        }
 
-//        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
-//
-//        var faTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new FaTransHeader());
-//
-//        if (!request.getStage().equals(faTransHeader.getTransactionStage())) {
-//
-//            var period = erpMdModuleService.getPeriod(cid, uid, faTransHeader.getPeriodId());
-//            faTransHeader.setFiscalYearId(period.getFiscalYearId());
-//
-//            if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-//
-//                //check period module GL
-//
-//                var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, faTransHeader.getPeriodId(), Constants.MODULE_ID.FA.v());
-//
-//                if (extendPeriod.size() > 1) {
-//                    throw new BusinessException("period is invalid");
-//                }
-//
-//                if (!extendPeriod.get(0).getIsOpen()) {
-//                    throw new BusinessException(errorMessage("please-open-period"));
-//                }
-//
-//                faTransHeader.setApprovedBy(uid);
-//                faTransHeader.setApprovedDate(new Date());
-//
-//                faTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-//
-//                faTransHeader = repo.save(faTransHeader);
-//
-//                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
-//                if (faTransHeader.getNewAssetGroupId() != null) {
-//                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getNewAssetGroupId());
-//                } else {
-//                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getAssetGroupId());
-//                }
-//                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
-//                    assetMassChangeDTO.setLiquidateDate(faTransHeader.getDocDate());
-//                }
-//                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
-//                    assetMassChangeDTO.setStartDeprDate(faTransHeader.getStartDeprDate());
-//                }
-//                assetMassChangeDTO.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
-//                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
-//                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
-//
-//
-//                var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(faTransHeader.toDTO());
-//                transHeaderDTO.setExchangeRate(faTransHeader.getExchangeRate());
-//                transHeaderDTO.setFuncId(faTransHeader.getId());
-//
-//                if (faTransHeader.getFuncType() != null) {
-//                    if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
-//                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_acquisition.v());
-//                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
-//                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_disposal.v());
-//                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
-//                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_group_transfer.v());
-//                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_retirement.v())) {
-//                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_retirement.v());
-//                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_revaluation.v())) {
-//                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_revaluation.v());
-//                    }
-//                }
-//
-//                var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-//                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
-//
-//                for (var faToGlItem : listFaDetails) {
-//                    var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
-//                    itemGL.setReferenceItemId(faToGlItem.getId());
-//                    itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
-//                    itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
-//                    listGlDetails.add(itemGL);
-//                }
-//
-//                transHeaderDTO.setItems(listGlDetails);
-//
-//                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
-//
-//            } else {
-//
-//                faTransHeader.setTransactionStage(request.getStage());
-//                faTransHeader.setUpdateBy(uid);
-//
-//                var result = repo.save(faTransHeader);
-//
-//                return result.toDTO();
-//            }
-//        }
-//        return faTransHeader.toDTO();
-//    }
+        return result;
+    }
+
+    public FaTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
+
+        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+
+        var faTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new FaTransHeader());
+
+        if (!request.getStage().equals(faTransHeader.getTransactionStage())) {
+
+            var period = erpMdModuleService.getPeriod(cid, uid, faTransHeader.getPeriodId());
+            faTransHeader.setFiscalYearId(period.getFiscalYearId());
+
+            if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+
+                //check period module GL
+
+                var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, faTransHeader.getPeriodId(), Constants.MODULE_ID.FA.v());
+
+                if (extendPeriod.size() > 1) {
+                    throw new BusinessException("period is invalid");
+                }
+
+                if (!extendPeriod.get(0).getIsOpen()) {
+                    throw new BusinessException(errorMessage("please-open-period"));
+                }
+
+                faTransHeader.setApprovedBy(uid);
+                faTransHeader.setApprovedDate(new Date());
+
+                faTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                faTransHeader = repo.save(faTransHeader);
+
+                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
+                if (faTransHeader.getNewAssetGroupId() != null) {
+                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getNewAssetGroupId());
+                } else {
+                    assetMassChangeDTO.setAssetGroupId(faTransHeader.getAssetGroupId());
+                }
+                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
+                    assetMassChangeDTO.setLiquidateDate(faTransHeader.getDocDate());
+                }
+                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
+                    assetMassChangeDTO.setStartDeprDate(faTransHeader.getStartDeprDate());
+                }
+                assetMassChangeDTO.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
+                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
+
+
+                var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(faTransHeader.toDTO());
+                transHeaderDTO.setExchangeRate(faTransHeader.getExchangeRate());
+                transHeaderDTO.setFuncId(faTransHeader.getId());
+
+                if (faTransHeader.getFuncType() != null) {
+                    if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_acquisition.v());
+                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_disposal.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_disposal.v());
+                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_group_transfer.v());
+                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_retirement.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_retirement.v());
+                    } else if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_revaluation.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.asset_revaluation.v());
+                    }
+                }
+
+                var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+
+                for (var faToGlItem : listFaDetails) {
+                    var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(faToGlItem.getId());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
+                    listGlDetails.add(itemGL);
+                }
+
+                transHeaderDTO.setItems(listGlDetails);
+
+                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+
+            } else {
+
+                faTransHeader.setTransactionStage(request.getStage());
+                faTransHeader.setUpdateBy(uid);
+
+                var result = repo.save(faTransHeader);
+
+                return result.toDTO();
+            }
+        }
+        return faTransHeader.toDTO();
+    }
 
     public List<FaTransHeaderDTO> getApprovedAsset(Long cid, String uid, Long assetId, Integer funcType) {
         var result = new ArrayList<FaTransHeaderDTO>();

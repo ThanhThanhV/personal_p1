@@ -118,43 +118,43 @@ public class FaTransHeaderApi {
         }
     }
 
-//    @PostMapping("/change-stage")
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Change Stage FaTransHeader "
-//            , description = "Change Stage FaTransHeader"
-//            , tags = {"FaTransHeader"}
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity approve(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody ApproveRequest request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("/change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage FaTransHeader "
+            , description = "Change Stage FaTransHeader"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity approve(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ApproveRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
-//    @PostMapping("/mass-change-stage")
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Change Stage FaTransHeader "
-//            , description = "Change Stage FaTransHeader"
-//            , tags = {"FaTransHeader"}
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity massChangeStage(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody List<ApproveRequest> request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("/mass-change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage FaTransHeader "
+            , description = "Change Stage FaTransHeader"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity massChangeStage(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<ApproveRequest> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.massChangeStage(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @PutMapping("/{id}")
     @ActionMapping(action = Permission.UPDATE)
