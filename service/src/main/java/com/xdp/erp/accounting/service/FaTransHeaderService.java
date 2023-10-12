@@ -864,6 +864,12 @@ public class FaTransHeaderService {
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
+                AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
+                if(!assetAccounting.isNew()) {
+                    if (!assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
+                        throw new BusinessException("trans-header-start-depr-date-is-not-match");
+                    }
+                }
                 //check period module GL
 
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, faTransHeader.getPeriodId(), Constants.MODULE_ID.FA.v());
@@ -885,7 +891,6 @@ public class FaTransHeaderService {
 
                 var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 var detailIsAuto = details.stream().filter(o -> o.getIsAuto()).findFirst().orElse(null);
-                AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
 
                 if (assetAccounting.isNew()) {
                     assetAccounting.setAssetId(faTransHeader.getAssetId());

@@ -2,9 +2,12 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
+import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -20,7 +23,7 @@ public class AssetAccountingService {
 
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
-        if (asset != null) {
+        if (!asset.isEmpty()) {
             return asset.get().toDTO();
         }
         return null;
