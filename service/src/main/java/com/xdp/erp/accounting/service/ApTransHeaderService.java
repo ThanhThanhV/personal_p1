@@ -1041,7 +1041,7 @@ public class ApTransHeaderService {
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
-
+//
                 if (apTransHeader.getApDocType() != null) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoice.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_invoice.v());
