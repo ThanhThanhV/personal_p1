@@ -152,6 +152,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query(value = " select a.id as id " +
             ", a.vendorId as vendorId " +
+            ", a.vendorPoId as vendorPoId " +
             ", a.termId as termId  " +
             ", a.transactionTypeId as transactionTypeId  " +
             ", a.documentTypeId as documentTypeId  " +
