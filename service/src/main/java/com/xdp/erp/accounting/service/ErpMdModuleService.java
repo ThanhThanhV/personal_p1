@@ -504,7 +504,7 @@ public class ErpMdModuleService {
             vendorDTO.setContactName((String) rs.get("contactName"));
             vendorDTO.setContactPhone((String) rs.get("contactPhone"));
             vendorDTO.setTaxCode((String) rs.get("taxCode"));
-
+            vendorDTO.setEmail((String) rs.get("email"));
             vendorDTOS.add(vendorDTO);
         }
         return vendorDTOS;
