@@ -1424,6 +1424,7 @@ public class ApTransHeaderService {
             apVendorDTO.setContactName(vendorDTO.getContactName());
             apVendorDTO.setTaxCode(vendorDTO.getTaxCode());
             apVendorDTO.setContactPhone(vendorDTO.getContactPhone());
+            apVendorDTO.setContactEmail(vendorDTO.getEmail());
 
             apVendorDTOS.add(apVendorDTO);
         }
