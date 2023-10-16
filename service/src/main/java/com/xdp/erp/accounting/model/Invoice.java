@@ -36,8 +36,13 @@ public class Invoice extends XDPBasePersistModel<Long> {
     private String invoiceSign;
     @Column
     private String invoiceFormat;
+    @Column
+    private Long invoicingPartyId;
+    @Column
     private Long partnerIssueId;
+    @Column
     private Integer taxCategory;
+    @Column
     private String type;
 
 
@@ -49,6 +54,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .invoiceNumber(request.getInvoiceNumber())
                 .invoiceSign(request.getInvoiceSign())
                 .invoiceFormat(request.getInvoiceFormat())
+                .invoicingPartyId(request.getInvoicingPartyId())
                 .partnerIssueId(request.getPartnerIssueId())
                 .taxCategory(request.getTaxCategory())
                 .type(request.getType())
@@ -72,6 +78,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .invoiceNumber(request.getInvoiceNumber())
                 .invoiceSign(request.getInvoiceSign())
                 .invoiceFormat(request.getInvoiceFormat())
+                .invoicingPartyId(request.getInvoicingPartyId())
                 .partnerIssueId(request.getPartnerIssueId())
                 .taxCategory(request.getTaxCategory())
                 .type(request.getType())

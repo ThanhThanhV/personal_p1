@@ -521,12 +521,14 @@ public class ArTransHeaderService {
         if (!invoice.isNew()) {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
+            invoice.setInvoicingPartyId(request.getInvoicingPartyId());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setUpdateBy(uid);
             invoiceRepo.save(invoice);
         } else {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
+            invoice.setInvoicingPartyId(request.getInvoicingPartyId());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setTransHeaderId(request.getId());
             invoice.setCompanyId(cid);
@@ -597,7 +599,9 @@ public class ArTransHeaderService {
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
+        invoiceDTO.setInvoicingPartyId(request.getInvoicingPartyId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
 
@@ -670,30 +674,6 @@ public class ArTransHeaderService {
                 }
 
             }
-
-//            /**
-//             * process clearing status when cancel transaction
-//             **/
-//            if (request.getReferenceDocument() != null) {
-//                var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-//
-//                if (arTransDetails.isPresent()) {
-//                    arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-//                    arTransDetails.get().setUpdateBy(uid);
-//                    arTransDetailsRepo.save(arTransDetails.get());
-//                    if (arTransDetails.get().getReferenceItemId() != null) {
-//                        var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
-//                        if (arTransDetailsRoot.isPresent()) {
-//                            arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-//                            arTransDetailsRoot.get().setUpdateBy(uid);
-//                            arTransDetailsRepo.save(arTransDetailsRoot.get());
-//                        }
-//                    }
-//                }
-//            }
-//            /**
-//             * End process clearing status when cancel transaction
-//             **/
 
             if (item.getReferenceItemId() != null) {
                 var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
@@ -769,6 +749,7 @@ public class ArTransHeaderService {
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
+        invoiceDTO.setInvoicingPartyId(request.getInvoicingPartyId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
