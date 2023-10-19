@@ -33,6 +33,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long taxId;
 
+    private Boolean isTax;
+
     private Long purchaseOrderId;
 
     private Long purchaseOrderItemId;
@@ -98,6 +100,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .localAmount(apTransDetails.getLocalAmount())
                 .baseAmount(apTransDetails.getBaseAmount())
                 .taxId(apTransDetails.getTaxId())
+                .isTax(apTransDetails.getIsTax())
                 .purchaseOrderId(apTransDetails.getPurchaseOrderId())
                 .purchaseOrderItemId(apTransDetails.getPurchaseOrderItemId())
                 .quantity(apTransDetails.getQuantity())
