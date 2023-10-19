@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.AssetAccountingService;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -35,6 +36,26 @@ public class AssetAccountingApi {
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId) {
         try {
             return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/asset")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "info data AssetAccounting"
+            , description = "info data AssetAccounting"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAssetByStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "assetStatus", defaultValue = "2") Integer assetStatus
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
