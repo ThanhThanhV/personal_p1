@@ -81,6 +81,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +
+            ", ath.deliveryOrderIds as deliveryOrderIds  " +
             ", ath.referenceDocument as referenceDocument  " +
             ", ath.cancelStatus as cancelStatus  " +
             ", ath.rootDocumentNumber as rootDocumentNumber  " +
@@ -146,6 +147,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +
+            ", ath.deliveryOrderIds as deliveryOrderIds  " +
             ", ath.referenceDocument as referenceDocument  " +
             ", ath.cancelStatus as cancelStatus  " +
             ", ath.rootDocumentNumber as rootDocumentNumber  " +

@@ -53,7 +53,9 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Boolean isTax;
 
-    private Long doDetailId;
+    private Long deliveryOrderId;
+
+    private Long deliveryOrderItemId;
 
     private Boolean isMoney;
 
@@ -107,7 +109,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .vendorId(arTransDetails.getVendorId())
                 .taxId(arTransDetails.getTaxId())
                 .isTax(arTransDetails.getIsTax())
-                .doDetailId(arTransDetails.getDoDetailId())
+                .deliveryOrderId(arTransDetails.getDeliveryOrderId())
+                .deliveryOrderItemId(arTransDetails.getDeliveryOrderItemId())
                 .dueDate(arTransDetails.getDueDate())
                 .isMoney(arTransDetails.getIsMoney())
                 .isExchangeRateDiff(arTransDetails.getIsExchangeRateDiff())

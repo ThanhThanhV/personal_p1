@@ -43,6 +43,10 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private Integer postingType;
     @Column
     private String documentNumber;
+
+    @Column
+    private String  deliveryOrderIds;
+
     @Column
     private String referenceDocument;
     @Column
@@ -143,6 +147,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .documentNumber(request.getDocumentNumber())
+                .deliveryOrderIds(request.getDeliveryOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -196,6 +201,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .postingType(request.getPostingType())
                 .houseBankId(request.getHouseBankId())
                 .documentNumber(request.getDocumentNumber())
+                .deliveryOrderIds(request.getDeliveryOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -254,6 +260,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .documentNumber(request.getDocumentNumber())
+                .deliveryOrderIds(request.getDeliveryOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
