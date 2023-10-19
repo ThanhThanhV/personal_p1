@@ -521,14 +521,14 @@ public class ArTransHeaderService {
         if (!invoice.isNew()) {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
-            invoice.setInvoicingPartyId(request.getInvoicingPartyId());
+            invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setUpdateBy(uid);
             invoiceRepo.save(invoice);
         } else {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
-            invoice.setInvoicingPartyId(request.getInvoicingPartyId());
+            invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setInvoiceSign(request.getInvoiceSign());
             invoice.setTransHeaderId(request.getId());
             invoice.setCompanyId(cid);
@@ -599,7 +599,7 @@ public class ArTransHeaderService {
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
-        invoiceDTO.setInvoicingPartyId(request.getInvoicingPartyId());
+        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
 
 
@@ -749,7 +749,7 @@ public class ArTransHeaderService {
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
-        invoiceDTO.setInvoicingPartyId(request.getInvoicingPartyId());
+        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
