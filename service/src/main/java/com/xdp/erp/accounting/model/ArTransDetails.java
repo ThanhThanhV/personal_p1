@@ -84,7 +84,10 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private Boolean isTax;
 
     @Column
-    private Long doDetailId;
+    private Long deliveryOrderId;
+
+    @Column
+    private Long deliveryOrderItemId;
 
     @Column
     private Integer indexItem;
@@ -107,7 +110,8 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .taxId(request.getTaxId())
                 .isTax(request.getIsTax())
-                .doDetailId(request.getDoDetailId())
+                .deliveryOrderId(request.getDeliveryOrderId())
+                .deliveryOrderItemId(request.getDeliveryOrderItemId())
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
@@ -142,7 +146,8 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .vendorId(request.getVendorId())
                 .taxId(request.getTaxId())
                 .isTax(request.getIsTax())
-                .doDetailId(request.getDoDetailId())
+                .deliveryOrderId(request.getDeliveryOrderId())
+                .deliveryOrderItemId(request.getDeliveryOrderItemId())
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
