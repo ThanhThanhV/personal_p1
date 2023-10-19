@@ -1174,6 +1174,8 @@ public class ArTransHeaderService {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice.v());
                     } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.post_with_clearing.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.customerInvoiceDo.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice_do.v());
                     }
                 }
 
@@ -1194,24 +1196,6 @@ public class ArTransHeaderService {
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
 
                 for (var arDetails : listArDetails) {
-
-//                    var itemDTO = ArTransDetailsDTO.toGlTransDetailsDTO(arDetails, glHeaderDTO);
-//                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
-//
-//                    //Save account history
-//                    AccountHistoryDTO dto = new AccountHistoryDTO();
-//                    dto.setAccountId(resultItemDTO.getAccountId());
-//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(resultItemDTO.getLocalAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                        dto.setCreditAmount(resultItemDTO.getLocalAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    accountHistoryService.create(cid, uid, dto);
 
                     var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(arDetails.getAccountId())).findFirst().orElse(null);
                     //Save account customer history
