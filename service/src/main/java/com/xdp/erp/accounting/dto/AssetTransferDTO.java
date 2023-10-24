@@ -37,5 +37,6 @@ public class AssetTransferDTO extends XDPBaseDTO {
     private Long newAssetUserId;
 
     private String reason;
+    private Long documentTypeId;
 
 }

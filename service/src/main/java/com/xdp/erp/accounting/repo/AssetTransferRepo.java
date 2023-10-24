@@ -31,6 +31,7 @@ public interface AssetTransferRepo extends BaseRepo<AssetTransfer, Long> {
             ", ath.srcOrgId as srcOrgId  " +
             ", ath.destOrgId as destOrgId  " +
             ", ath.reason as reason  " +
+            ", ath.documentTypeId as documentTypeId  " +
             " from AssetTransfer ath " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
