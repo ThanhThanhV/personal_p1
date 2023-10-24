@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -91,6 +92,7 @@ public class FaTransDetailsService {
     public List<FaTransDetailsDTO> listByFaTransHeaderId(Long cid, Long faTransHeaderId) {
 
         List<FaTransDetails> items = repo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeaderId, Constants.ENTITY_ACTIVE);
+        items = items.stream().sorted((o1, o2) -> o1.getIndexItem().compareTo(o2.getIndexItem())).collect(Collectors.toList());
 
         var itemIds = new ArrayList<Long>();
 

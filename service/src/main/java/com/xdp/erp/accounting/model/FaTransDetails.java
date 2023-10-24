@@ -50,6 +50,8 @@ public class FaTransDetails extends XDPBasePersistModel<Long> {
 
     @Column
     private Boolean isAuto;
+    @Column
+    private Integer indexItem;
 
     public static FaTransDetails of(Long cid, String uid, FaTransDetailsDTO request){
         return FaTransDetails.builder()
@@ -62,6 +64,7 @@ public class FaTransDetails extends XDPBasePersistModel<Long> {
                 .transactionAmount(request.getTransactionAmount())
                 .description(request.getDescription())
                 .isAuto(request.getIsAuto())
+                .indexItem(request.getIndexItem())
                 .build();
 
     }

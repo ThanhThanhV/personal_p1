@@ -37,6 +37,8 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
 
     private Boolean isAuto;
 
+    private Integer indexItem;
+
     private Long segment01 = 0l;
 
     private Long segment02 = 0l;
@@ -73,6 +75,8 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .localAmount(faTransDetails.getLocalAmount())
                 .transactionAmount(faTransDetails.getTransactionAmount())
                 .description(faTransDetails.getDescription())
+                .isAuto(faTransDetails.getIsAuto())
+                .indexItem(faTransDetails.getIndexItem())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())
