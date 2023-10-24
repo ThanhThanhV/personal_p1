@@ -19,7 +19,6 @@ public class InvoiceDTO extends XDPBaseDTO {
     private String invoiceNumber;
     private String invoiceSign;
     private String invoiceFormat;
-    private Long invoicingPartyId;
     private Long partnerIssueId;
     private Integer taxCategory;
     private String type;

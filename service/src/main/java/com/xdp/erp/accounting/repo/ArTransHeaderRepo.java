@@ -106,7 +106,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
-            ", i.invoicingPartyId as invoicingPartyId " +
+            ", i.partnerIssueId as partnerIssueId " +
             ", ath.taxCal as taxCal " +
             ", ath.salePersonId as salePersonId " +
             ", ath.internalTransaction as internalTransaction " +
@@ -176,8 +176,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.moduleId as moduleId " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
-            ", i.invoicingPartyId as invoicingPartyId " +
             ", i.invoiceSign as invoiceSign " +
+            ", i.partnerIssueId as partnerIssueId " +
             ", ath.taxCal as taxCal " +
             ", ath.salePersonId as salePersonId " +
             ", ath.internalTransaction as internalTransaction " +
@@ -257,7 +257,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", i.invoiceNumber as invoiceNumber " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
-            ", i.invoicingPartyId as invoicingPartyId " +
+            ", i.partnerIssueId as partnerIssueId " +
             ", ath.customerId as customerId " +
             ", ath.taxId as taxId " +
             " from ArTransHeader ath " +
