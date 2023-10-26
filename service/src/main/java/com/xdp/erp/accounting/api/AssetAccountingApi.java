@@ -53,9 +53,10 @@ public class AssetAccountingApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "assetStatus", defaultValue = "2") Integer assetStatus
+            , @RequestParam(value = "assetType", defaultValue = "-1") Integer assetType
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus));
+            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -37,12 +37,15 @@ public class AssetAccountingService {
         }
         return null;
     }
-    public List<AssetDTO> getAssetByStatus(Long cid, String uid, Integer assetStatus) {
+    public List<AssetDTO> getAssetByStatus(Long cid, String uid, Integer assetStatus, Integer assetType) {
         var assetAccountings = repo.findByCompanyIdAndAssetStatusAndStatus(cid, assetStatus, Constants.ENTITY_ACTIVE);
         var ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
 
         if (ids.size() > 0) {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
+            if (assetType != -1) {
+                assets = assets.stream().filter(o -> o.getAssetType() == assetType).collect(Collectors.toList());
+            }
             return assets;
         }
         return new ArrayList<>();
