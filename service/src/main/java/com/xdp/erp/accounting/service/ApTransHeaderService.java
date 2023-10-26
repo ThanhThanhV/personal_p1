@@ -794,9 +794,6 @@ public class ApTransHeaderService {
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
-//        if (Objects.isNull(request.getExchangeRateId())) {
-//            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
-//        }
         if (Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
         }
@@ -852,9 +849,9 @@ public class ApTransHeaderService {
                 if (Objects.isNull(t.getAccountId())) {
                     throw new BusinessException(errorMessage("account_id_is_null"));
                 }
-//                if (!accountIds.contains(t.getAccountId())) {
-//                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-//                }
+                if (!accountIds.contains(t.getAccountId())) {
+                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+                }
             });
         }
 
@@ -901,21 +898,23 @@ public class ApTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ApTransDetailDTO apItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (apItem.getLocalAmount() != null) {
-                    debit = debit.add(apItem.getLocalAmount());
-                }
-            } else {
-                if (apItem.getLocalAmount() != null) {
-                    credit = credit.add(apItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ApTransDetailDTO apItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (apItem.getLocalAmount() != null) {
+                        debit = debit.add(apItem.getLocalAmount());
+                    }
+                } else {
+                    if (apItem.getLocalAmount() != null) {
+                        credit = credit.add(apItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
-//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
+
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
@@ -924,7 +923,6 @@ public class ApTransHeaderService {
     }
 
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
-//        validateTransactionSequence(cid, request);
 
         var result = new ArrayList<ApTransHeaderDTO>();
 

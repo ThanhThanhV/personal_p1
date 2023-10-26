@@ -940,9 +940,6 @@ public class ArTransHeaderService {
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
-//        if (Objects.isNull(request.getExchangeRateId())) {
-//            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
-//        }
         if (Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
         }
@@ -1063,9 +1060,7 @@ public class ArTransHeaderService {
         } else {
             throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
-//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
+
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
