@@ -100,6 +100,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer paymentMethod;
 
+    @Column
+    private Long printFormatId;
+
     public static GlTransHeaderDTO toDTO( GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
@@ -129,7 +132,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
-
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 
@@ -159,8 +162,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
-
-
+                .printFormatId(request.getPrintFormatId())
                 .editFromId(request.getEditFromId())
                 .build();
 
@@ -200,7 +202,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
-
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 

@@ -64,8 +64,12 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private Date approvedDate;
 
     private Long moduleId;
+
     private Long fiscalYearId;
+
     private Integer paymentMethod;
+
+    private Long printFormatId;
 
 }
 
