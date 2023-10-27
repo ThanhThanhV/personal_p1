@@ -870,7 +870,7 @@ public class FaTransHeaderService {
 
                 AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
                 if(!assetAccounting.isNew()) {
-                    if (!assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
+                    if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
                         throw new BusinessException("trans-header-start-depr-date-is-not-match");
                     }
                 }
