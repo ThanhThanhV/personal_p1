@@ -422,6 +422,10 @@ public class FaTransHeaderService {
             throw new BusinessException(errorMessage("asset_id_is_null"));
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
+            var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> o.getId() != request.getId() && o.getFuncType() == request.getFuncType() && (o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v() || o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v())).collect(Collectors.toList());
+            if (existAssetsWaitingApproveOrDraf.size() > 0) {
+                throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+            }
             if (request.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
                 var exitAssetAcquisition = existAssets.stream().filter(o -> (o.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || o.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) && o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()).collect(Collectors.toList());
                 if (exitAssetAcquisition.size() > 0) {
