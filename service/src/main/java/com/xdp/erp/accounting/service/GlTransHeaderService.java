@@ -952,12 +952,15 @@ public class GlTransHeaderService {
                 .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, glTransHeaderId));
 
         if (glTransHeader.getFuncId() != null && glTransHeader.getModuleId() != null) {
-            TransHeaderPrintDTO response = new TransHeaderPrintDTO();
+            TransHeaderPrintDTO response;
 
             if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.AP.v())) {
                 response = transPrintFormatAP(cid, uid, glTransHeader.getFuncId());
             } else if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.AR.v())) {
                 response = transPrintFormatAR(cid, uid, glTransHeader.getFuncId());
+            }
+            else {
+                response = transPrintFormatGL(cid, uid, glTransHeader.getId());
             }
 
             if (glTransHeader.getPrintFormatId() != null) {
@@ -1128,6 +1131,81 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setSumReceiptLocal(sumReceiptLocal);
         transHeaderPrintDTO.setExchangeRate(arTransHeader.getExchangeRate());
         transHeaderPrintDTO.setCurrencyId(arTransHeader.getFromCurrencyId());
+
+        return transHeaderPrintDTO;
+    }
+
+    /**
+     * @param cid
+     * @param uid
+     * @param transHeaderId
+     * @return
+     */
+    public TransHeaderPrintDTO transPrintFormatGL(Long cid, String uid, Long transHeaderId) {
+        Optional<GlTransHeader> glTransHeaderOptional = repo.findByCompanyIdAndId(cid, transHeaderId);
+        if (glTransHeaderOptional.isEmpty()) {
+            throw new EntityNotFoundException(GlTransHeader.class, transHeaderId);
+        }
+        GlTransHeader glTransHeader = glTransHeaderOptional.get();
+
+        List<GlTransDetails> details = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+
+        Map<Boolean, List<GlTransDetails>> detailsMap = details.stream()
+                .collect(Collectors.partitioningBy(d -> d.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)));
+
+        List<GlTransDetails> detailsDebit = detailsMap.get(true);
+        List<GlTransDetails> detailsCredit = detailsMap.get(false);
+
+        BigDecimal sumPaymentBase = detailsCredit.stream()
+                .map(GlTransDetails::getTransactionAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal sumPaymentLocal = detailsCredit.stream()
+                .map(GlTransDetails::getLocalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal sumReceiptBase = detailsDebit.stream()
+                .map(GlTransDetails::getTransactionAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal sumReceiptLocal = detailsDebit.stream()
+                .map(GlTransDetails::getLocalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Long accountIdCredit = 0L;
+        Long accountIdDebit = 0L;
+
+        if (!detailsCredit.isEmpty()) {
+            accountIdCredit = detailsCredit.get(0).getAccountId();
+        }
+
+        if (!detailsDebit.isEmpty()) {
+            accountIdDebit = detailsDebit.get(0).getAccountId();
+        }
+
+        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, Set.of(accountIdDebit, accountIdCredit));
+        Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+        TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
+
+        transHeaderPrintDTO.setDocumentNumber(Objects.requireNonNull(glTransHeader.getDocumentNumber()));
+        transHeaderPrintDTO.setDocDate(Objects.requireNonNull(glTransHeader.getDocDate()));
+
+        if (!accountIdDebit.equals(0L) && accountDTOMap.containsKey(accountIdDebit)) {
+            transHeaderPrintDTO.setAccountDebit(accountDTOMap.get(accountIdDebit));
+        }
+
+        if (!accountIdCredit.equals(0L) && accountDTOMap.containsKey(accountIdCredit)) {
+            transHeaderPrintDTO.setAccountCredit(accountDTOMap.get(accountIdCredit));
+        }
+
+        transHeaderPrintDTO.setDescription(glTransHeader.getDescription());
+        transHeaderPrintDTO.setSumPaymentBase(sumPaymentBase);
+        transHeaderPrintDTO.setSumPaymentLocal(sumPaymentLocal);
+        transHeaderPrintDTO.setSumReceiptBase(sumReceiptBase);
+        transHeaderPrintDTO.setSumReceiptLocal(sumReceiptLocal);
+        transHeaderPrintDTO.setExchangeRate(glTransHeader.getExchangeRate());
+        transHeaderPrintDTO.setCurrencyId(glTransHeader.getCurrencyId());
 
         return transHeaderPrintDTO;
     }
