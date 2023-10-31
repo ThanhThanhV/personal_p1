@@ -78,7 +78,11 @@ public class AssetTransferService {
                 repo.save(obj);
             }
         }
-
+        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
+        if (asset != null) {
+            asset.setAssetUserId(request.getNewAssetUserId());
+            erpMdModuleService.putAssetDTOById(cid, uid, asset);
+        }
 //        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
 //        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
 //        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
@@ -97,7 +101,11 @@ public class AssetTransferService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
-
+        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
+        if (asset != null) {
+            asset.setAssetUserId(request.getNewAssetUserId());
+            erpMdModuleService.putAssetDTOById(cid, uid, asset);
+        }
 //        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
 //        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
 //        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
@@ -118,9 +126,17 @@ public class AssetTransferService {
         return obj.toDTO();
     }
 
-    public AssetTransferDTO findByCompanyIdAndId(Long cid, Long id) {
+    public AssetTransferDTO findByCompanyIdAndId(Long cid, String uid, Long id) {
         AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElse(new AssetTransfer());
-        return obj.toDTO();
+        var result = obj.toDTO();
+        if (obj.getAssetId() != null) {
+            var asset = erpMdModuleService.getAssetById(cid, uid, obj.getAssetId());
+            if (asset != null) {
+                result.setNewAssetUserId(asset.getAssetUserId());
+            }
+        }
+
+        return result;
     }
 
     public List<Map<String, Object>> list(Long cid, String uid) {
