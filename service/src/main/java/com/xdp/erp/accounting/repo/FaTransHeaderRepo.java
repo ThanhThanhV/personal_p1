@@ -71,7 +71,8 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
-            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
+            " order by ath.documentNumber desc"
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long cid
@@ -136,7 +137,8 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
-            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
+            " order by ath.documentNumber desc"
     )
     List<FaTransHeader> listByCompanyId(
             @Param("companyId") Long cid
