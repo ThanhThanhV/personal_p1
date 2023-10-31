@@ -1449,4 +1449,31 @@ public class ErpMdModuleService {
         return extendAccountDTOS;
     }
 
+    public PrintFormatDTO getPrintFormat(Long cid, String uid, Long printFormatId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/print-format/" + printFormatId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<PrintFormatDTO>>() {
+        };
+
+
+        PrintFormatDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
 }
