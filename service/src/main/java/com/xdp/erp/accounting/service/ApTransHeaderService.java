@@ -26,7 +26,6 @@ import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -74,9 +73,11 @@ public class ApTransHeaderService {
 
     private final OffsettingItemRepo offsettingItemRepo;
 
+    private final ErpInvService erpInvService;
+
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -96,6 +97,7 @@ public class ApTransHeaderService {
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
+        this.erpInvService = erpInvService;
     }
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
@@ -1205,6 +1207,25 @@ public class ApTransHeaderService {
                     /**
                      * End process clearing status when cancel transaction
                      **/
+                }
+
+                if(apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
+                    List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
+                    listApDetails.forEach(apTransDetails -> {
+                        PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
+                        poIrHisDTO.setApDetailsId(apTransDetails.getId());
+                        poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
+                        poIrHisDTO.setPoHeaderId(apTransDetails.getPurchaseOrderId());
+                        poIrHisDTO.setApQuantity(apTransDetails.getQuantity() == null ? 0 : apTransDetails.getQuantity());
+                        poIrHisDTO.setApLocalAmount(apTransDetails.getLocalAmount() == null ? BigDecimal.ZERO : apTransDetails.getLocalAmount());
+                        poIrHisDTO.setApBaseAmount(apTransDetails.getBaseAmount() == null ? BigDecimal.ZERO : apTransDetails.getBaseAmount());
+                        poIrHisDTO.setTax(apTransDetails.getTaxId());
+                        poIrHisDTO.setApDocType(apTransHeader.getApDocType());
+                        poIrHisDTO.setRecordType(apTransDetails.getRecordType());
+                        poIrHisDTO.setCurrency(apTransHeader.getFromCurrencyId());
+                        poIrHisDTOList.add(poIrHisDTO);
+                    });
+                    erpInvService.poHistoryFromAP(cid, uid, poIrHisDTOList);
                 }
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {

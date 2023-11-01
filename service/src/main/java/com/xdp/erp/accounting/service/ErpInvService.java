@@ -1,0 +1,45 @@
+package com.xdp.erp.accounting.service;
+
+import com.xdp.erp.accounting.dto.PoIrHisDTO;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.*;
+
+@Service
+@Transactional
+@Log4j2
+public class ErpInvService {
+
+    @Value("${nspace.service.inv.url}")
+    public String InvServiceURL;
+    @Value("${nspace.service.inv.key}")
+    public String InvServiceKey;
+
+    public void poHistoryFromAP(Long cid, String uid, List<PoIrHisDTO> poIrHisDTOList) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", InvServiceKey);
+
+        HttpEntity requestHttp = new HttpEntity<>(poIrHisDTOList, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(InvServiceURL + "/purchase-order/po-his-ap");
+        var responseType = new ParameterizedTypeReference<>() {
+        };
+
+        restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+    }
+
+}
