@@ -1191,7 +1191,9 @@ public class GlTransHeaderService {
             accountIdDebit = detailsDebit.get(0).getAccountId();
         }
 
-        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, Set.of(accountIdDebit, accountIdCredit));
+        List<Long> accountIds = List.of(accountIdDebit, accountIdCredit);
+
+        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
@@ -1214,6 +1216,7 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setSumReceiptLocal(sumReceiptLocal);
         transHeaderPrintDTO.setExchangeRate(glTransHeader.getExchangeRate());
         transHeaderPrintDTO.setCurrencyId(glTransHeader.getCurrencyId());
+        transHeaderPrintDTO.setPostingDate(glTransHeader.getPostingDate());
 
         return transHeaderPrintDTO;
     }
