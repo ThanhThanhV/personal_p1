@@ -31,4 +31,5 @@ public class TransHeaderPrintDTO {
     private BigDecimal sumReceiptBase; // nguyên đổi
     private BigDecimal exchangeRate;
     private Long currencyId;
+    private Date postingDate;
 }
