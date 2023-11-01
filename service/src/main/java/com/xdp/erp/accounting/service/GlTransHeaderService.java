@@ -455,6 +455,17 @@ public class GlTransHeaderService {
             glTransHeader = repo.save(glTransHeader);
         }
 
+        // create printFormatLog
+        if (request.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+            printFormatLogDTO.setPrintFormatId(request.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+        }
+
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
@@ -963,11 +974,8 @@ public class GlTransHeaderService {
                 response = transPrintFormatGL(cid, uid, glTransHeader.getId());
             }
 
-            if (glTransHeader.getPrintFormatId() != null) {
-                PrintFormatDTO printFormatDTO = erpMdModuleService.getPrintFormat(cid, uid, glTransHeader.getPrintFormatId());
-                response.setPrintFormatId(glTransHeader.getPrintFormatId());
-                response.setPrintFormat(printFormatDTO.getFormat());
-            }
+            response.setPrintFormatId(glTransHeader.getPrintFormatId());
+            response.setPrintFormat(glTransHeader.getPrintFormatNumber());
             return response;
         } else {
             throw new BusinessException("func_id_can_not_null");
