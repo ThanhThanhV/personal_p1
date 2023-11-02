@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.service.ConvertCurrencyToTextService;
 import com.xdp.erp.accounting.service.CountService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -22,6 +24,8 @@ import java.util.List;
 public class CountApi {
 
     private final CountService service;
+
+    private final ConvertCurrencyToTextService convertCurrencyToTextService;
 
     @GetMapping("/sale-person")
     @ActionMapping(action = Permission.VIEW)
@@ -89,10 +93,11 @@ public class CountApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity convertMoneyToString(
-            @RequestParam(value = "money", defaultValue = "0") Long money
+            @RequestParam(value = "money", defaultValue = "0") Double money,
+            @RequestParam(value = "currencyCode", defaultValue = "đồng") String currencyCode
     ){
         try {
-            return ResponseUtils.handlerSuccess(service.convertMoneyToString(money, "đồng"));
+            return ResponseUtils.handlerSuccess(convertCurrencyToTextService.convertMoneyToString(money, currencyCode));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
