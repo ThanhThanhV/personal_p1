@@ -1019,18 +1019,9 @@ public class GlTransHeaderService {
                 .map(ApTransDetails::getLocalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Long accountIdCredit = 0L;
-        Long accountIdDebit = 0L;
+        List<Long> accountIds = details.stream().map(ApTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
 
-        if (!detailsCredit.isEmpty()) {
-            accountIdCredit = detailsCredit.get(0).getAccountId();
-        }
-
-        if (!detailsDebit.isEmpty()) {
-            accountIdDebit = detailsDebit.get(0).getAccountId();
-        }
-
-        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, Set.of(accountIdDebit, accountIdCredit));
+        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
@@ -1038,12 +1029,26 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setDocumentNumber(Objects.requireNonNull(apTransHeader.getDocumentNumber()));
         transHeaderPrintDTO.setDocDate(Objects.requireNonNull(apTransHeader.getDocDate()));
 
-        if (!accountIdDebit.equals(0L) && accountDTOMap.containsKey(accountIdDebit)) {
-            transHeaderPrintDTO.setAccountDebit(accountDTOMap.get(accountIdDebit));
+        if (!detailsDebit.isEmpty()) {
+            List<AccountDTO> accountDTOList = detailsDebit.stream()
+                    .filter(d -> d.getAccountId() != null)
+                    .map(d -> {
+                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        return accountDTO;
+                    })
+                    .collect(Collectors.toList());
+            transHeaderPrintDTO.setAccountDebit(accountDTOList);
         }
 
-        if (!accountIdCredit.equals(0L) && accountDTOMap.containsKey(accountIdCredit)) {
-            transHeaderPrintDTO.setAccountCredit(accountDTOMap.get(accountIdCredit));
+        if (!detailsCredit.isEmpty()) {
+            List<AccountDTO> accountDTOList = detailsCredit.stream()
+                    .filter(d -> d.getAccountId() != null)
+                    .map(d -> {
+                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        return accountDTO;
+                    })
+                    .collect(Collectors.toList());
+            transHeaderPrintDTO.setAccountCredit(accountDTOList);
         }
 
         if (apTransHeader.getVendorId() != null) {
@@ -1066,6 +1071,18 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setCurrencyId(apTransHeader.getFromCurrencyId());
 
         return transHeaderPrintDTO;
+    }
+
+    /**
+     *
+     * @param accountId
+     * @param details
+     * @return
+     */
+    private Boolean hasAccountId(Long accountId, List<ApTransDetails> details) {
+        List<Long> accountIds = details.stream().map(ApTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        Optional<Long> accountIdOptional = accountIds.stream().filter(a -> a.equals(accountId)).findFirst();
+        return accountIdOptional.isPresent();
     }
 
     /**
@@ -1105,18 +1122,9 @@ public class GlTransHeaderService {
                 .map(ArTransDetails::getLocalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Long accountIdCredit = 0L;
-        Long accountIdDebit = 0L;
+        List<Long> accountIds = details.stream().map(ArTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
 
-        if (!detailsCredit.isEmpty()) {
-            accountIdCredit = detailsCredit.get(0).getAccountId();
-        }
-
-        if (!detailsDebit.isEmpty()) {
-            accountIdDebit = detailsDebit.get(0).getAccountId();
-        }
-
-        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, Set.of(accountIdDebit, accountIdCredit));
+        List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
         TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
@@ -1124,12 +1132,26 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setDocumentNumber(Objects.requireNonNull(arTransHeader.getDocumentNumber()));
         transHeaderPrintDTO.setDocDate(Objects.requireNonNull(arTransHeader.getDocDate()));
 
-        if (!accountIdDebit.equals(0L) && accountDTOMap.containsKey(accountIdDebit)) {
-            transHeaderPrintDTO.setAccountDebit(accountDTOMap.get(accountIdDebit));
+        if (!detailsDebit.isEmpty()) {
+            List<AccountDTO> accountDTOList = detailsDebit.stream()
+                    .filter(d -> d.getAccountId() != null)
+                    .map(d -> {
+                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        return accountDTO;
+                    })
+                    .collect(Collectors.toList());
+            transHeaderPrintDTO.setAccountDebit(accountDTOList);
         }
 
-        if (!accountIdCredit.equals(0L) && accountDTOMap.containsKey(accountIdCredit)) {
-            transHeaderPrintDTO.setAccountCredit(accountDTOMap.get(accountIdCredit));
+        if (!detailsCredit.isEmpty()) {
+            List<AccountDTO> accountDTOList = detailsCredit.stream()
+                    .filter(d -> d.getAccountId() != null)
+                    .map(d -> {
+                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        return accountDTO;
+                    })
+                    .collect(Collectors.toList());
+            transHeaderPrintDTO.setAccountCredit(accountDTOList);
         }
 
         transHeaderPrintDTO.setDescription(arTransHeader.getDescription());
@@ -1180,18 +1202,7 @@ public class GlTransHeaderService {
                 .map(GlTransDetails::getLocalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        Long accountIdCredit = 0L;
-        Long accountIdDebit = 0L;
-
-        if (!detailsCredit.isEmpty()) {
-            accountIdCredit = detailsCredit.get(0).getAccountId();
-        }
-
-        if (!detailsDebit.isEmpty()) {
-            accountIdDebit = detailsDebit.get(0).getAccountId();
-        }
-
-        List<Long> accountIds = List.of(accountIdDebit, accountIdCredit);
+        List<Long> accountIds = details.stream().map(GlTransDetails::getAccountId).filter(Objects::nonNull).distinct().collect(Collectors.toList());
 
         List<AccountDTO> accountDTOS = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         Map<Long, AccountDTO> accountDTOMap = accountDTOS.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
@@ -1201,12 +1212,26 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setDocumentNumber(Objects.requireNonNull(glTransHeader.getDocumentNumber()));
         transHeaderPrintDTO.setDocDate(Objects.requireNonNull(glTransHeader.getDocDate()));
 
-        if (!accountIdDebit.equals(0L) && accountDTOMap.containsKey(accountIdDebit)) {
-            transHeaderPrintDTO.setAccountDebit(accountDTOMap.get(accountIdDebit));
+        if (!detailsDebit.isEmpty()) {
+            List<AccountDTO> accountDTOList = detailsDebit.stream()
+                    .filter(d -> d.getAccountId() != null)
+                    .map(d -> {
+                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        return accountDTO;
+                    })
+                    .collect(Collectors.toList());
+            transHeaderPrintDTO.setAccountDebit(accountDTOList);
         }
 
-        if (!accountIdCredit.equals(0L) && accountDTOMap.containsKey(accountIdCredit)) {
-            transHeaderPrintDTO.setAccountCredit(accountDTOMap.get(accountIdCredit));
+        if (!detailsCredit.isEmpty()) {
+            List<AccountDTO> accountDTOList = detailsCredit.stream()
+                    .filter(d -> d.getAccountId() != null)
+                    .map(d -> {
+                        AccountDTO accountDTO = accountDTOMap.get(d.getAccountId());
+                        return accountDTO;
+                    })
+                    .collect(Collectors.toList());
+            transHeaderPrintDTO.setAccountCredit(accountDTOList);
         }
 
         transHeaderPrintDTO.setDescription(glTransHeader.getDescription());
