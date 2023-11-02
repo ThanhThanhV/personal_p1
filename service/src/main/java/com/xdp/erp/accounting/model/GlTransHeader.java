@@ -168,7 +168,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatId(request.getPrintFormatId())
                 .editFromId(request.getEditFromId())
                 .build();
-
     }
 
     public GlTransHeaderDTO toDTO(){
