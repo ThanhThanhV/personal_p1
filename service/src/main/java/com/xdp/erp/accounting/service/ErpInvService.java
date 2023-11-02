@@ -19,9 +19,9 @@ import java.util.*;
 @Log4j2
 public class ErpInvService {
 
-    @Value("${nspace.service.inv.url}")
+    @Value("${nspace.service.inv-service.url}")
     public String InvServiceURL;
-    @Value("${nspace.service.inv.key}")
+    @Value("${nspace.service.inv-service.key}")
     public String InvServiceKey;
 
     public void poHistoryFromAP(Long cid, String uid, List<PoIrHisDTO> poIrHisDTOList) {
