@@ -1154,6 +1154,17 @@ public class GlTransHeaderService {
             transHeaderPrintDTO.setAccountCredit(accountDTOList);
         }
 
+        if (arTransHeader.getCustomerId() != null) {
+                List<CustomerDTO> customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, Set.of(arTransHeader.getCustomerId()));
+            transHeaderPrintDTO.setVendorId(arTransHeader.getCustomerId());
+
+            if (!customerDTOS.isEmpty()) {
+                CustomerDTO customerDTO = customerDTOS.get(0);
+                transHeaderPrintDTO.setVendorName(customerDTO.getCustomerName());
+                transHeaderPrintDTO.setAddress(customerDTO.getAddress1());
+            }
+        }
+
         transHeaderPrintDTO.setDescription(arTransHeader.getDescription());
         transHeaderPrintDTO.setSumPaymentBase(sumPaymentBase);
         transHeaderPrintDTO.setSumPaymentLocal(sumPaymentLocal);
