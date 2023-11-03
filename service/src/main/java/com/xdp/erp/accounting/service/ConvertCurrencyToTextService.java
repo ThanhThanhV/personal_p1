@@ -46,7 +46,7 @@ public class ConvertCurrencyToTextService {
         }
 
         if (tensUnits > 0) {
-            if (tensUnits < 10 && !isEqual) {
+            if (tensUnits < 10 && String.valueOf(number).length() > 1 && !isEqual) {
                 words += " " + unitsSpecial[1] + " " + numbersStrMap.get(tensUnits);
             } else {
                 int tens = tensUnits / 10;
@@ -126,7 +126,7 @@ public class ConvertCurrencyToTextService {
     }
 
     public static void main(String[] args) {
-        Double amount = 131567.89;
+        Double amount = 1567.89;
         String currency = "VND";
 
         String text = convertMoneyToString(amount, currency);
