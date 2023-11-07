@@ -6,130 +6,96 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.Map;
 
+
 @Service
 @Log4j2
 public class ConvertCurrencyToTextService {
 
-    private static final Map<Integer, String> numbersStrMap = new HashMap<>();
-    private static final String[] tensUnitsSpecial = {
-            "", "mười", "hai mươi", "ba mươi", "bốn mươi", "năm mươi", "sáu mươi", "bảy mươi", "tám mươi", "chín mươi"
-    };
-    private static final String[] unitValues = {
-            "", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ"
-    };
-    private static final String[] unitsSpecial = {
-            "không", "linh", "mươi", "không trăm", "trăm"
+    private static final String[] ones = {
+            "", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười",
+            "mười một", "mười hai", "mười ba", "mười bốn", "mười lăm", "mười sáu", "mười bảy", "mười tám", "mười chín"
     };
 
-    static {
-        numbersStrMap.put(0, "");
-        numbersStrMap.put(1, "một");
-        numbersStrMap.put(2, "hai");
-        numbersStrMap.put(3, "ba");
-        numbersStrMap.put(4, "bốn");
-        numbersStrMap.put(5, "năm");
-        numbersStrMap.put(6, "sáu");
-        numbersStrMap.put(7, "bảy");
-        numbersStrMap.put(8, "tám");
-        numbersStrMap.put(9, "chín");
-    }
+    private static final String[] tens = {
+            "", "", "hai mươi", "ba mươi", "bốn mươi", "năm mươi", "sáu mươi", "bảy mươi", "tám mươi", "chín mươi"
+    };
 
-    private static String convertThreeDigitNumberToWords(int number, boolean isEqual) {
-        String words = "";
+    private static final String[] thousands = {"", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ", "tỷ tỷ"};
 
-        int hundreds = number / 100;
-        int tensUnits = number % 100;
-
-        if (hundreds > 0) {
-            isEqual = false;
-            words += numbersStrMap.get(hundreds) + " " + unitsSpecial[4];
-        }
-
-        if (tensUnits > 0) {
-            if (tensUnits < 10 && String.valueOf(number).length() > 1 && !isEqual) {
-                words += " " + unitsSpecial[1] + " " + numbersStrMap.get(tensUnits);
-            } else {
-                int tens = tensUnits / 10;
-                int units = tensUnits % 10;
-                if (units == 1 && tens > 1) {
-                    words += " " + tensUnitsSpecial[tens] + " mốt";
-                } else if (units == 5 && tens > 0) {
-                    words += " " + tensUnitsSpecial[tens] + " lăm";
-                } else {
-                    words += " " + tensUnitsSpecial[tens] + " " + numbersStrMap.get(units);
-                }
-            }
-        }
-
-        return words.trim();
-    }
-
-    private static String convertNumberToWords(int number) {
+    public static String convertToWords(long number) {
         if (number == 0) {
-            return "không";
+            return "Không";
         }
 
-        String words = "";
-        int unitIndex = 0;
-        do {
-            int num = number % 1000;
-            if (num != 0) {
-                String numWords = convertThreeDigitNumberToWords(num, false);
-                words = numWords + " " + unitValues[unitIndex] + " " + words;
+        int i = 0;
+        StringBuilder words = new StringBuilder();
+
+        while (number > 0) {
+            if (number % 1000 != 0) {
+                words.insert(0, convertLessThanOneThousand(number % 1000) + " " + thousands[i] + " ");
             }
-            unitIndex++;
             number /= 1000;
-        } while (number > 0);
+            i++;
+        }
 
-        return words.trim();
+        String result = words.toString().substring(0, 1).toUpperCase() + words.toString().substring(1);
+
+        return result;
     }
 
-    private static String convertTwoDigitNumberToWords(int number) {
-        if (number == 0) {
-            return "không";
+    private static String convertLessThanOneThousand(long number) {
+        StringBuilder current;
+
+        if (number % 100 < 20) {
+            current = new StringBuilder(ones[(int) (number % 100)]);
+            number /= 100;
         } else {
-            return convertThreeDigitNumberToWords(number, true);
+            current = new StringBuilder(ones[(int) (number % 10)]);
+            number /= 10;
+
+            current.insert(0, tens[(int) (number % 10)] + " ");
+            number /= 10;
         }
+
+        if (number != 0) {
+            current.insert(0, ones[(int) number] + " trăm ");
+        }
+
+        return current.toString();
     }
+    public static String convertToWordsUSD(String amount) {
+        String[] amountPart = amount.split("\\.");
 
-    public static String convertMoneyToString(Double amount, String currency) {
-        if (amount == null) {
-            return "Không có số tiền";
-        }
+        long integerPart = Long.valueOf(amountPart[0]).longValue();
+        long decimalPart = Long.valueOf(amountPart.length == 2 ? amountPart[1] : "0").longValue();
 
-        String currencyString = "";
-        if ("USD".equals(currency.toUpperCase())) {
-            currencyString = "đô la Mỹ";
-        } else if ("VND".equals(currency.toUpperCase())) {
-            currencyString = "đồng";
-        } else {
-            currencyString = currency; // Sử dụng giá trị currency trực tiếp nếu không phải VND hoặc USD
-        }
+        String integerWords = convertToWords(integerPart);
+        String decimalWords = convertToWords(decimalPart);
 
-        int integerPart = (int) Math.floor(amount);
-        int decimalPart = (int) Math.round((amount - integerPart) * 100);
+        String result = integerWords.trim() + " đô la Mỹ";
 
-        String integerWords = convertNumberToWords(integerPart);
-        String decimalWords = convertTwoDigitNumberToWords(decimalPart);
-
-        String result = integerWords + " " + currencyString;
-        if (decimalPart != 0 && currency.equals("VND")) {
-            result += " phẩy " + decimalWords + " " + currencyString;
-        }
-        else if(decimalPart != 0 && currency.equals("USD")) {
-            result += " và " + decimalWords + " xu ";
-        }
+        if(decimalPart != 0) result += " và " + decimalWords + "xu ";
 
         result = result.substring(0, 1).toUpperCase() + result.substring(1);
 
         return result;
     }
 
-    public static void main(String[] args) {
-        Double amount = 1567.89;
-        String currency = "VND";
+    public String convertMoneyToString(String number, String currency) {
+        switch (currency) {
+            case "VND":
+                return convertToWords(Long.parseLong(number)).concat(" đồng");
+            case "USD":
+                return convertToWordsUSD(number);
+            default:
+                return null;
+        }
+    }
 
-        String text = convertMoneyToString(amount, currency);
+    public static void main(String[] args) {
+        String amount = "9120345679";
+
+        String text = convertToWords(Long.parseLong(amount));
         System.out.println("Số tiền bằng chữ: " + text);
     }
 }
