@@ -93,7 +93,7 @@ public class CountApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity convertMoneyToString(
-            @RequestParam(value = "money", defaultValue = "0") Double money,
+            @RequestParam(value = "money", defaultValue = "0") String money,
             @RequestParam(value = "currencyCode", defaultValue = "đồng") String currencyCode
     ){
         try {
