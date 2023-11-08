@@ -1069,6 +1069,7 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setSumReceiptLocal(sumReceiptLocal);
         transHeaderPrintDTO.setExchangeRate(apTransHeader.getExchangeRate());
         transHeaderPrintDTO.setCurrencyId(apTransHeader.getFromCurrencyId());
+        transHeaderPrintDTO.setPostingDate(apTransHeader.getPostingDate());
 
         return transHeaderPrintDTO;
     }
