@@ -168,6 +168,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer apDocType; //ar doc type 1: cong no phai thu, 2: khach hang tra truoc, 3: thu tien khach
 
+    @Column
+    private Boolean isOrderCost; // chi phí mua hàng
+
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
@@ -216,6 +219,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
+                .isOrderCost(request.getIsOrderCost())
                 .build();
     }
 
@@ -275,6 +279,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
+                .isOrderCost(request.getIsOrderCost())
                 .build();
     }
 
@@ -336,6 +341,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
+                .isOrderCost(request.getIsOrderCost())
                 .build();
     }
 }
