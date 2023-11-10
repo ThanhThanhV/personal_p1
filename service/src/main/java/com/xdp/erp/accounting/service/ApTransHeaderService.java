@@ -26,6 +26,7 @@ import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -271,6 +272,7 @@ public class ApTransHeaderService {
      **/
 
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
+        validateTaxApTransDetailsFromPo(cid, uid, request);
 //        valid(cid, request);
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class,
                 id));
@@ -648,6 +650,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
         validateTransactionRequest(cid, uid, request);
+        validateTaxApTransDetailsFromPo(cid, uid, request);
 
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, null);
@@ -852,9 +855,9 @@ public class ApTransHeaderService {
                 if (Objects.isNull(t.getAccountId())) {
                     throw new BusinessException(errorMessage("account_id_is_null"));
                 }
-    //                if (!accountIds.contains(t.getAccountId())) {
-    //                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-    //                }
+                //                if (!accountIds.contains(t.getAccountId())) {
+                //                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+                //                }
             });
         }
 
@@ -922,6 +925,44 @@ public class ApTransHeaderService {
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+    }
+
+    private void validateTaxApTransDetailsFromPo(Long cid, String uid, CreateApTransHeaderDTO request) {
+        if (request.getApDocType() != null && request.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
+            List<ApTransDetailDTO> details = request.getItems();
+
+            List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
+
+            Map<Long, TaxDTO> taxDTOMap = taxDTOs.stream()
+                    .collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
+
+            Map<Long, List<ApTransDetailDTO>> detailsGroupByTax = details.stream()
+                    .filter(apTransDetailDTO -> apTransDetailDTO.getTaxId() != null)
+                    .collect(Collectors.groupingBy(ApTransDetailDTO::getTaxId));
+
+            detailsGroupByTax.forEach((taxId, detailsOfTax) -> {
+
+                TaxDTO taxDTO = taxDTOMap.get(taxId);
+
+                BigDecimal listByIsTax =  detailsOfTax.stream()
+                        .filter(apTransDetailDTO -> apTransDetailDTO.getIsTax())
+                        .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .multiply(taxDTO.getRate())
+                        .divide(BigDecimal.valueOf(100))
+                        .setScale(0, RoundingMode.HALF_UP);
+
+                BigDecimal listByIsNotTax =  detailsOfTax.stream()
+                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax())
+                        .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .setScale(0, RoundingMode.HALF_UP);
+
+                if(!listByIsTax.equals(listByIsNotTax)) {
+                    throw new BusinessException("5000", "vat_amount_and_recorded_vat_amount_po_not_same", new Object[]{taxDTO.getTaxCode()});
+                }
+            });
         }
     }
 
@@ -1209,7 +1250,7 @@ public class ApTransHeaderService {
                      **/
                 }
 
-                if(apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
+                if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
                     List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
                     listApDetails.forEach(apTransDetails -> {
                         PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
