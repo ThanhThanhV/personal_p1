@@ -50,7 +50,7 @@ public class AssetDeprHeaderService {
     }
     public Page<AssetDeprHeaderDTO> search(Long cid, String uid, String search, Long fiscalYearId, Long periodId,  Pageable pageable) {
 
-        var headers = repo.search(cid, StringUtils.lowerCase(search), pageable);
+        var headers = repo.search(cid, StringUtils.lowerCase(search), fiscalYearId, periodId, pageable);
         var list = headers.getContent().stream().map(o -> o.toDTO()).collect(Collectors.toList());
         var details = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdInAndStatus(cid, list.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
         for (AssetDeprHeaderDTO item: list) {

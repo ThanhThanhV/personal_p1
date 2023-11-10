@@ -38,8 +38,8 @@ public class AssetDeprHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
 
             , @RequestParam(value = "search", defaultValue = "#") String search
-            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") Long fiscalYearId
-            , @RequestParam(value = "fromCurrencyIds", defaultValue = "0") Long periodId
+            , @RequestParam(value = "fiscalYearId", defaultValue = "0") Long fiscalYearId
+            , @RequestParam(value = "periodId", defaultValue = "0") Long periodId
             , Pageable pageable) {
         try{
             return ResponseUtils.handlerSuccess(service.search(cid, uid, processSearchString(search), fiscalYearId, periodId, pageable));
