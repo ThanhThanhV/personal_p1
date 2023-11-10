@@ -1528,7 +1528,6 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -1594,6 +1593,30 @@ public class ErpMdModuleService {
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
+    public PrintFormatLogDTO createPrintFormatLog(Long cid, String uid, PrintFormatLogDTO dto) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+        HttpEntity requestHttp = new HttpEntity<>(dto, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/print-format-log");
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<PrintFormatLogDTO>>() {
+        };
+
+        PrintFormatLogDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+
+        var body = response.getBody();
+
+        result = body.getData();
+
         return result;
     }
 

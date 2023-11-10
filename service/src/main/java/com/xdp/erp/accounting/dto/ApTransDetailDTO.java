@@ -85,6 +85,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long segment10 = 0L;
 
+    private BigDecimal taxAmount;
+
 
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
         return ApTransDetailDTO.builder()
@@ -128,6 +130,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .segment08(coElement.getSegment08())
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
+                .taxAmount(apTransDetails.getTaxAmount())
                 .build();
     }
 

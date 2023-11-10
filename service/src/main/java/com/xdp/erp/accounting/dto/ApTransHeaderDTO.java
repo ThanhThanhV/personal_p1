@@ -118,6 +118,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long version;
 
+    private Boolean isOrderCost;
+
     public static CreateGlTransHeader toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return CreateGlTransHeader.builder()
                 .transactionTypeId(request.getTransactionTypeId())

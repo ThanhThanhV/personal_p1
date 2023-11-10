@@ -204,6 +204,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.isPaymentBlock as isPaymentBlock " +
             ", i.taxCategory as taxCategory " +
             ", i.partnerIssueId as partnerIssueId " +
+            ", a.isOrderCost as isOrderCost " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +

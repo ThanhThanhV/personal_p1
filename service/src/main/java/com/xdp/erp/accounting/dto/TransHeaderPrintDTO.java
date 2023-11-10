@@ -8,6 +8,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -18,8 +19,8 @@ public class TransHeaderPrintDTO {
     private String documentNumber;
     private Long printFormatId;
     private String printFormat; // số
-    private AccountDTO accountDebit; // nợ
-    private AccountDTO accountCredit; // có
+    private List<AccountDTO> accountDebit; // nợ
+    private List<AccountDTO> accountCredit; // có
     private Long vendorId;
     private String vendorName;
     private String address;
@@ -31,4 +32,5 @@ public class TransHeaderPrintDTO {
     private BigDecimal sumReceiptBase; // nguyên đổi
     private BigDecimal exchangeRate;
     private Long currencyId;
+    private Date postingDate;
 }

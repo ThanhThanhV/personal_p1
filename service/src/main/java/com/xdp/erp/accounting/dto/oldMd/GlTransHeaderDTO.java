@@ -71,5 +71,6 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
 
     private Long printFormatId;
 
+    private String printFormatNumber;
 }
 
