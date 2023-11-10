@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
+
 
 @RestController
 @RequestMapping("asset-accounting")
@@ -53,10 +55,14 @@ public class AssetAccountingApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "assetStatus", defaultValue = "2") Integer assetStatus
-            , @RequestParam(value = "assetType", defaultValue = "-1") Integer assetType
+            , @RequestParam(value = "assetType", required = false) Integer assetType
+            , @RequestParam(value = "sobId", required = false) Long sobId
+            , @RequestParam(value = "depSituation", required = false) Boolean depSituation
+            , @RequestParam(value = "toStartDeprDate", required = false) Date toStartDeprDate
+
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType));
+            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

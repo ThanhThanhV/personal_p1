@@ -1522,4 +1522,79 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<UnitDTO> listUnitByIds(Long cid, String uid, List<Long> ids) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("ids", ids);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/unit/ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {
+        };
+
+        List<UnitDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
+    public List<SegmentValueDTO> listSegmentValueByIds(Long cid, String uid, List<Long> ids) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("ids", ids);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/segment-value/ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<SegmentValueDTO>>>() {
+        };
+
+        List<SegmentValueDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
+
+    public List<Map<String, Object>> listCompanyInfo(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/company/get-all?status=1");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
+
 }

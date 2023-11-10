@@ -1,17 +1,22 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
+import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
-import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import io.netty.util.Constant;
 import lombok.extern.log4j.Log4j2;
+import org.joda.time.DateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -23,11 +28,13 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 public class AssetAccountingService {
 
     private final AssetAccountingRepo repo;
+    private final AssetDeprDetailRepo assetDeprDetailRepo;
     private final ErpMdModuleService erpMdModuleService;
 
-    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService) {
+    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
+        this.assetDeprDetailRepo = assetDeprDetailRepo;
     }
 
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
@@ -37,16 +44,111 @@ public class AssetAccountingService {
         }
         return null;
     }
-    public List<AssetDTO> getAssetByStatus(Long cid, String uid, Integer assetStatus, Integer assetType) {
+    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, Integer assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate) {
         var assetAccountings = repo.findByCompanyIdAndAssetStatusAndStatus(cid, assetStatus, Constants.ENTITY_ACTIVE);
-        var ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
+        List<Long> ids = new ArrayList<>();
+        if (toStartDeprDate != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toStartDeprDate);
+            c.add(Calendar.DATE, 1);
+            var nexDay = c.getTime();
+            ids = assetAccountings.stream().filter(o -> o.getStartDeprDate().before(nexDay)).map(o -> o.getAssetId()).collect(Collectors.toList());
+        } else {
+            ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
+        }
 
         if (ids.size() > 0) {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
-            if (assetType != -1) {
-                assets = assets.stream().filter(o -> o.getAssetType() == assetType).collect(Collectors.toList());
+            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
+            if (assetType != null || depSituation != null || sobId != null) {
+                assets = assets.stream().filter(o ->
+                        (assetType == null || assetType == o.getAssetType())
+                        && (depSituation == null || depSituation == o.getDeprSituation())
+                        && (sobId == null || sobId.equals(o.getSobId()))
+                ).collect(Collectors.toList());
             }
-            return assets;
+            List<Long> unitIds = new ArrayList<>();
+            for (AssetDTO asset: assets) {
+                if (asset.getUnitId() != null && unitIds.contains(asset.getUnitId()) == false) {
+                    unitIds.add(asset.getUnitId());
+                }
+            }
+            List<UnitDTO> mapUnits = new ArrayList<>();
+            if (unitIds.size() > 0) {
+                mapUnits = erpMdModuleService.listUnitByIds(cid, uid, unitIds);
+            }
+
+            List<AssetDeprDetailDTO> list = new ArrayList<>();
+            Set<Long> accountIds = new HashSet<Long>();
+            List<AccountDTO> mapAccounts = new ArrayList<>();
+            List<Long> segmentValueIds = new ArrayList<>();
+            List<SegmentValueDTO> mapSegmentValues = new ArrayList<>();
+            for (AssetDTO asset: assets) {
+                var assetDeprDetail = assetDeprDetails.stream().filter(o -> o.getAssetId().equals(asset.getId())).collect(Collectors.toList());
+                var item = new AssetDeprDetailDTO();
+                item.setAssetId(asset.getId());
+                item.setAssetCode(asset.getAssetCode());
+                item.setAssetName(asset.getAssetName());
+                item.setQuantity(asset.getQuantity());
+                item.setSegmentValueId(asset.getSegment01() != null ? asset.getSegment01() : asset.getSegment02() != null ? asset.getSegment02() : asset.getSegment03() != null ? asset.getSegment03() : asset.getSegment04() != null ? asset.getSegment04() : asset.getSegment05() != null ? asset.getSegment05() : asset.getSegment06() != null ? asset.getSegment06() : asset.getSegment07());
+                item.setUnitId(asset.getUnitId());
+                item.setUsefulLife(asset.getUsefulLife());
+                item.setValueAccount(asset.getValueAccount());
+                item.setExpenseAccount(asset.getExpenseAccount());
+                if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
+                    accountIds.add(asset.getValueAccount());
+                }
+                if (asset.getExpenseAccount() != null && accountIds.contains(asset.getExpenseAccount()) == false) {
+                    accountIds.add(asset.getExpenseAccount());
+                }
+                if (item.getSegmentValueId() != null && segmentValueIds.contains(item.getSegmentValueId()) == false) {
+                    segmentValueIds.add(item.getSegmentValueId());
+                }
+
+                BigDecimal total = BigDecimal.ZERO;
+                for (AssetDeprDetail dt: assetDeprDetail) {
+                    total = total.add(dt.getDeprAmount());
+                }
+                item.setAccumulatedDepr(total);
+
+                var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
+                if (unit != null) {
+                    item.setUnitName(unit.getUnitName());
+                }
+
+                var assetAccounting = assetAccountings.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
+                if (assetAccounting != null) {
+                    item.setCurrentValue(assetAccounting.getCurrentValue());
+                    item.setStartDeprDate(assetAccounting.getStartDeprDate());
+                    item.setExpiredUl(assetAccounting.getExpiredUl());
+                }
+                list.add(item);
+            }
+            if (accountIds.size() > 0) {
+                mapAccounts = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+            }
+            if (segmentValueIds.size() > 0) {
+                mapSegmentValues = erpMdModuleService.listSegmentValueByIds(cid, uid, segmentValueIds);
+            }
+            if (mapAccounts.size() > 0) {
+                for (AssetDeprDetailDTO item: list) {
+                    var valueAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getValueAccount())).findFirst().orElse(null);
+                    if (valueAccount != null) {
+                        item.setValueAccountName(valueAccount.getAccountName());
+                        item.setValueAccountCode(valueAccount.getAccountCode());
+                    }
+                    var expenseAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getExpenseAccount())).findFirst().orElse(null);
+                    if (expenseAccount != null) {
+                        item.setExpenseAccountName(expenseAccount.getAccountName());
+                        item.setExpenseAccountCode(expenseAccount.getAccountCode());
+                    }
+                    var segmentValue = mapSegmentValues.stream().filter(o -> o.getId().equals(item.getSegmentValueId())).findFirst().orElse(null);
+                    if (segmentValue != null) {
+                        item.setSegmentValueName(segmentValue.getSegmentValueName());
+                    }
+                }
+            }
+            return list;
         }
         return new ArrayList<>();
     }
