@@ -6,11 +6,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
-@AllArgsConstructor
 @NoArgsConstructor
 public class AssetDeprHeaderDTO extends XDPBaseDTO {
     private Long id;
@@ -24,4 +25,22 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
     private Integer method;
     private Long sobId;
     private Long documentTypeId;
+    private BigDecimal deprAmount;
+
+    private List<AssetDeprDetailDTO> items;
+
+    public AssetDeprHeaderDTO(XDPBaseDTOBuilder<?, ?> b, Long id, Date docDate, Date postingDate, String documentNumber, Long periodId, Long fiscalYearId, String description, Integer deprType, Integer method, Long sobId, Long documentTypeId) {
+        super(b);
+        this.id = id;
+        this.docDate = docDate;
+        this.postingDate = postingDate;
+        this.documentNumber = documentNumber;
+        this.periodId = periodId;
+        this.fiscalYearId = fiscalYearId;
+        this.description = description;
+        this.deprType = deprType;
+        this.method = method;
+        this.sobId = sobId;
+        this.documentTypeId = documentTypeId;
+    }
 }

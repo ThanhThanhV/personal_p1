@@ -6,7 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.Date;
 
 @Data
 @SuperBuilder
@@ -20,5 +23,24 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private Integer sequence;
     private BigDecimal deprAmount = BigDecimal.ZERO;
     private Long segmentValueId;
+
+    private BigDecimal quantity;
+    private String assetCode;
+    private String assetName;
+    private Long unitId;
+    private String unitName;
+    private BigDecimal currentValue;
+    private Integer usefulLife;
+    private Integer expiredUl;
+    private Date startDeprDate;
+    private Long valueAccount;
+    private Long expenseAccount;
+    private BigDecimal accumulatedDepr;
+    private String valueAccountName;
+    private String expenseAccountName;
+    private String valueAccountCode;
+    private String expenseAccountCode;
+    private String segmentValueName;
+    private BigDecimal remainAmount;
 
 }

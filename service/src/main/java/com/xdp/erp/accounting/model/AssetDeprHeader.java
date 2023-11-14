@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
-import com.xdp.erp.accounting.request.CreateAssetDeprHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -49,7 +48,7 @@ public class AssetDeprHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long documentTypeId;
 
-    public static AssetDeprHeader of(Long cid, String uid, CreateAssetDeprHeader request){
+    public static AssetDeprHeader of(Long cid, String uid, AssetDeprHeaderDTO request){
         return AssetDeprHeader.builder()
 
                 .docDate(request.getDocDate())
@@ -93,26 +92,4 @@ public class AssetDeprHeader extends XDPBasePersistModel<Long> {
         return toDTO(this);
     }
 
-    public static AssetDeprHeaderDTO toDTOFromAssetDeprTransHeader(Long cid, String uid, CreateAssetDeprHeader request){
-
-        return AssetDeprHeaderDTO.builder()
-                .id(request.getId())
-                .status(request.getStatus())
-                .createBy(request.getCreateBy())
-                .updateBy(request.getUpdateBy())
-                .modifiedDate(request.getModifiedDate())
-                .createDate(request.getCreateDate())
-
-
-                .docDate(request.getDocDate())
-                .postingDate(request.getPostingDate())
-                .documentNumber(request.getDocumentNumber())
-                .periodId(request.getPeriodId())
-                .description(request.getDescription())
-                .deprType(request.getDeprType())
-                .method(request.getMethod())
-                .sobId(request.getSobId())
-                .documentTypeId(request.getDocumentTypeId())
-                .build();
-    }
 }

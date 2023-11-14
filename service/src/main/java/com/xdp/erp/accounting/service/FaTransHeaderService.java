@@ -415,16 +415,18 @@ public class FaTransHeaderService {
     }
 
     private void validateTransactionRequest(Long cid, String uid, CreateFaTransHeader request) {
-        if (Objects.isNull(request.getTransactionTypeId())) {
-            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
-        }
+        //        Phân bổ không require
+//        if (Objects.isNull(request.getTransactionTypeId())) {
+//            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+//        }
         if (Objects.isNull(request.getAssetId())) {
             throw new BusinessException(errorMessage("asset_id_is_null"));
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
             var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> o.getId() != request.getId() && (o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v() || o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v())).collect(Collectors.toList());
             if (existAssetsWaitingApproveOrDraf.size() > 0) {
-                throw new BusinessException(errorMessage("approve_another_transaction_asset"));
+                var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
+                throw new BusinessException(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
             }
             if (request.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
                 var exitAssetAcquisition = existAssets.stream().filter(o -> (o.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || o.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) && o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()).collect(Collectors.toList());
@@ -475,12 +477,14 @@ public class FaTransHeaderService {
         if (Objects.isNull(request.getModuleId())) {
             throw new BusinessException(errorMessage("module_id_is_null"));
         }
-        if (Objects.isNull(request.getFuncType())) {
-            throw new BusinessException(errorMessage("doc_type_is_null"));
-        }
+//        Phân bổ không require
+//        if (Objects.isNull(request.getFuncType())) {
+//            throw new BusinessException(errorMessage("doc_type_is_null"));
+//        }
         //postingType
         if (Objects.isNull(request.getPostingType())) {
-            throw new BusinessException(errorMessage("posting_type_is_null"));
+            //        Phân bổ không require
+//            throw new BusinessException(errorMessage("posting_type_is_null"));
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
