@@ -30,6 +30,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 
 @Service
 @Transactional
@@ -1251,18 +1252,21 @@ public class ApTransHeaderService {
                 if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
                     List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
                     listApDetails.forEach(apTransDetails -> {
-                        PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
-                        poIrHisDTO.setApDetailsId(apTransDetails.getId());
-                        poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
-                        poIrHisDTO.setPoHeaderId(apTransDetails.getPurchaseOrderId());
-                        poIrHisDTO.setApQuantity(apTransDetails.getQuantity() == null ? 0 : apTransDetails.getQuantity());
-                        poIrHisDTO.setApLocalAmount(apTransDetails.getLocalAmount() == null ? BigDecimal.ZERO : apTransDetails.getLocalAmount());
-                        poIrHisDTO.setApBaseAmount(apTransDetails.getBaseAmount() == null ? BigDecimal.ZERO : apTransDetails.getBaseAmount());
-                        poIrHisDTO.setTax(apTransDetails.getTaxId());
-                        poIrHisDTO.setApDocType(apTransHeader.getApDocType());
-                        poIrHisDTO.setRecordType(apTransDetails.getRecordType());
-                        poIrHisDTO.setCurrency(apTransHeader.getFromCurrencyId());
-                        poIrHisDTOList.add(poIrHisDTO);
+                        if(apTransDetails.getPurchaseOrderId() != null) {
+                            PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
+                            poIrHisDTO.setApDetailsId(apTransDetails.getId());
+                            poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
+                            poIrHisDTO.setPoHeaderId(apTransDetails.getPurchaseOrderId());
+                            poIrHisDTO.setApQuantity(apTransDetails.getQuantity() == null ? 0 : apTransDetails.getQuantity());
+                            poIrHisDTO.setApLocalAmount(apTransDetails.getLocalAmount() == null ? BigDecimal.ZERO : apTransDetails.getLocalAmount());
+                            poIrHisDTO.setApBaseAmount(apTransDetails.getBaseAmount() == null ? BigDecimal.ZERO : apTransDetails.getBaseAmount());
+                            poIrHisDTO.setTax(apTransDetails.getTaxId());
+                            poIrHisDTO.setApDocType(apTransHeader.getApDocType());
+                            poIrHisDTO.setRecordType(apTransDetails.getRecordType());
+                            poIrHisDTO.setCurrency(apTransHeader.getFromCurrencyId());
+                            poIrHisDTO.setTaxAmount(apTransDetails.getTaxAmount());
+                            poIrHisDTOList.add(poIrHisDTO);
+                        }
                     });
                     erpInvService.poHistoryFromAP(cid, uid, poIrHisDTOList);
                 }
