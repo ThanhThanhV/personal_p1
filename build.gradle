@@ -62,6 +62,7 @@ subprojects {
             dependency "com.xdp:ns-kafka:${kafkaVersion}"
             dependency "com.xdp:ns-cache:${cacheVersion}"
             dependency "com.xdp.erp:gl-share:${erpGlShareVersion}"
+            dependency "com.xdp.erp:inv-share:${erpInvShareVersion}"
             dependency "com.esotericsoftware:kryo:${kryoVersion}"
 
             dependency "commons-lang:commons-lang:${commonsLangVersion}"

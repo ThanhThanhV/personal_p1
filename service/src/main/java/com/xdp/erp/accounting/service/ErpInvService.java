@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.PoIrHisDTO;
+import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
