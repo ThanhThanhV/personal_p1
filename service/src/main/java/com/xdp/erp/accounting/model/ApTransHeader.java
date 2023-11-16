@@ -171,6 +171,12 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Boolean isOrderCost; // chi phí mua hàng
 
+    @Column
+    private String printFormatNumber;
+
+    @Column
+    private Long printFormatId;
+
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
@@ -280,6 +286,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
                 .isOrderCost(request.getIsOrderCost())
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .build();
     }
 
@@ -342,6 +350,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
                 .isOrderCost(request.getIsOrderCost())
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .build();
     }
 }
