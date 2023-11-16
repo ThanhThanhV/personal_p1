@@ -134,6 +134,12 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long clearingHeaderId;
 
+    @Column
+    private String printFormatNumber;
+
+    @Column
+    private Long printFormatId;
+
 
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
@@ -234,6 +240,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .version(request.getVersion())
+                .printFormatNumber(request.printFormatNumber)
+                .printFormatId(request.printFormatId)
                 .build();
     }
 
@@ -293,6 +301,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .version(request.getVersion())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
+
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 

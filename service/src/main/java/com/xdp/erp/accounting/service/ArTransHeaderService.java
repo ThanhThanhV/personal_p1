@@ -180,6 +180,17 @@ public class ArTransHeaderService {
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
 
+        // create printFormatLog
+        if (request.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(obj.getId());
+            printFormatLogDTO.setPrintFormatId(request.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            obj.setPrintFormatNumber(printFormatLog.getFormat());
+        }
+
         obj = repo.save(obj);
 
         return obj.toDTO();

@@ -119,6 +119,10 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long version;
 
+    private String printFormatNumber;
+
+    private Long printFormatId;
+
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
         return CreateGlTransHeader.builder()
