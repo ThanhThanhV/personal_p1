@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
@@ -100,6 +101,25 @@ public class GlTransHeaderApi {
             , @RequestBody CreateGlTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/integrate")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Integrate with GL Transactions"
+            , description = "Integrate with GL Transactions"
+            , tags = { "GlTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity integrate(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateGlTransHeader request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -336,5 +356,23 @@ public class GlTransHeaderApi {
         }
     }
 
-
+    @GetMapping("/trans-print/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print for Gl Trans Ap"
+            , description = "Print for Gl Trans Ap"
+            , tags = { "GlTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity transPrintAP(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            ,@Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.transPrintFormat(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
