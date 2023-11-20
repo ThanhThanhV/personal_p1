@@ -30,6 +30,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 
 @Service
@@ -953,23 +954,38 @@ public class ApTransHeaderService {
                     .filter(apTransDetailDTO -> apTransDetailDTO.getTaxId() != null)
                     .collect(Collectors.groupingBy(ApTransDetailDTO::getTaxId));
 
+            List<Long> taxIds = details.stream()
+                    .map(ApTransDetailDTO::getTaxId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+
+            List<TaxCoaDTO> taxCoaDTOList = erpMdModuleService.listTaxCoaDTO(cid, uid, taxIds);
+            Map<Long, List<TaxCoaDTO>> taxCoaMapByTaxIds = taxCoaDTOList.stream()
+                    .collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
+
             detailsGroupByTax.forEach((taxId, detailsOfTax) -> {
 
                 TaxDTO taxDTO = taxDTOMap.get(taxId);
 
-                BigDecimal listByIsTax =  detailsOfTax.stream()
-                        .filter(apTransDetailDTO -> apTransDetailDTO.getIsTax())
+                Long taxCoaId = taxCoaMapByTaxIds.getOrDefault(taxId, Collections.emptyList())
+                        .stream()
+                        .findFirst()
+                        .map(TaxCoaDTO::getPurchaseAccountId)
+                        .orElse(null);
+
+                BigDecimal listByIsTax = detailsOfTax.stream()
+                        .filter(apTransDetailDTO -> apTransDetailDTO.getAccountId() != null && apTransDetailDTO.getAccountId().equals(taxCoaId))
                         .map(apTransDetailDTO -> apTransDetailDTO.getBaseAmount() != null ? apTransDetailDTO.getBaseAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
 
-                BigDecimal listByIsNotTax =  detailsOfTax.stream()
+                BigDecimal listByIsNotTax = detailsOfTax.stream()
                         .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax())
                         .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
 
-                if(!listByIsTax.equals(listByIsNotTax)) {
+                if (!listByIsTax.equals(listByIsNotTax)) {
                     throw new BusinessException("5000", "vat_amount_and_recorded_vat_amount_po_not_same", new Object[]{taxDTO.getTaxCode()});
                 }
             });
@@ -1263,7 +1279,7 @@ public class ApTransHeaderService {
                 if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
                     List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
                     listApDetails.forEach(apTransDetails -> {
-                        if(apTransDetails.getPurchaseOrderId() != null) {
+                        if (apTransDetails.getPurchaseOrderId() != null) {
                             PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
                             poIrHisDTO.setApDetailsId(apTransDetails.getId());
                             poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
