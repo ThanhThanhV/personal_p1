@@ -319,23 +319,27 @@ public class ApTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ApTransDetailDTO apItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (apItem.getLocalAmount() != null) {
-                    debit = debit.add(apItem.getLocalAmount());
-                }
-            } else {
-                if (apItem.getLocalAmount() != null) {
-                    credit = credit.add(apItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ApTransDetailDTO apItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (apItem.getLocalAmount() != null) {
+                        debit = debit.add(apItem.getLocalAmount());
+                    }
+                } else {
+                    if (apItem.getLocalAmount() != null) {
+                        credit = credit.add(apItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -921,21 +925,23 @@ public class ApTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ApTransDetailDTO apItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (apItem.getLocalAmount() != null) {
-                    debit = debit.add(apItem.getLocalAmount());
-                }
-            } else {
-                if (apItem.getLocalAmount() != null) {
-                    credit = credit.add(apItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ApTransDetailDTO apItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (apItem.getLocalAmount() != null) {
+                        debit = debit.add(apItem.getLocalAmount());
+                    }
+                } else {
+                    if (apItem.getLocalAmount() != null) {
+                        credit = credit.add(apItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
-//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
+
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
