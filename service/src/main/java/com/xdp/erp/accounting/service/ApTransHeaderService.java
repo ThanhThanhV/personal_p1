@@ -1993,9 +1993,19 @@ public class ApTransHeaderService {
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
+            Set<String> documentNumbers = listApDocument
+                    .stream()
+                    .map(ApTransHeader::getDocumentNumber)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
+            Map<String, List<GlTransHeader>> glTransHeadersMap = glTransHeaders.stream().collect(Collectors.groupingBy(GlTransHeader::getDocumentNumber));
+
             for (var apDocument : listApDocument) {
-                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
-                if (glDocument.isNew() == false) {
+                var glDocument = glTransHeadersMap.containsKey(apDocument.getDocumentNumber())
+                        ? glTransHeadersMap.get(apDocument.getDocumentNumber()).stream().findFirst().get()
+                        : null;
+                if (glDocument != null) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
                         List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
