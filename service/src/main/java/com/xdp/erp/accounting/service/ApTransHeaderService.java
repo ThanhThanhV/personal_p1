@@ -980,7 +980,7 @@ public class ApTransHeaderService {
                         .setScale(0, RoundingMode.HALF_UP);
 
                 BigDecimal listByIsNotTax = detailsOfTax.stream()
-                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax())
+                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax() && !apTransDetailDTO.getAccountId().equals(taxCoaId))
                         .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
