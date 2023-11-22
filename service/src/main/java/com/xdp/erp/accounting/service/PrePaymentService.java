@@ -175,6 +175,7 @@ public class PrePaymentService {
         List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid);
         for (PrePayment prePayment : prePayments) {
             List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p -> Objects.equals(p.getModuleId(), Constants.MODULE_ID.GL.v())
+                            && request.getFiscalYearId().equals(p.getFiscalYearId())
                             && (p.getStartDate().getMonth() >= (prePayment.getStartDate().getMonth()))
                             && (p.getEndDate().getMonth() <= (prePayment.getEndDate().getMonth())))
                     .collect(Collectors.toList());
