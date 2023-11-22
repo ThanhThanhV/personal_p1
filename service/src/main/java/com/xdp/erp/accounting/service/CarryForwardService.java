@@ -373,11 +373,11 @@ public class CarryForwardService {
                             detailReceiver.setStatus(Constants.ENTITY_ACTIVE);
                             if (totalLocalAmount.compareTo(BigDecimal.ZERO) > 0) {
                                 detailReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                                detailReceiver.setLocalAmount(totalLocalAmount.abs());
+                                detailReceiver.setLocalAmount(totalLocalAmount);
                                 detailReceiver.setTransactionAmount(detailReceiver.getLocalAmount().divide(createGlTransHeader.getExchangeRate()));
                             } else if (totalLocalAmount.compareTo(BigDecimal.ZERO) < 0) {
                                 detailReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                                detailReceiver.setLocalAmount(totalLocalAmount.abs());
+                                detailReceiver.setLocalAmount(totalLocalAmount);
                                 detailReceiver.setTransactionAmount(detailReceiver.getLocalAmount().divide(createGlTransHeader.getExchangeRate()));
                             }
                             detailReceiver.setAccountId(listItemInSeq.get(i).getAccountIdReceiver());
@@ -397,20 +397,26 @@ public class CarryForwardService {
                         detailSender.setStatus(Constants.ENTITY_ACTIVE);
                         if (totalLocalAmount.compareTo(BigDecimal.ZERO) > 0) {
                             detailSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                            detailSender.setLocalAmount(listItemInSeq.get(i).getLocalAmount().abs());
+                            detailSender.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
                             detailSender.setTransactionAmount(detailSender.getLocalAmount().divide(createGlTransHeader.getExchangeRate()));
                         } else if (totalLocalAmount.compareTo(BigDecimal.ZERO) < 0) {
                             detailSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                            detailSender.setLocalAmount(listItemInSeq.get(i).getLocalAmount().abs());
+                            detailSender.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
                             detailSender.setTransactionAmount(detailSender.getLocalAmount().divide(createGlTransHeader.getExchangeRate()));
                         }
                         detailSender.setAccountId(listItemInSeq.get(i).getAccountIdSender());
                         detailSender.setDescription(listItemInSeq.get(i).getDescription());
                         detailSender.setReferenceItemId(items.get(0).getId());
+
+                        if(detailSender.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            totalLocalAmount = totalLocalAmount.add(detailSender.getLocalAmount());
+                        }
+                        else totalLocalAmount = totalLocalAmount.subtract(detailSender.getLocalAmount());
+
                         items.add(detailSender);
                     }
                     createGlTransHeader.setItems(items);
-                    var resultGl = glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                    glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
                 }
             }
             else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
