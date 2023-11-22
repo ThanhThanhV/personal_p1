@@ -408,11 +408,6 @@ public class CarryForwardService {
                         detailSender.setDescription(listItemInSeq.get(i).getDescription());
                         detailSender.setReferenceItemId(items.get(0).getId());
 
-                        if(detailSender.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            totalLocalAmount = totalLocalAmount.add(detailSender.getLocalAmount());
-                        }
-                        else totalLocalAmount = totalLocalAmount.subtract(detailSender.getLocalAmount());
-
                         items.add(detailSender);
                     }
                     createGlTransHeader.setItems(items);
