@@ -326,4 +326,6 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("periodIds") List<Long> periodIds
             , @Param("accountIds") List<Long> accountIds
     );
+
+    List<ApTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 }

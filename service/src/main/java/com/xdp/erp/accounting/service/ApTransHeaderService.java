@@ -2054,11 +2054,11 @@ public class ApTransHeaderService {
                             }
 
                             if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
-                                var apDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                var apDocumentOther = repo.findAllByCompanyIdAndDocumentNumberAndStatus(
                                         cid,
                                         apDocument.getDocumentNumber(),
                                         Constants.ENTITY_ACTIVE
-                                ).orElse(new ApTransHeader());
+                                ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
                                     var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(
