@@ -62,6 +62,10 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private Long version;
 
+    private String printFormatNumber;
+
+    private Long printFormatId;
+
 
     public static ArDocumentDTO toDTOFromArTrans(ArTransHeaderDTO request){
         return ArDocumentDTO.builder()
@@ -91,6 +95,9 @@ public class ArDocumentDTO extends XDPBaseDTO {
                 .cancelStatus(request.getCancelStatus())
                 .isClearing(request.getIsClearing())
                 .version(request.getVersion())
+
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
 
                 .build();
     }

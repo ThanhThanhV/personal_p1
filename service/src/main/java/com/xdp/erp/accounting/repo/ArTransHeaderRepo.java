@@ -187,6 +187,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.taxId as taxId " +
             ", ath.arDocType as arDocType " +
             ", ath.status as status " +
+            ", ath.printFormatId as printFormatId " +
+            ", ath.printFormatNumber as printFormatNumber " +
             " from ArTransHeader ath " +
             " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
@@ -309,4 +311,5 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("accountIds") List<Long> accountIds
     );
 
+    List<ArTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 }

@@ -31,6 +31,8 @@ import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
+import com.xdp.erp.inv.share.dto.PoIrHisDTO;
+
 @Service
 @Transactional
 @Log4j2
@@ -129,6 +131,17 @@ public class ApTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        }
+
+        // create printFormatLog
+        if (request.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(obj.getId());
+            printFormatLogDTO.setPrintFormatId(request.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            obj.setPrintFormatNumber(printFormatLog.getFormat());
         }
 
         obj = repo.save(obj);
@@ -941,25 +954,38 @@ public class ApTransHeaderService {
                     .filter(apTransDetailDTO -> apTransDetailDTO.getTaxId() != null)
                     .collect(Collectors.groupingBy(ApTransDetailDTO::getTaxId));
 
+            List<Long> taxIds = details.stream()
+                    .map(ApTransDetailDTO::getTaxId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+
+            List<TaxCoaDTO> taxCoaDTOList = erpMdModuleService.listTaxCoaDTO(cid, uid, taxIds);
+            Map<Long, List<TaxCoaDTO>> taxCoaMapByTaxIds = taxCoaDTOList.stream()
+                    .collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
+
             detailsGroupByTax.forEach((taxId, detailsOfTax) -> {
 
                 TaxDTO taxDTO = taxDTOMap.get(taxId);
 
-                BigDecimal listByIsTax =  detailsOfTax.stream()
-                        .filter(apTransDetailDTO -> apTransDetailDTO.getIsTax())
-                        .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add)
-                        .multiply(taxDTO.getRate())
-                        .divide(BigDecimal.valueOf(100))
-                        .setScale(0, RoundingMode.HALF_UP);
+                Long taxCoaId = taxCoaMapByTaxIds.getOrDefault(taxId, Collections.emptyList())
+                        .stream()
+                        .findFirst()
+                        .map(TaxCoaDTO::getPurchaseAccountId)
+                        .orElse(null);
 
-                BigDecimal listByIsNotTax =  detailsOfTax.stream()
-                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax())
-                        .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
+                BigDecimal listByIsTax = detailsOfTax.stream()
+                        .filter(apTransDetailDTO -> apTransDetailDTO.getAccountId() != null && apTransDetailDTO.getAccountId().equals(taxCoaId))
+                        .map(apTransDetailDTO -> apTransDetailDTO.getLocalAmount() != null ? apTransDetailDTO.getLocalAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
 
-                if(!listByIsTax.equals(listByIsNotTax)) {
+                BigDecimal listByIsNotTax = detailsOfTax.stream()
+                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax() && !apTransDetailDTO.getAccountId().equals(taxCoaId))
+                        .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .setScale(0, RoundingMode.HALF_UP);
+
+                if (!listByIsTax.equals(listByIsNotTax)) {
                     throw new BusinessException("5000", "vat_amount_and_recorded_vat_amount_po_not_same", new Object[]{taxDTO.getTaxCode()});
                 }
             });
@@ -1253,18 +1279,21 @@ public class ApTransHeaderService {
                 if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
                     List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
                     listApDetails.forEach(apTransDetails -> {
-                        PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
-                        poIrHisDTO.setApDetailsId(apTransDetails.getId());
-                        poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
-                        poIrHisDTO.setPoHeaderId(apTransDetails.getPurchaseOrderId());
-                        poIrHisDTO.setApQuantity(apTransDetails.getQuantity() == null ? 0 : apTransDetails.getQuantity());
-                        poIrHisDTO.setApLocalAmount(apTransDetails.getLocalAmount() == null ? BigDecimal.ZERO : apTransDetails.getLocalAmount());
-                        poIrHisDTO.setApBaseAmount(apTransDetails.getBaseAmount() == null ? BigDecimal.ZERO : apTransDetails.getBaseAmount());
-                        poIrHisDTO.setTax(apTransDetails.getTaxId());
-                        poIrHisDTO.setApDocType(apTransHeader.getApDocType());
-                        poIrHisDTO.setRecordType(apTransDetails.getRecordType());
-                        poIrHisDTO.setCurrency(apTransHeader.getFromCurrencyId());
-                        poIrHisDTOList.add(poIrHisDTO);
+                        if (apTransDetails.getPurchaseOrderId() != null) {
+                            PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
+                            poIrHisDTO.setApDetailsId(apTransDetails.getId());
+                            poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
+                            poIrHisDTO.setPoHeaderId(apTransDetails.getPurchaseOrderId());
+                            poIrHisDTO.setApQuantity(apTransDetails.getQuantity() == null ? 0 : apTransDetails.getQuantity());
+                            poIrHisDTO.setApLocalAmount(apTransDetails.getLocalAmount() == null ? BigDecimal.ZERO : apTransDetails.getLocalAmount());
+                            poIrHisDTO.setApBaseAmount(apTransDetails.getBaseAmount() == null ? BigDecimal.ZERO : apTransDetails.getBaseAmount());
+                            poIrHisDTO.setTax(apTransDetails.getTaxId());
+                            poIrHisDTO.setApDocType(apTransHeader.getApDocType());
+                            poIrHisDTO.setRecordType(apTransDetails.getRecordType());
+                            poIrHisDTO.setCurrency(apTransHeader.getFromCurrencyId());
+                            poIrHisDTO.setTaxAmount(apTransDetails.getTaxAmount());
+                            poIrHisDTOList.add(poIrHisDTO);
+                        }
                     });
                     erpInvService.poHistoryFromAP(cid, uid, poIrHisDTOList);
                 }
@@ -1964,9 +1993,19 @@ public class ApTransHeaderService {
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
+            Set<String> documentNumbers = listApDocument
+                    .stream()
+                    .map(ApTransHeader::getDocumentNumber)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
+            Map<String, List<GlTransHeader>> glTransHeadersMap = glTransHeaders.stream().collect(Collectors.groupingBy(GlTransHeader::getDocumentNumber));
+
             for (var apDocument : listApDocument) {
-                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
-                if (glDocument.isNew() == false) {
+                var glDocument = glTransHeadersMap.containsKey(apDocument.getDocumentNumber())
+                        ? glTransHeadersMap.get(apDocument.getDocumentNumber()).stream().findFirst().get()
+                        : null;
+                if (glDocument != null) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
                         List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
@@ -2015,11 +2054,11 @@ public class ApTransHeaderService {
                             }
 
                             if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
-                                var apDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                var apDocumentOther = repo.findAllByCompanyIdAndDocumentNumberAndStatus(
                                         cid,
                                         apDocument.getDocumentNumber(),
                                         Constants.ENTITY_ACTIVE
-                                ).orElse(new ApTransHeader());
+                                ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
                                     var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(

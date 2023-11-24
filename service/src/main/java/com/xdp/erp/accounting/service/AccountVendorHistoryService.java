@@ -320,7 +320,7 @@ public class AccountVendorHistoryService {
                 }
 
                 for (var accVenHistory : listAccVenHistory) {
-                    if (vendorLine.equals(accVenHistory.getVendorId()) && accountLine.equals(accVenHistory.getAccountId())) {
+                    if (vendorLine != null && vendorLine.equals(accVenHistory.getVendorId()) && accountLine != null && accountLine.equals(accVenHistory.getAccountId())) {
                         debitAmount = debitAmount.add(accVenHistory.getDebitAmount());
                         creditAmount = creditAmount.add(accVenHistory.getCreditAmount());
                         sumDebitAmount = sumDebitAmount.add(accVenHistory.getDebitAmount());

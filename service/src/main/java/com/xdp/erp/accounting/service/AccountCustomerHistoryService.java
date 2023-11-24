@@ -359,7 +359,7 @@ public class AccountCustomerHistoryService {
                 }
 
                 for (var accCusHistory : listAccCusHistory) {
-                    if (customerLine.equals(accCusHistory.getCustomerId()) && accountLine.equals(accCusHistory.getAccountId())) {
+                    if (customerLine != null && customerLine.equals(accCusHistory.getCustomerId()) && accountLine != null && accountLine.equals(accCusHistory.getAccountId())) {
                         debitAmount = debitAmount.add(accCusHistory.getDebitAmount());
                         creditAmount = creditAmount.add(accCusHistory.getCreditAmount());
                         sumCreditAmount = sumCreditAmount.add(accCusHistory.getCreditAmount());

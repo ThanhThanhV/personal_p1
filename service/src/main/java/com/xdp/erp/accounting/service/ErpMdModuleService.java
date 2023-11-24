@@ -542,6 +542,28 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<TaxCoaDTO> listTaxCoaDTO(Long cid, String uid, List<Long> taxIds) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        HttpEntity requestHttp = new HttpEntity<>(taxIds, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/tax-coa/list");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<TaxCoaDTO>>>() {
+        };
+
+        List<TaxCoaDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
+
     //-------------------------------------------------Vendor-------------------------------------------------
     public List<VendorDTO> getAllVendorByCid(Long cid, String uid) {
         RestTemplate restTemplate = new RestTemplate();

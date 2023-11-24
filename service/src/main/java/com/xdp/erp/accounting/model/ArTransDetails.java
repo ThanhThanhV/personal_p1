@@ -95,6 +95,9 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Integer indexItem;
 
+    @Column
+    private String printFormatNumberHeader;
+
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
 
@@ -120,6 +123,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
 
     }
@@ -157,6 +161,7 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
     }
 
