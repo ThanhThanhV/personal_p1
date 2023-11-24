@@ -85,6 +85,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Long segment10 = 0L;
 
+    private String printFormatNumberHeader;
+
     public static ArTransDetailsDTO setSegment(ArTransDetails arTransDetails, CoElement coElement){
         return ArTransDetailsDTO.builder()
 
@@ -129,6 +131,8 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .segment08(coElement.getSegment08())
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
+
+                .printFormatNumberHeader(arTransDetails.getPrintFormatNumberHeader())
 
                 .build();
 
