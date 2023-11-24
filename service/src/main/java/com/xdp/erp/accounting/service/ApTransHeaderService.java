@@ -2665,7 +2665,10 @@ public class ApTransHeaderService {
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {
-                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                var glDocument = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberAndStatus(
+                        cid,
+                        apDocument.getDocumentNumber(),
+                        Constants.ENTITY_ACTIVE).stream().findFirst().orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
@@ -2715,11 +2718,11 @@ public class ApTransHeaderService {
                             }
 
                             if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
-                                var apDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                var apDocumentOther = repo.findAllByCompanyIdAndDocumentNumberAndStatus(
                                         cid,
                                         apDocument.getDocumentNumber(),
                                         Constants.ENTITY_ACTIVE
-                                ).orElse(new ApTransHeader());
+                                ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
                                     var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(

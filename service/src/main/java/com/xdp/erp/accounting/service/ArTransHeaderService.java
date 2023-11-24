@@ -2855,11 +2855,11 @@ public class ArTransHeaderService {
                             }
 
                             if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
-                                var arDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                var arDocumentOther = repo.findAllByCompanyIdAndDocumentNumberAndStatus(
                                         cid,
                                         arDocument.getDocumentNumber(),
                                         Constants.ENTITY_ACTIVE
-                                ).orElse(new ArTransHeader());
+                                ).stream().findFirst().orElse(new ArTransHeader());
 
                                 if (arDocumentOther.isNew() == false) {
                                     var arDetailsOther = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(
