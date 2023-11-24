@@ -1528,6 +1528,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
