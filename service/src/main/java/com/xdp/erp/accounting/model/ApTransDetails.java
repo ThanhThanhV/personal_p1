@@ -102,6 +102,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private BigDecimal taxAmount;
 
+    @Column
+    private String printFormatNumberHeader;
+
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
 
@@ -128,6 +131,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .quantity(request.getQuantity())
                 .taxAmount(request.getTaxAmount())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
 
     }
@@ -163,6 +167,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .purchaseOrderId(request.getPurchaseOrderId())
                 .purchaseOrderItemId(request.getPurchaseOrderItemId())
                 .taxAmount(request.taxAmount)
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
 
     }
