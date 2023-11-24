@@ -146,6 +146,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApproveDate())
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 }
