@@ -194,4 +194,6 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("status") int status);
 
     List<GlTransHeader> findAllByCompanyIdAndDocumentNumberInAndStatus(Long cid, Set<String> documentNumber, Integer status);
+
+    List<GlTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 }

@@ -2665,7 +2665,10 @@ public class ApTransHeaderService {
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {
-                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                var glDocument = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberAndStatus(
+                        cid,
+                        apDocument.getDocumentNumber(),
+                        Constants.ENTITY_ACTIVE).stream().findFirst().orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
