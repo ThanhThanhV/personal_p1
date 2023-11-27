@@ -48,6 +48,12 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Long referenceItemId;
 
+    @Column
+    private Long taxId;
+
+    @Column
+    private Boolean isTax;
+
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
         return GlTransDetailsDTO.builder()
                 .id(request.getId())
@@ -63,6 +69,8 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .referenceItemId(request.getReferenceItemId())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
                 .build();
     }
 
@@ -78,6 +86,8 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
                 .referenceItemId(request.getReferenceItemId())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
                 .build();
 
         object.setStatus(request.getStatus());
@@ -100,6 +110,8 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .localAmount(glTransDetails.getLocalAmount())
                 .description(glTransDetails.getDescription())
                 .referenceItemId(glTransDetails.getReferenceItemId())
+                .taxId(glTransDetails.getTaxId())
+                .isTax(glTransDetails.getIsTax())
 
 
                 .segment01(coElement.getSegment01())

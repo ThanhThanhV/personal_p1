@@ -65,6 +65,15 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.funcType as funcType " +
             ", th.printFormatId as printFormatId " +
             ", th.printFormatNumber as printFormatNumber " +
+            ", th.taxId as taxId " +
+            ", th.taxCal as taxCal " +
+            ", th.invoiceFormat as invoiceFormat " +
+            ", th.invoiceSign as invoiceSign " +
+            ", th.invoiceNumber as invoiceNumber " +
+            ", th.partnerId as partnerId " +
+            ", th.taxCategory as taxCategory " +
+            ", th.namePartner as namePartner " +
+            ", th.address as address " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
