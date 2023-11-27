@@ -106,6 +106,33 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long printFormatId;
 
+    @Column
+    private Long taxId;
+
+    @Column
+    private Boolean taxCal;
+
+    @Column
+    private String invoiceFormat;
+
+    @Column
+    private String invoiceSign;
+
+    @Column
+    private String invoiceNumber;
+
+    @Column
+    private Long partnerId;
+
+    @Column
+    private Long taxCategory;
+
+    @Column
+    private String namePartner;
+
+    @Column
+    private String address;
+
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
@@ -136,6 +163,15 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
                 .printFormatId(request.getPrintFormatId())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .invoiceFormat(request.getInvoiceFormat())
+                .invoiceSign(request.getInvoiceSign())
+                .invoiceNumber(request.getInvoiceNumber())
+                .partnerId(request.getPartnerId())
+                .taxCategory(request.getTaxCategory())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
                 .build();
     }
 
@@ -168,6 +204,15 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
                 .editFromId(request.getEditFromId())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .invoiceFormat(request.getInvoiceFormat())
+                .invoiceSign(request.getInvoiceSign())
+                .invoiceNumber(request.getInvoiceNumber())
+                .partnerId(request.getPartnerId())
+                .taxCategory(request.getTaxCategory())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
                 .build();
     }
 
@@ -207,6 +252,15 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .paymentMethod(request.getPaymentMethod())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .invoiceFormat(request.getInvoiceFormat())
+                .invoiceSign(request.getInvoiceSign())
+                .invoiceNumber(request.getInvoiceNumber())
+                .partnerId(request.getPartnerId())
+                .taxCategory(request.getTaxCategory())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
                 .build();
     }
 
