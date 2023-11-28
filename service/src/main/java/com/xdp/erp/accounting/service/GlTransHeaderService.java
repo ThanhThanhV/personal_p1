@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.GlTransPrepaymentDTO;
+import com.xdp.erp.accounting.dto.InvoiceDTO;
 import com.xdp.erp.accounting.dto.TransHeaderPrintDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
@@ -54,9 +55,13 @@ public class GlTransHeaderService {
 
     private final ArTransDetailsRepo arTransDetailsRepo;
 
+    private final InvoiceService invoiceService;
+
+    private final InvoiceRepo invoiceRepo;
+
     public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo,
                                 CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService,
-                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo) {
+                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -68,6 +73,8 @@ public class GlTransHeaderService {
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
+        this.invoiceService = invoiceService;
+        this.invoiceRepo = invoiceRepo;
     }
 
     /**
@@ -345,6 +352,31 @@ public class GlTransHeaderService {
             }
 
         }
+
+        var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, request.getId(), Constants.ENTITY_ACTIVE).orElse(new Invoice());
+
+        if (!invoice.isNew()) {
+            invoice.setInvoiceFormat(request.getInvoiceFormat());
+            invoice.setInvoiceNumber(request.getInvoiceNumber());
+            invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setPartnerIssueId(request.getPartnerIssueId());
+            invoice.setTaxCategory(request.getTaxCategory());
+            invoice.setUpdateBy(uid);
+            invoiceRepo.save(invoice);
+        } else {
+            invoice.setInvoiceFormat(request.getInvoiceFormat());
+            invoice.setInvoiceNumber(request.getInvoiceNumber());
+            invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setTransHeaderId(request.getId());
+            invoice.setPartnerIssueId(request.getPartnerIssueId());
+            invoice.setTaxCategory(request.getTaxCategory());
+            invoice.setCompanyId(cid);
+            invoice.setCreateBy(uid);
+            invoice.setUpdateBy(uid);
+            invoice.setStatus(Constants.ENTITY_ACTIVE);
+            invoiceRepo.save(invoice);
+        }
+
         obj.setFuncId(obj.getId());
         obj.setFuncType(Constants.FUNC_TYPE.gl.v());
         obj.setUpdateBy(uid);
@@ -400,6 +432,17 @@ public class GlTransHeaderService {
             }
         }
 
+        var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElse(new Invoice());
+
+        if(!invoice.isNew()) {
+            result.setInvoiceFormat(invoice.getInvoiceFormat());
+            result.setInvoiceSign(invoice.getInvoiceSign());
+            result.setInvoiceNumber(invoice.getInvoiceNumber());
+            result.setTaxCategory(invoice.getTaxCategory());
+            result.setPartnerIssueId(invoice.getPartnerIssueId());
+        }
+
+
         return result;
     }
 
@@ -442,6 +485,18 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
+
+        // invoice
+
+        var invoiceDTO = new InvoiceDTO();
+        invoiceDTO.setTransHeaderId(glTransHeader.getId());
+        invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+        invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
+        invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+        invoiceDTO.setTaxCategory(request.getTaxCategory());
+
+        invoiceService.create(cid, uid, invoiceDTO);
 
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {

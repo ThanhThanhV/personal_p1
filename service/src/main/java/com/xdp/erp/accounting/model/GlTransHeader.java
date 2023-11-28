@@ -113,21 +113,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private Boolean taxCal;
 
     @Column
-    private String invoiceFormat;
-
-    @Column
-    private String invoiceSign;
-
-    @Column
-    private String invoiceNumber;
-
-    @Column
-    private Long partnerId;
-
-    @Column
-    private Long taxCategory;
-
-    @Column
     private String namePartner;
 
     @Column
@@ -165,11 +150,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatId(request.getPrintFormatId())
                 .taxId(request.getTaxId())
                 .taxCal(request.getTaxCal())
-                .invoiceFormat(request.getInvoiceFormat())
-                .invoiceSign(request.getInvoiceSign())
-                .invoiceNumber(request.getInvoiceNumber())
-                .partnerId(request.getPartnerId())
-                .taxCategory(request.getTaxCategory())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .build();
@@ -206,11 +186,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .editFromId(request.getEditFromId())
                 .taxId(request.getTaxId())
                 .taxCal(request.getTaxCal())
-                .invoiceFormat(request.getInvoiceFormat())
-                .invoiceSign(request.getInvoiceSign())
-                .invoiceNumber(request.getInvoiceNumber())
-                .partnerId(request.getPartnerId())
-                .taxCategory(request.getTaxCategory())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .build();
@@ -254,11 +229,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatNumber(request.getPrintFormatNumber())
                 .taxId(request.getTaxId())
                 .taxCal(request.getTaxCal())
-                .invoiceFormat(request.getInvoiceFormat())
-                .invoiceSign(request.getInvoiceSign())
-                .invoiceNumber(request.getInvoiceNumber())
-                .partnerId(request.getPartnerId())
-                .taxCategory(request.getTaxCategory())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .build();
