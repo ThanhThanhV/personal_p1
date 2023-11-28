@@ -954,33 +954,18 @@ public class ApTransHeaderService {
                     .filter(apTransDetailDTO -> apTransDetailDTO.getTaxId() != null)
                     .collect(Collectors.groupingBy(ApTransDetailDTO::getTaxId));
 
-            List<Long> taxIds = details.stream()
-                    .map(ApTransDetailDTO::getTaxId)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toList());
-
-            List<TaxCoaDTO> taxCoaDTOList = erpMdModuleService.listTaxCoaDTO(cid, uid, taxIds);
-            Map<Long, List<TaxCoaDTO>> taxCoaMapByTaxIds = taxCoaDTOList.stream()
-                    .collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
-
             detailsGroupByTax.forEach((taxId, detailsOfTax) -> {
 
                 TaxDTO taxDTO = taxDTOMap.get(taxId);
 
-                Long taxCoaId = taxCoaMapByTaxIds.getOrDefault(taxId, Collections.emptyList())
-                        .stream()
-                        .findFirst()
-                        .map(TaxCoaDTO::getPurchaseAccountId)
-                        .orElse(null);
-
                 BigDecimal listByIsTax = detailsOfTax.stream()
-                        .filter(apTransDetailDTO -> apTransDetailDTO.getAccountId() != null && apTransDetailDTO.getAccountId().equals(taxCoaId))
+                        .filter(apTransDetailDTO -> apTransDetailDTO.getIsTax())
                         .map(apTransDetailDTO -> apTransDetailDTO.getLocalAmount() != null ? apTransDetailDTO.getLocalAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
 
                 BigDecimal listByIsNotTax = detailsOfTax.stream()
-                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax() && !apTransDetailDTO.getAccountId().equals(taxCoaId))
+                        .filter(apTransDetailDTO -> !apTransDetailDTO.getIsTax())
                         .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
