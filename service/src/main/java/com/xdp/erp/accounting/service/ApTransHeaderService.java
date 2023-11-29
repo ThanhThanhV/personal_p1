@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.inv.share.dto.PoPostingDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -1089,6 +1090,8 @@ public class ApTransHeaderService {
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
+
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
@@ -1096,12 +1099,21 @@ public class ApTransHeaderService {
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
                     itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
                     listGlDetails.add(itemGL);
+
+                    PoPostingDTO poPostingDTO = new PoPostingDTO();
+                    poPostingDTO.setAccountId(itemGL.getAccountId());
+                    poPostingDTO.setPoHeaderId(apToGlItem.getPurchaseOrderId());
+                    poPostingDTO.setPoDetailId(apToGlItem.getPurchaseOrderItemId());
+                    poPostingDTO.setRecordType(apToGlItem.getRecordType());
+                    poPostingDTO.setSrcApp(Constants.MODULE_ID.AP.v());
+                    poPostingDTOS.add(poPostingDTO);
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                erpInvService.poPosting(cid, uid, poPostingDTOS);
 
                 for (var apDetails : listApDetails) {
 
