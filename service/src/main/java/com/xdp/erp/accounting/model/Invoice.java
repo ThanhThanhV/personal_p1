@@ -42,10 +42,16 @@ public class Invoice extends XDPBasePersistModel<Long> {
     private Integer taxCategory;
     @Column
     private String type;
+    @Column
+    private Integer taxType;
+    @Column
+    private Date postingDate;
+    @Column
+    private Long srcApp;
 
 
 
-    public static Invoice of(Long cid, String uid, InvoiceDTO request){
+    public static Invoice of(InvoiceDTO request){
         return Invoice.builder()
 
                 .transHeaderId(request.getTransHeaderId())
@@ -55,6 +61,9 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .partnerIssueId(request.getPartnerIssueId())
                 .taxCategory(request.getTaxCategory())
                 .type(request.getType())
+                .taxType(request.getTaxType())
+                .postingDate(request.getPostingDate())
+                .srcApp(request.getSrcApp())
 
 
                 .build();
