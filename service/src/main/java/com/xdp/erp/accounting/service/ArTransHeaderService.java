@@ -612,6 +612,9 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
 
 
         var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
@@ -762,8 +765,11 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
 
-        var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        invoiceService.create(cid, uid, invoiceDTO);
         List<ArTransDetails> arTransDetailsList = new ArrayList<>();
 
         for (var item : request.getItems()) {

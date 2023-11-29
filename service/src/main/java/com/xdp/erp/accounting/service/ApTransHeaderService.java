@@ -676,8 +676,11 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setTaxCategory(request.getTaxCategory());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
 
-        var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        invoiceService.create(cid, uid, invoiceDTO);
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
@@ -1739,6 +1742,8 @@ public class ApTransHeaderService {
     }
 
     public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(Long cid, String uid, Date fromDate, Date toDate) {
+
+        var company = erpMdModuleService.listCompanyInfo(cid, uid);
 
         var result = new ArrayList<ListOfInvoiceDocumentsReportDTO>();
 
@@ -2820,8 +2825,11 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
 
-        var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        invoiceService.create(cid, uid, invoiceDTO);
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
 
