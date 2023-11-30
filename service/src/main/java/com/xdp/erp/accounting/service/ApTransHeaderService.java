@@ -1852,12 +1852,15 @@ public class ApTransHeaderService {
 
                             if (!isTax && itemDetail.getTaxId() != null) {
                                 revenueNonTax = revenueNonTax.add(localAmount);
+                                sumRevenueAmount = sumRevenueAmount.add(localAmount);
                             }
 
                             if (isTax && itemDetail.getTaxId() != null) {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                                sumGTGTAmount = sumGTGTAmount.add(localAmount);
                             }
                         }
+
                         resultLine.setRevenueNonTax(revenueNonTax);
                         resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
 
@@ -1908,9 +1911,11 @@ public class ApTransHeaderService {
 
                             if (!isTax && itemDetail.getTaxId() != null) {
                                 revenueNonTax = revenueNonTax.add(localAmount);
+                                sumRevenueAmount = sumRevenueAmount.add(localAmount);
                             }
                             if (isTax && itemDetail.getTaxId() != null) {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                                sumGTGTAmount = sumGTGTAmount.add(localAmount);
                             }
                         }
                         resultLine.setRevenueNonTax(revenueNonTax);
