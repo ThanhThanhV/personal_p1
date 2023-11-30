@@ -1749,12 +1749,14 @@ public class ApTransHeaderService {
 
         var listVendor = erpMdModuleService.listVendor(cid, uid);
 
-        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "1");
+        var listAccount = erpMdModuleService.getAllAccountByCid(cid);
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
         //remove account null in listTaxCoa
         listTaxCoa.removeIf(x -> x.getPurchaseAccountId() == null);
+
+        Map<Long, List<TaxCoaDTO>> listTaxCoasMap = listTaxCoa.stream().collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
 
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
@@ -1768,63 +1770,142 @@ public class ApTransHeaderService {
             listTaxCategory.add(taxCategory);
         }
 
-        var listDocument = repo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
+        var listDocumentInvoice = invoiceRepo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
 
-        if (listDocument.size() == 0) {
+       if (listDocumentInvoice.size() == 0) {
             throw new BusinessException(errorMessage("no_data_in_period"));
         }
 
-        for (var taxCategory : listTaxCategory) {
+        List<Long> tranHeaderIdOfAP = listDocumentInvoice
+                .stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.AP.v()))
+                .map(Invoice::getTransHeaderId)
+                .collect(Collectors.toList());
+        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfAP);
+        Map<Long, ApTransHeader> apTransHeaderMap = apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
-            var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
-            //sort listDocumentReport by invoiceDate then invoiceNumber
-            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
+        List<ApTransDetails> apTransDetailsList = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(cid, tranHeaderIdOfAP, Constants.ENTITY_ACTIVE);
+        Map<Long, List<ApTransDetails>> apTransDetailsListMap = apTransDetailsList.stream().collect(Collectors.groupingBy(ApTransDetails::getApTransHeaderId));
+
+
+
+        List<Long> tranHeaderIdOfGL = listDocumentInvoice
+                .stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.GL.v()))
+                .map(Invoice::getTransHeaderId)
+                .collect(Collectors.toList());
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfGL);
+        Map<Long, GlTransHeader> glTransHeaderMap = glTransHeaders.stream().collect(Collectors.toMap(GlTransHeader::getId, Function.identity()));
+
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(cid, tranHeaderIdOfGL, Constants.ENTITY_ACTIVE);
+        Map<Long, List<GlTransDetails>> glTransDetailsListMap = glTransDetailsList.stream().collect(Collectors.groupingBy(GlTransDetails::getGlTransHeaderId));
+
+        for (var taxCategory : listTaxCategory) {
+            var listDocumentReport = listDocumentInvoice.stream().filter(x -> x.getTaxCategory().equals(taxCategory)).collect(Collectors.toList());
+
             var level = 0;
             var sumRevenueAmount = BigDecimal.ZERO;
-
             var sumGTGTAmount = BigDecimal.ZERO;
 
-            for (var document : listDocumentReport) {
+            for(Invoice invoice : listDocumentInvoice) {
 
-                var vendor = listVendor.stream().filter(x -> x.getId().equals(document.get("vendorId"))).findFirst();
-
-                Long apTransHeaderId = Long.parseLong(document.get("apTransHeaderId").toString());
-
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+                if(!invoice.getTaxCategory().equals(taxCategory)) {
+                    continue;
+                }
 
                 var resultLine = new ListOfInvoiceDocumentsReportDTO();
+                if(invoice.getSrcApp().equals(Constants.MODULE_ID.GL.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
+                    GlTransHeader glTransHeader = glTransHeaderMap.get(invoice.getTransHeaderId());
+                    if(glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                        var listDetails = glTransDetailsListMap.get(invoice.getTransHeaderId());
+                        level++;
+                        resultLine.setLevel(level);
+                        resultLine.setTransHeaderId(glTransHeader.getId());
+                        resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
+                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
+                        resultLine.setInvoiceDate(glTransHeader.getDocDate());
 
-                level++;
-                resultLine.setLevel(level);
-                resultLine.setApTransHeaderId(apTransHeaderId);
-                resultLine.setDocumentNumber(document.get("documentNumber").toString());
-                if (document.get("invoiceNumber") != null) {
-                    resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
-                }
-                resultLine.setInvoiceDate((Date) document.get("invoiceDate"));
-                resultLine.setVendorId(Long.parseLong(document.get("vendorId").toString()));
-                resultLine.setSalesPersonName(vendor.get().getVendorName());
-                resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
-                if (document.get("noted") != null) {
-                    resultLine.setNoted(document.get("noted").toString());
-                }
-                resultLine.setTaxCategoryId(Integer.parseInt(document.get("taxCategoryId").toString()));
+                        if(invoice.getPartnerIssueId() != null) {
+                            var vendor = listVendor.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
+                            resultLine.setVendorId(invoice.getPartnerIssueId());
+                            resultLine.setSalesPersonName(vendor.get().getVendorName());
+                            resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                        };
+                        resultLine.setTaxCategoryId(invoice.getTaxCategory());
 
-                for (var itemDetail : listDetails) {
-                    var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
-                    if (revenueAccount.isPresent()) {
-                        resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().add(itemDetail.getLocalAmount()));
-                        sumRevenueAmount = sumRevenueAmount.add(itemDetail.getLocalAmount());
+                        BigDecimal revenueNonTax = BigDecimal.ZERO;
+                        BigDecimal gtgtHaveDeduct = BigDecimal.ZERO;
+                        for (var itemDetail : listDetails) {
+                            var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+                            if(!revenueAccount.isPresent() || itemDetail.getTaxId() == null) {
+                                continue;
+                            }
+
+                            Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
+                            BigDecimal localAmount = itemDetail.getLocalAmount();
+
+                            if(!isTax && itemDetail.getTaxId() != null) {
+                                revenueNonTax = revenueNonTax.add(localAmount);
+                            }
+
+                            if(isTax && itemDetail.getTaxId() != null) {
+                                gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                            }
+                        }
+                        resultLine.setRevenueNonTax(revenueNonTax);
+                        resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+
+                        result.add(resultLine);
                     }
+                }
+                else if(invoice.getSrcApp().equals(Constants.MODULE_ID.AP.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
+                    ApTransHeader apTransHeader = apTransHeaderMap.get(invoice.getTransHeaderId());
+                    if(apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                        var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
-                    var taxAccount = listTaxCoa.stream().filter(x -> x.getPurchaseAccountId().equals(itemDetail.getAccountId())).findFirst();
-                    if (taxAccount.isPresent()) {
-                        resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().add(itemDetail.getLocalAmount()));
-                        sumGTGTAmount = sumGTGTAmount.add(itemDetail.getLocalAmount());
+                        level++;
+                        resultLine.setLevel(level);
+                        resultLine.setTransHeaderId(apTransHeader.getId());
+                        resultLine.setDocumentNumber(apTransHeader.getDocumentNumber());
+                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
+                        resultLine.setInvoiceDate(apTransHeader.getDocDate());
+
+                        if(invoice.getPartnerIssueId() != null) {
+                            var vendor = listVendor.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
+                            resultLine.setVendorId(invoice.getPartnerIssueId());
+                            resultLine.setSalesPersonName(vendor.get().getVendorName());
+                            resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                        }
+                        else if(apTransHeader.getVendorId() != null) {
+                            var vendor = listVendor.stream().filter(x -> x.getId().equals(apTransHeader.getVendorId())).findFirst();
+                            resultLine.setVendorId(invoice.getPartnerIssueId());
+                            resultLine.setSalesPersonName(vendor.get().getVendorName());
+                            resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                        }
+                        resultLine.setTaxCategoryId(invoice.getTaxCategory());
+
+                        BigDecimal revenueNonTax = BigDecimal.ZERO;
+                        BigDecimal gtgtHaveDeduct = BigDecimal.ZERO;
+                        for (var itemDetail : listDetails) {
+                            var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+                            if(!revenueAccount.isPresent()) {
+                                continue;
+                            }
+
+                            Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
+                            BigDecimal localAmount = itemDetail.getLocalAmount();
+
+                            if(!isTax && itemDetail.getTaxId() != null) {
+                                revenueNonTax = revenueNonTax.add(localAmount);
+                            }
+                            if(isTax && itemDetail.getTaxId() != null) {
+                                gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                            }
+                        }
+                        resultLine.setRevenueNonTax(revenueNonTax);
+                        resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+
+                        result.add(resultLine);
                     }
                 }
-
-                result.add(resultLine);
             }
 
             if (listDocumentReport.size() == 0) {
@@ -1841,7 +1922,91 @@ public class ApTransHeaderService {
             result.add(resultLine);
         }
 
+
+//        var listDocument = repo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
+//
+//        if (listDocument.size() == 0) {
+//            throw new BusinessException(errorMessage("no_data_in_period"));
+//        }
+//
+//        for (var taxCategory : listTaxCategory) {
+//
+//            var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
+//            //sort listDocumentReport by invoiceDate then invoiceNumber
+//            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
+//            var level = 0;
+//            var sumRevenueAmount = BigDecimal.ZERO;
+//
+//            var sumGTGTAmount = BigDecimal.ZERO;
+//
+//            for (var document : listDocumentReport) {
+//
+//                var vendor = listVendor.stream().filter(x -> x.getId().equals(document.get("vendorId"))).findFirst();
+//
+//                Long apTransHeaderId = Long.parseLong(document.get("apTransHeaderId").toString());
+//
+//                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+//
+//                var resultLine = new ListOfInvoiceDocumentsReportDTO();
+//
+//                level++;
+//                resultLine.setLevel(level);
+//                resultLine.setApTransHeaderId(apTransHeaderId);
+//                resultLine.setDocumentNumber(document.get("documentNumber").toString());
+//                if (document.get("invoiceNumber") != null) {
+//                    resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
+//                }
+//                resultLine.setInvoiceDate((Date) document.get("invoiceDate"));
+//                resultLine.setVendorId(Long.parseLong(document.get("vendorId").toString()));
+//                resultLine.setSalesPersonName(vendor.get().getVendorName());
+//                resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+//                if (document.get("noted") != null) {
+//                    resultLine.setNoted(document.get("noted").toString());
+//                }
+//                resultLine.setTaxCategoryId(Integer.parseInt(document.get("taxCategoryId").toString()));
+//
+//                for (var itemDetail : listDetails) {
+//                    var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+//                    if (revenueAccount.isPresent()) {
+//                        resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().add(itemDetail.getLocalAmount()));
+//                        sumRevenueAmount = sumRevenueAmount.add(itemDetail.getLocalAmount());
+//                    }
+//
+//                    var taxAccount = listTaxCoa.stream().filter(x -> x.getPurchaseAccountId().equals(itemDetail.getAccountId())).findFirst();
+//                    if (taxAccount.isPresent()) {
+//                        resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().add(itemDetail.getLocalAmount()));
+//                        sumGTGTAmount = sumGTGTAmount.add(itemDetail.getLocalAmount());
+//                    }
+//                }
+//
+//                result.add(resultLine);
+//            }
+//
+//            if (listDocumentReport.size() == 0) {
+//                ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
+//                resultLine.setTaxCategoryId(taxCategory);
+//                result.add(resultLine);
+//            }
+//
+//            ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
+//            resultLine.setLevel(0);
+//            resultLine.setRevenueNonTax(sumRevenueAmount);
+//            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+//            resultLine.setTaxCategoryId(taxCategory);
+//            result.add(resultLine);
+//        }
+
         return result;
+    }
+
+    private Boolean isTax(Map<Long, List<TaxCoaDTO>> listTaxCoasMap, Long taxId, Long accountId) {
+        List<Long> accountPurchases =
+                listTaxCoasMap.containsKey(taxId) ?
+                        listTaxCoasMap.get(taxId)
+                                .stream()
+                                .map(TaxCoaDTO::getPurchaseAccountId).collect(Collectors.toList())
+                        : new ArrayList<>();
+        return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
     }
 
     public List<ApTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Date fromDate, Date toDate) {

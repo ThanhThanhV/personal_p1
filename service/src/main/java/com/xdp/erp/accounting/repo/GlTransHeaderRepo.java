@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -206,4 +207,6 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<GlTransHeader> findAllByCompanyIdAndDocumentNumberInAndStatus(Long cid, Set<String> documentNumber, Integer status);
 
     List<GlTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<GlTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }
