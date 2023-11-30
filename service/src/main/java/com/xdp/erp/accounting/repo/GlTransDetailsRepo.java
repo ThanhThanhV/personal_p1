@@ -39,4 +39,6 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("glTransHeaderId") Long glTransHeaderId,
             @Param("inactiveIds") ArrayList<Long> inactiveIds
     );
+
+    List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdInAndStatus(Long cid, List<Long> transactionHeaderIds, Integer status);
 }
