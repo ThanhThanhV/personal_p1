@@ -2106,10 +2106,11 @@ public class ArTransHeaderService {
                 result.add(resultLine);
             }
 
+
             SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
             resultLine.setLevel(0);
-            resultLine.setRevenueNonTax(sumRevenueAmount.multiply(BigDecimal.valueOf(-1)));
-            resultLine.setGtgtHaveDeducted(sumGTGTAmount.multiply(BigDecimal.valueOf(-1)));
+            resultLine.setRevenueNonTax(sumRevenueAmount);
+            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
             resultLine.setTaxId(taxId);
             result.add(resultLine);
         });
