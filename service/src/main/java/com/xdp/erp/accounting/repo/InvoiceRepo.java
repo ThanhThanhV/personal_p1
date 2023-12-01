@@ -31,7 +31,7 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
             " and (i.taxCategory in :listTaxCategory or 0 in :listTaxCategory) " +
             " and (i.srcApp in :srcApp or 0 in :srcApp) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate <= :toDate))")
+            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))")
     List<Invoice> listByApListOfDocumentReport(
             @Param("companyId") Long cid
             , @Param("fromDate") Date fromDate
@@ -44,7 +44,7 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
             " where i.companyId = :companyId " +
             " and (i.srcApp in :srcApp or 0 in :srcApp) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate <= :toDate))")
+            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))")
     List<Invoice> listByArListOfDocumentReport(
             @Param("companyId") Long cid
             , @Param("fromDate") Date fromDate
