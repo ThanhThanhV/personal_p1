@@ -2106,6 +2106,7 @@ public class ArTransHeaderService {
                 result.add(resultLine);
             }
 
+
             SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
             resultLine.setLevel(0);
             resultLine.setRevenueNonTax(sumRevenueAmount);
