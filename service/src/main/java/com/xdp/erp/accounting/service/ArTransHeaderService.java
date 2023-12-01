@@ -2019,7 +2019,7 @@ public class ArTransHeaderService {
                 else if(invoice.getSrcApp().equals(Constants.MODULE_ID.AR.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.output.v())) {
                     ArTransHeader arTransHeader = arTransHeaderMap.get(invoice.getTransHeaderId());
 
-                    if(arTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                    if(arTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL)
                             && arTransHeader.getTaxId() != null
                             && arTransHeader.getTaxId().equals(taxId)) {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
