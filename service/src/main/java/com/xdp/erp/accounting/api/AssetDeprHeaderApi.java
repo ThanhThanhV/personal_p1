@@ -65,6 +65,25 @@ public class AssetDeprHeaderApi {
         }
     }
 
+    @PutMapping("{id}")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create Asset depr header"
+            , description = "Create Asset depr header"
+            , tags = {"Asset depr header"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity update(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            , @RequestBody AssetDeprHeaderDTO payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Asset depr header by Id "
