@@ -326,7 +326,8 @@ public class GlTransHeaderService {
             }
 
         } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-
+            obj.setAddress(request.getAddress());
+            obj.setNamePartner(request.getNamePartner());
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
 
