@@ -214,7 +214,7 @@ public class GlTransHeaderService {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
 
-        if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+        if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
             MapperUtils.copyWithoutAudit(request, obj);
             //inactive items
             var inactiveIds = new ArrayList<Long>();
@@ -325,8 +325,9 @@ public class GlTransHeaderService {
                 }
             }
 
-        } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-
+        } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            obj.setAddress(request.getAddress());
+            obj.setNamePartner(request.getNamePartner());
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
 
