@@ -434,7 +434,7 @@ public class GlTransHeaderService {
 
         var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElse(new Invoice());
 
-        if(!invoice.isNew()) {
+        if (!invoice.isNew()) {
             result.setInvoiceFormat(invoice.getInvoiceFormat());
             result.setInvoiceSign(invoice.getInvoiceSign());
             result.setInvoiceNumber(invoice.getInvoiceNumber());
@@ -487,7 +487,7 @@ public class GlTransHeaderService {
         glTransHeader = repo.save(glTransHeader);
 
         // invoice
-        if(glTransHeader.getTaxId() != null) {
+        if (glTransHeader.getTaxId() != null) {
             List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
 
             Map<Long, TaxDTO> taxDTOMap = taxDTOs.stream()
@@ -647,8 +647,10 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) < 0)
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) < 0)
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
         }
@@ -1035,8 +1037,7 @@ public class GlTransHeaderService {
                 response = transPrintFormatAP(cid, uid, glTransHeader.getFuncId());
             } else if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.AR.v())) {
                 response = transPrintFormatAR(cid, uid, glTransHeader.getFuncId());
-            }
-            else {
+            } else {
                 response = transPrintFormatGL(cid, uid, glTransHeader.getId());
             }
 
@@ -1141,7 +1142,6 @@ public class GlTransHeaderService {
     }
 
     /**
-     *
      * @param accountId
      * @param details
      * @return
@@ -1222,7 +1222,7 @@ public class GlTransHeaderService {
         }
 
         if (arTransHeader.getCustomerId() != null) {
-                List<CustomerDTO> customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, Set.of(arTransHeader.getCustomerId()));
+            List<CustomerDTO> customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, Set.of(arTransHeader.getCustomerId()));
             transHeaderPrintDTO.setVendorId(arTransHeader.getCustomerId());
 
             if (!customerDTOS.isEmpty()) {
