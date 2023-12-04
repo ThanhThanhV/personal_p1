@@ -990,7 +990,7 @@ public class ApTransHeaderService {
                         .reduce(BigDecimal.ZERO, BigDecimal::add)
                         .setScale(0, RoundingMode.HALF_UP);
 
-                if (!amountIsTax.equals(amountIsNotTax) && !listByIsTax.isEmpty()) {
+                if (!amountIsTax.equals(amountIsNotTax) || listByIsTax.isEmpty()) {
                     throw new BusinessException("5000", "vat_amount_and_recorded_vat_amount_po_not_same", new Object[]{taxDTO.getTaxCode()});
                 }
             });
@@ -1904,7 +1904,7 @@ public class ApTransHeaderService {
                     }
                 } else if (invoice.getSrcApp().equals(Constants.MODULE_ID.AP.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
                     ApTransHeader apTransHeader = apTransHeaderMap.get(invoice.getTransHeaderId());
-                    if (apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL)) {
+                    if (apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
                         level++;
