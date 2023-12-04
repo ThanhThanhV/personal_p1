@@ -424,7 +424,7 @@ public class FaTransHeaderService {
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
             var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> o.getId() != request.getId() && (o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v() || o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v())).collect(Collectors.toList());
-            if (existAssetsWaitingApproveOrDraf.size() > 0) {
+            if (existAssetsWaitingApproveOrDraf.size() > 0 && request.getId() == null) {
                 var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
                 throw new BusinessException(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
             }

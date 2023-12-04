@@ -131,6 +131,17 @@ public class AssetDeprHeaderService {
         }
     }
 
+    public AssetDeprHeaderDTO update(Long cid, String uid, Long id, AssetDeprHeaderDTO request) throws Exception {
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(AssetDeprHeader.class, id));
+        if (!obj.isNew()) {
+            obj.setDocDate(request.getDocDate());
+            obj.setDescription(request.getDescription());
+            obj.setUpdateBy(uid);
+            obj = repo.save(obj);
+        }
+        return obj.toDTO();
+    }
+
     public AssetDeprHeaderDTO updateReference(Long cid, String uid, AssetDeprHeader obj, List<AssetDeprDetail> items, List<AssetDeprDetail> assetDeprDetails, List<AssetDeprDetailDTO> requestItems) {
         List<AssetDeprHistory> histories = new ArrayList<>();
         List<AssetAccounting> listAssetAccounting = new ArrayList<>();
