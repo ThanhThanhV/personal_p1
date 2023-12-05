@@ -1990,7 +1990,7 @@ public class ArTransHeaderService {
                                 Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
                                 BigDecimal localAmount = itemDetail.getLocalAmount();
 
-                                if(!glTransHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+                                if(glTransHeader.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
                                     localAmount = localAmount.negate();
                                 }
 
