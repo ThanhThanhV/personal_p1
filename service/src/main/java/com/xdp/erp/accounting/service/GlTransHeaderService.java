@@ -647,9 +647,9 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) < 0)
+                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) < 0)
+                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
