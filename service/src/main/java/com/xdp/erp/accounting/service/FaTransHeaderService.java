@@ -584,12 +584,12 @@ public class FaTransHeaderService {
         return obj.toDTO();
     }
 
-    private boolean hasCoElement(CoElementDTO coElementDTO) {
-        return hasValue(coElementDTO.getSegment01()) || hasValue(coElementDTO.getSegment02()) ||
-                hasValue(coElementDTO.getSegment03()) || hasValue(coElementDTO.getSegment04()) ||
-                hasValue(coElementDTO.getSegment05()) || hasValue(coElementDTO.getSegment06()) ||
-                hasValue(coElementDTO.getSegment07()) || hasValue(coElementDTO.getSegment08()) ||
-                hasValue(coElementDTO.getSegment09()) || hasValue(coElementDTO.getSegment10());
+    private boolean hasCoElement(CoElement coElement) {
+        return hasValue(coElement.getSegment01()) || hasValue(coElement.getSegment02()) ||
+                hasValue(coElement.getSegment03()) || hasValue(coElement.getSegment04()) ||
+                hasValue(coElement.getSegment05()) || hasValue(coElement.getSegment06()) ||
+                hasValue(coElement.getSegment07()) || hasValue(coElement.getSegment08()) ||
+                hasValue(coElement.getSegment09()) || hasValue(coElement.getSegment10());
     }
 
     private boolean hasValue(Long segment) {
@@ -979,8 +979,8 @@ public class FaTransHeaderService {
                 var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
                 var listAccountIdType1 = new ArrayList<Long>();
-                var listAccountIdType2 = new ArrayList<Long>();
-                var listAccountIdType3 = new ArrayList<Long>();
+//                var listAccountIdType2 = new ArrayList<Long>();
+//                var listAccountIdType3 = new ArrayList<Long>();
 
                 for (var accountDTO : listAccountByType) {
 
@@ -988,26 +988,42 @@ public class FaTransHeaderService {
                         listAccountIdType1.add(accountDTO.getId());
                     }
 
-                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                        listAccountIdType2.add(accountDTO.getId());
-                    }
-
-                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                        listAccountIdType3.add(accountDTO.getId());
-                    }
+//                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+//                        listAccountIdType2.add(accountDTO.getId());
+//                    }
+//
+//                    if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+//                        listAccountIdType3.add(accountDTO.getId());
+//                    }
 
                 }
+                List<Long> assetIds = new ArrayList<>();
+                assetIds.add(faTransHeader.getAssetId());
+                var asset = erpMdModuleService.getAssetById(cid, uid, faTransHeader.getAssetId());
                 for (FaTransDetails item: details) {
                     CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, item.toDTO());
                     CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                    if (asset != null) {
+                        coElement.setSegment01(asset.getSegment01());
+                        coElement.setSegment02(asset.getSegment02());
+                        coElement.setSegment03(asset.getSegment03());
+                        coElement.setSegment04(asset.getSegment04());
+                        coElement.setSegment05(asset.getSegment05());
+                        coElement.setSegment06(asset.getSegment06());
+                        coElement.setSegment07(asset.getSegment07());
+                        coElement.setSegment08(asset.getSegment08());
+                        coElement.setSegment09(asset.getSegment09());
+                        coElement.setSegment10(asset.getSegment10());
+                    }
 
                     coElement.setCompanyId(cid);
                     coElement.setCreateBy(uid);
                     coElement.setUpdateBy(uid);
                     coElement.setStatus(Constants.ENTITY_INACTIVE);
 
-                    if (hasCoElement(coElementDTO)) {
-                        if (listAccountIdType1.contains(item.getAccountId()) || listAccountIdType3.contains(item.getAccountId())) {
+                    if (hasCoElement(coElement)) {
+                        if (listAccountIdType1.contains(item.getAccountId())) {
                             coElement.setTransactionItemId(item.getId());
                             coe.add(coElement);
                         }
