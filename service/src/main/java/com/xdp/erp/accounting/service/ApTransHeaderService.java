@@ -1879,13 +1879,6 @@ public class ApTransHeaderService {
                             Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
                             BigDecimal localAmount = itemDetail.getLocalAmount();
 
-                            if(itemDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                                if(localAmount.compareTo(BigDecimal.ZERO) > 0) localAmount = BigDecimal.ZERO.subtract(localAmount);
-                            }
-                            else {
-                                if(localAmount.compareTo(BigDecimal.ZERO) < 0) localAmount = BigDecimal.ZERO.subtract(localAmount);
-                            }
-
                             if (!isTax && itemDetail.getTaxId() != null) {
                                 revenueNonTax = revenueNonTax.add(localAmount);
                                 sumRevenueAmount = sumRevenueAmount.add(localAmount);
