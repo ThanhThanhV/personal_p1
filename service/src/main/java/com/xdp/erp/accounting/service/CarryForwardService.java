@@ -453,35 +453,10 @@ public class CarryForwardService {
                 var listItems = carryForwardItemRepo.findByCompanyIdAndCarryForwardIdAndStatusOrderBySequenceAsc(cid, carryForward.getId(), Constants.ENTITY_ACTIVE);
 
                 if (listItems.size() > 0) {
-                    var createGlTransHeader = new CreateGlTransHeader();
-                    createGlTransHeader.setCreateBy(uid);
-                    createGlTransHeader.setUpdateBy(uid);
-                    createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-                    createGlTransHeader.setApprovedBy(uid);
-                    createGlTransHeader.setApprovedDate(new Date());
-                    createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-                    createGlTransHeader.setTransactionTypeId(carryForward.getTransactionTypeId());
-                    createGlTransHeader.setCurrencyId(carryForward.getCurrencyId());
-                    createGlTransHeader.setExchangeRate(baseExchangeRate.getExchangeRate());
-                    createGlTransHeader.setDocumentTypeId(carryForward.getDocumentTypeId());
-                    createGlTransHeader.setReferenceDocument(carryForward.getCarryForwardNumber());
-                    createGlTransHeader.setDocDate(carryForward.getDocDate());
-                    createGlTransHeader.setPostingDate(carryForward.getPostingDate());
-                    createGlTransHeader.setPeriodId(carryForward.getPeriodId());
-                    createGlTransHeader.setDescription(carryForward.getDescription());
-                    createGlTransHeader.setEditFromId(null);
-                    createGlTransHeader.setSobId(carryForward.getSobId());
-                    createGlTransHeader.setSalePersonId(salePersonDTO.getId());
-                    createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-                    createGlTransHeader.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
-                    createGlTransHeader.setFuncId(carryForward.getId());
-                    createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
-                    createGlTransHeader.setCurrencyId(baseExchangeRate.getFromCurrency());
-                    createGlTransHeader.setFiscalYearId(carryForward.getFiscalYearId());
-                    var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
-                    createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
-                    List<GlTransDetailsDTO> items = new ArrayList<>();
+                    Map<Integer, List<GlTransDetailsDTO>> listMapItems = new HashMap<>();
+
                     for (var item : listItems) {
+                        List<GlTransDetailsDTO> items = new ArrayList<>();
                         BigDecimal localAmount = item.getLocalAmount();
 
                         if (localAmount == null || localAmount.compareTo(BigDecimal.ZERO) == 0) {
@@ -493,7 +468,7 @@ public class CarryForwardService {
                         detailReceiver.setUpdateBy(uid);
                         detailReceiver.setStatus(Constants.ENTITY_ACTIVE);
                         detailReceiver.setLocalAmount(localAmount.abs());
-                        detailReceiver.setTransactionAmount(localAmount.divide(createGlTransHeader.getExchangeRate()));
+                        detailReceiver.setTransactionAmount(localAmount.divide(baseExchangeRate.getExchangeRate()));
                         detailReceiver.setDescription(item.getDescription());
                         detailReceiver.setReferenceItemId(item.getId());
                         var detailSend = new GlTransDetailsDTO();
@@ -501,31 +476,71 @@ public class CarryForwardService {
                         detailSend.setUpdateBy(uid);
                         detailSend.setStatus(Constants.ENTITY_ACTIVE);
                         detailSend.setLocalAmount(localAmount.abs());
-                        detailSend.setTransactionAmount(localAmount.divide(createGlTransHeader.getExchangeRate()));
+                        detailSend.setTransactionAmount(localAmount.divide(baseExchangeRate.getExchangeRate()));
                         detailSend.setDescription(item.getDescription());
                         detailSend.setReferenceItemId(item.getId());
 
 
                         if (localAmount.compareTo(BigDecimal.ZERO) > 0) {
-                            detailReceiver.setAccountId(item.getAccountIdReceiver());
+                            detailReceiver.setAccountId(item.getAccountIdSender());
                             detailReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                             items.add(detailReceiver);
 
-                            detailSend.setAccountId(item.getAccountIdSender());
+                            detailSend.setAccountId(item.getAccountIdReceiver());
                             detailSend.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                             items.add(detailSend);
                         } else {
-                            detailReceiver.setAccountId(item.getAccountIdReceiver());
+                            detailReceiver.setAccountId(item.getAccountIdSender());
                             detailReceiver.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                             items.add(detailReceiver);
 
-                            detailSend.setAccountId(item.getAccountIdSender());
+                            detailSend.setAccountId(item.getAccountIdReceiver());
                             detailSend.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                             items.add(detailSend);
                         }
+
+                        if(listMapItems.containsKey(item.getSequence())) {
+                            List<GlTransDetailsDTO> dtoList = listMapItems.get(item.getSequence());
+                            dtoList.addAll(items);
+                            listMapItems.put(item.getSequence(), dtoList);
+                        }
+                        else {
+                            listMapItems.put(item.getSequence(), items);
+                        }
                     }
-                    createGlTransHeader.setItems(items);
-                    glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+
+                    listMapItems.forEach((sequence, items) -> {
+                        var createGlTransHeader = new CreateGlTransHeader();
+                        createGlTransHeader.setCreateBy(uid);
+                        createGlTransHeader.setUpdateBy(uid);
+                        createGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+                        createGlTransHeader.setApprovedBy(uid);
+                        createGlTransHeader.setApprovedDate(new Date());
+                        createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                        createGlTransHeader.setTransactionTypeId(carryForward.getTransactionTypeId());
+                        createGlTransHeader.setCurrencyId(carryForward.getCurrencyId());
+                        createGlTransHeader.setExchangeRate(baseExchangeRate.getExchangeRate());
+                        createGlTransHeader.setDocumentTypeId(carryForward.getDocumentTypeId());
+                        createGlTransHeader.setReferenceDocument(carryForward.getCarryForwardNumber());
+                        createGlTransHeader.setDocDate(carryForward.getDocDate());
+                        createGlTransHeader.setPostingDate(carryForward.getPostingDate());
+                        createGlTransHeader.setPeriodId(carryForward.getPeriodId());
+                        createGlTransHeader.setDescription(carryForward.getDescription());
+                        createGlTransHeader.setEditFromId(null);
+                        createGlTransHeader.setSobId(carryForward.getSobId());
+                        createGlTransHeader.setSalePersonId(salePersonDTO.getId());
+                        createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+                        createGlTransHeader.setFuncType(Constants.FUNC_TYPE.carry_forward.v());
+                        createGlTransHeader.setFuncId(carryForward.getId());
+                        createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
+                        createGlTransHeader.setCurrencyId(baseExchangeRate.getFromCurrency());
+                        createGlTransHeader.setFiscalYearId(carryForward.getFiscalYearId());
+                        var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
+                        createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
+                        createGlTransHeader.setItems(items);
+                        glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                    });
+
                 } else {
                     throw new BusinessException(errorMessage("carryforward-item-not-found"));
                 }
