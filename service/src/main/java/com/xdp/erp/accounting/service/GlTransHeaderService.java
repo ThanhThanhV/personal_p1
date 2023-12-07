@@ -1324,5 +1324,18 @@ public class GlTransHeaderService {
 
         return transHeaderPrintDTO;
     }
+
+    public Boolean checkTaxInTransaction(Long cid, Long taxId) {
+        List<GlTransDetails> glTransHeaders = glTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
+        if(!glTransHeaders.isEmpty()) return true;
+
+        List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
+        if(!arTransDetails.isEmpty()) return true;
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
+        if(!apTransDetails.isEmpty()) return true;
+
+        return false;
+    }
 }
 

@@ -41,4 +41,6 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
     );
 
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdInAndStatus(Long cid, List<Long> transactionHeaderIds, Integer status);
+
+    List<GlTransDetails> findAllByCompanyIdAndStatusAndTaxId(Long cid, Integer status, Long taxId);
 }
