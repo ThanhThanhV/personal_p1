@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -372,6 +373,26 @@ public class GlTransHeaderApi {
     ){
         try {
             return ResponseUtils.handlerSuccess(service.transPrintFormat(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/check-tax/{taxId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Check Tax Transaction "
+            , description = "Check Tax Transaction"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkTaxInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable(value = "taxId") Long taxId
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.checkTaxInTransaction(cid, taxId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
