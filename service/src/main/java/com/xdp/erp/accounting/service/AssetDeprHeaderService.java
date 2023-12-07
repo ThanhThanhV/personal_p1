@@ -92,6 +92,7 @@ public class AssetDeprHeaderService {
             var headerReference = repo.findByCompanyIdAndIdInAndPeriodIdAndStatus(cid, assetDeprDetails.stream().map(o -> o.getAssetDeprHeaderId()).collect(Collectors.toList()), request.getPeriodId(), Constants.ENTITY_ACTIVE);
             var headerReferenceIds = headerReference.stream().map(o -> o.getId()).collect(Collectors.toList());
             List<AssetDeprDetail> items = new ArrayList<>();
+            BigDecimal total = BigDecimal.ZERO;
             for (AssetDeprDetailDTO item : request.getItems()) {
                 AssetDeprDetail _item = AssetDeprDetail.of(cid, uid, item);
                 var assetDeprDetail = assetDeprDetails.stream().filter(o -> o.getAssetId().equals(item.getAssetId()) && headerReferenceIds.contains(o.getAssetDeprHeaderId())).collect(Collectors.toList());
@@ -108,6 +109,7 @@ public class AssetDeprHeaderService {
                         deprAmount = deprAmount.subtract(dt.getDeprAmount());
                     }
                     _item.setDeprAmount(deprAmount);
+                    total = total.add(deprAmount);
                 }
                 _item.setSequence(sequence);
                 _item.setCompanyId(cid);
@@ -118,6 +120,10 @@ public class AssetDeprHeaderService {
                     continue;
                 }
                 items.add(_item);
+            }
+            if (total.compareTo(BigDecimal.ZERO) == 0) {
+                var period = erpMdModuleService.getPeriod(cid, uid, obj.getPeriodId());
+                throw new BusinessException(errorMessage("allocation_of_period_is_calculated", period.getPeriodName()));
             }
             List<AssetDeprDetail> detail = new ArrayList<>();
             if (items.size() > 0) {
