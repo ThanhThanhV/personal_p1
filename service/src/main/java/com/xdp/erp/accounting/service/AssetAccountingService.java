@@ -3,8 +3,10 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
+import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
+import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -29,12 +31,14 @@ public class AssetAccountingService {
 
     private final AssetAccountingRepo repo;
     private final AssetDeprDetailRepo assetDeprDetailRepo;
+    private final AssetDeprHeaderRepo assetDeprHeaderRepo;
     private final ErpMdModuleService erpMdModuleService;
 
-    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo) {
+    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
+        this.assetDeprHeaderRepo = assetDeprHeaderRepo;
     }
 
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
@@ -60,6 +64,27 @@ public class AssetAccountingService {
         if (ids.size() > 0) {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
             var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
+            List<Long> headerIds = new ArrayList<>();
+            for(AssetDeprDetail dt: assetDeprDetails) {
+                if (headerIds.contains(dt.getAssetDeprHeaderId()) == false) {
+                    headerIds.add(dt.getAssetDeprHeaderId());
+                }
+            }
+            List<AssetDeprHeader> assetDeprHeaders = new ArrayList<>();
+            if (headerIds.size() > 0) {
+                assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
+            }
+            List<Long> periodIds = new ArrayList<>();
+            for (AssetDeprHeader hd: assetDeprHeaders) {
+                if (hd.getPeriodId() != null && periodIds.contains(hd.getPeriodId()) == false) {
+                    periodIds.add(hd.getPeriodId());
+                }
+            }
+            List<PeriodDTO> periods = new ArrayList<>();
+            if (periodIds.size() > 0) {
+                periods = erpMdModuleService.listPeriodByIds(cid, uid, periodIds);
+            }
+
             if (assetType != null || depSituation != null || sobId != null) {
                 assets = assets.stream().filter(o ->
                         (assetType == null || assetType == o.getAssetType())
@@ -110,6 +135,17 @@ public class AssetAccountingService {
                     total = total.add(dt.getDeprAmount());
                 }
                 item.setAccumulatedDepr(total);
+                var maxdepr = assetDeprDetail.stream().max(Comparator.comparing(AssetDeprDetail::getSequence)).orElse(null);
+                if (maxdepr != null) {
+                    var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getId().equals(maxdepr.getAssetDeprHeaderId())).findFirst().orElse(null);
+
+                    if (assetDeprHeader != null) {
+                        var period = periods.stream().filter(o -> o.getId().equals(assetDeprHeader.getPeriodId())).findFirst().orElse(null);
+                        if (period != null) {
+                            item.setPeriodStartDate(period.getStartDate());
+                        }
+                    }
+                }
 
                 var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
                 if (unit != null) {
