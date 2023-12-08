@@ -43,4 +43,11 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdInAndStatus(Long cid, List<Long> transactionHeaderIds, Integer status);
 
     List<GlTransDetails> findAllByCompanyIdAndStatusAndTaxId(Long cid, Integer status, Long taxId);
+
+    @Query(value = "select count(*) " +
+            "from GlTransDetails t1 " +
+            "where t1.companyId = :cid " +
+            "and t1.accountId = :accountId"
+    )
+    Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
 }
