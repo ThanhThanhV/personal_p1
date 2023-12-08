@@ -188,6 +188,7 @@ public class AssetDeprHeaderService {
                 faItems.add(faTransItem1);
                 faItems.add(faTransItem2);
             }
+            createFaTranHeader.setFuncType(Constants.FUNC_TYPE.tool_allocation.v());
             createFaTranHeader.setItems(faItems);
             createFaTranHeaders.add(createFaTranHeader);
 

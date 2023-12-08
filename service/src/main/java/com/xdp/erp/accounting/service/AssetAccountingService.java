@@ -120,6 +120,7 @@ public class AssetAccountingService {
                 item.setUsefulLife(asset.getUsefulLife());
                 item.setValueAccount(asset.getValueAccount());
                 item.setExpenseAccount(asset.getExpenseAccount());
+                item.setAssetGroupId(asset.getAssetGroupId());
                 if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
                     accountIds.add(asset.getValueAccount());
                 }
