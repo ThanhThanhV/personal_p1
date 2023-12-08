@@ -397,4 +397,25 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PutMapping("/check-account/{transactionId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Check Tax Transaction "
+            , description = "Check Tax Transaction"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkAccountInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> taxIds
+            , @PathVariable("transactionId") Long transactionId
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.checkAccountInTransaction(cid, taxIds, transactionId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
