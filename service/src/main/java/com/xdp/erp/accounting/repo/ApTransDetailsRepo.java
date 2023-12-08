@@ -81,4 +81,17 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             "and t1.accountId = :accountId"
     )
     Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
+
+    @Query("select ap from ApTransDetails ap " +
+            "inner join ApTransHeader ah on " +
+            "ap.apTransHeaderId = ah.id where " +
+            "ap.companyId = :cid and " +
+            "ah.status = :status and " +
+            "ah.transactionTypeId = :transactionId and " +
+            "ap.accountId in :accountIds")
+    List<ApTransDetails> getByAccountIdAndTransactionId(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("transactionId") Long transactionId);
 }

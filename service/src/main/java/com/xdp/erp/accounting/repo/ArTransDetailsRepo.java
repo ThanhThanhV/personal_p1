@@ -78,4 +78,17 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             "and t1.accountId = :accountId"
     )
     Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
+
+    @Query("select ad from ArTransDetails ad " +
+            "inner join ArTransHeader ar on " +
+            "ad.arTransHeaderId = ar.id where " +
+            "ar.companyId = :cid and " +
+            "ar.status = :status and " +
+            "ar.transactionTypeId = :transactionId and " +
+            "ad.accountId in :accountIds")
+    List<ArTransDetails> getByAccountIdAndTransactionId(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("transactionId") Long transactionId);
 }

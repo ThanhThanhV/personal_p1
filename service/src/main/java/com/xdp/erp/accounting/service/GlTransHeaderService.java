@@ -1338,5 +1338,18 @@ public class GlTransHeaderService {
 
         return false;
     }
+
+    public Boolean checkAccountInTransaction(Long cid, List<Long> accountIds, Long transactionId) {
+        List<GlTransDetails> glTransHeaders = glTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
+        if(!glTransHeaders.isEmpty()) return true;
+
+        List<ArTransDetails> arTransDetails = arTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
+        if(!arTransDetails.isEmpty()) return true;
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
+        if(!apTransDetails.isEmpty()) return true;
+
+        return false;
+    }
 }
 
