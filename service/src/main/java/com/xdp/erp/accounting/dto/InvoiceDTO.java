@@ -8,6 +8,7 @@ import lombok.experimental.SuperBuilder;
 
 import javax.persistence.Column;
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Data
 @SuperBuilder
@@ -22,6 +23,9 @@ public class InvoiceDTO extends XDPBaseDTO {
     private Long partnerIssueId;
     private Integer taxCategory;
     private String type;
+    private Integer taxType;
+    private Date postingDate;
+    private Long srcApp;
 
 }
 

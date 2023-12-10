@@ -326,7 +326,8 @@ public class GlTransHeaderService {
             }
 
         } else if (obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || obj.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-
+            obj.setAddress(request.getAddress());
+            obj.setNamePartner(request.getNamePartner());
             obj.setReferenceDocument(request.getReferenceDocument());
             obj.setDescription(request.getDescription());
 
@@ -434,7 +435,7 @@ public class GlTransHeaderService {
 
         var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElse(new Invoice());
 
-        if(!invoice.isNew()) {
+        if (!invoice.isNew()) {
             result.setInvoiceFormat(invoice.getInvoiceFormat());
             result.setInvoiceSign(invoice.getInvoiceSign());
             result.setInvoiceNumber(invoice.getInvoiceNumber());
@@ -487,16 +488,26 @@ public class GlTransHeaderService {
         glTransHeader = repo.save(glTransHeader);
 
         // invoice
+        if (glTransHeader.getTaxId() != null) {
+            List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
 
-        var invoiceDTO = new InvoiceDTO();
-        invoiceDTO.setTransHeaderId(glTransHeader.getId());
-        invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
-        invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
-        invoiceDTO.setInvoiceSign(request.getInvoiceSign());
-        invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
-        invoiceDTO.setTaxCategory(request.getTaxCategory());
+            Map<Long, TaxDTO> taxDTOMap = taxDTOs.stream()
+                    .collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
 
-        invoiceService.create(cid, uid, invoiceDTO);
+            TaxDTO taxDTO = taxDTOMap.get(glTransHeader.getTaxId());
+
+            var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setTransHeaderId(glTransHeader.getId());
+            invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+            invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
+            invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+            invoiceDTO.setTaxCategory(request.getTaxCategory());
+            invoiceDTO.setTaxType(taxDTO.getTaxType());
+            invoiceDTO.setPostingDate(request.getPostingDate());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.GL.v());
+            invoiceService.create(cid, uid, invoiceDTO);
+        }
 
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
@@ -637,8 +648,10 @@ public class GlTransHeaderService {
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+                if (glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                if (glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
             }
 
         }
@@ -1025,8 +1038,7 @@ public class GlTransHeaderService {
                 response = transPrintFormatAP(cid, uid, glTransHeader.getFuncId());
             } else if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.AR.v())) {
                 response = transPrintFormatAR(cid, uid, glTransHeader.getFuncId());
-            }
-            else {
+            } else {
                 response = transPrintFormatGL(cid, uid, glTransHeader.getId());
             }
 
@@ -1131,7 +1143,6 @@ public class GlTransHeaderService {
     }
 
     /**
-     *
      * @param accountId
      * @param details
      * @return
@@ -1212,7 +1223,7 @@ public class GlTransHeaderService {
         }
 
         if (arTransHeader.getCustomerId() != null) {
-                List<CustomerDTO> customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, Set.of(arTransHeader.getCustomerId()));
+            List<CustomerDTO> customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, Set.of(arTransHeader.getCustomerId()));
             transHeaderPrintDTO.setVendorId(arTransHeader.getCustomerId());
 
             if (!customerDTOS.isEmpty()) {
@@ -1313,6 +1324,32 @@ public class GlTransHeaderService {
         transHeaderPrintDTO.setPostingDate(glTransHeader.getPostingDate());
 
         return transHeaderPrintDTO;
+    }
+
+    public Boolean checkTaxInTransaction(Long cid, Long taxId) {
+        List<GlTransDetails> glTransHeaders = glTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
+        if(!glTransHeaders.isEmpty()) return true;
+
+        List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
+        if(!arTransDetails.isEmpty()) return true;
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
+        if(!apTransDetails.isEmpty()) return true;
+
+        return false;
+    }
+
+    public Boolean checkAccountInTransaction(Long cid, List<Long> accountIds, Long transactionId) {
+        List<GlTransDetails> glTransHeaders = glTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
+        if(!glTransHeaders.isEmpty()) return true;
+
+        List<ArTransDetails> arTransDetails = arTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
+        if(!arTransDetails.isEmpty()) return true;
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
+        if(!apTransDetails.isEmpty()) return true;
+
+        return false;
     }
 }
 

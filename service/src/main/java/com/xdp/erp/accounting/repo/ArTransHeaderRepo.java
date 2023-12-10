@@ -312,4 +312,6 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     );
 
     List<ArTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<ArTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }

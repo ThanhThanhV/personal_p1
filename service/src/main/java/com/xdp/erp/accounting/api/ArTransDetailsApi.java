@@ -79,4 +79,23 @@ public class ArTransDetailsApi {
         }
     }
 
+    @GetMapping("/count-by-accountId")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Count Ar Trans Details by accountId "
+            , description = "Count Ar Trans Details by accountId, path param is accountId"
+            , tags = { "ArTransDetails" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity countByAccountId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "accountId") Long accountId){
+        try {
+            return ResponseUtils.handlerSuccess(service.countByAccountId(cid, accountId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

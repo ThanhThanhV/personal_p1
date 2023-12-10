@@ -32,16 +32,13 @@ public class  InvoiceService {
      * **/
 
     public InvoiceDTO create(Long cid, String uid, InvoiceDTO request) {
-//        valid(cid, request);
-
-        Invoice obj = Invoice.of(cid, uid, request);
+        Invoice obj = Invoice.of(request);
 
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
-
 
         return obj.toDTO();
     }

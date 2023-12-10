@@ -42,5 +42,7 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private String expenseAccountCode;
     private String segmentValueName;
     private BigDecimal remainAmount;
+    private Date periodStartDate;
+    private Long assetGroupId;
 
 }
