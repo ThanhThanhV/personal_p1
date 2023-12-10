@@ -1,7 +1,7 @@
 dbschema: erp_accounting_service
 applicationName: erp_accounting_service
-DB_HOST: 172.16.101.39
-DB_URL: jdbc:postgresql://172.16.101.39:5432/nspace?stringtype=unspecified
+DB_HOST: 172.16.101.43
+DB_URL: jdbc:postgresql://172.16.101.43:5432/nspace?stringtype=unspecified
 DB_USERNAME: xdp
 DB_PASSWORD: gjEyCJRruMz28kw96OWXy5JBN9pOROXT
 KAFKA_URL: 172.16.101.36:9092
