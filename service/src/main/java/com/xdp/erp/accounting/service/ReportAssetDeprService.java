@@ -90,7 +90,7 @@ public class ReportAssetDeprService {
                 dataAssetDepr.forEach(el -> {
                     if (el.get(PERIOD_KEY) != null ?
                             Integer.parseInt(el.get(PERIOD_KEY).toString()) == maxMonth : false) {
-                        BigDecimal accumulatedDepr = BigDecimal.valueOf(Long.parseLong(el.get(accumulated_depr_KEY).toString()));
+                        BigDecimal accumulatedDepr = BigDecimal.valueOf(Long.valueOf(String.valueOf(el.getOrDefault(accumulated_depr_KEY, "0"))));
                         mapAssetDepr.put(Long.parseLong(el.get(ID_KEY).toString()), accumulatedDepr);
                     }
                 });
