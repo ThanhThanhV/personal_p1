@@ -22,7 +22,7 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             "       ag.group_name as group_name, " +
             "       og.organization_name as organization_name, " +
             "       asa.current_value as current_value, " +
-            "       a.asset_status as asset_status," +
+            "       asa.asset_status as asset_status," +
             "       a.useful_life as useful_life," +
             "       asa.expired_ul as expired_ul, " +
             "       a.quantity as quantity, " +
