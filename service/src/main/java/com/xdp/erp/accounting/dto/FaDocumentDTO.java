@@ -43,6 +43,7 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private Long invoiceFormatId;
     private Integer cancelStatus;
     private Date startDeprDate;
+    private Long assetDeprHeaderId;
 
     public static FaDocumentDTO toDTOFromApTrans(FaTransHeaderDTO request){
         return FaDocumentDTO.builder()

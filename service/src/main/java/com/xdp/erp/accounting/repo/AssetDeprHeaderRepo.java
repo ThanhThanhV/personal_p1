@@ -18,6 +18,7 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
     Optional<AssetDeprHeader> findByCompanyIdAndId(Long cid, Long id);
     List<AssetDeprHeader> findByCompanyIdAndIdInAndPeriodIdAndStatus(Long cid, List<Long> id, Long periodId, Integer status);
     List<AssetDeprHeader> findByCompanyIdAndIdInAndStatus(Long cid, List<Long> id, Integer status);
+    List<AssetDeprHeader> findByCompanyIdAndDocumentNumberIn(Long cid, List<String> documentNumbers);
     List<AssetDeprHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
     Optional<AssetDeprHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);

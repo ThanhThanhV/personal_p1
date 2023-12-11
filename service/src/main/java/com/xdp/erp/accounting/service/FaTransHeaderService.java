@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.ApDocumentDTO;
-import com.xdp.erp.accounting.dto.FaDocumentDTO;
-import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
-import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -50,9 +47,10 @@ public class FaTransHeaderService {
 
     private final GlTransHeaderService glTransHeaderService;
     private final AssetAccountingRepo assetAccountingRepo;
+    private final AssetDeprHeaderRepo assetDeprHeaderRepo;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -62,6 +60,7 @@ public class FaTransHeaderService {
         this.createInvoiceFormatService = createInvoiceFormatService;
         this.glTransHeaderService = glTransHeaderService;
         this.assetAccountingRepo = assetAccountingRepo;
+        this.assetDeprHeaderRepo = assetDeprHeaderRepo;
     }
 
 
@@ -92,7 +91,7 @@ public class FaTransHeaderService {
             toPostingDate = c.getTime();
         }
 
-        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, pageable);
+        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, Constants.FUNC_TYPE.tool_allocation.v(), pageable);
 
         return result;
     }
@@ -150,7 +149,27 @@ public class FaTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listFaDocument.size());
 
-        final Page<FaDocumentDTO> result = new PageImpl<>(listFaDocument.subList(start, end), pageable, listFaDocument.size());
+        var activeList = listFaDocument.subList(start, end);
+        List<String> docNumbers = new ArrayList<>();
+        for (FaDocumentDTO item: activeList) {
+            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v()) {
+                docNumbers.add(item.getDocumentNumber());
+            }
+        }
+        List<AssetDeprHeader> assetDeprHeaders = new ArrayList<>();
+        if (docNumbers.size() > 0) {
+            assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, docNumbers);
+        }
+        for (FaDocumentDTO item: activeList) {
+            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v()) {
+                var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getDocumentNumber().equals(item.getDocumentNumber())).findFirst().orElse(null);
+                if (assetDeprHeader != null) {
+                    item.setAssetDeprHeaderId(assetDeprHeader.getId());
+                }
+            }
+        }
+
+        final Page<FaDocumentDTO> result = new PageImpl<>(activeList, pageable, listFaDocument.size());
 
         return result;
     }

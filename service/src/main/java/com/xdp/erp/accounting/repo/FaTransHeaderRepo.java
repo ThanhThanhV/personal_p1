@@ -61,7 +61,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.fiscalYearId as fiscalYearId  " +
             ", ath.cancelStatus as cancelStatus  " +
             ", ath.startDeprDate as startDeprDate  " +
+            ", adh.id as assetDeprHeaderId  " +
             " from FaTransHeader ath " +
+            " left join AssetDeprHeader adh on ath.documentNumber = adh.documentNumber and ath.funcType = :toolAllocationFuncType " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
@@ -83,6 +85,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             , @Param("toDocDate") Date toDocDate
             , @Param("fromPostingDate") Date fromPostingDate
             , @Param("toPostingDate") Date toPostingDate
+            , @Param("toolAllocationFuncType") Integer toolAllocationFuncType
             , Pageable pageable
     );
 
