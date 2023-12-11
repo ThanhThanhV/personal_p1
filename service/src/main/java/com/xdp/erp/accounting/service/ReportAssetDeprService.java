@@ -102,12 +102,14 @@ public class ReportAssetDeprService {
 
             for (ReportAssetDTO el : result) {
                 BigDecimal accumulatedDepr =  BigDecimal.ZERO;
-                BigDecimal residualValue = el.getCurrentValue().subtract(accumulatedDepr);
+                BigDecimal currValue = el.getCurrentValue() != null ? el.getCurrentValue() : BigDecimal.ZERO;
+                BigDecimal residualValue = currValue.subtract(accumulatedDepr);
+                el.setCurrentValue(currValue);
                 el.setAccDepreciation(accumulatedDepr);
                 el.setResidualValue(residualValue);
                 if (mapAssetDepr.get(el.getId()) != null) {
                     accumulatedDepr = mapAssetDepr.get(el.getId());
-                    residualValue = el.getCurrentValue().subtract(accumulatedDepr);
+                    residualValue = currValue.subtract(accumulatedDepr);
                     el.setAccDepreciation(accumulatedDepr);
                     el.setResidualValue(residualValue);
                 }
