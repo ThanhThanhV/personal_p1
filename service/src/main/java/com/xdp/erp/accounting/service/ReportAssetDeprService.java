@@ -39,7 +39,7 @@ public class ReportAssetDeprService {
         List<Long> branchIds = new ArrayList<>();
         List<Long> organizationIds = new ArrayList<>();
         List<Long> groupIds = new ArrayList<>();
-        List<String> lstAssetStatus = new ArrayList<>();
+        List<Integer> lstAssetStatus = new ArrayList<>();
         String assetType = "";
         if (payload.containsKey(BRANCH_IDS_KEY)) {
             branchIds = MapUtils.getLongs(payload, BRANCH_IDS_KEY, new ArrayList<>());
@@ -48,16 +48,19 @@ public class ReportAssetDeprService {
             organizationIds = MapUtils.getLongs(payload, ORGANIZATION_IDS_KEY, new ArrayList<>());
         }
         if (payload.containsKey(GROUP_IDS_KEY)) {
-            groupIds = MapUtils.getLongs(payload, GROUP_IDS_KEY, List.of(0L));
+            groupIds = MapUtils.getLongs(payload, GROUP_IDS_KEY, new ArrayList<>());
         }
         if (payload.containsKey(ASSET_STATUS_KEY)) {
-            lstAssetStatus = MapUtils.getObjectToList(payload, ASSET_STATUS_KEY);
+            lstAssetStatus = MapUtils.getIntegers(payload, ASSET_STATUS_KEY, new ArrayList<>());
         }
         if (payload.containsKey(ASSET_TYPE_KEY)) {
             assetType = MapUtils.getString(payload, ASSET_TYPE_KEY, "all");
         }
         if (lstAssetStatus.isEmpty()) {
-            lstAssetStatus.add(ALL_KEY);
+            lstAssetStatus.add(-1);
+        }
+        if (groupIds.isEmpty()) {
+            groupIds.add(0L);
         }
         List<Map<String, Object>> listOrg = mdService.getOrgByParents(cid, uid, branchIds);
         List<Long> orgIds = new ArrayList<>();
@@ -90,7 +93,7 @@ public class ReportAssetDeprService {
                 dataAssetDepr.forEach(el -> {
                     if (el.get(PERIOD_KEY) != null ?
                             Integer.parseInt(el.get(PERIOD_KEY).toString()) == maxMonth : false) {
-                        BigDecimal accumulatedDepr = BigDecimal.valueOf(Long.valueOf(String.valueOf(el.getOrDefault(accumulated_depr_KEY, "0"))));
+                        BigDecimal accumulatedDepr = BigDecimal.valueOf(Double.valueOf(String.valueOf(el.getOrDefault(accumulated_depr_KEY, "0"))));
                         mapAssetDepr.put(Long.parseLong(el.get(ID_KEY).toString()), accumulatedDepr);
                     }
                 });
