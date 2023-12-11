@@ -21,10 +21,10 @@ public class ReportAssetDTO {
     private BigDecimal currentValue;
     private Integer assetStatus;
     private Integer usefulLife;
-    private BigDecimal expiredUl;
-    private BigDecimal accDepreciation;
-    private BigDecimal residualValue;
-    private BigDecimal quantity;
+    private BigDecimal expiredUl = BigDecimal.ZERO;
+    private BigDecimal accDepreciation = BigDecimal.ZERO;
+    private BigDecimal residualValue = BigDecimal.ZERO;
+    private BigDecimal quantity = BigDecimal.ZERO;
     private Date startDeprDate;
     private Integer deprMethod;
 }
