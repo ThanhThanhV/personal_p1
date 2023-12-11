@@ -7,6 +7,7 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -1670,4 +1672,24 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<Map<String, Object>> getOrgByParents(Long cid, String uid, List<Long> ids) {
+        try {
+            URI uri = new URI(UserServiceURL + "/organization/get-by-parents");
+            HttpMethod method = HttpMethod.POST;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+            Map<String, Object> body = new HashMap<>();
+            if (!ids.isEmpty()) {
+                body.put("ids", ids);
+            }
+            HttpEntity request = new HttpEntity<>(body,headers);
+            ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>> responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+            };
+            ResponseEntity response = restTemplate.exchange(uri, method, request, responseType);
+            BaseResponse<List<Map<String, Object>>> resp = (BaseResponse<List<Map<String, Object>>>) response.getBody();
+            return resp.getData();
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage());
+        }
+    }
 }
