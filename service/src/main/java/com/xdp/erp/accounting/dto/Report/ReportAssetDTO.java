@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Date;
 
 @Data
 @Builder
@@ -23,5 +24,7 @@ public class ReportAssetDTO {
     private BigDecimal expiredUl;
     private BigDecimal accDepreciation;
     private BigDecimal residualValue;
+    private BigDecimal quantity;
+    private Date startDeprDate;
     private Integer deprMethod;
 }
