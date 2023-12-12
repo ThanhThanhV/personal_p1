@@ -27,8 +27,9 @@ public class OffSettingItemReport {
     private Long vendorId;
     private String description;
     private Date postingDate;
+    private Date documentDate;
 
-    public OffSettingItemReport(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, Long apTransHeaderId, String printFormatNumber, Long accountId, Long vendorId, String description, Date postingDate) {
+    public OffSettingItemReport(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, Long apTransHeaderId, String printFormatNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -44,5 +45,6 @@ public class OffSettingItemReport {
         this.vendorId = vendorId;
         this.description = description;
         this.postingDate = postingDate;
+        this.documentDate = documentDate;
     }
 }

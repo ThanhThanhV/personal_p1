@@ -440,7 +440,7 @@ public class ApTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer2(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer3(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
