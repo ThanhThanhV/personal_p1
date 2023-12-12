@@ -80,13 +80,14 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "oh.id = oi.offsetHeaderId where " +
             "ap.status = 1 and " +
             "ap.companyId = :cid and " +
-            "(ap.vendorId in :vendorIds or 0 in :vendorIds) and " +
+            "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
             "(ap.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
             "ap.transStage = 3 and " +
             "ap.cancelStatus = 0 and " +
             "((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) and " +
             "((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) and " +
-            "(ad.accountId in :accountIds or 0 in :accountIds)")
+            "(ad.accountId in :accountIds or 0 in :accountIds) " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.referenceDebitId, oi.referenceCreditId, ap.printFormatNumber,ap.description, ap.postingDate, ap.docDate , oi.postingType, ad.apTransHeaderId, ad.accountId, ap.vendorId")
     List<OffSettingItemReport> getListReport(
             @Param("cid") Long cid,
             @Param("vendorIds") HashSet<Long> vendorIds,

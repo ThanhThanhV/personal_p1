@@ -2175,10 +2175,10 @@ public class ApTransHeaderService {
             if (offSettingItemReports != null) {
                 ApTrialBalanceDetailReportDTO resultLine = new ApTrialBalanceDetailReportDTO();
 
-                offSettingItemReports = offSettingItemReports.stream().collect(
-                        Collectors.collectingAndThen(
-                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReport::getId))), ArrayList::new)
-                );
+//                offSettingItemReports = offSettingItemReports.stream().collect(
+//                        Collectors.collectingAndThen(
+//                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReport::getId))), ArrayList::new)
+//                );
 
                 var sumOpenDebitAmount = BigDecimal.ZERO;
                 var sumOpenCreditAmount = BigDecimal.ZERO;
@@ -2293,8 +2293,11 @@ public class ApTransHeaderService {
                                                         && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v())
                                         )
                         ).map(a -> {
-                            if(a.getDocumentNumber() == null && a.getDescription() == null) {
+                            if(a.getDocumentNumber() == null) {
                                 a.setDocumentNumber("");
+                            }
+                            if(a.getDescription() == null) {
+                                a.setDescription("");
                             }
                             return a;
                         })
@@ -3101,10 +3104,10 @@ public class ApTransHeaderService {
             if (offSettingItemReports != null) {
                 ApAccountsPayablePaymentsReportDTO resultLine = new ApAccountsPayablePaymentsReportDTO();
 
-                offSettingItemReports = offSettingItemReports.stream().collect(
-                        Collectors.collectingAndThen(
-                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReport::getId))), ArrayList::new)
-                );
+//                offSettingItemReports = offSettingItemReports.stream().collect(
+//                        Collectors.collectingAndThen(
+//                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReport::getId))), ArrayList::new)
+//                );
 
                 var sumOpenDebitAmount = BigDecimal.ZERO;
                 var sumOpenCreditAmount = BigDecimal.ZERO;
@@ -3237,8 +3240,11 @@ public class ApTransHeaderService {
                                                         && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v())
                                         )
                         ).map(a -> {
-                            if(a.getDocumentNumber() == null && a.getDescription() == null) {
+                            if(a.getDocumentNumber() == null) {
                                 a.setDocumentNumber("");
+                            }
+                            if(a.getDescription() == null) {
+                                a.setDescription("");
                             }
                             return a;
                         })
