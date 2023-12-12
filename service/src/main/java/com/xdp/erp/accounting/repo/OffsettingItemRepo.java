@@ -72,7 +72,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ad.accountId," +
             "ap.vendorId," +
             "ap.description," +
-            "ap.postingDate) from ApTransHeader ap inner join ApTransDetails ad on " +
+            "ap.postingDate," +
+            "ap.docDate) from ApTransHeader ap inner join ApTransDetails ad on " +
             "ap.id = ad.apTransHeaderId inner join GlTransHeader gl on " +
             "gl.documentNumber = ap.documentNumber inner join OffsettingAccountHeader oh on " +
             "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
