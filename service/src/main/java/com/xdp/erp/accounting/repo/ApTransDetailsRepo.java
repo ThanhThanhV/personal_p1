@@ -94,4 +94,10 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
             @Param("status") Integer status,
             @Param("accountIds") List<Long> accountIds,
             @Param("transactionId") Long transactionId);
+
+    List<ApTransDetails> findAllByCompanyIdAndVendorIdInAndAccountIdInAndStatusAndApTransHeaderIdIn(
+            Long cid, HashSet<Long> vendorIds, HashSet<Long> accountIds, Integer status, List<Long> apTransHeaderId);
+
+    List<ApTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
+
 }

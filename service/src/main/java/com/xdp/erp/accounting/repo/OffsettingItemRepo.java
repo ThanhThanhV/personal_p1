@@ -1,18 +1,23 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
+import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReport;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
 
     List<OffsettingAccountItem> findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(Long cid, Long offsetHeaderId, List<Long> refIds, Integer status);
+
     List<OffsettingAccountItem> findByCompanyIdAndOffsetHeaderIdAndReferenceCreditIdInAndStatus(Long cid, Long offsetHeaderId, List<Long> refIds, Integer status);
+
     @Query(value = "select oai from OffsettingAccountItem oai " +
             "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
             "where oah.offsetStatus = 1 and oai.companyId = :cid and oah.transHeaderId = :transHeaderId")
@@ -50,4 +55,45 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("cid") Long cid,
             @Param("startDate") Date startDate,
             @Param("endDate") Date endDate);
+
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReport(" +
+            "oi.id," +
+            "oi.offsetHeaderId," +
+            "oi.debitAcct," +
+            "oi.creditAcct," +
+            "oi.localAmount," +
+            "oi.transactionAmount," +
+            "oi.postingType," +
+            "oi.referenceDebitId," +
+            "oi.referenceCreditId," +
+            "ad.apTransHeaderId," +
+            "ap.printFormatNumber," +
+            "ad.accountId," +
+            "ap.vendorId," +
+            "ap.description," +
+            "ap.postingDate) from ApTransHeader ap inner join ApTransDetails ad on " +
+            "ap.id = ad.apTransHeaderId inner join GlTransHeader gl on " +
+            "gl.documentNumber = ap.documentNumber inner join OffsettingAccountHeader oh on " +
+            "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
+            "oh.id = oi.offsetHeaderId where " +
+            "ap.status = 1 and " +
+            "ap.companyId = :cid and " +
+            "(ap.vendorId in :vendorIds or 0 in :vendorIds) and " +
+            "(ap.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
+            "ap.transStage = 3 and " +
+            "ap.cancelStatus = 0 and " +
+            "((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) and " +
+            "((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) and " +
+            "(ad.accountId in :accountIds or 0 in :accountIds)")
+    List<OffSettingItemReport> getListReport(
+            @Param("cid") Long cid,
+            @Param("vendorIds") HashSet<Long> vendorIds,
+            @Param("accountIds") HashSet<Long> accountIds,
+            @Param("fiscalYearIds") List<Long> fiscalYearIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate
+    );
+
+
 }
