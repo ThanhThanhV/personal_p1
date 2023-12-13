@@ -2249,13 +2249,13 @@ public class ApTransHeaderService {
                         if (vendorCredit != null && offSettingItemReport.getDebitAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReport.getVendorId())) {
                             resultLine.setOffsetAccountId(offSettingItemReport.getCreditAcct());
 
-                            sumDebitAmount = sumDebitAmount.add(offSettingItemReport.getLocalAmount());
-                            resultLine.setDebitAmount(offSettingItemReport.getLocalAmount());
+                            sumCreditAmount = sumCreditAmount.add(offSettingItemReport.getLocalAmount());
+                            resultLine.setCreditAmount(offSettingItemReport.getLocalAmount());
                         } else if (vendorDebit != null && offSettingItemReport.getCreditAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReport.getVendorId())) {
                             resultLine.setOffsetAccountId(offSettingItemReport.getDebitAcct());
 
-                            sumCreditAmount = sumCreditAmount.add(offSettingItemReport.getLocalAmount());
-                            resultLine.setCreditAmount(offSettingItemReport.getLocalAmount());
+                            sumDebitAmount = sumDebitAmount.add(offSettingItemReport.getLocalAmount());
+                            resultLine.setDebitAmount(offSettingItemReport.getLocalAmount());
                         }
 
                         result.add(resultLine);
@@ -2302,9 +2302,7 @@ public class ApTransHeaderService {
                             }
                             return a;
                         })
-                        .collect(Collectors.toList())
-                        .sort(Comparator.comparing(ApTrialBalanceDetailReportDTO::getPostingDate).thenComparing(ApTrialBalanceDetailReportDTO::getDocumentNumber));
-
+                        .collect(Collectors.toList());
                 response.addAll(result);
             }
         }
@@ -3185,13 +3183,13 @@ public class ApTransHeaderService {
                         if (vendorCredit != null && offSettingItemReport.getDebitAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReport.getVendorId())) {
                             resultLine.setOffsetAccountId(offSettingItemReport.getCreditAcct());
 
-                            sumDebitAmount = sumDebitAmount.add(offSettingItemReport.getLocalAmount());
-                            resultLine.setLocalDebitAmount(offSettingItemReport.getLocalAmount());
+                            sumCreditAmount = sumCreditAmount.add(offSettingItemReport.getLocalAmount());
+                            resultLine.setLocalCreditAmount(offSettingItemReport.getLocalAmount());
                         } else if (vendorDebit != null && offSettingItemReport.getCreditAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReport.getVendorId())) {
                             resultLine.setOffsetAccountId(offSettingItemReport.getDebitAcct());
 
-                            sumCreditAmount = sumCreditAmount.add(offSettingItemReport.getLocalAmount());
-                            resultLine.setLocalCreditAmount(offSettingItemReport.getLocalAmount());
+                            sumDebitAmount = sumDebitAmount.add(offSettingItemReport.getLocalAmount());
+                            resultLine.setLocalDebitAmount(offSettingItemReport.getLocalAmount());
                         }
 
                         sumCreditTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
@@ -3249,9 +3247,7 @@ public class ApTransHeaderService {
                             }
                             return a;
                         })
-                        .collect(Collectors.toList())
-                        .sort(Comparator.comparing(ApAccountsPayablePaymentsReportDTO::getPostingDate).thenComparing(ApAccountsPayablePaymentsReportDTO::getDocumentNumber));
-
+                        .collect(Collectors.toList());
                 response.addAll(result);
             }
         }

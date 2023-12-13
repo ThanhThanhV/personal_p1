@@ -72,11 +72,12 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ad.vendorId," +
             "ap.description," +
             "ap.postingDate," +
-            "ap.docDate) from ApTransHeader ap inner join ApTransDetails ad on " +
+            "ap.docDate," +
+            "ad.apTransHeaderId) from ApTransHeader ap inner join ApTransDetails ad on " +
             "ap.id = ad.apTransHeaderId inner join GlTransHeader gl on " +
             "gl.documentNumber = ap.documentNumber inner join OffsettingAccountHeader oh on " +
             "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
-            "oh.id = oi.offsetHeaderId where " +
+            "oh.id = oi.offsetHeaderId and (ad.id = oi.referenceCreditId or ad.id = oi.referenceDebitId) where " +
             "ap.status = 1 and " +
             "ap.companyId = :cid and " +
             "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
@@ -86,7 +87,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) and " +
             "((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
-            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.printFormatNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate")
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.printFormatNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate, ad.apTransHeaderId " +
+            "order by ap.postingDate, ap.printFormatNumber ")
     List<OffSettingItemReport> getListReport(
             @Param("cid") Long cid,
             @Param("vendorIds") HashSet<Long> vendorIds,
