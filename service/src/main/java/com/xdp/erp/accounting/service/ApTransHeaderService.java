@@ -2151,6 +2151,7 @@ public class ApTransHeaderService {
 
         var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
 
+
         Set<Long> referenceItemIds = new HashSet<>();
 
         for (OffSettingItemReport offSettingItemReport : listReport) {
