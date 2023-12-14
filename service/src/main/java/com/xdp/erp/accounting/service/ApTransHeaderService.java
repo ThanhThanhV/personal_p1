@@ -141,7 +141,7 @@ public class ApTransHeaderService {
         if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
             printFormatLogDTO.setHeaderTransId(obj.getId());
-            printFormatLogDTO.setPrintFormatId(request.getPrintFormatId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
             printFormatLogDTO.setPostingDate(request.getPostingDate());
 
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
