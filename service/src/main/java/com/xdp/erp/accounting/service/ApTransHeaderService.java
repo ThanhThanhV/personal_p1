@@ -3149,13 +3149,13 @@ public class ApTransHeaderService {
                 var sumDebitAmount = BigDecimal.ZERO;
                 var sumCreditAmount = BigDecimal.ZERO;
 
-                var sumCreditTopLine = BigDecimal.ZERO;
-                var sumDebitTopLine = BigDecimal.ZERO;
+                var sumCreditTopLine = sumOpenCreditAmount;
+                var sumDebitTopLine = sumOpenDebitAmount;
 
                 for (OffSettingItemReport offSettingItemReport : offSettingItemReports) {
 
-                    var sumCreditTopLineCopy = sumCreditTopLine;
-                    var sumDebitTopLineCopy = sumDebitTopLine;
+                    var sumCreditTopLineCopy = sumCreditTopLine.abs();
+                    var sumDebitTopLineCopy = sumDebitTopLine.abs();
 
                     Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReport.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReport.getReferenceDebitId()).getReferenceItemId() : null;
                     Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
@@ -3195,11 +3195,15 @@ public class ApTransHeaderService {
                         sumCreditTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
                         if(sumCreditTopLine.compareTo(BigDecimal.ZERO) > 0) {
                             resultLine.setAccountCreditBalance(sumCreditTopLine);
+                        } else {
+                            sumCreditTopLine = BigDecimal.ZERO;
                         }
 
                         sumDebitTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
                         if(sumDebitTopLine.compareTo(BigDecimal.ZERO) < 0) {
                             resultLine.setAccountDebitBalance(sumDebitTopLine);
+                        } else {
+                            sumDebitTopLine = BigDecimal.ZERO;
                         }
 
 
