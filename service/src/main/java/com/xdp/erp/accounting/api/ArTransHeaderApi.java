@@ -390,7 +390,7 @@ public class ArTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReport(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReportV2(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -439,7 +439,7 @@ public class ArTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer2(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer3(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

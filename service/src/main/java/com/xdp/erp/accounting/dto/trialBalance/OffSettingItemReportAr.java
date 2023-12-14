@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.dto.trialBalance;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -11,7 +10,7 @@ import java.util.Date;
 @Data
 @SuperBuilder
 @NoArgsConstructor
-public class OffSettingItemReport {
+public class OffSettingItemReportAr {
     private Long id;
     private Long offsetHeaderId;
     private Long debitAcct;
@@ -23,13 +22,13 @@ public class OffSettingItemReport {
     private Long referenceCreditId;
     private String printFormatNumber;
     private Long accountId;
-    private Long vendorId;
+    private Long customerId;
     private String description;
     private Date postingDate;
     private Date documentDate;
-    private Long apTransHeaderId;
+    private Long arTransHeaderId;
 
-    public OffSettingItemReport(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String printFormatNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate, Long apTransHeaderId) {
+    public OffSettingItemReportAr(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String printFormatNumber, Long accountId, Long customerId, String description, Date postingDate, Date documentDate, Long arTransHeaderId) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -41,10 +40,10 @@ public class OffSettingItemReport {
         this.referenceCreditId = referenceCreditId;
         this.printFormatNumber = printFormatNumber;
         this.accountId = accountId;
-        this.vendorId = vendorId;
+        this.customerId = customerId;
         this.description = description;
         this.postingDate = postingDate;
         this.documentDate = documentDate;
-        this.apTransHeaderId = apTransHeaderId;
+        this.arTransHeaderId = arTransHeaderId;
     }
 }
