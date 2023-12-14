@@ -19,15 +19,15 @@ public class APTrialBalanceReportDTO {
 
     private Long vendorId;
 
-    private BigDecimal openDebitAmount = BigDecimal.ZERO;
+    private BigDecimal openDebitAmount = BigDecimal.ZERO; // số dư nợ đầu kỳ
 
-    private BigDecimal openCreditAmount = BigDecimal.ZERO;
+    private BigDecimal openCreditAmount = BigDecimal.ZERO; // số dư có đầu kỳ
 
-    private BigDecimal debitAmount = BigDecimal.ZERO;
+    private BigDecimal debitAmount = BigDecimal.ZERO; // số phát sinh nợ trong kỳ
 
-    private BigDecimal creditAmount = BigDecimal.ZERO;
+    private BigDecimal creditAmount = BigDecimal.ZERO; // số phát sinh có trong kỳ
 
-    private BigDecimal closeDebitAmount = BigDecimal.ZERO;
+    private BigDecimal closeDebitAmount = BigDecimal.ZERO; // số dư nợ cuối kỳ
 
-    private BigDecimal closeCreditAmount = BigDecimal.ZERO;
+    private BigDecimal closeCreditAmount = BigDecimal.ZERO; // số dư có cuối kỳ
 }
