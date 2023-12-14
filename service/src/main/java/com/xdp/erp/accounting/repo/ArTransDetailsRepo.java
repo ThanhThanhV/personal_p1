@@ -91,4 +91,6 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("status") Integer status,
             @Param("accountIds") List<Long> accountIds,
             @Param("transactionId") Long transactionId);
+
+    List<ArTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
 }

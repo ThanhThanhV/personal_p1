@@ -1,7 +1,8 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
-import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReport;
+import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
+import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,7 +11,6 @@ import org.springframework.data.repository.query.Param;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
 
@@ -57,7 +57,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("endDate") Date endDate);
 
 
-    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReport(" +
+    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp(" +
             "oi.id," +
             "oi.offsetHeaderId," +
             "oi.debitAcct," +
@@ -89,9 +89,51 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
             "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.printFormatNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate, ad.apTransHeaderId " +
             "order by ap.postingDate, ap.printFormatNumber ")
-    List<OffSettingItemReport> getListReport(
+    List<OffSettingItemReportAp> getListReport(
             @Param("cid") Long cid,
             @Param("vendorIds") HashSet<Long> vendorIds,
+            @Param("accountIds") HashSet<Long> accountIds,
+            @Param("fiscalYearIds") List<Long> fiscalYearIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate
+    );
+
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr(" +
+            "oi.id," +
+            "oi.offsetHeaderId," +
+            "oi.debitAcct," +
+            "oi.creditAcct," +
+            "oi.localAmount," +
+            "oi.transactionAmount," +
+            "oi.postingType," +
+            "oi.referenceDebitId," +
+            "oi.referenceCreditId," +
+            "ar.printFormatNumber," +
+            "ad.accountId," +
+            "ad.customerId," +
+            "ar.description," +
+            "ar.postingDate," +
+            "ar.docDate," +
+            "ad.arTransHeaderId) from ArTransHeader ar inner join ArTransDetails ad on " +
+            "ar.id = ad.arTransHeaderId inner join GlTransHeader gl on " +
+            "gl.documentNumber = ar.documentNumber inner join OffsettingAccountHeader oh on " +
+            "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
+            "oh.id = oi.offsetHeaderId and (ad.id = oi.referenceCreditId or ad.id = oi.referenceDebitId) where " +
+            "ar.status = 1 and " +
+            "ar.companyId = :cid and " +
+            "(ad.customerId in :customerIds or 0 in :customerIds) and " +
+            "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
+            "ar.transStage = 3 and " +
+            "ar.cancelStatus = 0 and " +
+            "((COALESCE(:fromDate, '#') = '#') or (ar.postingDate >= :fromDate)) and " +
+            "((COALESCE(:toDate, '#') = '#') or (ar.postingDate < :toDate)) and " +
+            "(ad.accountId in :accountIds or 0 in :accountIds) " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.printFormatNumber, ad.accountId, ad.customerId  ,ar.description, ar.postingDate, ar.docDate, ad.arTransHeaderId " +
+            "order by ar.postingDate, ar.printFormatNumber ")
+    List<OffSettingItemReportAr> getListReportAr(
+            @Param("cid") Long cid,
+            @Param("customerIds") HashSet<Long> customerIds,
             @Param("accountIds") HashSet<Long> accountIds,
             @Param("fiscalYearIds") List<Long> fiscalYearIds,
             @Param("fromDate") Date fromDate,

@@ -2,9 +2,8 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
-import com.xdp.erp.accounting.dto.ApAccountsPayablePaymentsReportDTO;
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReport;
+import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
@@ -419,11 +418,11 @@ public class AccountVendorHistoryService {
 
         if (fromPeriodDTO.getId() != null) {
             listBetweenPeriodIds.add(fromPeriodDTO.getId());
-            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
+            listBetweenFiscalYearIds.add(fromPeriodDTO.getFiscalYearId());
         }
         for (var periodBetween : betweenPeriodDTO) {
             listBetweenPeriodIds.add(periodBetween.getId());
-            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
+            listBetweenFiscalYearIds.add(periodBetween.getFiscalYearId());
         }
         if (toPeriodDTO.getId() != null) {
             listBetweenPeriodIds.add(toPeriodDTO.getId());
@@ -452,9 +451,9 @@ public class AccountVendorHistoryService {
 
         Set<Long> referenceItemIds = new HashSet<>();
 
-        for (OffSettingItemReport offSettingItemReport : listReport) {
-            referenceItemIds.add(offSettingItemReport.getReferenceCreditId());
-            referenceItemIds.add(offSettingItemReport.getReferenceDebitId());
+        for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
+            referenceItemIds.add(offSettingItemReportAp.getReferenceCreditId());
+            referenceItemIds.add(offSettingItemReportAp.getReferenceDebitId());
         }
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceItemIds), Constants.ENTITY_ACTIVE);
@@ -464,10 +463,10 @@ public class AccountVendorHistoryService {
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getReferenceItemId, Function.identity()));
 
-        Map<Long, List<OffSettingItemReport>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReport::getAccountId));
+        Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
         for (var accountLine : listAccountIds) {
-            List<OffSettingItemReport> offSettingItemReports = listReportGroupAccountId.get(accountLine);
+            List<OffSettingItemReportAp> offSettingItemReportAps = listReportGroupAccountId.get(accountLine);
             var level = 0;
             var sumDebitAmount = BigDecimal.ZERO;
             var sumCreditAmount = BigDecimal.ZERO;
@@ -506,22 +505,22 @@ public class AccountVendorHistoryService {
                     }
                 }
 
-                if(offSettingItemReports != null) {
-                    for (OffSettingItemReport offSettingItemReport : offSettingItemReports) {
-                        if(offSettingItemReport.getVendorId().equals(vendorLine)) {
+                if(offSettingItemReportAps != null) {
+                    for (OffSettingItemReportAp offSettingItemReportAp : offSettingItemReportAps) {
+                        if(offSettingItemReportAp.getVendorId().equals(vendorLine)) {
 
-                            Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReport.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReport.getReferenceDebitId()).getReferenceItemId() : null;
+                            Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceDebitId()).getReferenceItemId() : null;
                             Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
 
-                            Long idTransApCredit = glTransDetailsMap.containsKey(offSettingItemReport.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReport.getReferenceCreditId()).getReferenceItemId() : null;
+                            Long idTransApCredit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceCreditId()).getReferenceItemId() : null;
                             Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
 
-                            if (isReportTrialBalance(offSettingItemReport, accountLine, vendorDebit, vendorCredit)) {
-                                if (vendorCredit != null && offSettingItemReport.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReport.getVendorId())) {
+                            if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
+                                if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
 
-                                    creditAmount = creditAmount.add(offSettingItemReport.getLocalAmount());
-                                } else if (vendorDebit != null && offSettingItemReport.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReport.getVendorId())) {
-                                    debitAmount = debitAmount.add(offSettingItemReport.getLocalAmount());
+                                    creditAmount = creditAmount.add(offSettingItemReportAp.getLocalAmount());
+                                } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                    debitAmount = debitAmount.add(offSettingItemReportAp.getLocalAmount());
                                 }
 
                                 BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
@@ -582,9 +581,9 @@ public class AccountVendorHistoryService {
         return result;
     }
 
-    private Boolean isReportTrialBalance(OffSettingItemReport offSettingItemReport, Long accountLine, Long vendorDebit, Long vendorCredit) {
-        Long debitAcc = offSettingItemReport.getDebitAcct();
-        Long creditAcct = offSettingItemReport.getCreditAcct();
+    private Boolean isReportTrialBalance(OffSettingItemReportAp offSettingItemReportAp, Long accountLine, Long vendorDebit, Long vendorCredit) {
+        Long debitAcc = offSettingItemReportAp.getDebitAcct();
+        Long creditAcct = offSettingItemReportAp.getCreditAcct();
 
         if ((!debitAcc.equals(creditAcct) && (debitAcc.equals(accountLine) || creditAcct.equals(accountLine))))
             return true;
