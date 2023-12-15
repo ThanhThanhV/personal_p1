@@ -823,12 +823,10 @@ public class AccountCustomerHistoryService {
                                         debitAmount = debitAmount.add(localAmount);
                                     }
                                 } else {
-                                    if ((customerDebit != null && customerDebit.equals(offSettingItemReportAr.getCustomerId()) && debitAcct.equals(accountLine)) ||
-                                            (customerCredit != null && customerCredit.equals(offSettingItemReportAr.getCustomerId()) && creditAcct.equals(accountLine))) {
-                                        creditAmount = creditAmount.add(localAmount);
-                                    } else if ((customerCredit != null && creditAcct.equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) ||
-                                            (customerDebit != null && debitAcct.equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId()))) {
-                                        debitAmount = debitAmount.add(localAmount);
+                                    if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
+                                        creditAmount = creditAmount.add(offSettingItemReportAr.getLocalAmount());
+                                    } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
+                                        debitAmount = debitAmount.add(offSettingItemReportAr.getLocalAmount());
                                     }
                                 }
 
