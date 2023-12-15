@@ -43,6 +43,10 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private Integer postingType;
     @Column
     private String documentNumber;
+
+    @Column
+    private String  deliveryOrderIds;
+
     @Column
     private String referenceDocument;
     @Column
@@ -130,6 +134,12 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long clearingHeaderId;
 
+    @Column
+    private String printFormatNumber;
+
+    @Column
+    private Long printFormatId;
+
 
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
@@ -143,6 +153,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .documentNumber(request.getDocumentNumber())
+                .deliveryOrderIds(request.getDeliveryOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -196,6 +207,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .postingType(request.getPostingType())
                 .houseBankId(request.getHouseBankId())
                 .documentNumber(request.getDocumentNumber())
+                .deliveryOrderIds(request.getDeliveryOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -228,6 +240,8 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .version(request.getVersion())
+                .printFormatNumber(request.printFormatNumber)
+                .printFormatId(request.printFormatId)
                 .build();
     }
 
@@ -254,6 +268,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .exchangeRate(request.getExchangeRate())
                 .postingType(request.getPostingType())
                 .documentNumber(request.getDocumentNumber())
+                .deliveryOrderIds(request.getDeliveryOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -286,6 +301,9 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .version(request.getVersion())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .fiscalYearId(request.getFiscalYearId())
+
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 

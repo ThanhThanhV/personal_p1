@@ -64,6 +64,10 @@ public class ApDocumentDTO extends XDPBaseDTO {
 
     private Long version;
 
+    private String printFormatNumber;
+
+    private Long printFormatId;
+
 
     public static ApDocumentDTO toDTOFromApTrans(ApTransHeaderDTO request){
         return ApDocumentDTO.builder()
@@ -94,6 +98,9 @@ public class ApDocumentDTO extends XDPBaseDTO {
                 .cancelStatus(request.getCancelStatus())
                 .isClearing(request.getIsClearing())
                 .version(request.getVersion())
+
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
 
                 .build();
     }

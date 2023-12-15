@@ -1,0 +1,149 @@
+package com.xdp.erp.accounting.utils;
+
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.DateUtil;
+import org.apache.commons.lang.StringUtils;
+import org.springframework.util.CollectionUtils;
+
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.time.DateTimeException;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+
+public class DateTimeUtils extends DateUtil {
+    public static final String FORMAT = "yyyy-MM-dd'T'HH:mm:ssZ";
+    public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
+
+    public static Date minDate() {
+        try {
+            String MIN_DATE = "1000-01-01T00:00:00+0700";
+            return DateUtil.toDate(MIN_DATE, FORMAT);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public static Date maxDate() {
+        try {
+            String MAX_DATE = "9999-12-31T00:00:00+0700";
+
+            return DateUtil.toDate(MAX_DATE, FORMAT);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public static Date plusDay(Date date, int days) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(date);
+        calendar.add(Calendar.DATE, days);
+        return calendar.getTime();
+    }
+
+    public static Date getStartOfDate(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        int year = cal.get(Calendar.YEAR);
+        int month = cal.get(Calendar.MONTH);
+        int day = cal.get(Calendar.DATE);
+        cal.set(year, month, day, 0, 0, 0);
+        return cal.getTime();
+    }
+
+    public static Date getEndOfDate(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        int year = cal.get(Calendar.YEAR);
+        int month = cal.get(Calendar.MONTH);
+        int day = cal.get(Calendar.DATE);
+        cal.set(year, month, day, 23, 59, 59);
+        return cal.getTime();
+    }
+
+    public static String convertDateToString(Date date, String pattern) {
+        try {
+            DateFormat dateFormat = new SimpleDateFormat(pattern);
+            if (date == null || StringUtils.isEmpty(pattern)) {
+                return null;
+            }
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTime(date);
+            return dateFormat.format(calendar.getTime());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static int convertDateToMonth(Date date, String param) {
+        int month = 0;
+        if (date != null) {
+            Calendar cal = Calendar.getInstance();
+            cal.setTime(date);
+            SimpleDateFormat monthDate = new SimpleDateFormat(param);
+            month = Integer.parseInt(monthDate.format(cal.getTime()));
+        }
+        return month;
+    }
+
+    public static List<Date> parseDate(Date fromDate, Date toDate) {
+        List<Date> result = new ArrayList<>();
+        if (fromDate.after(toDate)) return result;
+        while (fromDate.compareTo(toDate) <= 0) {
+            result.add(fromDate);
+            fromDate = plusDay(fromDate, 1);
+        }
+        return result;
+    }
+
+    public static Date toDate(String dateStr, String pattern) {
+        try {
+            SimpleDateFormat dateFormat = new SimpleDateFormat(pattern);
+            return dateFormat.parse(dateStr);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static boolean afterOrEqual(Date date1, Date date2) {
+        return !date1.before(date2);
+    }
+
+    public static boolean beforeOrEqual(Date date1, Date date2) {
+        return !date1.after(date2);
+    }
+
+    public static Date addMonth(Date date, int quantity) {
+        try {
+            Calendar calendar = Calendar.getInstance();
+            if (date != null) {
+                calendar.setTime(date);
+            }
+            calendar.add(Calendar.MONTH, quantity);
+            return calendar.getTime();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public static List<Date> parseDateByMonth(Date fromDate, Date toDate) {
+        List<Date> result = new ArrayList<>();
+        if (fromDate.after(toDate)) {
+            return result;
+        }
+        while ((fromDate != null ? fromDate.compareTo(toDate) : 0) <= 0) {
+            fromDate = getStartOfDate(fromDate);
+            String stringDate = formatDate(fromDate, FORMAT_2);
+            Date formatDate = toDate(stringDate, FORMAT_2);
+            result.add(formatDate);
+            fromDate = addMonth(fromDate, 1);
+        }
+        return result;
+    }
+}

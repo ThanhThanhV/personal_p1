@@ -74,6 +74,10 @@ public class ArDocDTO {
 
     private Long itemId;
 
+    private String printFormatNumber;
+
+    private Long printFormatId;
+
 
 //    public static ArDoc ofFromPaymentHeader(ArPaymentHeader request){
 //        return ArDoc.builder()
@@ -118,6 +122,9 @@ public class ArDocDTO {
                 .transactionTypeId(request.getTransactionTypeId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .isClearing(request.getIsClearing())
+
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
 
                 .build();
     }

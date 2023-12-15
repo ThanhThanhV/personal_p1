@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
+import java.util.Map;
 
 @RestController
 @RequestMapping("gl-report")
@@ -30,6 +31,7 @@ public class ReportApi {
     private final ReportDetailAccountService reportDetailAccountService;
 
     private final ReportCashFlowService reportCashFlowService;
+    private final ReportAssetDeprService reportAssetDeprService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -172,6 +174,25 @@ public class ReportApi {
             return ResponseUtils.handlerSuccess(reportCashFlowService.reportCashFlowService(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
                     prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/report-asset-depr")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report detail account"
+            , description = "View report detail account"
+            , tags = { "Report detail account" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @RequestBody Map<String, Object> payload
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

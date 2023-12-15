@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,13 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     Optional<FaTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     List<FaTransHeader> findByTransactionStage(Integer stage);
+
+    List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
+            Long cid, Long assetId, Integer funcType, Integer transactionStage, Integer status
+    );
+    List<FaTransHeader> findByCompanyIdAndAssetIdAndStatus(
+            Long cid, Long assetId, Integer status
+    );
 
     @Query(value = " select ath.id as id " +
             ", ath.status as status  " +
@@ -45,11 +53,17 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.funcType as funcType  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.assetId as assetId  " +
+            ", ath.assetGroupId as assetGroupId  " +
+            ", ath.newAssetGroupId as newAssetGroupId  " +
             ", ath.salePersonId as salePersonId  " +
             ", ath.approvedBy as approvedBy  " +
             ", ath.approvedDate as approvedDate  " +
             ", ath.fiscalYearId as fiscalYearId  " +
+            ", ath.cancelStatus as cancelStatus  " +
+            ", ath.startDeprDate as startDeprDate  " +
+            ", adh.id as assetDeprHeaderId  " +
             " from FaTransHeader ath " +
+            " left join AssetDeprHeader adh on ath.documentNumber = adh.documentNumber and ath.funcType = :toolAllocationFuncType " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
@@ -58,8 +72,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
-            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.documentNumber,'')))" +
-            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
+            " order by ath.documentNumber desc"
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long cid
@@ -70,6 +85,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             , @Param("toDocDate") Date toDocDate
             , @Param("fromPostingDate") Date fromPostingDate
             , @Param("toPostingDate") Date toPostingDate
+            , @Param("toolAllocationFuncType") Integer toolAllocationFuncType
             , Pageable pageable
     );
 
@@ -96,10 +112,14 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.funcType as funcType  " +
             ", ath.documentTypeId as documentTypeId  " +
             ", ath.assetId as assetId  " +
+            ", ath.assetGroupId as assetGroupId  " +
+            ", ath.newAssetGroupId as newAssetGroupId  " +
             ", ath.salePersonId as salePersonId  " +
             ", ath.approvedBy as approvedBy  " +
             ", ath.approvedDate as approvedDate  " +
             ", ath.fiscalYearId as fiscalYearId  " +
+            ", ath.cancelStatus as cancelStatus  " +
+            ", ath.startDeprDate as startDeprDate  " +
             " from FaTransHeader ath " +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId"
@@ -107,5 +127,30 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     )
     List<Map<String, Object>> list(
             @Param("companyId") Long cid
+    );
+
+    @Query(value = "select ath" +
+            " from FaTransHeader ath" +
+            " where ath.status = 1 " +
+            " and ath.companyId = :companyId" +
+            " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
+            " and (ath.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+            " and ((COALESCE(:fromDocDate, '#') = '#') or (ath.docDate >= :fromDocDate))" +
+            " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
+            " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
+            " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
+            " order by ath.documentNumber desc"
+    )
+    List<FaTransHeader> listByCompanyId(
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDocDate") Date fromDocDate
+            , @Param("toDocDate") Date toDocDate
+            , @Param("fromPostingDate") Date fromPostingDate
+            , @Param("toPostingDate") Date toPostingDate
     );
 }

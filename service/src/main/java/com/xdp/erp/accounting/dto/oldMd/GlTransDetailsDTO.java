@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 
 @Data
@@ -50,5 +51,8 @@ public class GlTransDetailsDTO extends XDPBaseDTO {
 
     private Long segment10 = 0l;
 
+    private Long taxId;
+
+    private Boolean isTax;
 }
 

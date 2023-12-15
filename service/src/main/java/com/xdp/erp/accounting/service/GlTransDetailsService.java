@@ -123,7 +123,10 @@ public class GlTransDetailsService {
         return result;
     }
 
-
+    public Long countByAccountId(Long id, Long accountId){
+        Long count = repo.countByAccountId(id,accountId);
+        return count;
+    }
 
 
 }
