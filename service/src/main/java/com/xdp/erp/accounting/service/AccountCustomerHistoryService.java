@@ -812,11 +812,24 @@ public class AccountCustomerHistoryService {
                             Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
 
                             if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
-                                if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
+                                Long debitAcct = offSettingItemReportAr.getDebitAcct();
+                                Long creditAcct = offSettingItemReportAr.getCreditAcct();
+                                BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
 
-                                    creditAmount = creditAmount.add(offSettingItemReportAr.getLocalAmount());
-                                } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
-                                    debitAmount = debitAmount.add(offSettingItemReportAr.getLocalAmount());
+                                if (!debitAcct.equals(creditAcct)) {
+                                    if (creditAcct.equals(accountLine)) {
+                                        creditAmount = creditAmount.add(localAmount);
+                                    } else if (debitAcct.equals(accountLine)) {
+                                        debitAmount = debitAmount.add(localAmount);
+                                    }
+                                } else {
+                                    if ((customerDebit != null && customerDebit.equals(offSettingItemReportAr.getCustomerId()) && debitAcct.equals(accountLine)) ||
+                                            (customerCredit != null && customerCredit.equals(offSettingItemReportAr.getCustomerId()) && creditAcct.equals(accountLine))) {
+                                        creditAmount = creditAmount.add(localAmount);
+                                    } else if ((customerCredit != null && creditAcct.equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) ||
+                                            (customerDebit != null && debitAcct.equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId()))) {
+                                        debitAmount = debitAmount.add(localAmount);
+                                    }
                                 }
 
                                 BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
@@ -853,6 +866,33 @@ public class AccountCustomerHistoryService {
 
                         result.add(resultLine);
                     }
+                } else {
+                    BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
+
+                    if (totalClose.compareTo(BigDecimal.ZERO) < 0) {
+                        closeDebitAmount = totalClose.abs();
+                    } else {
+                        closeCreditAmount = totalClose;
+                    }
+
+                    level++;
+                    resultLine.setDebitAmount(debitAmount);
+                    resultLine.setAccountId(accountLine);
+                    resultLine.setCreditAmount(creditAmount);
+                    resultLine.setOpenDebitAmount(openDebitAmount);
+                    resultLine.setOpenCreditAmount(openCreditAmount);
+                    resultLine.setCloseCreditAmount(closeCreditAmount);
+                    resultLine.setCloseDebitAmount(closeDebitAmount);
+                    resultLine.setCustomerId(customerLine);
+
+                    sumCreditAmount = sumCreditAmount.add(creditAmount);
+                    sumDebitAmount = sumDebitAmount.add(debitAmount);
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(openCreditAmount);
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(openDebitAmount);
+                    sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
+                    sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
+
+                    result.add(resultLine);
                 }
             }
             if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
