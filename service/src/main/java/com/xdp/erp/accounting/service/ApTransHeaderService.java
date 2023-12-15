@@ -2175,51 +2175,52 @@ public class ApTransHeaderService {
             var result = new ArrayList<ApTrialBalanceDetailReportDTO>();
 
 
-            if (offSettingItemReportAps != null) {
-                ApTrialBalanceDetailReportDTO resultLine = new ApTrialBalanceDetailReportDTO();
+            ApTrialBalanceDetailReportDTO resultLine = new ApTrialBalanceDetailReportDTO();
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
 
-//                offSettingItemReportAps = offSettingItemReportAps.stream().collect(
-//                        Collectors.collectingAndThen(
-//                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReportAp::getId))), ArrayList::new)
-//                );
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
 
-                var sumOpenDebitAmount = BigDecimal.ZERO;
-                var sumOpenCreditAmount = BigDecimal.ZERO;
-                var sumCloseDebitAmount = BigDecimal.ZERO;
-                var sumCloseCreditAmount = BigDecimal.ZERO;
-
-                for (var vendorLine : listVendorIdsTemp) {
-                    for (var beforeFromPeriod : listBeforeFromPeriod) {
-                        if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
-                            var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                            if (lineFromAccountVendorHistory.isNew() == false) {
-                                if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                    sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountVendorHistory.getEndBalance());
-                                } else if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                    sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountVendorHistory.getEndBalance());
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    for (var beforeToPeriod : listBeforeToPeriod) {
-                        var lineToAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                        if (lineToAccountVendorHistory.isNew() == false) {
-                            if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountVendorHistory.getEndBalance());
-                            } else if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountVendorHistory.getEndBalance());
+            for (var vendorLine : listVendorIdsTemp) {
+                for (var beforeFromPeriod : listBeforeFromPeriod) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                        var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                        if (lineFromAccountVendorHistory.isNew() == false) {
+                            if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountVendorHistory.getEndBalance());
+                            } else if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountVendorHistory.getEndBalance());
                             }
                             break;
                         }
                     }
                 }
-                //Set So du dau thang
-                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
-                resultLine.setDebitAmount(sumOpenDebitAmount);
-                resultLine.setCreditAmount(sumOpenCreditAmount);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
+                for (var beforeToPeriod : listBeforeToPeriod) {
+                    var lineToAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                    if (lineToAccountVendorHistory.isNew() == false) {
+                        if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountVendorHistory.getEndBalance());
+                        } else if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountVendorHistory.getEndBalance());
+                        }
+                        break;
+                    }
+                }
+            }
+
+            //Set So du dau thang
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+            resultLine.setDebitAmount(sumOpenDebitAmount);
+            resultLine.setCreditAmount(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
+
+            if (offSettingItemReportAps != null) {
+//                offSettingItemReportAps = offSettingItemReportAps.stream().collect(
+//                        Collectors.collectingAndThen(
+//                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReportAp::getId))), ArrayList::new)
+//                );
 
                 var sumDebitAmount = BigDecimal.ZERO;
                 var sumCreditAmount = BigDecimal.ZERO;
@@ -2289,6 +2290,25 @@ public class ApTransHeaderService {
 
                 //Set So du cuoi thang
                 BigDecimal debitAmountLastMonth = sumOpenDebitAmount.add(sumOpenCreditAmount).subtract(sumCreditAmount).add(sumDebitAmount);
+                resultLine = new ApTrialBalanceDetailReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                    resultLine.setDebitAmount(debitAmountLastMonth);
+                } else resultLine.setCreditAmount(debitAmountLastMonth);
+
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+            } else {
+                resultLine = new ApTrialBalanceDetailReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                resultLine.setDebitAmount(BigDecimal.ZERO);
+                resultLine.setCreditAmount(BigDecimal.ZERO);
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+
+                //Set So du cuoi thang
+                BigDecimal debitAmountLastMonth = sumOpenDebitAmount.add(sumOpenCreditAmount);
                 resultLine = new ApTrialBalanceDetailReportDTO();
                 resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
 
@@ -3116,53 +3136,47 @@ public class ApTransHeaderService {
             List<OffSettingItemReportAp> offSettingItemReportAps = listReportGroupAccountId.get(accountLine);
             var result = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
 
+            ApAccountsPayablePaymentsReportDTO resultLine = new ApAccountsPayablePaymentsReportDTO();
 
-            if (offSettingItemReportAps != null) {
-                ApAccountsPayablePaymentsReportDTO resultLine = new ApAccountsPayablePaymentsReportDTO();
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+            var sumCloseDebitAmount = BigDecimal.ZERO;
+            var sumCloseCreditAmount = BigDecimal.ZERO;
 
-//                offSettingItemReportAps = offSettingItemReportAps.stream().collect(
-//                        Collectors.collectingAndThen(
-//                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReportAp::getId))), ArrayList::new)
-//                );
-
-                var sumOpenDebitAmount = BigDecimal.ZERO;
-                var sumOpenCreditAmount = BigDecimal.ZERO;
-                var sumCloseDebitAmount = BigDecimal.ZERO;
-                var sumCloseCreditAmount = BigDecimal.ZERO;
-
-                for (var vendorLine : listVendorIdsTemp) {
-                    for (var beforeFromPeriod : listBeforeFromPeriod) {
-                        if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
-                            var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                            if (lineFromAccountVendorHistory.isNew() == false) {
-                                if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                    sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountVendorHistory.getEndBalance());
-                                } else if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                    sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountVendorHistory.getEndBalance());
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    for (var beforeToPeriod : listBeforeToPeriod) {
-                        var lineToAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                        if (lineToAccountVendorHistory.isNew() == false) {
-                            if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountVendorHistory.getEndBalance());
-                            } else if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountVendorHistory.getEndBalance());
+            for (var vendorLine : listVendorIdsTemp) {
+                for (var beforeFromPeriod : listBeforeFromPeriod) {
+                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
+                        var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                        if (lineFromAccountVendorHistory.isNew() == false) {
+                            if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                                sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountVendorHistory.getEndBalance());
+                            } else if (lineFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                                sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountVendorHistory.getEndBalance());
                             }
                             break;
                         }
                     }
                 }
-                //Set So du dau thang
-                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
-                resultLine.setAccountDebitBalance(sumOpenDebitAmount);
-                resultLine.setAccountCreditBalance(sumOpenCreditAmount);
-                resultLine.setAccountId(accountLine);
-                result.add(resultLine);
+                for (var beforeToPeriod : listBeforeToPeriod) {
+                    var lineToAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeToPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                    if (lineToAccountVendorHistory.isNew() == false) {
+                        if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountVendorHistory.getEndBalance());
+                        } else if (lineToAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountVendorHistory.getEndBalance());
+                        }
+                        break;
+                    }
+                }
+            }
+            //Set So du dau thang
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+            resultLine.setAccountDebitBalance(sumOpenDebitAmount);
+            resultLine.setAccountCreditBalance(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
 
+            if (offSettingItemReportAps != null) {
                 var sumDebitAmount = BigDecimal.ZERO;
                 var sumCreditAmount = BigDecimal.ZERO;
 
@@ -3262,7 +3276,28 @@ public class ApTransHeaderService {
 
                 resultLine.setAccountId(accountLine);
                 result.add(resultLine);
+            } else {
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                resultLine.setLocalDebitAmount(BigDecimal.ZERO);
+                resultLine.setLocalCreditAmount(BigDecimal.ZERO);
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+
+                //Set So du cuoi thang
+                //Set So du cuoi thang
+                BigDecimal debitAmountLastMonth = sumOpenCreditAmount.add(sumOpenDebitAmount);
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                    resultLine.setAccountDebitBalance(debitAmountLastMonth);
+                } else resultLine.setAccountCreditBalance(debitAmountLastMonth);
+
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
             }
+
 
             if (!result.isEmpty()) {
                 result.stream()

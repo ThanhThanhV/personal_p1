@@ -119,7 +119,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ar.id = ad.arTransHeaderId inner join GlTransHeader gl on " +
             "gl.documentNumber = ar.documentNumber inner join OffsettingAccountHeader oh on " +
             "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
-            "oh.id = oi.offsetHeaderId and (ad.id = oi.referenceCreditId or ad.id = oi.referenceDebitId) where " +
+            "oh.id = oi.offsetHeaderId where " +
             "ar.status = 1 and " +
             "ar.companyId = :cid and " +
             "(ad.customerId in :customerIds or 0 in :customerIds) and " +

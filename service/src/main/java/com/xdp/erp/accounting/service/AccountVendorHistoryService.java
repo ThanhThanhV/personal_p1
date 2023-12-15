@@ -570,6 +570,33 @@ public class AccountVendorHistoryService {
 
                         result.add(resultLine);
                     }
+                } else {
+                    BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
+
+                    if (totalClose.compareTo(BigDecimal.ZERO) < 0) {
+                        closeDebitAmount = totalClose.abs();
+                    } else {
+                        closeCreditAmount = totalClose;
+                    }
+
+                    level++;
+                    resultLine.setDebitAmount(debitAmount);
+                    resultLine.setAccountId(accountLine);
+                    resultLine.setCreditAmount(creditAmount);
+                    resultLine.setOpenDebitAmount(openDebitAmount);
+                    resultLine.setOpenCreditAmount(openCreditAmount);
+                    resultLine.setCloseCreditAmount(closeCreditAmount);
+                    resultLine.setCloseDebitAmount(closeDebitAmount);
+                    resultLine.setVendorId(vendorLine);
+
+                    sumCreditAmount = sumCreditAmount.add(creditAmount);
+                    sumDebitAmount = sumDebitAmount.add(debitAmount);
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(openCreditAmount);
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(openDebitAmount);
+                    sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
+                    sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
+
+                    result.add(resultLine);
                 }
 
             }
