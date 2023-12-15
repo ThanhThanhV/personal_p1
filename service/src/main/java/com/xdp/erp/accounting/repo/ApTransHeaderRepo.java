@@ -88,6 +88,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.exchangeRate as exchangeRate  " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
+            ", a.purchaseOrderIds as purchaseOrderIds " +
             ", a.referenceDocument as referenceDocument  " +
             ", a.cancelStatus as cancelStatus  " +
             ", a.rootDocumentNumber as rootDocumentNumber  " +
@@ -124,6 +125,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.isPaymentBlock as isPaymentBlock " +
             ", i.taxCategory as taxCategory " +
             ", i.partnerIssueId as partnerIssueId " +
+            ", a.printFormatId as printFormatId " +
+            ", a.printFormatNumber as printFormatNumber " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -151,6 +154,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query(value = " select a.id as id " +
             ", a.vendorId as vendorId " +
+            ", a.vendorPoId as vendorPoId " +
             ", a.termId as termId  " +
             ", a.transactionTypeId as transactionTypeId  " +
             ", a.documentTypeId as documentTypeId  " +
@@ -159,6 +163,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.exchangeRate as exchangeRate " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
+            ", a.purchaseOrderIds as purchaseOrderIds " +
             ", a.referenceDocument as referenceDocument  " +
             ", a.cancelStatus as cancelStatus  " +
             ", a.rootDocumentNumber as rootDocumentNumber  " +
@@ -201,6 +206,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.isPaymentBlock as isPaymentBlock " +
             ", i.taxCategory as taxCategory " +
             ", i.partnerIssueId as partnerIssueId " +
+            ", a.isOrderCost as isOrderCost " +
+            ", a.printFormatNumber as printFormatNumber " +
+            ", a.printFormatId as printFormatId " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -318,4 +326,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("periodIds") List<Long> periodIds
             , @Param("accountIds") List<Long> accountIds
     );
+
+    List<ApTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<ApTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }

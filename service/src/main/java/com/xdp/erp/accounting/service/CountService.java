@@ -9,6 +9,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -208,9 +209,9 @@ public class CountService {
         return words.trim();
     }
 
-    public static String convertMoneyToString(long amount, String currency) {
-        long amountStart = amount;
-        if (amount == 0) {
+    public static String convertMoneyToString(Double amount, String currency) {
+        Double amountStart = amount;
+        if (amount == null) {
             return unitsSpecial[0];
         }
 

@@ -81,6 +81,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +
+            ", ath.deliveryOrderIds as deliveryOrderIds  " +
             ", ath.referenceDocument as referenceDocument  " +
             ", ath.cancelStatus as cancelStatus  " +
             ", ath.rootDocumentNumber as rootDocumentNumber  " +
@@ -105,6 +106,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
+            ", i.partnerIssueId as partnerIssueId " +
             ", ath.taxCal as taxCal " +
             ", ath.salePersonId as salePersonId " +
             ", ath.internalTransaction as internalTransaction " +
@@ -145,6 +147,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.exchangeRate as exchangeRate  " +
             ", ath.postingType as postingType  " +
             ", ath.documentNumber as documentNumber  " +
+            ", ath.deliveryOrderIds as deliveryOrderIds  " +
             ", ath.referenceDocument as referenceDocument  " +
             ", ath.cancelStatus as cancelStatus  " +
             ", ath.rootDocumentNumber as rootDocumentNumber  " +
@@ -174,6 +177,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
+            ", i.partnerIssueId as partnerIssueId " +
             ", ath.taxCal as taxCal " +
             ", ath.salePersonId as salePersonId " +
             ", ath.internalTransaction as internalTransaction " +
@@ -183,6 +187,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.taxId as taxId " +
             ", ath.arDocType as arDocType " +
             ", ath.status as status " +
+            ", ath.printFormatId as printFormatId " +
+            ", ath.printFormatNumber as printFormatNumber " +
             " from ArTransHeader ath " +
             " left join Invoice i on i.transHeaderId = ath.id and i.status = 1 " +
             " where ath.status = 1 " +
@@ -253,6 +259,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", i.invoiceNumber as invoiceNumber " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
+            ", i.partnerIssueId as partnerIssueId " +
             ", ath.customerId as customerId " +
             ", ath.taxId as taxId " +
             " from ArTransHeader ath " +
@@ -304,4 +311,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("accountIds") List<Long> accountIds
     );
 
+    List<ArTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<ArTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }
