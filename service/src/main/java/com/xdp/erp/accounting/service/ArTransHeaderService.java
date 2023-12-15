@@ -2718,16 +2718,16 @@ public class ArTransHeaderService {
                                 resultLine.setDebitAmount(localAmount);
                             }
                         } else {
-                            if ((customerDebit != null && customerDebit.equals(offSettingItemReportAr.getCustomerId()) && debitAcct.equals(accountLine)) ||
-                                    (customerCredit != null && customerCredit.equals(offSettingItemReportAr.getCustomerId()) && creditAcct.equals(accountLine))) {
-                                resultLine.setOffsetAccountId(creditAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
-                                resultLine.setCreditAmount(localAmount);
-                            } else if ((customerCredit != null && creditAcct.equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) ||
-                                    (customerDebit != null && debitAcct.equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId()))) {
-                                resultLine.setOffsetAccountId(debitAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
-                                resultLine.setDebitAmount(localAmount);
+                            if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAr.getDebitAcct());
+
+                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAr.getLocalAmount());
+                                resultLine.setCreditAmount(offSettingItemReportAr.getLocalAmount());
+                            } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAr.getCreditAcct());
+
+                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAr.getLocalAmount());
+                                resultLine.setDebitAmount(offSettingItemReportAr.getLocalAmount());
                             }
                         }
 
@@ -3659,15 +3659,15 @@ public class ArTransHeaderService {
                                 resultLine.setLocalDebitAmount(localAmount);
                             }
                         } else {
-                            if ((customerDebit != null && customerDebit.equals(offSettingItemReportAr.getCustomerId()) && debitAcct.equals(accountLine)) ||
-                                    (customerCredit != null && customerCredit.equals(offSettingItemReportAr.getCustomerId()) && creditAcct.equals(accountLine))) {
-                                resultLine.setOffsetAccountId(creditAcct);
+                            if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAr.getDebitAcct());
+
                                 sumCreditAmount = sumCreditAmount.add(localAmount);
                                 resultLine.setLocalCreditAmount(localAmount);
-                            } else if ((customerCredit != null && creditAcct.equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) ||
-                                    (customerDebit != null && debitAcct.equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId()))) {
-                                resultLine.setOffsetAccountId(debitAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
+                            } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAr.getCreditAcct());
+
+                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAr.getLocalAmount());
                                 resultLine.setLocalDebitAmount(localAmount);
                             }
                         }
