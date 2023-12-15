@@ -36,3 +36,4 @@ out/
 /_development/elasticsearch_data/
 /gradle/wrapper/gradle-wrapper.jar
 /gradle/wrapper/gradle-wrapper.properties
+/.idea/.wiseGPT/

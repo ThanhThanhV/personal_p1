@@ -47,7 +47,7 @@ public class AccountVendorHistoryApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listTrialBalance(cid, uid, vendorIds, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, vendorIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
@@ -63,4 +65,8 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("status") Integer status,
             @Param("accountIds") List<Long> accountIds,
             @Param("transactionId") Long transactionId);
+
+    List<GlTransDetails> findAllByCompanyIdAndStatusAndReferenceItemIdIn(Long cid, Integer status, Set<Long> referenceIds);
+
+
 }

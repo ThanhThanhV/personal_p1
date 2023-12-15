@@ -25,6 +25,7 @@ public class ReportAssetDeprService {
     private static final String ASSET_TYPE_KEY = "assetType";
     private static final String PERIOD_KEY = "period";
     private static final String ID_KEY = "id";
+    private static final String ASSET_ID_KEY = "asset_id";
     private static final String ALL_KEY = "all";
     private static final String accumulated_depr_KEY = "accumulated_depr";
 
@@ -94,15 +95,21 @@ public class ReportAssetDeprService {
                     if (el.get(PERIOD_KEY) != null ?
                             Integer.parseInt(el.get(PERIOD_KEY).toString()) == maxMonth : false) {
                         BigDecimal accumulatedDepr = BigDecimal.valueOf(Double.valueOf(String.valueOf(el.getOrDefault(accumulated_depr_KEY, "0"))));
-                        mapAssetDepr.put(Long.parseLong(el.get(ID_KEY).toString()), accumulatedDepr);
+                        mapAssetDepr.put(Long.parseLong(el.get(ASSET_ID_KEY).toString()), accumulatedDepr);
                     }
                 });
             }
 
             for (ReportAssetDTO el : result) {
+                BigDecimal accumulatedDepr =  BigDecimal.ZERO;
+                BigDecimal currValue = el.getCurrentValue() != null ? el.getCurrentValue() : BigDecimal.ZERO;
+                BigDecimal residualValue = currValue.subtract(accumulatedDepr);
+                el.setCurrentValue(currValue);
+                el.setAccDepreciation(accumulatedDepr);
+                el.setResidualValue(residualValue);
                 if (mapAssetDepr.get(el.getId()) != null) {
-                    BigDecimal accumulatedDepr = mapAssetDepr.get(el.getId());
-                    BigDecimal residualValue = el.getCurrentValue().subtract(accumulatedDepr);
+                    accumulatedDepr = mapAssetDepr.get(el.getId());
+                    residualValue = currValue.subtract(accumulatedDepr);
                     el.setAccDepreciation(accumulatedDepr);
                     el.setResidualValue(residualValue);
                 }

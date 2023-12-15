@@ -22,13 +22,15 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             "       ag.group_name as group_name, " +
             "       og.organization_name as organization_name, " +
             "       asa.current_value as current_value, " +
-            "       a.asset_status as asset_status," +
+            "       asa.asset_status as asset_status," +
             "       a.useful_life as useful_life," +
-            "       asa.expired_ul as expired_ul" +
+            "       asa.expired_ul as expired_ul, " +
+            "       a.quantity as quantity, " +
+            "       asa.start_depr_date as start_depr_date " +
             " from erp_md_service.asset a " +
             "         inner join erp_md_service.asset_group ag on a.asset_group_id = ag.id " +
             "         inner join erp_md_service.organization og on a.organization_id = og.id " +
-            "         inner join erp_accounting_service.asset_accounting asa on a.id = asa.asset_id " +
+            "         left join erp_accounting_service.asset_accounting asa on a.id = asa.asset_id " +
             " where a.company_id = :companyId " +
             "  and ( a.asset_type = :assetType or :assetType = -1 ) " +
             "  and ( a.status = 1 )" +
@@ -36,7 +38,7 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             "  and (og.id in (:orgIds) or 0 in (:orgIds)) " +
             "  and (asa.asset_status in (:assetStatus) or -1 in (:assetStatus) )" +
             " group by a.id, a.asset_code, a.asset_name, ag.group_name, og.organization_name, " +
-            " asa.current_value, a.asset_status, a.useful_life, asa.expired_ul", nativeQuery = true)
+            " asa.current_value, asa.asset_status, a.useful_life, asa.expired_ul,  a.quantity, asa.start_depr_date", nativeQuery = true)
     List<Map<String, Object>> getDataAsset(
             @Param("companyId") Long companyId,
             @Param("groupIds") List<Long> groupIds,
