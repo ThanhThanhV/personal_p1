@@ -527,12 +527,11 @@ public class AccountVendorHistoryService {
                                         debitAmount = debitAmount.add(localAmount);
                                     }
                                 } else {
-                                    if ((vendorDebit != null && vendorDebit.equals(offSettingItemReportAp.getVendorId()) && debitAcct.equals(accountLine)) ||
-                                            (vendorCredit != null && vendorCredit.equals(offSettingItemReportAp.getVendorId()) && creditAcct.equals(accountLine))) {
-                                        creditAmount = creditAmount.add(localAmount);
-                                    } else if ((vendorCredit != null && creditAcct.equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) ||
-                                            (vendorDebit != null && debitAcct.equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId()))) {
-                                        debitAmount = debitAmount.add(localAmount);
+                                    if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+
+                                        creditAmount = creditAmount.add(offSettingItemReportAp.getLocalAmount());
+                                    } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                        debitAmount = debitAmount.add(offSettingItemReportAp.getLocalAmount());
                                     }
                                 }
 
