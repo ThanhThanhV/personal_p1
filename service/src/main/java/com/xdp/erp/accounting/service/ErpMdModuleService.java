@@ -1055,7 +1055,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/unit/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
