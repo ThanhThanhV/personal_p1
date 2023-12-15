@@ -110,6 +110,8 @@ public class AssetDeprHeaderService {
                     }
                     _item.setDeprAmount(deprAmount);
                     total = total.add(deprAmount);
+                } else {
+                    total = total.add(_item.getDeprAmount());
                 }
                 _item.setSequence(sequence);
                 _item.setCompanyId(cid);
