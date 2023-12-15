@@ -505,9 +505,9 @@ public class AccountVendorHistoryService {
                     }
                 }
 
-                if(offSettingItemReportAps != null) {
+                if (offSettingItemReportAps != null) {
                     for (OffSettingItemReportAp offSettingItemReportAp : offSettingItemReportAps) {
-                        if(offSettingItemReportAp.getVendorId().equals(vendorLine)) {
+                        if (offSettingItemReportAp.getVendorId().equals(vendorLine)) {
 
                             Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceDebitId()).getReferenceItemId() : null;
                             Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
@@ -516,16 +516,29 @@ public class AccountVendorHistoryService {
                             Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
 
                             if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
-                                if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+                                Long debitAcct = offSettingItemReportAp.getDebitAcct();
+                                Long creditAcct = offSettingItemReportAp.getCreditAcct();
+                                BigDecimal localAmount = offSettingItemReportAp.getLocalAmount();
 
-                                    creditAmount = creditAmount.add(offSettingItemReportAp.getLocalAmount());
-                                } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
-                                    debitAmount = debitAmount.add(offSettingItemReportAp.getLocalAmount());
+                                if (!debitAcct.equals(creditAcct)) {
+                                    if (creditAcct.equals(accountLine)) {
+                                        creditAmount = creditAmount.add(localAmount);
+                                    } else if (debitAcct.equals(accountLine)) {
+                                        debitAmount = debitAmount.add(localAmount);
+                                    }
+                                } else {
+                                    if ((vendorDebit != null && vendorDebit.equals(offSettingItemReportAp.getVendorId()) && debitAcct.equals(accountLine)) ||
+                                            (vendorCredit != null && vendorCredit.equals(offSettingItemReportAp.getVendorId()) && creditAcct.equals(accountLine))) {
+                                        creditAmount = creditAmount.add(localAmount);
+                                    } else if ((vendorCredit != null && creditAcct.equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) ||
+                                            (vendorDebit != null && debitAcct.equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId()))) {
+                                        debitAmount = debitAmount.add(localAmount);
+                                    }
                                 }
 
                                 BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
 
-                                if(totalClose.compareTo(BigDecimal.ZERO) < 0) {
+                                if (totalClose.compareTo(BigDecimal.ZERO) < 0) {
                                     closeDebitAmount = totalClose.abs();
                                 } else {
                                     closeCreditAmount = totalClose;
