@@ -46,6 +46,21 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     private BigDecimal baseAmount;
 
     @Column
+    private Long taxId;
+
+    @Column
+    private Boolean isTax;
+
+    @Column
+    private Long purchaseOrderId;
+
+    @Column
+    private Long purchaseOrderItemId;
+
+    @Column
+    private Integer quantity;
+
+    @Column
     private BigDecimal transferAmount;
 
     @Column
@@ -84,6 +99,12 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Integer indexItem;
 
+    @Column
+    private BigDecimal taxAmount;
+
+    @Column
+    private String printFormatNumberHeader;
+
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
 
@@ -104,6 +125,13 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
+                .purchaseOrderId(request.getPurchaseOrderId())
+                .purchaseOrderItemId(request.getPurchaseOrderItemId())
+                .quantity(request.getQuantity())
+                .taxAmount(request.getTaxAmount())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
 
     }
@@ -134,6 +162,12 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
+                .purchaseOrderId(request.getPurchaseOrderId())
+                .purchaseOrderItemId(request.getPurchaseOrderItemId())
+                .taxAmount(request.taxAmount)
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
                 .build();
 
     }

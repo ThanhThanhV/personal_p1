@@ -343,7 +343,7 @@ public class ClearingHeaderService {
 
     }
 
-    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
+    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String search, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -380,7 +380,7 @@ public class ClearingHeaderService {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
-        var listClearingTrans = repo.listByCustomerId(cid, customerIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
+        var listClearingTrans = repo.listByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
@@ -458,7 +458,7 @@ public class ClearingHeaderService {
         return result;
     }
 
-    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
+    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String search, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -495,7 +495,7 @@ public class ClearingHeaderService {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
-        var listClearingTrans = repo.listByVendorId(cid, vendorIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
+        var listClearingTrans = repo.listByVendorId(cid, search, vendorIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {

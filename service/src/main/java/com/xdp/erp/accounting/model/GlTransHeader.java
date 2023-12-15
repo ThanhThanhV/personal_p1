@@ -100,7 +100,25 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer paymentMethod;
 
-    public static GlTransHeaderDTO toDTO( GlTransHeader request){
+    @Column
+    private String printFormatNumber;
+
+    @Column
+    private Long printFormatId;
+
+    @Column
+    private Long taxId;
+
+    @Column
+    private Boolean taxCal;
+
+    @Column
+    private String namePartner;
+
+    @Column
+    private String address;
+
+    public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
                 .status(request.getStatus())
@@ -129,7 +147,11 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
-
+                .printFormatId(request.getPrintFormatId())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
                 .build();
     }
 
@@ -159,11 +181,14 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
-
-
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .editFromId(request.getEditFromId())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
                 .build();
-
     }
 
     public GlTransHeaderDTO toDTO(){
@@ -200,7 +225,12 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .paymentMethod(request.getPaymentMethod())
-
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
                 .build();
     }
 

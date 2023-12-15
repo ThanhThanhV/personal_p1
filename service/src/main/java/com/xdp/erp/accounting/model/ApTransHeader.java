@@ -34,6 +34,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long vendorId;
 
     @Column
+    private Long vendorPoId;
+
+    @Column
     private Long termId;
 
     @Column
@@ -62,6 +65,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
 
     @Column
     private String documentNumber;
+
+    @Column
+    private String purchaseOrderIds;
 
     @Column
     private String referenceDocument;
@@ -162,10 +168,20 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer apDocType; //ar doc type 1: cong no phai thu, 2: khach hang tra truoc, 3: thu tien khach
 
+    @Column
+    private Boolean isOrderCost; // chi phí mua hàng
+
+    @Column
+    private String printFormatNumber;
+
+    @Column
+    private Long printFormatId;
+
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
                 .vendorId(request.getVendorId())
+                .vendorPoId(request.getVendorPoId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
@@ -177,6 +193,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
+                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -208,6 +225,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
+                .isOrderCost(request.getIsOrderCost())
                 .build();
     }
 
@@ -220,8 +238,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
-
                 .vendorId(request.getVendorId())
+                .vendorPoId(request.getVendorPoId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
@@ -232,6 +250,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
+                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -266,6 +285,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
+                .isOrderCost(request.getIsOrderCost())
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .build();
     }
 
@@ -281,6 +303,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .vendorId(request.getVendorId())
+                .vendorPoId(request.getVendorPoId())
                 .termId(request.getTermId())
                 .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
@@ -292,6 +315,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .vatTaxId(request.getVatTaxId())
                 .citTaxId(request.getCitTaxId())
                 .documentNumber(request.getDocumentNumber())
+                .purchaseOrderIds(request.getPurchaseOrderIds())
                 .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .postingDate(request.getPostingDate())
@@ -325,6 +349,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
+                .isOrderCost(request.getIsOrderCost())
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .build();
     }
 }

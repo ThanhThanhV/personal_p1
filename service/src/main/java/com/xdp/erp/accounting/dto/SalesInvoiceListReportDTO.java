@@ -18,6 +18,8 @@ public class SalesInvoiceListReportDTO {
 
     private Long arTransHeaderId;
 
+    private Long transHeaderId;
+
     private String documentNumber;
 
     private Long customerId;

@@ -28,7 +28,7 @@ public class ConvertMoneyToString {
     };
 
     private static final String[] unitsSpecial = {
-            "Không", "Linh", "Mươi", "Không Trăm", "Trăm"
+            "Không", "", "Mươi", "Không Trăm", "Trăm"
     };
 
     public static String convertMoneyToString(long amount, String currency) {

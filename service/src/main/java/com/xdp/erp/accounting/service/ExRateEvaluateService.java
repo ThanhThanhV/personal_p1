@@ -168,11 +168,6 @@ public class ExRateEvaluateService {
 
         var result = new ArrayList<EREItemDTO>();
 
-        var accountsId = new HashSet<Long>();
-        for (var account : ListEREAccount) {
-            accountsId.add(account.getAccountId());
-        }
-
         var currencyIds = new HashSet<Long>();
         for (var currencyId : listERERate){
             currencyIds.add(currencyId.getCurrencyId());
@@ -188,8 +183,16 @@ public class ExRateEvaluateService {
         }
 
         Long exchangeRateEvaluateId = EREHeader.getId();
+
+        var accountsId = new HashSet<Long>();
+        for (var account : ListEREAccount) {
+            List<Map<String, Object>> checkAccountIsUsing = repo.accountIsUsing(cid, EREHeader.getSobId(), account.getAccountId(),EREHeader.getPeriodId(),exchangeRateEvaluateId);
+            if (checkAccountIsUsing.isEmpty()) {
+                accountsId.add(account.getAccountId());
+            }
+        }
         //Get transaction to evaluate
-        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), currencyIds, accountsId, periodIdsQuery, EREHeader.getPeriodId(), exchangeRateEvaluateId);
+        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), currencyIds, accountsId, periodIdsQuery, EREHeader.getPeriodId());
         List<Map<String, Object>> _items = new ArrayList<>(itemsData);
 
         Set<Long> referenceItemIds = itemsData.stream().map(x -> Long.parseLong(x.get("referenceItemId").toString())).collect(Collectors.toSet());
@@ -381,7 +384,7 @@ public class ExRateEvaluateService {
             posting.setLocalAmount(entry.getDiffExRate());
             posting.setDocDate(EREHeader.getDocDate());
             posting.setPostingDate(EREHeader.getPostingDate());
-            posting.setDescription("Exchange rate evaluation");
+            posting.setDescription(EREHeader.getDescription());
             posting.setReEvaluateAccountId(accountingDeclaration.get().getReEvaluateAccountId());
             posting.setCompanyId(cid);
             posting.setCreateBy(uid);
@@ -420,7 +423,7 @@ public class ExRateEvaluateService {
             pos.add(Calendar.DATE, 1);
             cancelPosting.setPostingDate(pos.getTime());
 
-            cancelPosting.setDescription("Cancel");
+            cancelPosting.setDescription(EREHeader.getDescription());
             cancelPosting.setReEvaluateAccountId(accountingDeclaration.get().getReEvaluateAccountId());
             cancelPosting.setCompanyId(cid);
             cancelPosting.setCreateBy(uid);
@@ -445,7 +448,7 @@ public class ExRateEvaluateService {
             offSetPosting.setLocalAmount(entry.getDiffExRate());
             offSetPosting.setDocDate(EREHeader.getDocDate());
             offSetPosting.setPostingDate(EREHeader.getPostingDate());
-            offSetPosting.setDescription("Exchange rate evaluation");
+            offSetPosting.setDescription(EREHeader.getDescription());
             offSetPosting.setReEvaluateAccountId(null);
             offSetPosting.setCompanyId(cid);
             offSetPosting.setCreateBy(uid);
@@ -478,7 +481,7 @@ public class ExRateEvaluateService {
             pos1.add(Calendar.DATE, 1);
             cancelOffSetPosting.setPostingDate(pos1.getTime());
 
-            cancelOffSetPosting.setDescription("Cancel");
+            cancelOffSetPosting.setDescription(EREHeader.getDescription());
             cancelOffSetPosting.setCompanyId(cid);
             cancelOffSetPosting.setCreateBy(uid);
             cancelOffSetPosting.setUpdateBy(uid);
@@ -761,13 +764,13 @@ public class ExRateEvaluateService {
 
                         if (accountPosting.getIsReverse() == 0) {
                             createGlTransHeader.setPeriodId(EREHeader.getPeriodId());
-                            createGlTransHeader.setDescription("Exchange rate evaluate");
+                            createGlTransHeader.setDescription(EREHeader.getDescription());
                         }else{
                             var futurePeriod = erpMdModuleService.getPeriodByDate(cid, uid, accountPosting.getPostingDate());
                             if (futurePeriod != null) {
                                 createGlTransHeader.setEditFromId(editFromId);
                                 createGlTransHeader.setPeriodId(futurePeriod.getId());
-                                createGlTransHeader.setDescription("Cancel exchange rate evaluate");
+                                createGlTransHeader.setDescription(EREHeader.getDescription());
                             }else {
                                 throw new BusinessException(errorMessage("future-period-not-found"));
                             }

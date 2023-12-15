@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -19,6 +20,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
     private Long id;
 
     private Long vendorId;
+
+    private Long vendorPoId;
 
     private Long termId;
 
@@ -39,6 +42,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
     private Long citTaxId;
 
     private String documentNumber;
+
+    private String purchaseOrderIds;
 
     private String referenceDocument;
 
@@ -114,6 +119,12 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long version;
 
+    private Boolean isOrderCost;
+
+    private String printFormatNumber;
+
+    private Long printFormatId;
+
     public static CreateGlTransHeader toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return CreateGlTransHeader.builder()
                 .transactionTypeId(request.getTransactionTypeId())
@@ -135,6 +146,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApproveDate())
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 }

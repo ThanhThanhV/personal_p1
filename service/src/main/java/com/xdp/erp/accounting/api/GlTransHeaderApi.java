@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.query.Param;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +31,7 @@ import java.util.Map;
 @Tag(name = "Gl Trans Header", description = "Gl Trans Header API ")
 public class GlTransHeaderApi {
     private final GlTransHeaderService service;
+    private final ApTransHeaderService apTransHeaderService;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -100,6 +103,25 @@ public class GlTransHeaderApi {
             , @RequestBody CreateGlTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/integrate")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Integrate with GL Transactions"
+            , description = "Integrate with GL Transactions"
+            , tags = { "GlTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity integrate(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateGlTransHeader request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -336,5 +358,64 @@ public class GlTransHeaderApi {
         }
     }
 
+    @GetMapping("/trans-print/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print for Gl Trans Ap"
+            , description = "Print for Gl Trans Ap"
+            , tags = { "GlTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity transPrintAP(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            ,@Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.transPrintFormat(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
+    @GetMapping("/check-tax/{taxId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Check Tax Transaction "
+            , description = "Check Tax Transaction"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkTaxInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable(value = "taxId") Long taxId
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.checkTaxInTransaction(cid, taxId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/check-account/{transactionId}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Check Tax Transaction "
+            , description = "Check Tax Transaction"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkAccountInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> taxIds
+            , @PathVariable("transactionId") Long transactionId
+    ){
+        try {
+            return ResponseUtils.handlerSuccess(service.checkAccountInTransaction(cid, taxIds, transactionId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

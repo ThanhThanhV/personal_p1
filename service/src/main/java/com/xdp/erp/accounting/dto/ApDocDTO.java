@@ -74,6 +74,10 @@ public class ApDocDTO {
 
     private Long itemId;
 
+    private String printFormatNumber;
+
+    private Long printFormatId;
+
     public static ApDocDTO ofFromTransHeader(ApTransHeader request){
         return ApDocDTO.builder()
 
@@ -97,6 +101,9 @@ public class ApDocDTO {
                 .transactionTypeId(request.getTransactionTypeId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .isClearing(request.getIsClearing())
+
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
 
                 .build();
     }

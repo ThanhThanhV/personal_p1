@@ -18,6 +18,8 @@ public class ListOfInvoiceDocumentsReportDTO {
 
     private Long apTransHeaderId;
 
+    private Long transHeaderId;
+
     private String documentNumber;
 
     private String invoiceNumber;
