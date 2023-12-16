@@ -3632,6 +3632,7 @@ public class ArTransHeaderService {
                     if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
                         resultLine = new ArAccountsReceivablePaymentsReportDTO();
                         resultLine.setAccountId(accountLine);
+                        resultLine.setDocumentDate(offSettingItemReportAr.getDocumentDate());
                         resultLine.setCustomerId(offSettingItemReportAr.getCustomerId());
                         resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAr.getPrintFormatNumber());
