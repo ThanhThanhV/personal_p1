@@ -2263,16 +2263,16 @@ public class ApTransHeaderService {
                                 resultLine.setDebitAmount(localAmount);
                             }
                         } else {
-                            if ((vendorDebit != null && vendorDebit.equals(offSettingItemReportAp.getVendorId()) && debitAcct.equals(accountLine)) ||
-                                    (vendorCredit != null && vendorCredit.equals(offSettingItemReportAp.getVendorId()) && creditAcct.equals(accountLine))) {
-                                resultLine.setOffsetAccountId(creditAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
-                                resultLine.setCreditAmount(localAmount);
-                            } else if ((vendorCredit != null && creditAcct.equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) ||
-                                    (vendorDebit != null && debitAcct.equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId()))) {
-                                resultLine.setOffsetAccountId(debitAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
-                                resultLine.setDebitAmount(localAmount);
+                            if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getDebitAcct());
+
+                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setCreditAmount(offSettingItemReportAp.getLocalAmount());
+                            } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
+
+                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setDebitAmount(offSettingItemReportAp.getLocalAmount());
                             }
                         }
 
@@ -3225,16 +3225,16 @@ public class ApTransHeaderService {
                                 resultLine.setLocalDebitAmount(localAmount);
                             }
                         } else {
-                            if ((vendorDebit != null && vendorDebit.equals(offSettingItemReportAp.getVendorId()) && debitAcct.equals(accountLine)) ||
-                                    (vendorCredit != null && vendorCredit.equals(offSettingItemReportAp.getVendorId()) && creditAcct.equals(accountLine))) {
-                                resultLine.setOffsetAccountId(creditAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
-                                resultLine.setLocalCreditAmount(localAmount);
-                            } else if ((vendorCredit != null && creditAcct.equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) ||
-                                    (vendorDebit != null && debitAcct.equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId()))) {
-                                resultLine.setOffsetAccountId(debitAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
-                                resultLine.setLocalDebitAmount(localAmount);
+                            if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getDebitAcct());
+
+                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalCreditAmount(offSettingItemReportAp.getLocalAmount());
+                            } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
+
+                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalDebitAmount(offSettingItemReportAp.getLocalAmount());
                             }
                         }
 
