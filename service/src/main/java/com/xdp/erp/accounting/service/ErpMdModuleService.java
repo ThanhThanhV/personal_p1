@@ -197,6 +197,7 @@ public class ErpMdModuleService {
     }
 
     //-------------------------------------------------Account-------------------------------------------------
+
     public List<AccountDTO> getAllAccountByCid(Long cid) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -214,6 +215,32 @@ public class ErpMdModuleService {
         };
 
         List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public AccountDTO getAccountById(String uid, Long cid, Long id) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", uid);
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/" + id);
+        var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
+        };
+
+        AccountDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
