@@ -104,12 +104,15 @@ public class AssetDeprHeaderService {
                     sequence = maxdepr.getSequence() + 1;
                 }
                 if (sequence > 1) {
-                    BigDecimal deprAmount = _item.getDeprAmount();
-                    for (AssetDeprDetail dt : assetDeprDetail) {
-                        deprAmount = deprAmount.subtract(dt.getDeprAmount());
-                    }
-                    _item.setDeprAmount(deprAmount);
-                    total = total.add(deprAmount);
+//                    BigDecimal deprAmount = _item.getDeprAmount();
+//                    for (AssetDeprDetail dt : assetDeprDetail) {
+//                        deprAmount = deprAmount.subtract(dt.getDeprAmount());
+//                    }
+//                    _item.setDeprAmount(deprAmount);
+//                    total = total.add(deprAmount);
+                    var period = erpMdModuleService.getPeriod(cid, uid, obj.getPeriodId());
+                    var asset = erpMdModuleService.getAssetById(cid, uid, item.getAssetId());
+                    throw new BusinessException(errorMessage("asset_allocation_of_period_is_calculated", asset.getAssetName(), period.getPeriodName()));
                 } else {
                     total = total.add(_item.getDeprAmount());
                 }
