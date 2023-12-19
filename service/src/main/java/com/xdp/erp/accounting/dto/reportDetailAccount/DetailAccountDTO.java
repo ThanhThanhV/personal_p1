@@ -29,12 +29,12 @@ public class DetailAccountDTO {
     private BigDecimal outstandingBalance = BigDecimal.ZERO;
     private Long referenceCreditId;
     private Long referenceDebitId;
-    private String documentNumberGL;
+    private Long funcId;
 
     public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
                             Long docTypeId, String documentNumber, String description,
                             BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
-                            Integer postingType, Long referenceCreditId, Long referenceDebitId, String documentNumberGL) {
+                            Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId) {
         this.transHeaderId = transHeaderId;
         this.postingDate = postingDate;
         this.docDate = docDate;
@@ -47,6 +47,6 @@ public class DetailAccountDTO {
         this.postingType = postingType;
         this.referenceCreditId = referenceCreditId;
         this.referenceDebitId = referenceDebitId;
-        this.documentNumberGL = documentNumberGL;
+        this.funcId = funcId;
     }
 }
