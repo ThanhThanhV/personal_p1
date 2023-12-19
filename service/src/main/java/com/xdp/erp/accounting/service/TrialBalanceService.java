@@ -3,10 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
-import com.xdp.erp.accounting.model.AccountHistory;
-import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ArTransDetails;
-import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
@@ -36,13 +33,19 @@ public class TrialBalanceService {
 
     private final GlTransDetailsRepo glTransDetailsRepo;
 
-    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo) {
+    private final ArTransHeaderRepo arTransHeaderRepo;
+
+    private final ApTransHeaderRepo apTransHeaderRepo;
+
+    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo) {
         this.accountHistoryRepo = accountHistoryRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.offsettingDetailRepo = offsettingDetailRepo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.glTransDetailsRepo = glTransDetailsRepo;
+        this.arTransHeaderRepo = arTransHeaderRepo;
+        this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId) {
@@ -77,6 +80,15 @@ public class TrialBalanceService {
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), fromPeriodDTO.getEndDate(), accountIds);
+
+        List<String> documentNumbers = detailAccountDTOS.stream().map(DetailAccountDTO::getDocumentNumberGL).collect(Collectors.toList());
+
+        List<ArTransHeader> arTransHeaders = arTransHeaderRepo.findByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
+        Map<String, ArTransHeader> arTransHeaderMap = arTransHeaders.stream().collect(Collectors.toMap(ArTransHeader::getDocumentNumber, Function.identity()));
+
+
+        List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
+        Map<String, ApTransHeader> apTransHeaderMap =  apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getDocumentNumber, Function.identity()));
 
         List<Long> referenceIds = new ArrayList<>();
 
@@ -136,6 +148,19 @@ public class TrialBalanceService {
             }
 
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
+
+                if(detailAccountDTO.getDocumentNumberGL() != null) {
+                    if(arTransHeaderMap.containsKey(detailAccountDTO.getDocumentNumberGL())) {
+                        if(!arTransHeaderMap.get(detailAccountDTO.getDocumentNumberGL()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
+                            continue;
+                        }
+                    } else if (apTransHeaderMap.containsKey(detailAccountDTO.getDocumentNumberGL())) {
+                        if(!apTransHeaderMap.get(detailAccountDTO.getDocumentNumberGL()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
+                            continue;
+                        }
+                    }
+                }
+
                 if (accountDTO.getReconAccountType() == null || (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.asset.v()))) {
                     if(detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
                         debitAmount = getAmount(debitAmount, detailAccountDTO);
