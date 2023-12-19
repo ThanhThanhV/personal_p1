@@ -85,7 +85,7 @@ public class ReportDetailAccountService {
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
-        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
+        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.STATUS_ACTIVE, new HashSet<>(referenceIds));
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetails.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
 
@@ -158,7 +158,7 @@ public class ReportDetailAccountService {
                 totalDebitAmount = totalDebitAmount.add(detailAccountDTO.getDebitAmount());
             }
 
-            BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine).add(sumDebitTopLine).subtract(sumCreditTopLine);
+            BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount());
 
             if(outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                 sumDebitTopLine = BigDecimal.ZERO;
@@ -175,7 +175,7 @@ public class ReportDetailAccountService {
         }
         reportDetailAccountDTO.setTotalCreditAmount(totalCreditAmount);
         reportDetailAccountDTO.setTotalDebitAmount(totalDebitAmount);
-        reportDetailAccountDTO.setDetailAccountDTOs(detailAccountDTOS);
+        reportDetailAccountDTO.setDetailAccountDTOs(detailAccountResponse);
         reportDetailAccountDTO.setPtdEndAmount(balance);
         return reportDetailAccountDTO;
     }
