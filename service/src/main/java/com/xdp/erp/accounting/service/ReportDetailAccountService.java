@@ -123,8 +123,6 @@ public class ReportDetailAccountService {
                         ) continue;
                     }
                 }
-            } else {
-                continue;
             }
 
             BigDecimal localAmount = detailAccountDTO.getLocalAmount();
