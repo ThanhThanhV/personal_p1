@@ -107,6 +107,12 @@ public class ReportDetailAccountService {
         BigDecimal sumCreditTopLine = BigDecimal.ZERO;
         BigDecimal sumDebitTopLine = BigDecimal.ZERO;
 
+        if(reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) < 0) {
+            sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
+        } else if (reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) > 0) {
+            sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
+        }
+
         for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
 
             if(detailAccountDTO.getFuncId() != null) {
@@ -122,8 +128,8 @@ public class ReportDetailAccountService {
             }
 
             if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-                if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) break;
-                else {
+                if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) {
+                } else {
                     if (arTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && arTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
                         ArTransDetails arTransDetailCredit = arTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
 
@@ -137,8 +143,8 @@ public class ReportDetailAccountService {
                 }
 
             } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
-                if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) break;
-                else {
+                if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) {
+                } else {
                     if (apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
                         ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
                         ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
@@ -182,7 +188,7 @@ public class ReportDetailAccountService {
                 totalDebitAmount = totalDebitAmount.add(detailAccountDTO.getDebitAmount());
             }
 
-            BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().abs());
+            BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount());
 
             if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                 sumDebitTopLine = BigDecimal.ZERO;
