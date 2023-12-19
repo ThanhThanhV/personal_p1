@@ -166,7 +166,6 @@ public class ReportDetailAccountService {
                     detailAccountDTO.setDescription(glTransDetailsMap.get(detailAccountDTO.getReferenceCreditId()).getDescription());
                 }
 
-                localAmount = localAmount.negate();
                 localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
 
                 detailAccountDTO.setCreditAmount(localAmount);
