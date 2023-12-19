@@ -1,21 +1,24 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
-import com.xdp.erp.accounting.repo.AccountHistoryRepo;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.ArTransDetails;
+import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,9 +28,21 @@ public class TrialBalanceService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService) {
+    private final OffsettingItemRepo offsettingDetailRepo;
+
+    private final ArTransDetailsRepo arTransDetailsRepo;
+
+    private final ApTransDetailsRepo apTransDetailsRepo;
+
+    private final GlTransDetailsRepo glTransDetailsRepo;
+
+    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo) {
         this.accountHistoryRepo = accountHistoryRepo;
         this.erpMdModuleService = erpMdModuleService;
+        this.offsettingDetailRepo = offsettingDetailRepo;
+        this.arTransDetailsRepo = arTransDetailsRepo;
+        this.apTransDetailsRepo = apTransDetailsRepo;
+        this.glTransDetailsRepo = glTransDetailsRepo;
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId) {
@@ -60,7 +75,28 @@ public class TrialBalanceService {
 
         List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
+
+        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), fromPeriodDTO.getEndDate(), accountIds);
+
+        List<Long> referenceIds = new ArrayList<>();
+
+        for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
+            referenceIds.add(detailAccountDTO.getReferenceCreditId());
+            referenceIds.add(detailAccountDTO.getReferenceDebitId());
+        }
+
+        List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
+        Map<Long, ArTransDetails> arTransDetailsMap = arTransDetails.stream().collect(Collectors.toMap(ArTransDetails::getId, Function.identity()));
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
+        Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+
         for (AccountDTO accountDTO : listAccount) {
+
+            List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
+                    .stream()
+                    .filter(d -> d.getDebitAccountId().equals(accountDTO.getId()) || d.getCreditAccountId().equals(accountDTO.getId()))
+                    .collect(Collectors.toList());
 
             AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
             accountTrial.setAccountId(accountDTO.getId());
@@ -98,14 +134,64 @@ public class TrialBalanceService {
                     }
                 }
             }
-            for (AccountHistory ah : accountHistory) {
-                if (ah.getAccountId().equals(accountDTO.getId())) {
-                    //Phat sinh no
-                    debitAmount = debitAmount.add(ah.getDebitAmount());
-                    //phat sinh co
-                    creditAmount = creditAmount.add(ah.getCreditAmount());
+
+            for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
+                if (accountDTO.getReconAccountType() == null || (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.asset.v()))) {
+                    if(detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
+                        debitAmount = getAmount(debitAmount, detailAccountDTO);
+                    } else if(detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
+                        creditAmount = getAmount(creditAmount, detailAccountDTO);
+                    }
+                } else if(accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+                    if(detailAccountDTO.getDebitAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
+                        debitAmount = getAmount(debitAmount, detailAccountDTO);
+                    } else if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
+                        creditAmount = getAmount(creditAmount, detailAccountDTO);
+                    } else {
+                        if(arTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && arTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
+                            ArTransDetails arTransDetailCredit = arTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
+
+                            ArTransDetails arTransDetailDebit = arTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
+
+                            if(arTransDetailCredit.getCustomerId() != null &&
+                                    arTransDetailDebit.getCustomerId() != null &&
+                                    !arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId())) {
+                                if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                } else if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+                                    creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                }
+                            }
+                        }
+                    }
+                } else if(accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
+                    if(detailAccountDTO.getDebitAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
+                        debitAmount = getAmount(debitAmount, detailAccountDTO);
+                    } else if (detailAccountDTO.getCreditAccountId().equals(accountDTO.getId()) && !detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
+                        creditAmount = getAmount(creditAmount, detailAccountDTO);
+                    } else {
+                        if(apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
+                            ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
+                            ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
+
+                            if(apTransDetailCredit.getVendorId() != null &&
+                                    apTransDetailDebit.getVendorId() != null &&
+                                    !apTransDetailCredit.getVendorId().equals(apTransDetailCredit.getVendorId())) {
+                                if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+                                    creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                } else if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+                                    creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                }
+                            }
+                        }
+                    }
                 }
             }
+
             BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
             if(endBalance.compareTo(BigDecimal.ZERO) > 0) {
                 endDebitAmount = endBalance;
@@ -149,6 +235,15 @@ public class TrialBalanceService {
         trialBalanceDTO.setTotalEndDebitAmount(totalEndDebitAmount);
         trialBalanceDTO.setTotalEndCreditAmount(totalEndCreditAmount);
         return trialBalanceDTO;
+    }
+
+    private BigDecimal getAmount(BigDecimal amount, DetailAccountDTO detailAccountDTO) {
+        if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+            amount = amount.add(detailAccountDTO.getLocalAmount().abs());
+        } else if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+            amount = amount.subtract(detailAccountDTO.getLocalAmount().abs());
+        }
+        return amount;
     }
 
     private AccountHistory getAccountHistoryInBeforePeriod(Long accountId, Long cid,
