@@ -81,14 +81,13 @@ public class TrialBalanceService {
 
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), fromPeriodDTO.getEndDate(), accountIds);
 
-        List<String> documentNumbers = detailAccountDTOS.stream().map(DetailAccountDTO::getDocumentNumberGL).collect(Collectors.toList());
+        List<Long> funcIds = detailAccountDTOS.stream().map(DetailAccountDTO::getFuncId).collect(Collectors.toList());
 
-        List<ArTransHeader> arTransHeaders = arTransHeaderRepo.findByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
-        Map<String, ArTransHeader> arTransHeaderMap = arTransHeaders.stream().collect(Collectors.toMap(ArTransHeader::getDocumentNumber, Function.identity()));
+        List<ArTransHeader> arTransHeaders = arTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds);
+        Map<Long, ArTransHeader> arTransHeaderMap = arTransHeaders.stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
 
-
-        List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
-        Map<String, ApTransHeader> apTransHeaderMap =  apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getDocumentNumber, Function.identity()));
+        List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds);
+        Map<Long, ApTransHeader> apTransHeaderMap =  apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
         List<Long> referenceIds = new ArrayList<>();
 
@@ -149,13 +148,13 @@ public class TrialBalanceService {
 
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
 
-                if(detailAccountDTO.getDocumentNumberGL() != null) {
-                    if(arTransHeaderMap.containsKey(detailAccountDTO.getDocumentNumberGL())) {
-                        if(!arTransHeaderMap.get(detailAccountDTO.getDocumentNumberGL()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
+                if(detailAccountDTO.getFuncId() != null) {
+                    if(arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
+                        if(!arTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
                             continue;
                         }
-                    } else if (apTransHeaderMap.containsKey(detailAccountDTO.getDocumentNumberGL())) {
-                        if(!apTransHeaderMap.get(detailAccountDTO.getDocumentNumberGL()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
+                    } else if (apTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
+                        if(!apTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
                             continue;
                         }
                     }
