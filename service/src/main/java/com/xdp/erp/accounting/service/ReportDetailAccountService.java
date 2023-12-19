@@ -96,7 +96,7 @@ public class ReportDetailAccountService {
 
         for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
 
-            if (accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+            if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
                 if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) break;
                 else {
                     if(arTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && arTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
@@ -110,7 +110,7 @@ public class ReportDetailAccountService {
                     }
                 }
 
-            } else if (accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
+            } else if (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
                 if (!detailAccountDTO.getCreditAccountId().equals(detailAccountDTO.getDebitAccountId())) break;
                 else {
                     if(apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
