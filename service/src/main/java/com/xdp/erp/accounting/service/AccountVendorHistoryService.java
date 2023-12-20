@@ -482,14 +482,7 @@ public class AccountVendorHistoryService {
                 var closeDebitAmount = BigDecimal.ZERO;
                 var closeCreditAmount = BigDecimal.ZERO;
 
-                AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
-
-                var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                if (lineFromAccountVendorHistory.isNew() == false) {
-                    lastFromAccountVendorHistory = lineFromAccountVendorHistory;
-                    break;
-                }
-
+                AccountVendorHistory lastFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
 
                 if (lastFromAccountVendorHistory.isNew() == false) {
