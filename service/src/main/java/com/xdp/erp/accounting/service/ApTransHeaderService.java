@@ -2183,8 +2183,12 @@ public class ApTransHeaderService {
             for (var vendorLine : listVendorIdsTemp) {
                 var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                 if (lineFromAccountVendorHistory.isNew() == false) {
-                    sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountVendorHistory.getOpenDebitBalance());
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    var sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                    } else {
+                        sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                    }
                     break;
                 }
             }
@@ -3124,8 +3128,12 @@ public class ApTransHeaderService {
             for (var vendorLine : listVendorIdsTemp) {
                 var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                 if (lineFromAccountVendorHistory.isNew() == false) {
-                    sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountVendorHistory.getOpenDebitBalance());
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    var sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                    } else {
+                        sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                    }
                     break;
                 }
             }

@@ -2639,8 +2639,6 @@ public class ArTransHeaderService {
 
             var sumOpenDebitAmount = BigDecimal.ZERO;
             var sumOpenCreditAmount = BigDecimal.ZERO;
-            var sumCloseDebitAmount = BigDecimal.ZERO;
-            var sumCloseCreditAmount = BigDecimal.ZERO;
 
             var sumDebitAmount = BigDecimal.ZERO;
             var sumCreditAmount = BigDecimal.ZERO;
@@ -2648,8 +2646,12 @@ public class ArTransHeaderService {
             for (var customerLine : listCustomerIdsTemp) {
                 var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                 if (lineFromAccountCustomerHistory.isNew() == false) {
-                    sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountCustomerHistory.getOpenDebitBalance());
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountCustomerHistory.getOpenCreditBalance());
+                    var sumAmount = lineFromAccountCustomerHistory.getOpenDebitBalance().add(lineFromAccountCustomerHistory.getOpenCreditBalance());
+                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                    } else {
+                        sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                    }
                     break;
                 }
             }
@@ -3556,33 +3558,16 @@ public class ArTransHeaderService {
 
             var sumOpenDebitAmount = BigDecimal.ZERO;
             var sumOpenCreditAmount = BigDecimal.ZERO;
-            var sumCloseDebitAmount = BigDecimal.ZERO;
-            var sumCloseCreditAmount = BigDecimal.ZERO;
-
             for (var customerLine : listCustomerIdsTemp) {
-                for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
-                        var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
-                        if (lineFromAccountCustomerHistory.isNew() == false) {
-                            if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                                sumOpenDebitAmount = sumOpenDebitAmount.add(lineFromAccountCustomerHistory.getEndBalance());
-                            } else if (lineFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                                sumOpenCreditAmount = sumOpenCreditAmount.add(lineFromAccountCustomerHistory.getEndBalance());
-                            }
-                            break;
-                        }
+                var lineFromAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                if (lineFromAccountCustomerHistory.isNew() == false) {
+                    var sumAmount = lineFromAccountCustomerHistory.getOpenDebitBalance().add(lineFromAccountCustomerHistory.getOpenCreditBalance());
+                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                    } else {
+                        sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
                     }
-                }
-                for (var beforeToPeriod : listBeforeToPeriod) {
-                    var lineToAccountCustomerHistory = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeToPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
-                    if (lineToAccountCustomerHistory.isNew() == false) {
-                        if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                            sumCloseDebitAmount = sumCloseDebitAmount.add(lineToAccountCustomerHistory.getEndBalance());
-                        } else if (lineToAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                            sumCloseCreditAmount = sumCloseCreditAmount.add(lineToAccountCustomerHistory.getEndBalance());
-                        }
-                        break;
-                    }
+                    break;
                 }
             }
 
