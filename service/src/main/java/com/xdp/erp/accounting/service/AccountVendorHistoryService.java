@@ -483,14 +483,11 @@ public class AccountVendorHistoryService {
                 var closeCreditAmount = BigDecimal.ZERO;
 
                 AccountVendorHistory lastFromAccountVendorHistory = new AccountVendorHistory();
-                for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
-                        var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                        if (lineFromAccountVendorHistory.isNew() == false) {
-                            lastFromAccountVendorHistory = lineFromAccountVendorHistory;
-                            break;
-                        }
-                    }
+
+                var lineFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
+                if (lineFromAccountVendorHistory.isNew() == false) {
+                    lastFromAccountVendorHistory = lineFromAccountVendorHistory;
+                    break;
                 }
 
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();

@@ -779,14 +779,10 @@ public class AccountCustomerHistoryService {
                 var closeCreditAmount = BigDecimal.ZERO;
 
                 AccountCustomerHistory lastFromAccountCustomerHistory = new AccountCustomerHistory();
-                for (var beforeFromPeriod : listBeforeFromPeriod) {
-                    if (fromPeriodDTO.getId() == null || fromPeriodDTO.getId().compareTo(beforeFromPeriod.getId()) != 0) {
-                        var lineFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, beforeFromPeriod.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
-                        if (lineFromAccountCustomerHistory.isNew() == false) {
-                            lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
-                            break;
-                        }
-                    }
+                var lineFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                if (lineFromAccountCustomerHistory.isNew() == false) {
+                    lastFromAccountCustomerHistory = lineFromAccountCustomerHistory;
+                    break;
                 }
 
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
