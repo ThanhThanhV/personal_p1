@@ -182,10 +182,10 @@ public class TrialBalanceService {
                                     !arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId())) {
                                 if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
                                     creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
                                 } else if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
                                     creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = debitAmount.subtract(detailAccountDTO.getLocalAmount().abs());
                                 }
                             }
                         }
@@ -205,10 +205,10 @@ public class TrialBalanceService {
                                     !apTransDetailCredit.getVendorId().equals(apTransDetailCredit.getVendorId())) {
                                 if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
                                     creditAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = creditAmount.add(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = debitAmount.add(detailAccountDTO.getLocalAmount().abs());
                                 } else if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
                                     creditAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
-                                    debitAmount = creditAmount.subtract(detailAccountDTO.getLocalAmount().abs());
+                                    debitAmount = debitAmount.subtract(detailAccountDTO.getLocalAmount().abs());
                                 }
                             }
                         }

@@ -28,14 +28,14 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
             "th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, oai.localAmount," +
-            "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceDebitId, oai.referenceCreditId, th.funcId) " +
+            "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, oai.referenceDebitId, th.funcId) " +
             "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
             "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and th.transactionStage = 3 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or cast(th.postingDate as date) <= :toDate) " +
-            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) order by th.postingDate asc, th.documentNumber asc"
+            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) order by th.documentNumber asc, th.docDate asc"
     )
     List<DetailAccountDTO> findForReportDetailAccount(
             @Param("cid") Long cid,
@@ -143,14 +143,14 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
             "th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, oai.localAmount," +
-            "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceDebitId, oai.referenceCreditId, th.funcId) " +
+            "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, oai.referenceDebitId, th.funcId) " +
             "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
             "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and th.transactionStage = 3 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or cast(th.postingDate as date) <= :toDate) " +
-            "and (oai.creditAcct in :accountId or oai.debitAcct in :accountId) order by th.postingDate asc, th.documentNumber asc"
+            "and (oai.creditAcct in :accountId or oai.debitAcct in :accountId) order by th.postingDate asc, th.docDate asc"
     )
     List<DetailAccountDTO> findForReportDetailInAccount(
             @Param("cid") Long cid,
