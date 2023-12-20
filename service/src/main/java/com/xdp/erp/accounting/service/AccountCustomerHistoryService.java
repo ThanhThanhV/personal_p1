@@ -781,13 +781,12 @@ public class AccountCustomerHistoryService {
                 AccountCustomerHistory lastFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
 
-                if (lastFromAccountCustomerHistory.isNew() == false) {
-                    if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        resultLine.setOpenDebitAmount(lastFromAccountCustomerHistory.getEndBalance());
-                        openDebitAmount = openDebitAmount.add(lastFromAccountCustomerHistory.getEndBalance());
-                    } else if (lastFromAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        resultLine.setOpenCreditAmount(lastFromAccountCustomerHistory.getEndBalance());
-                        openCreditAmount = openCreditAmount.add(lastFromAccountCustomerHistory.getEndBalance());
+                if(!lastFromAccountCustomerHistory.isNew()) {
+                    var sumAmount = lastFromAccountCustomerHistory.getOpenDebitBalance().add(lastFromAccountCustomerHistory.getOpenCreditBalance());
+                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        openCreditAmount = openCreditAmount.add(sumAmount);
+                    } else {
+                        openDebitAmount = openDebitAmount.add(sumAmount);
                     }
                 }
 

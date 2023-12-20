@@ -485,14 +485,13 @@ public class AccountVendorHistoryService {
                 AccountVendorHistory lastFromAccountVendorHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
                 APTrialBalanceReportDTO resultLine = new APTrialBalanceReportDTO();
 
-                if (lastFromAccountVendorHistory.isNew() == false) {
-                    if (lastFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        resultLine.setOpenDebitAmount(lastFromAccountVendorHistory.getEndBalance());
-                        openDebitAmount = openDebitAmount.add(lastFromAccountVendorHistory.getEndBalance());
-                    } else if (lastFromAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        resultLine.setOpenCreditAmount(lastFromAccountVendorHistory.getEndBalance());
-                        openCreditAmount = openCreditAmount.add(lastFromAccountVendorHistory.getEndBalance());
-                    }
+                if(!lastFromAccountVendorHistory.isNew()) {
+                    var sumAmount = lastFromAccountVendorHistory.getOpenDebitBalance().add(lastFromAccountVendorHistory.getOpenCreditBalance());
+                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        openCreditAmount = openCreditAmount.add(sumAmount);
+                    } else {
+                        openDebitAmount = openDebitAmount.add(sumAmount);
+                    };
                 }
 
                 if (offSettingItemReportAps != null) {
