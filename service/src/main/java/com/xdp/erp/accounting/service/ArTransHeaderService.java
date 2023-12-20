@@ -878,6 +878,7 @@ public class ArTransHeaderService {
                             dtoCustomer.setDebitAmount(BigDecimal.ZERO);
                         }
 
+
                         accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
 

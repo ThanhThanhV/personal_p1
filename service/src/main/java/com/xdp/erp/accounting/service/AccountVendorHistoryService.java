@@ -144,13 +144,13 @@ public class AccountVendorHistoryService {
                 var accountVendorHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), period.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
 
                 if (accountVendorHistoryUpdate.isNew() == false) {
-                    if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                    if (request.getDebitAmount() != BigDecimal.ZERO) {
                         accountVendorHistoryUpdate.setOpenDebitBalance(accountVendorHistoryUpdate.getOpenDebitBalance().add(request.getDebitAmount()));
-                    } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                    } else if (request.getCreditAmount() != BigDecimal.ZERO) {
                         accountVendorHistoryUpdate.setOpenCreditBalance(accountVendorHistoryUpdate.getOpenCreditBalance().add(request.getCreditAmount()));
                     }
                     accountVendorHistoryUpdate.setEndBalance(accountVendorHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
-                    accountVendorHistoryUpdate = repo.save(accountVendorHistoryUpdate);
+                    repo.save(accountVendorHistoryUpdate);
                 }
             }
 
@@ -169,13 +169,13 @@ public class AccountVendorHistoryService {
                 var accountVendorHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, request.getAccountId(), period.getId(), request.getVendorId(), Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
 
                 if (accountVendorHistoryUpdate.isNew() == false) {
-                    if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                    if (request.getDebitAmount() != BigDecimal.ZERO) {
                         accountVendorHistoryUpdate.setOpenDebitBalance(accountVendorHistoryUpdate.getOpenDebitBalance().add(request.getDebitAmount()));
-                    } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+                    } else if (request.getCreditAmount() != BigDecimal.ZERO) {
                         accountVendorHistoryUpdate.setOpenCreditBalance(accountVendorHistoryUpdate.getOpenCreditBalance().add(request.getCreditAmount()));
                     }
                     accountVendorHistoryUpdate.setEndBalance(accountVendorHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
-                    accountVendorHistoryUpdate = repo.save(accountVendorHistoryUpdate);
+                    repo.save(accountVendorHistoryUpdate);
                 }
             }
 
