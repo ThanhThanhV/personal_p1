@@ -68,11 +68,6 @@ public class AccountBalanceService {
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        // lay so phat sinh trong ky
-        var transactionAmount = repo.transactionAmount(cid, listAccountIds, sobId, fromDate, toDate);
-        // lay so du dau ky
-//        var beginningBalance = repo.beginningBalance(cid, periodDTO.getId(), listAccountIds);
-
         List<DetailAccountDTO> detailAccountDTOS = offsettingItemRepo.findForReportDetailInAccount(cid, fromDate, toDate, listAccountIds);
 
         List<Long> funcIds = detailAccountDTOS.stream().map(DetailAccountDTO::getFuncId).collect(Collectors.toList());
