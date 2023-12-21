@@ -64,17 +64,6 @@ public class ReportDetailAccountService {
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
 
-        if (accountHistory != null) {
-            if (!accountHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
-                reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getEndBalance());
-            } else {
-                if (accountHistory.getPtdDebitBalance().compareTo(BigDecimal.ZERO) != 0) {
-                    reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdDebitBalance());
-                } else {
-                    reportDetailAccountDTO.setPtdOpenAmount(accountHistory.getPtdCreditBalance());
-                }
-            }
-        }
         BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount().abs();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
