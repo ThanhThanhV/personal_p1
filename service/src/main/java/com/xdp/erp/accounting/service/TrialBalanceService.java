@@ -69,14 +69,11 @@ public class TrialBalanceService {
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        List<Long> periodIds = periodDTOS.stream()
-                .filter(p -> p.getStartDate().getTime() >= fromPeriodDTO.getStartDate().getTime() && p.getEndDate().getTime() <= toPeriodDTO.getEndDate().getTime())
-                .map(ExtendPeriodDTO::getId).collect(Collectors.toList());
-
-
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
 
-        List<AccountHistory> accountHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, periodIds);
+        List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId()));
+        Map<Long, AccountHistory> accountHistoryMap = accountListHistory.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
+
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), fromPeriodDTO.getEndDate(), accountIds);
@@ -124,25 +121,37 @@ public class TrialBalanceService {
             BigDecimal endCreditAmount = BigDecimal.ZERO;
 
             //ky dau
-            List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
-            beforePeriod.remove(0);
-            AccountHistory accountHistoryFromPeriod = accountHistory.stream()
-                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
-                            && ah.getPeriodId().equals(fromPeriodDTO.getId()))
-                    .findFirst().orElse(null);
-            if(accountHistoryFromPeriod == null) {
-                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO.getId(), cid, beforePeriod);
-            }
-            if(accountHistoryFromPeriod != null){
-                if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
-                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
-                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
+//            List<PeriodDTO> beforePeriod = new ArrayList<>(listBeforeFromPeriod);
+//            beforePeriod.remove(0);
+//            AccountHistory accountHistoryFromPeriod = accountHistory.stream()
+//                    .filter(ah -> ah.getAccountId().equals(accountDTO.getId())
+//                            && ah.getPeriodId().equals(fromPeriodDTO.getId()))
+//                    .findFirst().orElse(null);
+//            if(accountHistoryFromPeriod == null) {
+//                accountHistoryFromPeriod = getAccountHistoryInBeforePeriod(accountDTO.getId(), cid, beforePeriod);
+//            }
+//            if(accountHistoryFromPeriod != null){
+//                if(accountHistoryFromPeriod.getPeriodId().equals(fromPeriodDTO.getId())) {
+//                    ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getPtdDebitBalance());
+//                    ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getPtdCreditBalance());
+//                } else {
+//                    if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
+//                        ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
+//                    } else {
+//                        ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
+//                    }
+//                }
+//            }
+
+            AccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
+
+            if(!accountHistory.isNew()) {
+                var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+
+                if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {
+                    ptdDebitAmount = ptdDebitAmount.add(sumAmount);
                 } else {
-                    if (accountHistoryFromPeriod.getEndBalance().compareTo(BigDecimal.ZERO) >= 0 ) {
-                        ptdDebitAmount = ptdDebitAmount.add(accountHistoryFromPeriod.getEndBalance());
-                    } else {
-                        ptdCreditAmount = ptdCreditAmount.add(accountHistoryFromPeriod.getEndBalance());
-                    }
+                    ptdCreditAmount = ptdCreditAmount.add(sumAmount);
                 }
             }
 
