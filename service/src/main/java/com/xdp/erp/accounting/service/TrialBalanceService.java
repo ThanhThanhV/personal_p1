@@ -71,12 +71,12 @@ public class TrialBalanceService {
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
 
-        List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId(), toPeriodDTO.getId()));
-        Map<Long, List<AccountHistory>> accountHistoryMap = accountListHistory.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
+        List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId()));
+        Map<Long, AccountHistory> accountHistoryMap = accountListHistory.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
 
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
-        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), fromPeriodDTO.getEndDate(), accountIds);
+        List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailInAccount(cid, fromPeriodDTO.getStartDate(), toPeriodDTO.getEndDate(), accountIds);
 
         List<Long> funcIds = detailAccountDTOS.stream().map(DetailAccountDTO::getFuncId).collect(Collectors.toList());
 
@@ -143,14 +143,12 @@ public class TrialBalanceService {
 //                }
 //            }
 
-            List<AccountHistory> accountHistory = accountHistoryMap.get(accountDTO.getId());
+            AccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
 
-            if(accountHistory != null && !accountHistory.isEmpty()) {
+            if(accountHistory != null) {
                 var sumAmount = BigDecimal.ZERO;
 
-                for(AccountHistory history : accountHistory) {
-                    sumAmount = sumAmount.add(history.getPtdCreditBalance().add(history.getPtdDebitBalance()));
-                }
+                sumAmount = sumAmount.add(accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance()));
 
                 if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {
                     ptdDebitAmount = ptdDebitAmount.add(sumAmount);
@@ -229,7 +227,7 @@ public class TrialBalanceService {
                 }
             }
 
-            BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
+            BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).subtract(creditAmount);
             if(endBalance.compareTo(BigDecimal.ZERO) > 0) {
                 endDebitAmount = endBalance;
             } else {
