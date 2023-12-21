@@ -141,11 +141,11 @@ public class ReportDetailAccountService {
                 } else {
                     if (apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
                         ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
-                        ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
+                        ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
 
                         if (apTransDetailCredit.getVendorId() != null &&
                                 apTransDetailDebit.getVendorId() != null &&
-                                apTransDetailCredit.getVendorId().equals(apTransDetailCredit.getVendorId())
+                                apTransDetailCredit.getVendorId().equals(apTransDetailDebit.getVendorId())
                         ) continue;
                     }
                 }

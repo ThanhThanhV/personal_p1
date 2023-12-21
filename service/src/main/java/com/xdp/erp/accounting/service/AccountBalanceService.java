@@ -159,11 +159,11 @@ public class AccountBalanceService {
                     } else {
                         if(apTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId()) && apTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
                             ApTransDetails apTransDetailCredit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
-                            ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceCreditId());
+                            ApTransDetails apTransDetailDebit = apTransDetailsMap.get(detailAccountDTO.getReferenceDebitId());
 
                             if(apTransDetailCredit.getVendorId() != null &&
                                     apTransDetailDebit.getVendorId() != null &&
-                                    !apTransDetailCredit.getVendorId().equals(apTransDetailCredit.getVendorId())) {
+                                    !apTransDetailCredit.getVendorId().equals(apTransDetailDebit.getVendorId())) {
                                 if(detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v()) || detailAccountDTO.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
                                     transactionCrAmount = transactionCrAmount.add(detailAccountDTO.getLocalAmount().abs());
                                     transactionDrAmount = transactionDrAmount.add(detailAccountDTO.getLocalAmount().abs());
