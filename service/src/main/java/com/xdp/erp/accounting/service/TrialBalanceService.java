@@ -174,7 +174,8 @@ public class TrialBalanceService {
                 if (accountDTO.getReconAccountType() == null || (accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.asset.v()))) {
                     if(detailAccountDTO.getDebitAccountId().equals(accountDTO.getId())) {
                         debitAmount = getAmount(debitAmount, detailAccountDTO);
-                    } else if(detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
+                    }
+                    if(detailAccountDTO.getCreditAccountId().equals(accountDTO.getId())) {
                         creditAmount = getAmount(creditAmount, detailAccountDTO);
                     }
                 } else if(accountDTO.getReconAccountType() != null && accountDTO.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {

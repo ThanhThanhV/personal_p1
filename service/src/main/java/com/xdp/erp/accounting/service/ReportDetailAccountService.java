@@ -133,6 +133,8 @@ public class ReportDetailAccountService {
                                 arTransDetailDebit.getCustomerId() != null &&
                                 arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId()))
                             continue;
+                    } else {
+                        continue;
                     }
                 }
 
@@ -147,6 +149,8 @@ public class ReportDetailAccountService {
                                 apTransDetailDebit.getVendorId() != null &&
                                 apTransDetailCredit.getVendorId().equals(apTransDetailDebit.getVendorId())
                         ) continue;
+                    } else {
+                        continue;
                     }
                 }
             }
@@ -167,7 +171,9 @@ public class ReportDetailAccountService {
                 detailAccountDTO.setDebitAmount(BigDecimal.ZERO);
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
-            } else if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
+            }
+
+            if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 detailAccountDTO.setOffsetAccountId(detailAccountDTO.getCreditAccountId());
 
                 if (glTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
