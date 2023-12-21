@@ -145,7 +145,7 @@ public class TrialBalanceService {
 
             AccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
 
-            if(!accountHistory.isNew()) {
+            if(accountHistory != null) {
                 var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
 
                 if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {
