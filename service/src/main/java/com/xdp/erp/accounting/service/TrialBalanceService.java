@@ -71,8 +71,8 @@ public class TrialBalanceService {
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
 
-        List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId()));
-        Map<Long, AccountHistory> accountHistoryMap = accountListHistory.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
+        List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId(), toPeriodDTO.getId()));
+        Map<Long, List<AccountHistory>> accountHistoryMap = accountListHistory.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
 
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
@@ -143,10 +143,14 @@ public class TrialBalanceService {
 //                }
 //            }
 
-            AccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
+            List<AccountHistory> accountHistory = accountHistoryMap.get(accountDTO.getId());
 
-            if(accountHistory != null) {
-                var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+            if(accountHistory != null && !accountHistory.isEmpty()) {
+                var sumAmount = BigDecimal.ZERO;
+
+                for(AccountHistory history : accountHistory) {
+                    sumAmount = sumAmount.add(history.getPtdCreditBalance().add(history.getPtdDebitBalance()));
+                }
 
                 if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {
                     ptdDebitAmount = ptdDebitAmount.add(sumAmount);
