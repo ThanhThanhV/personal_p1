@@ -8,6 +8,7 @@ import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapperUtils;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -59,7 +60,7 @@ public class ReportDetailAccountService {
 
         AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, fromPeriodDTO.getId());
 
-        if (accountHistory.isNew() == false) {
+        if (accountHistory != null) {
             var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
@@ -107,8 +108,9 @@ public class ReportDetailAccountService {
             sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         }
 
-        for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
+        List<DetailAccountDTO> detailAccounts = new ArrayList<>();
 
+        for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
             if(detailAccountDTO.getFuncId() != null) {
                 if(arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
                     if(!arTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
@@ -131,8 +133,7 @@ public class ReportDetailAccountService {
 
                         if (arTransDetailCredit.getCustomerId() != null &&
                                 arTransDetailDebit.getCustomerId() != null &&
-                                arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId()))
-                            continue;
+                                arTransDetailCredit.getCustomerId().equals(arTransDetailDebit.getCustomerId())) continue;
                     } else {
                         continue;
                     }
@@ -171,37 +172,55 @@ public class ReportDetailAccountService {
                 detailAccountDTO.setDebitAmount(BigDecimal.ZERO);
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
+
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.abs()).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().abs());
+
+                if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    sumDebitTopLine = BigDecimal.ZERO;
+                    sumCreditTopLine = outStandingBalance;
+                } else {
+                    sumDebitTopLine = outStandingBalance;
+                    sumCreditTopLine = BigDecimal.ZERO;
+                }
+
+                balance = balance.subtract(detailAccountDTO.getCreditAmount().abs()).add(detailAccountDTO.getDebitAmount());
+                detailAccountDTO.setOutstandingBalance(outStandingBalance);
+
+                detailAccountResponse.add(detailAccountDTO);
             }
 
             if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
-                detailAccountDTO.setOffsetAccountId(detailAccountDTO.getCreditAccountId());
+                DetailAccountDTO detailAccountDebit = new DetailAccountDTO();
+                MapperUtils.copy(detailAccountDTO, detailAccountDebit);
 
-                if (glTransDetailsMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
-                    detailAccountDTO.setDescription(glTransDetailsMap.get(detailAccountDTO.getReferenceDebitId()).getDescription());
+                detailAccountDebit.setOffsetAccountId(detailAccountDebit.getCreditAccountId());
+
+                if (glTransDetailsMap.containsKey(detailAccountDebit.getReferenceDebitId())) {
+                    detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
                 }
 
-                localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
+                localAmount = negateValue(localAmount, detailAccountDebit.getPostingType());
 
-                detailAccountDTO.setDebitAmount(localAmount);
-                detailAccountDTO.setCreditAmount(BigDecimal.ZERO);
+                detailAccountDebit.setDebitAmount(localAmount.abs());
+                detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
 
-                totalDebitAmount = totalDebitAmount.add(detailAccountDTO.getDebitAmount());
+                totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
+
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.abs()).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().abs());
+
+                if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    sumDebitTopLine = BigDecimal.ZERO;
+                    sumCreditTopLine = outStandingBalance;
+                } else {
+                    sumDebitTopLine = outStandingBalance;
+                    sumCreditTopLine = BigDecimal.ZERO;
+                }
+
+                balance = balance.subtract(detailAccountDebit.getCreditAmount().abs()).add(detailAccountDebit.getDebitAmount());
+                detailAccountDebit.setOutstandingBalance(outStandingBalance);
+
+                detailAccountResponse.add(detailAccountDebit);
             }
-
-            BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.abs()).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().abs());
-
-            if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                sumDebitTopLine = BigDecimal.ZERO;
-                sumCreditTopLine = outStandingBalance;
-            } else {
-                sumDebitTopLine = outStandingBalance;
-                sumCreditTopLine = BigDecimal.ZERO;
-            }
-
-            balance = balance.subtract(detailAccountDTO.getCreditAmount().abs()).add(detailAccountDTO.getDebitAmount());
-            detailAccountDTO.setOutstandingBalance(outStandingBalance);
-
-            detailAccountResponse.add(detailAccountDTO);
         }
         reportDetailAccountDTO.setTotalCreditAmount(totalCreditAmount);
         reportDetailAccountDTO.setTotalDebitAmount(totalDebitAmount);
