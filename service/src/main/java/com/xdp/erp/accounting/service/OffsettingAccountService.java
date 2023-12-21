@@ -237,9 +237,9 @@ public class OffsettingAccountService {
             //tk co
             if(amountRequestPerAccount.containsKey(itemRequest.getCreditAcct())) {
                 amountRequestPerAccount.put(itemRequest.getCreditAcct(),
-                        amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount().negate()));
+                        amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount()));
             } else {
-                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount().negate());
+                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount());
             }
         }
 
