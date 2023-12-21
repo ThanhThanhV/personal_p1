@@ -184,13 +184,9 @@ public class AccountBalanceService {
 //                }
 //            }
 
-            AccountHistory accountHistory = getAccountHistoryInBeforePeriod(account.getId(), cid, listBeforeFromPeriod);
+            AccountHistory accountHistory =  accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, account.getId(), periodDTO.getId());
             if (accountHistory != null) {
-                if (accountHistory.getPeriodId().equals(periodDTO.getId())) {
-                    openingBalance = accountHistory.getPtdDebitBalance().add(accountHistory.getPtdCreditBalance());
-                } else {
-                    openingBalance = accountHistory.getEndBalance();
-                }
+                openingBalance =  accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
             }
 
             if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {

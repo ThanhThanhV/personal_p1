@@ -57,7 +57,12 @@ public class ReportDetailAccountService {
 
         AccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, accountId);
 
-        AccountHistory accountHistory = getAccountHistoryInBeforePeriod(accountId, cid, listBeforeFromPeriod);
+        AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, fromPeriodDTO.getId());
+
+        if (accountHistory.isNew() == false) {
+            var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+            reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
+        }
 
         if (accountHistory != null) {
             if (!accountHistory.getPeriodId().equals(fromPeriodDTO.getId())) {
@@ -70,7 +75,7 @@ public class ReportDetailAccountService {
                 }
             }
         }
-        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
+        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount().abs();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
