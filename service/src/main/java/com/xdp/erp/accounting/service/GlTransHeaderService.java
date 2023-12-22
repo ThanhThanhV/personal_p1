@@ -627,14 +627,14 @@ public class GlTransHeaderService {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
         if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                if (glTransDetails.getLocalAmount() != null) {
-                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                }
-                if (glTransDetails.getTransactionAmount() != null) {
-                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
-                }
-            }
+//            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                if (glTransDetails.getLocalAmount() != null) {
+//                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+//                }
+//                if (glTransDetails.getTransactionAmount() != null) {
+//                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+//                }
+//            }
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
 //            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
