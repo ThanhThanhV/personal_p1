@@ -111,15 +111,15 @@ public class AccountCustomerHistoryService {
                 obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
             } else {
-                if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) > 0) {
                     obj.setOpenDebitBalance(lastAccountCustomerHistory.getEndBalance());
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
-                } else if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                    obj.setOpenCreditBalance(lastAccountCustomerHistory.getEndBalance());
-                    obj.setOpenDebitBalance(BigDecimal.ZERO);
-                } else {
+                } else if (lastAccountCustomerHistory.getEndBalance().compareTo(BigDecimal.ZERO) < 0) {
+                    obj.setOpenDebitBalance(lastAccountCustomerHistory.getEndBalance().negate());
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
+                } else {
                     obj.setOpenDebitBalance(BigDecimal.ZERO);
+                    obj.setOpenCreditBalance(BigDecimal.ZERO);
                 }
                 obj.setCreditAmount(request.getCreditAmount());
                 obj.setDebitAmount(request.getDebitAmount());

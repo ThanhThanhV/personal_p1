@@ -110,16 +110,17 @@ public class AccountVendorHistoryService {
                 obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
             } else {
-                if (lastAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                if (lastAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) > 0) {
                     obj.setOpenDebitBalance(lastAccountVendorHistory.getEndBalance());
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
-                } else if (lastAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                    obj.setOpenCreditBalance(lastAccountVendorHistory.getEndBalance());
-                    obj.setOpenDebitBalance(BigDecimal.ZERO);
-                } else {
+                } else if (lastAccountVendorHistory.getEndBalance().compareTo(BigDecimal.ZERO) < 0) {
+                    obj.setOpenDebitBalance(lastAccountVendorHistory.getEndBalance().negate());
                     obj.setOpenCreditBalance(BigDecimal.ZERO);
+                } else {
                     obj.setOpenDebitBalance(BigDecimal.ZERO);
+                    obj.setOpenCreditBalance(BigDecimal.ZERO);
                 }
+
                 obj.setCreditAmount(request.getCreditAmount());
                 obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount().add(obj.getOpenCreditBalance()).add(obj.getOpenDebitBalance())));
