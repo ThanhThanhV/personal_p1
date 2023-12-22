@@ -68,11 +68,15 @@ public class TrialBalanceService {
         List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
         TrialBalanceDTO trialBalanceDTO = new TrialBalanceDTO();
 
         List<AccountHistory> accountListHistory = accountHistoryRepo.getAccountHistoryInRangeIdsAndPeriodIds(cid, accountIds, List.of(fromPeriodDTO.getId()));
         Map<Long, AccountHistory> accountHistoryMap = accountListHistory.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
+
+        var listAccountHistoryPeriodsBefore = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+        Map<Long, List<AccountHistory>> listAccountHistoryPeriodsBeforeMap = listAccountHistoryPeriodsBefore.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
 
         List<AccountTrialBalanceDTO> accountTrialBalanceDTOS = new ArrayList<>();
 
@@ -145,16 +149,28 @@ public class TrialBalanceService {
 
             AccountHistory accountHistory = accountHistoryMap.get(accountDTO.getId());
 
+            var sumAmount = BigDecimal.ZERO;
             if(accountHistory != null) {
-                var sumAmount = BigDecimal.ZERO;
-
                 sumAmount = sumAmount.add(accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance()));
+            } else if(listAccountHistoryPeriodsBeforeMap.containsKey(accountDTO.getId())) {
+                List<AccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(accountDTO.getId());
 
-                if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {
-                    ptdDebitAmount = ptdDebitAmount.add(sumAmount);
-                } else {
-                    ptdCreditAmount = ptdCreditAmount.add(sumAmount);
-                }
+                Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+                    PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                    PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                    return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                };
+
+                accountHistories.sort(comParseAccount);
+
+                accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
+                sumAmount = accountHistory.getEndBalance();
+            }
+
+            if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {
+                ptdDebitAmount = ptdDebitAmount.add(sumAmount);
+            } else {
+                ptdCreditAmount = ptdCreditAmount.add(sumAmount);
             }
 
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {

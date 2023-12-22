@@ -2113,6 +2113,8 @@ public class ApTransHeaderService {
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+
         for (var periodBeforeTo : listBeforeToPeriod) {
             listPeriodIds.add(periodBeforeTo.getId());
         }
@@ -2170,6 +2172,34 @@ public class ApTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
+        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                fromPeriodDTO.getId(),
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+                .stream()
+                .collect(
+                        Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
+                                Function.identity())
+                );
+
+        // lấy các kỳ khác
+        var  lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                listPeriodIds,
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+                .stream()
+                .collect(
+                        Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
+                );
+
         for (var accountLine : listAccountIdsTemp) {
             List<OffSettingItemReportAp> offSettingItemReportAps = listReportGroupAccountId.get(accountLine);
             var result = new ArrayList<ApTrialBalanceDetailReportDTO>();
@@ -2179,18 +2209,44 @@ public class ApTransHeaderService {
             var sumOpenDebitAmount = BigDecimal.ZERO;
             var sumOpenCreditAmount = BigDecimal.ZERO;
 
-
             for (var vendorLine : listVendorIdsTemp) {
-                var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                if (lineFromAccountVendorHistory.isNew() == false) {
-                    var sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
-                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
-                        sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
-                    } else {
-                        sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
+                var lineFromAccountVendorHistory = new AccountVendorHistory();
+
+                var sumAmount = BigDecimal.ZERO;
+
+                if(!lineFromAccountVendorMap.containsKey(key)) {
+                    if(lineFromAccountVendorOthersMap.containsKey(key)) {
+                        List<AccountVendorHistory> accountHistories = lineFromAccountVendorOthersMap.get(accountLine);
+
+                        Comparator<AccountVendorHistory> comParseAccount = (f1, f2) -> {
+                            PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                            PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                            return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                        };
+
+                        accountHistories.sort(comParseAccount);
+
+                        lineFromAccountVendorHistory = accountHistories.stream().reduce((first, second) -> second).get();
+
+                        if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                            sumAmount = lineFromAccountVendorHistory.getEndBalance();
+                        }
                     }
-                    break;
                 }
+                else {
+                    lineFromAccountVendorHistory = lineFromAccountVendorMap.get(key);
+                    if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                        sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    }
+                }
+
+                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                } else {
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                }
+
             }
 
             //Set So du dau thang
@@ -2201,11 +2257,6 @@ public class ApTransHeaderService {
             result.add(resultLine);
 
             if (offSettingItemReportAps != null) {
-//                offSettingItemReportAps = offSettingItemReportAps.stream().collect(
-//                        Collectors.collectingAndThen(
-//                                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(OffSettingItemReportAp::getId))), ArrayList::new)
-//                );
-
                 var sumDebitAmount = BigDecimal.ZERO;
                 var sumCreditAmount = BigDecimal.ZERO;
 
@@ -3051,6 +3102,8 @@ public class ApTransHeaderService {
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+
         var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
 
         var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
@@ -3116,6 +3169,34 @@ public class ApTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
+        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                fromPeriodDTO.getId(),
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+                .stream()
+                .collect(
+                        Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
+                                Function.identity())
+                );
+
+        // lấy các kỳ khác
+        var  lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                listPeriodIds,
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+                .stream()
+                .collect(
+                        Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
+                );
+
         for (var accountLine : listAccountIdsTemp) {
             List<OffSettingItemReportAp> offSettingItemReportAps = listReportGroupAccountId.get(accountLine);
             var result = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
@@ -3126,16 +3207,43 @@ public class ApTransHeaderService {
             var sumOpenCreditAmount = BigDecimal.ZERO;
 
             for (var vendorLine : listVendorIdsTemp) {
-                var lineFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdAndVendorIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), vendorLine, Constants.ENTITY_ACTIVE).orElse(new AccountVendorHistory());
-                if (lineFromAccountVendorHistory.isNew() == false) {
-                    var sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
-                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
-                        sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
-                    } else {
-                        sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
+                var lineFromAccountVendorHistory = new AccountVendorHistory();
+
+                var sumAmount = BigDecimal.ZERO;
+
+                if(!lineFromAccountVendorMap.containsKey(key)) {
+                    if(lineFromAccountVendorOthersMap.containsKey(key)) {
+                        List<AccountVendorHistory> accountHistories = lineFromAccountVendorOthersMap.get(accountLine);
+
+                        Comparator<AccountVendorHistory> comParseAccount = (f1, f2) -> {
+                            PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                            PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                            return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                        };
+
+                        accountHistories.sort(comParseAccount);
+
+                        lineFromAccountVendorHistory = accountHistories.stream().reduce((first, second) -> second).get();
+
+                        if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                            sumAmount = lineFromAccountVendorHistory.getEndBalance();
+                        }
                     }
-                    break;
                 }
+                else {
+                    lineFromAccountVendorHistory = lineFromAccountVendorMap.get(key);
+                    if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                        sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    }
+                }
+
+                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                } else {
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                }
+
             }
 
             //Set So du dau thang
