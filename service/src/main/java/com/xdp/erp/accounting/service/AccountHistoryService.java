@@ -86,7 +86,7 @@ public class AccountHistoryService {
             var periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
 
             for (var beforePeriod : listBeforePeriod) {
-                if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
+                if (!beforePeriod.getId().equals(periodDTO.getId())) {
                     var lineAccountHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), beforePeriod.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
                     if (lineAccountHistory.isNew() == false) {
                         lastAccountHistory = lineAccountHistory;
@@ -102,11 +102,11 @@ public class AccountHistoryService {
                 obj.setDebitAmount(request.getDebitAmount());
                 obj.setEndBalance(request.getCreditAmount().add(request.getDebitAmount()));
             } else {
-                if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+                if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) > 0) {
                     obj.setPtdDebitBalance(lastAccountHistory.getEndBalance());
                     obj.setPtdCreditBalance(BigDecimal.ZERO);
-                } else if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                    obj.setPtdCreditBalance(lastAccountHistory.getEndBalance());
+                } else if (lastAccountHistory.getEndBalance().compareTo(BigDecimal.ZERO) < 0) {
+                    obj.setPtdCreditBalance(lastAccountHistory.getEndBalance().negate());
                     obj.setPtdDebitBalance(BigDecimal.ZERO);
                 } else {
                     obj.setPtdCreditBalance(BigDecimal.ZERO);
