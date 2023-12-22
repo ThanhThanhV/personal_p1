@@ -247,13 +247,13 @@ public class GlTransHeaderService {
                         }
                     } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
                         //RecordType 1 -> 2 || RecordType 2 -> 1
-                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                            item.setTransactionAmount(item.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                        } else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                        }
+//                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+//                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+//                            item.setTransactionAmount(item.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+//                        } else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+//                        }
 
                     } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
                         //RecordType 1 -> - || RecordType 2 -> +
@@ -627,23 +627,23 @@ public class GlTransHeaderService {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
         if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                if (glTransDetails.getLocalAmount() != null) {
-                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                }
-                if (glTransDetails.getTransactionAmount() != null) {
-                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
-                }
-            }
+//            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                if (glTransDetails.getLocalAmount() != null) {
+//                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+//                }
+//                if (glTransDetails.getTransactionAmount() != null) {
+//                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+//                }
+//            }
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
-            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
-            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-            }
+//            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+//                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+//                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+//                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+//            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+//                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+//            }
 
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
@@ -851,7 +851,7 @@ public class GlTransHeaderService {
 //        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
 //            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
 //        }
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }

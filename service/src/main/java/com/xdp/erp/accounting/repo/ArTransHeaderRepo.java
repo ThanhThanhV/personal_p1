@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -314,4 +315,6 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     List<ArTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     List<ArTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+
+    List<ArTransHeader> findByCompanyIdAndDocumentNumberInAndStatus(long cid, List<String> documentNumbers, Integer status);
 }
