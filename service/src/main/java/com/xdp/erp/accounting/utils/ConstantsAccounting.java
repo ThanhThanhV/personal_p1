@@ -41,4 +41,12 @@ public  class ConstantsAccounting {
         }
         public String v(){return value;}
     }
+
+    public static String genKeyAccount(Long accountId, Long customerId) {
+        StringBuilder genKey = new StringBuilder();
+        genKey.append(accountId);
+        genKey.append("-");
+        genKey.append(customerId);
+        return genKey.toString();
+    }
 }
