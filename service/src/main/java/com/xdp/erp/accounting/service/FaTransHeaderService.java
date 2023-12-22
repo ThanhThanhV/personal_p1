@@ -49,7 +49,6 @@ public class FaTransHeaderService {
     private final AssetAccountingRepo assetAccountingRepo;
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
 
-
     public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
@@ -152,7 +151,7 @@ public class FaTransHeaderService {
         var activeList = listFaDocument.subList(start, end);
         List<String> docNumbers = new ArrayList<>();
         for (FaDocumentDTO item: activeList) {
-            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v()) {
+            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
                 docNumbers.add(item.getDocumentNumber());
             }
         }
@@ -161,7 +160,7 @@ public class FaTransHeaderService {
             assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, docNumbers);
         }
         for (FaDocumentDTO item: activeList) {
-            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v()) {
+            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
                 var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getDocumentNumber().equals(item.getDocumentNumber())).findFirst().orElse(null);
                 if (assetDeprHeader != null) {
                     item.setAssetDeprHeaderId(assetDeprHeader.getId());

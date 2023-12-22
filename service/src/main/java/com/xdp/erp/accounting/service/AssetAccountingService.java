@@ -12,6 +12,7 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import io.netty.util.Constant;
 import lombok.extern.log4j.Log4j2;
+import org.camunda.feel.syntaxtree.In;
 import org.joda.time.DateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +49,20 @@ public class AssetAccountingService {
         }
         return null;
     }
-    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, Integer assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate) {
-        var assetAccountings = repo.findByCompanyIdAndAssetStatusAndStatus(cid, assetStatus, Constants.ENTITY_ACTIVE);
+    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate) {
+        List<Integer> _assetStatus = new ArrayList<>();
+        var _assetStatusArray = assetStatus.split(",");
+        if (assetStatus != null) {
+            for (String x : _assetStatusArray) {
+                _assetStatus.add(Integer.parseInt(x));
+            }
+        }
+        if (_assetStatus.size() == 0) {
+            _assetStatus.add(Constants.ASSET_STATUS.in_use.v());
+            _assetStatus.add(Constants.ASSET_STATUS.not_use.v());
+            _assetStatus.add(Constants.ASSET_STATUS.retired.v());
+        }
+        var assetAccountings = repo.findByCompanyIdAndAssetStatusInAndStatus(cid, _assetStatus, Constants.ENTITY_ACTIVE);
         List<Long> ids = new ArrayList<>();
         if (toStartDeprDate != null) {
             Calendar c = Calendar.getInstance();
@@ -135,7 +148,7 @@ public class AssetAccountingService {
                 for (AssetDeprDetail dt: assetDeprDetail) {
                     total = total.add(dt.getDeprAmount());
                 }
-                item.setAccumulatedDepr(total);
+
                 var maxdepr = assetDeprDetail.stream().max(Comparator.comparing(AssetDeprDetail::getSequence)).orElse(null);
                 if (maxdepr != null) {
                     var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getId().equals(maxdepr.getAssetDeprHeaderId())).findFirst().orElse(null);
@@ -158,7 +171,11 @@ public class AssetAccountingService {
                     item.setCurrentValue(assetAccounting.getCurrentValue());
                     item.setStartDeprDate(assetAccounting.getStartDeprDate());
                     item.setExpiredUl(assetAccounting.getExpiredUl());
+                    if (assetAccounting.getAccumulatedDepr() != null) {
+                        total = total.add(assetAccounting.getAccumulatedDepr());
+                    }
                 }
+                item.setAccumulatedDepr(total);
                 list.add(item);
             }
             if (accountIds.size() > 0) {

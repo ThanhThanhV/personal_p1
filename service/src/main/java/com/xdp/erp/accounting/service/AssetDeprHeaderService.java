@@ -65,7 +65,22 @@ public class AssetDeprHeaderService {
         return new PageImpl<>(list, pageable, headers.getTotalElements());
     }
 
-    public AssetDeprHeaderDTO create(Long cid, String uid, AssetDeprHeaderDTO request) throws Exception {
+    public FaTransHeaderDTO createFaTrans(Long cid, String uid, CreateFaTransHeader request)  throws Exception {
+        try {
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
+            var period = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
+            var assetDeprHeader = AssetDeprHeaderDTO.fromCreateFaTransHeader(request, period.getFiscalYearId(), asset);
+            var header = create(cid, uid, assetDeprHeader, true);
+            request.setDocumentNumber(header.getDocumentNumber());
+            return faTransHeaderService.create(cid, uid, request);
+        }
+        catch (Exception e) {
+            throw new BusinessException(e);
+        }
+    }
+
+    public AssetDeprHeaderDTO create(Long cid, String uid, AssetDeprHeaderDTO request, Boolean fromFA) throws Exception {
         try {
             valid(request);
 
@@ -104,15 +119,18 @@ public class AssetDeprHeaderService {
                     sequence = maxdepr.getSequence() + 1;
                 }
                 if (sequence > 1) {
-//                    BigDecimal deprAmount = _item.getDeprAmount();
-//                    for (AssetDeprDetail dt : assetDeprDetail) {
-//                        deprAmount = deprAmount.subtract(dt.getDeprAmount());
-//                    }
-//                    _item.setDeprAmount(deprAmount);
-//                    total = total.add(deprAmount);
-                    var period = erpMdModuleService.getPeriod(cid, uid, obj.getPeriodId());
-                    var asset = erpMdModuleService.getAssetById(cid, uid, item.getAssetId());
-                    throw new BusinessException(errorMessage("asset_allocation_of_period_is_calculated", asset.getAssetName(), period.getPeriodName()));
+                    if (fromFA) {
+                        BigDecimal deprAmount = _item.getDeprAmount();
+//                        for (AssetDeprDetail dt : assetDeprDetail) {
+//                            deprAmount = deprAmount.subtract(dt.getDeprAmount());
+//                        }
+                        _item.setDeprAmount(deprAmount);
+                        total = total.add(deprAmount);
+                    } else {
+                        var period = erpMdModuleService.getPeriod(cid, uid, obj.getPeriodId());
+                        var asset = erpMdModuleService.getAssetById(cid, uid, item.getAssetId());
+                        throw new BusinessException(errorMessage("asset_allocation_of_period_is_calculated", asset.getAssetName(), period.getPeriodName()));
+                    }
                 } else {
                     total = total.add(_item.getDeprAmount());
                 }
@@ -134,7 +152,7 @@ public class AssetDeprHeaderService {
             if (items.size() > 0) {
                 detail = assetDeprDetailRepo.saveAll(items);
             }
-            updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems());
+            updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems(), fromFA);
             return obj.toDTO();
         }
         catch (Exception e) {
@@ -153,7 +171,7 @@ public class AssetDeprHeaderService {
         return obj.toDTO();
     }
 
-    public AssetDeprHeaderDTO updateReference(Long cid, String uid, AssetDeprHeader obj, List<AssetDeprDetail> items, List<AssetDeprDetail> assetDeprDetails, List<AssetDeprDetailDTO> requestItems) {
+    public AssetDeprHeaderDTO updateReference(Long cid, String uid, AssetDeprHeader obj, List<AssetDeprDetail> items, List<AssetDeprDetail> assetDeprDetails, List<AssetDeprDetailDTO> requestItems, Boolean fromFA) {
         List<AssetDeprHistory> histories = new ArrayList<>();
         List<AssetAccounting> listAssetAccounting = new ArrayList<>();
         var assetIds = items.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
@@ -182,6 +200,7 @@ public class AssetDeprHeaderService {
             var assetDeprDetail = assetDeprDetails.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).collect(Collectors.toList());
 
             // fa trans detail
+
             CreateFaTransHeader createFaTranHeader = CreateFaTransHeader.ofAssetDeprHeader(uid, obj, item.getAssetId(), currencyId);
             List<FaTransDetailsDTO> faItems = new ArrayList<>();
             var requestItem = requestItems.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
@@ -196,6 +215,9 @@ public class AssetDeprHeaderService {
             createFaTranHeader.setFuncType(Constants.FUNC_TYPE.tool_allocation.v());
             createFaTranHeader.setItems(faItems);
             createFaTranHeaders.add(createFaTranHeader);
+            if (!fromFA) {
+                faTransHeaderService.createMulti(cid, uid, createFaTranHeaders);
+            }
 
             // Lịch sử
             var history = new AssetDeprHistory();
@@ -223,7 +245,7 @@ public class AssetDeprHeaderService {
         }
 
 
-        faTransHeaderService.createMulti(cid, uid, createFaTranHeaders);
+
         if (items.size() > 0) {
             assetDeprHistoryRepo.saveAll(histories);
         }
