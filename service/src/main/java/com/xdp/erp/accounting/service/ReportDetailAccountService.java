@@ -215,7 +215,7 @@ public class ReportDetailAccountService {
 
                 localAmount = negateValue(localAmount, detailAccountDebit.getPostingType());
 
-                detailAccountDebit.setDebitAmount(localAmount.abs());
+                detailAccountDebit.setDebitAmount(localAmount);
                 detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
