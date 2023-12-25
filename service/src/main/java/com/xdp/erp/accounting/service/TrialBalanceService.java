@@ -155,16 +155,18 @@ public class TrialBalanceService {
             } else if(listAccountHistoryPeriodsBeforeMap.containsKey(accountDTO.getId())) {
                 List<AccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(accountDTO.getId());
 
-                Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
-                    PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
-                    PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
-                    return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
-                };
+                if(accountHistories != null && !accountHistories.isEmpty()) {
+                    Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+                        PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                        PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                        return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                    };
 
-                accountHistories.sort(comParseAccount);
+                    accountHistories.sort(comParseAccount);
 
-                accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
-                sumAmount = accountHistory.getEndBalance();
+                    accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
+                    sumAmount = accountHistory.getEndBalance();
+                }
             }
 
             if (sumAmount.compareTo(BigDecimal.ZERO) >= 0 ) {

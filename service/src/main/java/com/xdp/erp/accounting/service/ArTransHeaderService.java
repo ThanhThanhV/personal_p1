@@ -2556,20 +2556,22 @@ public class ArTransHeaderService {
                 if(!lineFromAccountCustomerMap.containsKey(key)) {
                     if(lineFromAccountCustomerOthersMap.containsKey(key)) {
 
-                        List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(accountLine);
+                        List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(key);
 
-                        Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
-                            PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
-                            PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
-                            return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
-                        };
+                        if(accountHistories != null && !accountHistories.isEmpty()) {
+                            Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
+                                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                                return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                            };
 
-                        accountHistories.sort(comParseAccount);
+                            accountHistories.sort(comParseAccount);
 
-                        lineFromAccountCustomerHistory = accountHistories.stream().reduce((first, second) -> second).get();
+                            lineFromAccountCustomerHistory = accountHistories.stream().reduce((first, second) -> second).get();
 
-                        if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
-                            sumAmount = lineFromAccountCustomerHistory.getEndBalance();
+                            if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
+                                sumAmount = lineFromAccountCustomerHistory.getEndBalance();
+                            }
                         }
                     }
                 }
@@ -3404,20 +3406,22 @@ public class ArTransHeaderService {
 
                 if(!lineFromAccountCustomerMap.containsKey(key)) {
                     if(lineFromAccountCustomerOthersMap.containsKey(key)) {
-                        List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(accountLine);
+                        List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(key);
 
-                        Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
-                            PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
-                            PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
-                            return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
-                        };
+                        if(accountHistories != null && !accountHistories.isEmpty()) {
+                            Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
+                                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                                return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                            };
 
-                        accountHistories.sort(comParseAccount);
+                            accountHistories.sort(comParseAccount);
 
-                        lineFromAccountCustomerHistory = accountHistories.stream().reduce((first, second) -> second).get();
+                            lineFromAccountCustomerHistory = accountHistories.stream().reduce((first, second) -> second).get();
 
-                        if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
-                            sumAmount = lineFromAccountCustomerHistory.getEndBalance();
+                            if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
+                                sumAmount = lineFromAccountCustomerHistory.getEndBalance();
+                            }
                         }
                     }
                 }
