@@ -629,7 +629,7 @@ public class AccountVendorHistoryService {
                         result.add(resultLine);
                     }
                 } else {
-                    BigDecimal totalClose = sumOpenCreditAmount.abs().subtract(sumOpenDebitAmount).add(creditAmount).subtract(debitAmount);
+                    BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
 
                     if (totalClose.compareTo(BigDecimal.ZERO) < 0) {
                         closeDebitAmount = totalClose.abs();
