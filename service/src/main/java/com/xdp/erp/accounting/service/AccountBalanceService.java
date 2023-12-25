@@ -197,18 +197,20 @@ public class AccountBalanceService {
             } else if (listAccountHistoryPeriodsBeforeMap.containsKey(account.getId())) {
                 List<AccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(account.getId());
 
-                Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
-                    PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
-                    PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
-                    return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
-                };
+                if(accountHistories != null && !accountHistories.isEmpty()) {
+                    Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+                        PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                        PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                        return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                    };
 
-                accountHistories.sort(comParseAccount);
+                    accountHistories.sort(comParseAccount);
 
-                accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
+                    accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
 
-                if (accountHistory != null && !accountHistory.isNew()) {
-                    openingBalance = accountHistory.getEndBalance();
+                    if (accountHistory != null && !accountHistory.isNew()) {
+                        openingBalance = accountHistory.getEndBalance();
+                    }
                 }
             }
 
