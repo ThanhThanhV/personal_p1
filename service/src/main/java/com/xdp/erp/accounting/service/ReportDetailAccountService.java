@@ -203,6 +203,8 @@ public class ReportDetailAccountService {
                 detailAccountResponse.add(detailAccountDTO);
             }
 
+            BigDecimal localAmountDebit = detailAccountDTO.getLocalAmount();
+
             if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 DetailAccountDTO detailAccountDebit = new DetailAccountDTO();
                 MapperUtils.copy(detailAccountDTO, detailAccountDebit);
@@ -213,9 +215,9 @@ public class ReportDetailAccountService {
                     detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
                 }
 
-                localAmount = negateValue(localAmount, detailAccountDebit.getPostingType());
+                localAmountDebit = negateValue(localAmountDebit, detailAccountDebit.getPostingType());
 
-                detailAccountDebit.setDebitAmount(localAmount);
+                detailAccountDebit.setDebitAmount(localAmountDebit);
                 detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
