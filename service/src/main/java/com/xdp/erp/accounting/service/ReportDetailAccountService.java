@@ -78,7 +78,7 @@ public class ReportDetailAccountService {
 
             accountHistory = listAccountHistoryPeriodsBefore.stream().reduce((first, second) -> second).get();
 
-            var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+            var sumAmount = accountHistory.getEndBalance();
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
 
