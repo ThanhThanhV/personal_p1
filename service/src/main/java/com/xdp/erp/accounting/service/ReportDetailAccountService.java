@@ -82,7 +82,7 @@ public class ReportDetailAccountService {
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
 
-        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount().abs();
+        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
