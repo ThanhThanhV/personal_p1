@@ -340,7 +340,7 @@ public class OffsettingAccountService {
         BigDecimal totalDebit = debitDetails.stream().map(GlTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalCredit = creditDetails.stream().map(GlTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        if (totalDebit.add(totalCredit).compareTo(BigDecimal.ZERO) != 0) {
+        if (totalDebit.abs().subtract(totalCredit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             message = errorMessage("debit_and_credit_not_equal");
         }
 

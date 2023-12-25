@@ -626,24 +626,24 @@ public class GlTransHeaderService {
                                              GlTransDetailsDTO item, GlTransHeader glTransHeader) {
         GlTransDetails glTransDetails = GlTransDetails.of(cid, uid, item);
 
-        if (postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-//            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                if (glTransDetails.getLocalAmount() != null) {
-//                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-//                }
-//                if (glTransDetails.getTransactionAmount() != null) {
-//                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
-//                }
-//            }
-        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                if (glTransDetails.getLocalAmount() != null) {
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                }
+                if (glTransDetails.getTransactionAmount() != null) {
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+                }
+            }
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
-//            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-//                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
-//                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
-//            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-//            }
+            if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                glTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+            }
 
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
             //RecordType 1 -> - || RecordType 2 -> +
@@ -1328,26 +1328,26 @@ public class GlTransHeaderService {
 
     public Boolean checkTaxInTransaction(Long cid, Long taxId) {
         List<GlTransDetails> glTransHeaders = glTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
-        if(!glTransHeaders.isEmpty()) return true;
+        if (!glTransHeaders.isEmpty()) return true;
 
         List<ArTransDetails> arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
-        if(!arTransDetails.isEmpty()) return true;
+        if (!arTransDetails.isEmpty()) return true;
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndStatusAndTaxId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, taxId);
-        if(!apTransDetails.isEmpty()) return true;
+        if (!apTransDetails.isEmpty()) return true;
 
         return false;
     }
 
     public Boolean checkAccountInTransaction(Long cid, List<Long> accountIds, Long transactionId) {
         List<GlTransDetails> glTransHeaders = glTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
-        if(!glTransHeaders.isEmpty()) return true;
+        if (!glTransHeaders.isEmpty()) return true;
 
         List<ArTransDetails> arTransDetails = arTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
-        if(!arTransDetails.isEmpty()) return true;
+        if (!arTransDetails.isEmpty()) return true;
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.getByAccountIdAndTransactionId(cid, com.xdp.lib.utils.Constants.ENTITY_ACTIVE, accountIds, transactionId);
-        if(!apTransDetails.isEmpty()) return true;
+        if (!apTransDetails.isEmpty()) return true;
 
         return false;
     }
