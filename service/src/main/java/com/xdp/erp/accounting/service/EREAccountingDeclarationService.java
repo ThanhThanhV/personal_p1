@@ -222,4 +222,8 @@ public class EREAccountingDeclarationService {
         return result;
     }
 
+    public Boolean existsByCoaId (Long cid, String uid, Long coaId){
+        return repo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
+    }
+
 }

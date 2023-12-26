@@ -114,5 +114,11 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("exchangeRateEvaluateId") Long exchangeRateEvaluateId
     );
 
+    @Query(value = "select case when count(t1) > 0 then true else false end from ExRateEvaluate t1 " +
+            "where t1.companyId = :cid and t1.sobId = :sobId and t1.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("status") Integer status);
 }
 
