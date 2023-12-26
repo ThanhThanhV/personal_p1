@@ -711,7 +711,10 @@ public class ApTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
-            if(item.getInvoiceId() == null && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) item.setInvoiceId(invoice.getId());
+            if(item.getInvoiceId() == null
+                    && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
+                    && !request.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
+            ) item.setInvoiceId(invoice.getId());
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             /**
