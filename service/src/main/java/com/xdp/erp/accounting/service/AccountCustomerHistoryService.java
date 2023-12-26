@@ -859,6 +859,8 @@ public class AccountCustomerHistoryService {
                 }
 
                 if(offSettingItemReportArs != null) {
+                    boolean checkExistCustomer = false;
+
                     for (OffSettingItemReportAr offSettingItemReportAr : offSettingItemReportArs) {
                         if(offSettingItemReportAr.getCustomerId().equals(customerLine)) {
 
@@ -869,6 +871,7 @@ public class AccountCustomerHistoryService {
                             Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
 
                             if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
+                                checkExistCustomer = true;
                                 Long debitAcct = offSettingItemReportAr.getDebitAcct();
                                 Long creditAcct = offSettingItemReportAr.getCreditAcct();
                                 BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
@@ -898,6 +901,15 @@ public class AccountCustomerHistoryService {
                             }
                         }
                     }
+
+                    if(!checkExistCustomer) {
+                        if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
+                            closeDebitAmount = closeAmount.abs();
+                        } else {
+                            closeCreditAmount = closeAmount;
+                        }
+                    }
+
                     if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
                             || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
                             || closeDebitAmount.compareTo(BigDecimal.ZERO) != 0 || closeCreditAmount.compareTo(BigDecimal.ZERO) != 0
