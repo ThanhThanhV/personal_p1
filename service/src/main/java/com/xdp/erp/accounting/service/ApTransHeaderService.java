@@ -146,6 +146,8 @@ public class ApTransHeaderService {
 
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             obj.setPrintFormatNumber(printFormatLog.getFormat());
+        } else {
+            obj.setPrintFormatNumber(request.getPrintFormatNumber());
         }
 
         obj = repo.save(obj);
@@ -709,7 +711,7 @@ public class ApTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
-            item.setInvoiceId(invoice.getId());
+            if(item.getInvoiceId() == null && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) item.setInvoiceId(invoice.getId());
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             /**

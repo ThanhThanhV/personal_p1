@@ -47,5 +47,7 @@ public class ClearingHeaderDTO extends XDPBaseDTO {
 
     private Long salePersonId;
 
+    private String printFormatNumber;
+
 }
 
