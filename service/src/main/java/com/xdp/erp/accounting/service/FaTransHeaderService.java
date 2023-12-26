@@ -951,11 +951,14 @@ public class FaTransHeaderService {
                     assetAccounting.setUpdateBy(faTransHeader.getUpdateBy());
                 }
                 if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
-                    assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                    if (assetAccounting.isNew()) {
+                        assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                        assetAccounting.setExpiredUl(0);
+                        assetAccounting.setAccumulatedDepr(BigDecimal.ZERO);
+                    }
+
                     assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getCurrentValue()));
                     assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getInitialValue()));
-                    assetAccounting.setExpiredUl(0);
-                    assetAccounting.setAccumulatedDepr(BigDecimal.ZERO);
 
                     assetAccountingRepo.save(assetAccounting);
                 }
