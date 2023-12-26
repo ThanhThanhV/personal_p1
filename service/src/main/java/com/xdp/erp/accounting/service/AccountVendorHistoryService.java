@@ -559,14 +559,8 @@ public class AccountVendorHistoryService {
 
                 BigDecimal closeAmount = openCreditAmount.abs().subtract(openDebitAmount);
 
-                if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
-                    closeDebitAmount = closeAmount.abs();
-                } else {
-                    closeCreditAmount = closeAmount;
-                }
-
-
                 if (offSettingItemReportAps != null) {
+                    boolean checkExistVendor = false;
                     for (OffSettingItemReportAp offSettingItemReportAp : offSettingItemReportAps) {
                         if (offSettingItemReportAp.getVendorId().equals(vendorLine)) {
 
@@ -577,6 +571,7 @@ public class AccountVendorHistoryService {
                             Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
 
                             if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
+                                checkExistVendor = true;
                                 Long debitAcct = offSettingItemReportAp.getDebitAcct();
                                 Long creditAcct = offSettingItemReportAp.getCreditAcct();
                                 BigDecimal localAmount = offSettingItemReportAp.getLocalAmount();
@@ -607,6 +602,15 @@ public class AccountVendorHistoryService {
                             }
                         }
                     }
+
+                    if(!checkExistVendor) {
+                        if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
+                            closeDebitAmount = closeAmount.abs();
+                        } else {
+                            closeCreditAmount = closeAmount;
+                        }
+                    }
+
                     if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
                             || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
                             || closeDebitAmount.compareTo(BigDecimal.ZERO) != 0 || closeCreditAmount.compareTo(BigDecimal.ZERO) != 0
