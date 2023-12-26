@@ -55,17 +55,34 @@ public class ReportDetailAccountService {
         List<PeriodDTO> listBeforeFromPeriod = erpMdModuleService.getBeforePeriod(cid, uid, fromPeriodDTO.getId());
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
         AccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, accountId);
 
         AccountHistory accountHistory = accountHistoryRepo.getAccountHistoryByIdAndPeriodId(cid, accountId, fromPeriodDTO.getId());
 
+        var listAccountHistoryPeriodsBefore = accountHistoryRepo.findByCompanyIdAndAccountIdAndPeriodIdInAndStatus(cid, accountId, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
         if (accountHistory != null) {
             var sumAmount = accountHistory.getPtdCreditBalance().add(accountHistory.getPtdDebitBalance());
+
+            reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
+        } else if (!listAccountHistoryPeriodsBefore.isEmpty()) {
+            Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
+                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+            };
+
+            listAccountHistoryPeriodsBefore.sort(comParseAccount);
+
+            accountHistory = listAccountHistoryPeriodsBefore.stream().reduce((first, second) -> second).get();
+
+            var sumAmount = accountHistory.getEndBalance();
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
 
-        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount().abs();
+        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
@@ -78,7 +95,6 @@ public class ReportDetailAccountService {
 
         List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds);
         Map<Long, ApTransHeader> apTransHeaderMap =  apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
-
 
         List<Long> referenceIds = new ArrayList<>();
 
@@ -107,8 +123,6 @@ public class ReportDetailAccountService {
         } else if (reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) > 0) {
             sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         }
-
-        List<DetailAccountDTO> detailAccounts = new ArrayList<>();
 
         for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
             if(detailAccountDTO.getFuncId() != null) {
@@ -189,6 +203,8 @@ public class ReportDetailAccountService {
                 detailAccountResponse.add(detailAccountDTO);
             }
 
+            BigDecimal localAmountDebit = detailAccountDTO.getLocalAmount();
+
             if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 DetailAccountDTO detailAccountDebit = new DetailAccountDTO();
                 MapperUtils.copy(detailAccountDTO, detailAccountDebit);
@@ -199,9 +215,9 @@ public class ReportDetailAccountService {
                     detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
                 }
 
-                localAmount = negateValue(localAmount, detailAccountDebit.getPostingType());
+                localAmountDebit = negateValue(localAmountDebit, detailAccountDebit.getPostingType());
 
-                detailAccountDebit.setDebitAmount(localAmount.abs());
+                detailAccountDebit.setDebitAmount(localAmountDebit);
                 detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());

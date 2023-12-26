@@ -707,6 +707,8 @@ public class AccountCustomerHistoryService {
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+
         for (var periodBeforeTo : listBeforeToPeriod) {
             listPeriodIds.add(periodBeforeTo.getId());
         }
@@ -760,6 +762,33 @@ public class AccountCustomerHistoryService {
 
         Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
+        var listFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(
+                cid,
+                listAccountIds.stream().collect(Collectors.toList()),
+                fromPeriodDTO.getId(),
+                listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = listFromAccountCustomerHistory
+                .stream()
+                .collect(
+                        Collectors.toMap(item -> genKeyAccount(item.getAccountId(), item.getCustomerId()),
+                                Function.identity())
+                );
+
+        // lấy các kỳ khác
+        var  lineFromAccountCustomerOthers = repo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(
+                cid,
+                listAccountIds,
+                listPeriodIds,
+                listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = lineFromAccountCustomerOthers
+                .stream()
+                .collect(
+                        Collectors.groupingBy(item -> genKeyAccount(item.getAccountId(), item.getCustomerId()))
+                );
 
         for (var accountLine : listAccountIds) {
             List<OffSettingItemReportAr> offSettingItemReportArs = listReportGroupAccountId.get(accountLine);
@@ -778,19 +807,60 @@ public class AccountCustomerHistoryService {
                 var closeDebitAmount = BigDecimal.ZERO;
                 var closeCreditAmount = BigDecimal.ZERO;
 
-                AccountCustomerHistory lastFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(cid, accountLine, fromPeriodDTO.getId(), customerLine, Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                 ARTrialBalanceReportDTO resultLine = new ARTrialBalanceReportDTO();
 
-                if(!lastFromAccountCustomerHistory.isNew()) {
-                    var sumAmount = lastFromAccountCustomerHistory.getOpenDebitBalance().add(lastFromAccountCustomerHistory.getOpenCreditBalance());
-                    if(sumAmount.compareTo(BigDecimal.ZERO) < 0) {
-                        openCreditAmount = openCreditAmount.add(sumAmount);
-                    } else {
-                        openDebitAmount = openDebitAmount.add(sumAmount);
+                var key = genKeyAccount(accountLine, customerLine);
+                var lineFromAccountCustomerHistory = new AccountCustomerHistory();
+
+                var sumAmount = BigDecimal.ZERO;
+
+                if(!lineFromAccountCustomerMap.containsKey(key)) {
+                    if(lineFromAccountCustomerOthersMap.containsKey(key)) {
+                        List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(key);
+
+                        if(accountHistories != null && !accountHistories.isEmpty()) {
+                            Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
+                                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                                return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
+                            };
+
+                            accountHistories.sort(comParseAccount);
+
+                            lineFromAccountCustomerHistory = accountHistories.stream().reduce((first, second) -> second).get();
+
+                            if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
+                                sumAmount = lineFromAccountCustomerHistory.getEndBalance();
+                            }
+                        }
+                    }
+                }
+                else {
+                    lineFromAccountCustomerHistory = lineFromAccountCustomerMap.get(key);
+                    if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
+                        sumAmount = lineFromAccountCustomerHistory.getOpenDebitBalance().add(lineFromAccountCustomerHistory.getOpenCreditBalance());
                     }
                 }
 
+                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    openCreditAmount = sumAmount;
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                } else {
+                    openDebitAmount = sumAmount;
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                }
+
+                BigDecimal closeAmount = openCreditAmount.abs().subtract(openDebitAmount);
+
+                if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    closeDebitAmount = closeAmount.abs();
+                } else {
+                    closeCreditAmount = closeAmount;
+                }
+
                 if(offSettingItemReportArs != null) {
+                    boolean checkExistCustomer = false;
+
                     for (OffSettingItemReportAr offSettingItemReportAr : offSettingItemReportArs) {
                         if(offSettingItemReportAr.getCustomerId().equals(customerLine)) {
 
@@ -801,6 +871,7 @@ public class AccountCustomerHistoryService {
                             Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
 
                             if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
+                                checkExistCustomer = true;
                                 Long debitAcct = offSettingItemReportAr.getDebitAcct();
                                 Long creditAcct = offSettingItemReportAr.getCreditAcct();
                                 BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
@@ -819,7 +890,7 @@ public class AccountCustomerHistoryService {
                                     }
                                 }
 
-                                BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
+                                BigDecimal totalClose = closeAmount.add(creditAmount).subtract(debitAmount);
 
                                 if(totalClose.compareTo(BigDecimal.ZERO) < 0) {
                                     closeDebitAmount = totalClose.abs();
@@ -830,6 +901,15 @@ public class AccountCustomerHistoryService {
                             }
                         }
                     }
+
+                    if(!checkExistCustomer) {
+                        if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
+                            closeDebitAmount = closeAmount.abs();
+                        } else {
+                            closeCreditAmount = closeAmount;
+                        }
+                    }
+
                     if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
                             || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
                             || closeDebitAmount.compareTo(BigDecimal.ZERO) != 0 || closeCreditAmount.compareTo(BigDecimal.ZERO) != 0
@@ -846,8 +926,6 @@ public class AccountCustomerHistoryService {
 
                         sumCreditAmount = sumCreditAmount.add(creditAmount);
                         sumDebitAmount = sumDebitAmount.add(debitAmount);
-                        sumOpenCreditAmount = sumOpenCreditAmount.add(openCreditAmount);
-                        sumOpenDebitAmount = sumOpenDebitAmount.add(openDebitAmount);
                         sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
                         sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
 
@@ -874,14 +952,13 @@ public class AccountCustomerHistoryService {
 
                     sumCreditAmount = sumCreditAmount.add(creditAmount);
                     sumDebitAmount = sumDebitAmount.add(debitAmount);
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(openCreditAmount);
-                    sumOpenDebitAmount = sumOpenDebitAmount.add(openDebitAmount);
                     sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
                     sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
 
                     result.add(resultLine);
                 }
             }
+
             if (sumDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCreditAmount.compareTo(BigDecimal.ZERO) != 0
                     || sumOpenDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumOpenCreditAmount.compareTo(BigDecimal.ZERO) != 0
                     || sumCloseDebitAmount.compareTo(BigDecimal.ZERO) != 0 || sumCloseCreditAmount.compareTo(BigDecimal.ZERO) != 0
@@ -916,5 +993,13 @@ public class AccountCustomerHistoryService {
             return false;
         }
         return false;
+    }
+
+    private String genKeyAccount(Long accountId, Long customerId) {
+        StringBuilder genKey = new StringBuilder();
+        genKey.append(accountId);
+        genKey.append("-");
+        genKey.append(customerId);
+        return genKey.toString();
     }
 }
