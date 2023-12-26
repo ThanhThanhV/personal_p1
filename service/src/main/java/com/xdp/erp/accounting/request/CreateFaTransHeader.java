@@ -24,10 +24,10 @@ public class CreateFaTransHeader extends FaTransHeaderDTO {
 
     private List<FaTransDetailsDTO> items;
     private Boolean positive;
-    public static CreateFaTransHeader ofAssetDeprHeader(String uid, AssetDeprHeader request, Long assetId, Long currencyId){
+    public static CreateFaTransHeader ofAssetDeprHeader(String uid, AssetDeprHeader request, Long currencyId){
 
         return CreateFaTransHeader.builder()
-                .assetId(assetId)
+//                .assetId(assetId)
 //                .transactionTypeId(request.getTransactionTypeId())
                 .documentTypeId(request.getDocumentTypeId())
                 .currencyId(currencyId)

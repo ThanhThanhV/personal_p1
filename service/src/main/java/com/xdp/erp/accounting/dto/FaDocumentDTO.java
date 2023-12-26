@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.AssetDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -8,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -44,6 +46,7 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private Integer cancelStatus;
     private Date startDeprDate;
     private Long assetDeprHeaderId;
+    private List<AssetDTO> assets;
 
     public static FaDocumentDTO toDTOFromApTrans(FaTransHeaderDTO request){
         return FaDocumentDTO.builder()

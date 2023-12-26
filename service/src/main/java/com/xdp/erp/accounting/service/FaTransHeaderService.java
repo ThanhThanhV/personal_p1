@@ -167,6 +167,22 @@ public class FaTransHeaderService {
                 }
             }
         }
+        var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndStatus(cid, activeList.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+        List<Long> assetIds = new ArrayList<>();
+        for (FaTransDetails item: details) {
+            if (item.getAssetId() != null && assetIds.contains(item.getAssetId()) == false) {
+                assetIds.add(item.getAssetId());
+            }
+        }
+        List<AssetDTO> assets = new ArrayList<>();
+        if (assetIds.size() > 0) {
+            assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
+        }
+        for (FaDocumentDTO item: activeList) {
+            var _details = details.stream().filter(o -> o.getFaTransHeaderId().equals(item.getId())).collect(Collectors.toList());
+            var _assets = assets.stream().filter(o -> _details.stream().anyMatch(x -> o.getId().equals(x.getAssetId()))).collect(Collectors.toList());
+            item.setAssets(_assets);
+        }
 
         final Page<FaDocumentDTO> result = new PageImpl<>(activeList, pageable, listFaDocument.size());
 
@@ -438,7 +454,9 @@ public class FaTransHeaderService {
 //            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
 //        }
         if (Objects.isNull(request.getAssetId())) {
-            throw new BusinessException(errorMessage("asset_id_is_null"));
+            if (request.getFuncType() != Constants.FUNC_TYPE.asset_depreciation.v() && request.getFuncType() != Constants.FUNC_TYPE.tool_allocation.v()) {
+                throw new BusinessException(errorMessage("asset_id_is_null"));
+            }
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
             var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> o.getId() != request.getId() && (o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v() || o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v())).collect(Collectors.toList());
@@ -672,7 +690,9 @@ public class FaTransHeaderService {
             item.setFaTransHeaderId(result.getId());
 
             FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
-
+            if (result.getAssetId() != null) {
+                transDetail.setAssetId(result.getAssetId());
+            }
             /**
              * create items from new transaction
              **/

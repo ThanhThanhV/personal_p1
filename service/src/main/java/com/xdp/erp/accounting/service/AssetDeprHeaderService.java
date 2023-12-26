@@ -182,7 +182,9 @@ public class AssetDeprHeaderService {
         if (company.size() > 0) {
             currencyId = Long.parseLong(company.get(0).get("localCurrencyId").toString());
         }
-        List<CreateFaTransHeader> createFaTranHeaders = new ArrayList<>();
+        List<FaTransDetailsDTO> faItems = new ArrayList<>();
+        CreateFaTransHeader createFaTranHeader = CreateFaTransHeader.ofAssetDeprHeader(uid, obj, currencyId);
+        createFaTranHeader.setFuncType(obj.getDeprType() == Constants.ASSET_TYPE.tool.v() ? Constants.FUNC_TYPE.tool_allocation.v() : Constants.FUNC_TYPE.asset_depreciation.v());
 
         for (AssetDeprDetail item : items) {
 
@@ -201,8 +203,6 @@ public class AssetDeprHeaderService {
 
             // fa trans detail
 
-            CreateFaTransHeader createFaTranHeader = CreateFaTransHeader.ofAssetDeprHeader(uid, obj, item.getAssetId(), currencyId);
-            List<FaTransDetailsDTO> faItems = new ArrayList<>();
             var requestItem = requestItems.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
             if (requestItem != null) {
                 var asset = assets.stream().filter(o -> o.getId().equals(item.getAssetId())).findFirst().orElse(new AssetDTO());
@@ -211,12 +211,6 @@ public class AssetDeprHeaderService {
 
                 faItems.add(faTransItem1);
                 faItems.add(faTransItem2);
-            }
-            createFaTranHeader.setFuncType(Constants.FUNC_TYPE.tool_allocation.v());
-            createFaTranHeader.setItems(faItems);
-            createFaTranHeaders.add(createFaTranHeader);
-            if (!fromFA) {
-                faTransHeaderService.createMulti(cid, uid, createFaTranHeaders);
             }
 
             // Lịch sử
@@ -243,7 +237,10 @@ public class AssetDeprHeaderService {
             history.setStatus(Constants.ENTITY_ACTIVE);
             histories.add(history);
         }
-
+        if (!fromFA) {
+            createFaTranHeader.setItems(faItems);
+            faTransHeaderService.create(cid, uid, createFaTranHeader);
+        }
 
 
         if (items.size() > 0) {
