@@ -53,6 +53,8 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
 
     private Long vendorId;
 
+    private Long invoiceId;
+
 
 
 
@@ -71,6 +73,7 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .transferAmount(request.getTransferAmount())
                 .dueDate(request.getDueDate())
                 .description(request.getDescription())
+                .invoiceId(request.getInvoiceId())
 
 
                 .build();
@@ -101,6 +104,7 @@ public class ClearingDetails extends XDPBasePersistModel<Long> {
                 .description(request.getDescription())
                 .dueDate(request.getDueDate())
                 .referenceItemId(request.getReferenceItemId())
+                .invoiceId(request.getInvoiceId())
 
                 .build();
     }

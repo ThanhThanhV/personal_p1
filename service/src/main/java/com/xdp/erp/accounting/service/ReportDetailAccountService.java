@@ -82,7 +82,7 @@ public class ReportDetailAccountService {
             reportDetailAccountDTO.setPtdOpenAmount(sumAmount);
         }
 
-        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount().abs();
+        BigDecimal balance = reportDetailAccountDTO.getPtdOpenAmount();
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
@@ -203,6 +203,8 @@ public class ReportDetailAccountService {
                 detailAccountResponse.add(detailAccountDTO);
             }
 
+            BigDecimal localAmountDebit = detailAccountDTO.getLocalAmount();
+
             if (detailAccountDTO.getDebitAccountId().equals(accountId)) {
                 DetailAccountDTO detailAccountDebit = new DetailAccountDTO();
                 MapperUtils.copy(detailAccountDTO, detailAccountDebit);
@@ -213,9 +215,9 @@ public class ReportDetailAccountService {
                     detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
                 }
 
-                localAmount = negateValue(localAmount, detailAccountDebit.getPostingType());
+                localAmountDebit = negateValue(localAmountDebit, detailAccountDebit.getPostingType());
 
-                detailAccountDebit.setDebitAmount(localAmount.abs());
+                detailAccountDebit.setDebitAmount(localAmountDebit);
                 detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());

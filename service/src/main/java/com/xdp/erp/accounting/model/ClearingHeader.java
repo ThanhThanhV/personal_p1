@@ -67,6 +67,9 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long salePersonId;
 
+    @Column
+    private String printFormatNumber;
+
 
 
 
@@ -83,6 +86,7 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .transactionStage(request.getTransactionStage())
+                .printFormatNumber(request.getPrintFormatNumber())
 
                 .build();
 
@@ -108,6 +112,7 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .transactionStage(request.getTransactionStage())
+                .printFormatNumber(request.getPrintFormatNumber())
 
                 .build();
     }
@@ -132,6 +137,7 @@ public class ClearingHeader extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId())
                 .sobId(request.getSobId())
                 .transactionStage(request.getTransactionStage())
+                .printFormatNumber(request.getPrintFormatNumber())
 
                 .build();
     }

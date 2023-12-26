@@ -105,6 +105,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private String printFormatNumberHeader;
 
+    @Column
+    private Long invoiceId;
+
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
 
@@ -132,6 +135,7 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .quantity(request.getQuantity())
                 .taxAmount(request.getTaxAmount())
                 .printFormatNumberHeader(request.getPrintFormatNumberHeader())
+                .invoiceId(request.getInvoiceId())
                 .build();
 
     }
