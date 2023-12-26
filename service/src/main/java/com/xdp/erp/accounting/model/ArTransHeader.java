@@ -184,6 +184,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .fiscalYearId(request.getFiscalYearId())
                 .fromCurrencyId(request.getFromCurrencyId())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .build();
 
     }

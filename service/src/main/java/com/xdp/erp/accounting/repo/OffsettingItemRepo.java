@@ -81,7 +81,6 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "oh.id = oi.offsetHeaderId where " +
             "ap.status = 1 and " +
             "ap.companyId = :cid and " +
-            "(oi.referenceCreditId = ad.id or oi.referenceDebitId = ad.id) and " +
             "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
             "(ap.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
             "ap.transStage = 3 and " +
@@ -124,7 +123,6 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "oh.id = oi.offsetHeaderId where " +
             "ar.status = 1 and " +
             "ar.companyId = :cid and " +
-            "(oi.referenceCreditId = ad.id or oi.referenceDebitId = ad.id) and " +
             "(ad.customerId in :customerIds or 0 in :customerIds) and " +
             "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
             "ar.transStage = 3 and " +
