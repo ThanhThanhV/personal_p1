@@ -136,6 +136,7 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .segment10(coElement.getSegment10())
 
                 .printFormatNumberHeader(arTransDetails.getPrintFormatNumberHeader())
+                .invoiceId(arTransDetails.getInvoiceId())
 
                 .build();
 

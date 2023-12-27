@@ -30,7 +30,15 @@ public class ApAgedTrialBalanceReportDTO {
 
     private BigDecimal nonDueAmount = BigDecimal.ZERO;
 
+    private BigDecimal inDueAmount = BigDecimal.ZERO;
+
+    private BigDecimal dueAmount = BigDecimal.ZERO;
+
+    private Date inDueDate;
+
     private BigDecimal totalDebitAmount = BigDecimal.ZERO;
+
+    private BigDecimal totalDebitDueAmount = BigDecimal.ZERO;
 
     private BigDecimal beforeDue1_30Amount = BigDecimal.ZERO;
 
@@ -38,13 +46,5 @@ public class ApAgedTrialBalanceReportDTO {
 
     private BigDecimal beforeDueOver60Amount = BigDecimal.ZERO;
 
-    private BigDecimal beforeDueTotalAmount = BigDecimal.ZERO;
-
-    private BigDecimal overDue1_30Amount = BigDecimal.ZERO;
-
-    private BigDecimal overDue31_60Amount = BigDecimal.ZERO;
-
-    private BigDecimal overDueOver60Amount = BigDecimal.ZERO;
-
-    private BigDecimal overDueTotalAmount = BigDecimal.ZERO;
+    private int dueDay;
 }

@@ -51,4 +51,6 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
             , @Param("toDate") Date toDate
             , @Param("srcApp") List<Long> srcApp
     );
+
+    List<Invoice> findByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }
