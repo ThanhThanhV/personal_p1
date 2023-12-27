@@ -637,7 +637,10 @@ public class ArTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
-            if(item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) item.setInvoiceId(resultInvoice.getId());
+            if(item.getInvoiceId() == null
+                    && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
+                    && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
+            ) item.setInvoiceId(resultInvoice.getId());
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
@@ -1415,6 +1418,7 @@ public class ArTransHeaderService {
         types.add(Constants.AR_DOC_TYPE.downPayment.v());
         types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
         types.add(Constants.AR_DOC_TYPE.postWithClearing.v());
+        types.add(Constants.AR_DOC_TYPE.customerInvoiceDo.v());
 
         var customerIdsQuery = new ArrayList<Long>();
 
@@ -1468,7 +1472,7 @@ public class ArTransHeaderService {
                     arDoc.setBaseAmount(details.getBaseAmount());
                     arDoc.setLocalAmount(details.getLocalAmount());
                     arDoc.setDescription(details.getDescription());
-                    arDoc.setInvoiceId(invoice.getId());
+                    arDoc.setInvoiceId(details.getInvoiceId());
                     arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
                     arDoc.setDueDate(details.getDueDate());
                     result.add(arDoc);
