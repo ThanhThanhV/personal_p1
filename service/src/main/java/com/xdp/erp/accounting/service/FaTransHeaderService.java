@@ -956,12 +956,16 @@ public class FaTransHeaderService {
                         assetAccounting.setExpiredUl(0);
                         assetAccounting.setAccumulatedDepr(BigDecimal.ZERO);
                     }
-
-                    assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getCurrentValue()));
-                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : detailIsAuto.getLocalAmount().add(assetAccounting.getInitialValue()));
-
-                    assetAccountingRepo.save(assetAccounting);
                 }
+                BigDecimal positive = BigDecimal.valueOf(1);
+                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_revaluation.v() && faTransHeader.getPositive() == Constants.POSITIVE.negative.v())) {
+                    positive = BigDecimal.valueOf(-1);
+                }
+                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_revaluation.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) {
+                    assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getCurrentValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
+                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
+                }
+                assetAccountingRepo.save(assetAccounting);
 
 
 
