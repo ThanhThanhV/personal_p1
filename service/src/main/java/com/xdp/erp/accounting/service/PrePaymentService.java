@@ -648,4 +648,8 @@ public class PrePaymentService {
         return prepaymentDetailDTO;
     }
 
+    public Boolean existsByCoaId (Long cid, String uid, Long coaId){
+        return prePaymentRepo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
+    }
+
 }

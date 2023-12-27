@@ -84,5 +84,11 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             @Param("sobId") Long sobId
     );
 
+    @Query(value = "select case when count(c) > 0 then true else false end from CarryForward c " +
+            "where c.companyId = :cid and c.sobId = :sobId and c.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("status") Integer status);
 }
 
