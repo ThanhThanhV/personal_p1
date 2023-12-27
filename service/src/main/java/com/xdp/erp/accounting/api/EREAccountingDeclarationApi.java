@@ -123,5 +123,23 @@ public class EREAccountingDeclarationApi {
         }
     }
 
+    @GetMapping("/exists-by-coaId")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "exists by Coa"
+            , description = "exists by Coa"
+            , tags = { "Accounting Declaration" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity existsByCoaId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "coaId") Long coaId){
+        try {
+            return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, coaId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 }

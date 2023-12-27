@@ -317,4 +317,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     List<ArTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 
     List<ArTransHeader> findByCompanyIdAndDocumentNumberInAndStatus(long cid, List<String> documentNumbers, Integer status);
+
+    @Query(value = "select case when count(ath) > 0 then true else false end from ArTransHeader ath " +
+            "where ath.companyId = :cid and ath.sobId = :sobId and ath.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("status") Integer status);
 }
