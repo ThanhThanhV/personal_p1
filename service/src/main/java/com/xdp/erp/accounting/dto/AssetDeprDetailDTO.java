@@ -47,4 +47,5 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private BigDecimal remainAmount;
     private Date periodStartDate;
     private Long assetGroupId;
+    private Integer assetType;
 }
