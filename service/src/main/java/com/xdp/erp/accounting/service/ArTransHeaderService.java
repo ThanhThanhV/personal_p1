@@ -1418,6 +1418,7 @@ public class ArTransHeaderService {
         types.add(Constants.AR_DOC_TYPE.downPayment.v());
         types.add(Constants.AR_DOC_TYPE.incomingPayment.v());
         types.add(Constants.AR_DOC_TYPE.postWithClearing.v());
+        types.add(Constants.AR_DOC_TYPE.customerInvoiceDo.v());
 
         var customerIdsQuery = new ArrayList<Long>();
 
@@ -1471,7 +1472,7 @@ public class ArTransHeaderService {
                     arDoc.setBaseAmount(details.getBaseAmount());
                     arDoc.setLocalAmount(details.getLocalAmount());
                     arDoc.setDescription(details.getDescription());
-                    arDoc.setInvoiceId(invoice.getId());
+                    arDoc.setInvoiceId(details.getInvoiceId());
                     arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
                     arDoc.setDueDate(details.getDueDate());
                     result.add(arDoc);

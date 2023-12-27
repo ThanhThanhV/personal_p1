@@ -711,7 +711,7 @@ public class ApTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
-            if(item.getInvoiceId() == null
+            if (item.getInvoiceId() == null
                     && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                     && !request.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
             ) item.setInvoiceId(invoice.getId());
@@ -1435,6 +1435,7 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.downPayment.v());
         types.add(Constants.AP_DOC_TYPE.outGoingPayment.v());
         types.add(Constants.AP_DOC_TYPE.postWithClearing.v());
+        types.add(Constants.AP_DOC_TYPE.vendorInvoicePo.v());
 
         var vendorIdQuery = new ArrayList<Long>();
 
@@ -1670,87 +1671,252 @@ public class ApTransHeaderService {
 
         var listDocument = repo.listByApReport(cid, listVendorIds, listIds, toDateFilter);
 
+        Map<Long, ApTransHeader> listDocumentMap = listDocument.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+
+        List<Long> invoiceIds = listDocument.stream().map(ApTransHeader::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
+
+        List<Invoice> invoices = invoiceRepo.findByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, invoiceIds);
+
+        List<Long> apTransHeaderIds = invoices.stream().map(Invoice::getTransHeaderId).filter(Objects::nonNull).collect(Collectors.toList());
+
+        var apTransHeader = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, apTransHeaderIds);
+
+        Map<Long, ApTransHeader> apTransHeaderMap = apTransHeader.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+
+        Map<Long, Invoice> invoiceMap = invoices.stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
+
+        //
+        Map<Long, List<ApTransDetails>> detailNonDebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> apTransDetails.getInvoiceId() != null
+                                && apTransDetails.getDueDate() == null
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailInDueDebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> apTransDetails.getInvoiceId() != null
+                                && apTransDetails.getDueDate() != null
+                                && diffDay(apTransDetails.getDueDate(), toDate) < 0
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailDueDebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> apTransDetails.getInvoiceId() != null
+                                && apTransDetails.getDueDate() != null
+                                && diffDay(apTransDetails.getDueDate(), toDate) == 0
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailInDue1_30DebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> {
+                            int diffDay = diffDay(apTransDetails.getDueDate(), toDate);
+                            return apTransDetails.getInvoiceId() != null
+                                    && apTransDetails.getDueDate() != null
+                                    && diffDay > 0 && diffDay <= 30;
+                        }
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailInDue31_60DebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> {
+                            int diffDay = diffDay(apTransDetails.getDueDate(), toDate);
+                            return apTransDetails.getInvoiceId() != null
+                                    && apTransDetails.getDueDate() != null
+                                    && diffDay > 30 && diffDay <= 60;
+                        }
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailOver60DebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> {
+                            int diffDay = diffDay(apTransDetails.getDueDate(), toDate);
+                            return apTransDetails.getInvoiceId() != null
+                                    && apTransDetails.getDueDate() != null
+                                    && diffDay >= 61;
+                        }
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+
         for (var accountDetails : listAccountDetails) {
-            var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getApTransHeaderId())).findFirst().orElse(null);
+            var document = listDocumentMap.get(accountDetails.getApTransHeaderId());
 
             if (document != null) {
-                var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
-                if (duplicateResult != null) {
-//                    break;
+                var resultLine = new ApAgedTrialBalanceReportDTO();
+
+                resultLine.setInDueDate(accountDetails.getDueDate());
+
+                if(document.getPrintFormatNumber() != null) resultLine.setDocumentNumber(document.getPrintFormatNumber());
+                else resultLine.setDocumentNumber("");
+
+                if (accountDetails.getInvoiceId() == null) {
+                    resultLine.setBillingDate(document.getDocDate());
+                    resultLine.setDescription(document.getDescription());
                 } else {
-                    var nonDueAmount = BigDecimal.ZERO;
-                    var totalDebitAmount = BigDecimal.ZERO;
-                    var beforeDue1_30Amount = BigDecimal.ZERO;
-                    var beforeDue31_60Amount = BigDecimal.ZERO;
-                    var beforeDueOver60Amount = BigDecimal.ZERO;
-                    var beforeDueTotalAmount = BigDecimal.ZERO;
-                    var overDue1_30Amount = BigDecimal.ZERO;
-                    var overDue31_60Amount = BigDecimal.ZERO;
-                    var overDueOver60Amount = BigDecimal.ZERO;
-                    var overDueTotalAmount = BigDecimal.ZERO;
+                    Invoice invoice = invoiceMap.get(accountDetails.getInvoiceId());
 
-                    var resultLine = new ApAgedTrialBalanceReportDTO();
+                    if (invoice != null) {
+                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
 
-                    var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
-
-                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
-
-                    for (var documentDetail : documentDetails) {
-
-                        //subtract Date
-                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-                        var diffDays = 0;
-                        if (documentDetail.getDueDate() != null) {
-                            Date dueDateCompare = sdformat.parse(sdformat.format(documentDetail.getDueDate()));
-                            Date toDateCompare = sdformat.parse(sdformat.format(toDate));
-                            var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
-                            diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
-                        }
-
-                        if (documentDetail.getDueDate() == null) {
-                            nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 0 && diffDays <= 30) {
-                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 31 && diffDays <= 60) {
-                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 61) {
-                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays <= -1 && diffDays >= -30) {
-                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays <= -31 && diffDays >= -60) {
-                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays <= -61) {
-                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getLocalAmount());
+                        ApTransHeader apTransHeaderInvoice = apTransHeaderMap.get(invoice.getTransHeaderId());
+                        if (apTransHeaderInvoice != null) {
+                            resultLine.setBillingDate(apTransHeaderInvoice.getDocDate());
+                            resultLine.setDescription(apTransHeaderInvoice.getDescription());
                         }
                     }
-
-                    beforeDueTotalAmount = beforeDue1_30Amount.add(beforeDue31_60Amount).add(beforeDueOver60Amount);
-                    overDueTotalAmount = overDue1_30Amount.add(overDue31_60Amount).add(overDueOver60Amount);
-                    totalDebitAmount = nonDueAmount.add(beforeDueTotalAmount).add(overDueTotalAmount);
-
-                    resultLine.setPostingDate(document.getPostingDate());
-                    resultLine.setDocumentNumber(document.getDocumentNumber());
-                    resultLine.setBillingDate(document.getDocDate());
-                    resultLine.setInvoiceNumber(invoice.get().getInvoiceNumber());
-                    resultLine.setDescription(document.getDescription());
-                    resultLine.setVendorId(document.getVendorId());
-                    resultLine.setAccountId(accountDetails.getAccountId());
-                    resultLine.setNonDueAmount(nonDueAmount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setTotalDebitAmount(totalDebitAmount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDue1_30Amount(overDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDue31_60Amount(overDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDueOver60Amount(overDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDueTotalAmount(overDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
-                    result.add(resultLine);
                 }
+
+                // không có hạn nợ
+                if (accountDetails.getDueDate() == null) {
+                    if (accountDetails.getInvoiceId() != null) {
+
+                        // không có hạn nợ
+                        BigDecimal nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setNonDueAmount(nonDueAmount.negate());
+
+                        // nợ trong hạn
+                        BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setInDueAmount(inDueDebit.negate());
+
+                        // nợ đến hạn
+                        BigDecimal dueDebit = dueAmount(detailDueDebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setDueAmount(dueDebit.negate());
+
+                        // nợ quá 1-30 ngày
+                        BigDecimal in1_30Debit = dueAmount(detailInDue1_30DebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setBeforeDue1_30Amount(in1_30Debit.negate());
+
+                        // nợ quá 31-60 ngày
+
+                        BigDecimal in31_60Debit = dueAmount(detailInDue31_60DebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setBeforeDue31_60Amount(in31_60Debit.negate());
+
+                        // nợ quá 61 ngày
+
+                        BigDecimal over60Debit = dueAmount(detailOver60DebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setBeforeDueOver60Amount(over60Debit.negate());
+
+                        // tổng nợ quá hạn
+
+                        BigDecimal totalDebitDue = in1_30Debit.add(in31_60Debit).add(over60Debit);
+
+                        resultLine.setTotalDebitDueAmount(totalDebitDue.negate());
+
+                        // tổng nợ
+                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(dueDebit).add(totalDebitDue);
+
+                        resultLine.setTotalDebitAmount(totalDebit);
+
+                    } else {
+                        resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
+                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                    }
+                } else {
+                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
+                    resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                }
+                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
+
+                resultLine.setDueDay(diffDay);
+
+                resultLine.setVendorId(document.getVendorId());
+                resultLine.setAccountId(accountDetails.getAccountId());
+                resultLine.setPostingDate(document.getPostingDate());
+
+                result.add(resultLine);
+
             }
+
+
+//            if (document != null) {
+//                var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
+//                if (duplicateResult != null) {
+////                    break;
+//                } else {
+//                    var nonDueAmount = BigDecimal.ZERO;
+//                    var totalDebitAmount = BigDecimal.ZERO;
+//                    var beforeDue1_30Amount = BigDecimal.ZERO;
+//                    var beforeDue31_60Amount = BigDecimal.ZERO;
+//                    var beforeDueOver60Amount = BigDecimal.ZERO;
+//                    var beforeDueTotalAmount = BigDecimal.ZERO;
+//                    var overDue1_30Amount = BigDecimal.ZERO;
+//                    var overDue31_60Amount = BigDecimal.ZERO;
+//                    var overDueOver60Amount = BigDecimal.ZERO;
+//                    var overDueTotalAmount = BigDecimal.ZERO;
+//
+//                    var resultLine = new ApAgedTrialBalanceReportDTO();
+//
+//                    var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
+//
+//                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
+//
+//                    for (var documentDetail : documentDetails) {
+//
+//                        //subtract Date
+//                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+//                        var diffDays = 0;
+//                        if (documentDetail.getDueDate() != null) {
+//                            Date dueDateCompare = sdformat.parse(sdformat.format(documentDetail.getDueDate()));
+//                            Date toDateCompare = sdformat.parse(sdformat.format(toDate));
+//                            var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
+//                            diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
+//                        }
+//
+//                        if (documentDetail.getDueDate() == null) {
+//                            nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays >= 0 && diffDays <= 30) {
+//                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays >= 31 && diffDays <= 60) {
+//                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays >= 61) {
+//                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays <= -1 && diffDays >= -30) {
+//                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays <= -31 && diffDays >= -60) {
+//                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays <= -61) {
+//                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getLocalAmount());
+//                        }
+//                    }
+//
+//                    beforeDueTotalAmount = beforeDue1_30Amount.add(beforeDue31_60Amount).add(beforeDueOver60Amount);
+//                    overDueTotalAmount = overDue1_30Amount.add(overDue31_60Amount).add(overDueOver60Amount);
+//                    totalDebitAmount = nonDueAmount.add(beforeDueTotalAmount).add(overDueTotalAmount);
+//
+//                    resultLine.setPostingDate(document.getPostingDate());
+//                    resultLine.setDocumentNumber(document.getDocumentNumber());
+//                    resultLine.setBillingDate(document.getDocDate());
+//                    resultLine.setInvoiceNumber(invoice.get().getInvoiceNumber());
+//                    resultLine.setDescription(document.getDescription());
+//                    resultLine.setVendorId(document.getVendorId());
+//                    resultLine.setAccountId(accountDetails.getAccountId());
+//                    resultLine.setNonDueAmount(nonDueAmount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setTotalDebitAmount(totalDebitAmount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDue1_30Amount(overDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDue31_60Amount(overDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDueOver60Amount(overDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDueTotalAmount(overDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
+//                    result.add(resultLine);
+//                }
+//            }
         }
 
-        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
+//        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
@@ -1770,19 +1936,46 @@ public class ApTransHeaderService {
             resultLineTotal.setDocumentNumber("Total");
             resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
             resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
+            resultLineTotal.setTotalDebitDueAmount(resultLineTotal.getTotalDebitDueAmount().add(item.getTotalDebitDueAmount()));
             resultLineTotal.setBeforeDue1_30Amount(resultLineTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
             resultLineTotal.setBeforeDue31_60Amount(resultLineTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
             resultLineTotal.setBeforeDueOver60Amount(resultLineTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
-            resultLineTotal.setBeforeDueTotalAmount(resultLineTotal.getBeforeDueTotalAmount().add(item.getBeforeDueTotalAmount()));
-            resultLineTotal.setOverDue1_30Amount(resultLineTotal.getOverDue1_30Amount().add(item.getOverDue1_30Amount()));
-            resultLineTotal.setOverDue31_60Amount(resultLineTotal.getOverDue31_60Amount().add(item.getOverDue31_60Amount()));
-            resultLineTotal.setOverDueOver60Amount(resultLineTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
-            resultLineTotal.setOverDueTotalAmount(resultLineTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
         }
         if (resultLineTotal.getVendorId() != null) {
             result.add(resultLineTotal);
         }
         return result;
+    }
+
+    private BigDecimal dueAmount(Map<Long, List<ApTransDetails>> debitAmount, Long invoiceId) {
+        List<ApTransDetails> apTransDetailDebit = debitAmount.get(invoiceId);
+
+        BigDecimal nonDueAmount = BigDecimal.ZERO;
+
+        if (apTransDetailDebit != null && !apTransDetailDebit.isEmpty()) {
+            nonDueAmount = apTransDetailDebit.stream()
+                    .map(ApTransDetails::getLocalAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        return nonDueAmount;
+    }
+
+    private int diffDay(Date dueDate, Date toDate) {
+        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+        var diffDays = 0;
+        if (dueDate != null) {
+            try {
+                Date dueDateCompare = null;
+                dueDateCompare = sdformat.parse(sdformat.format(dueDate));
+                Date toDateCompare = sdformat.parse(sdformat.format(toDate));
+                var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
+                diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
+            } catch (ParseException e) {
+                throw new BusinessException(e);
+            }
+        }
+        return diffDays;
     }
 
     public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(Long cid, String uid, Date fromDate, Date toDate) {
@@ -2193,7 +2386,7 @@ public class ApTransHeaderService {
                 );
 
         // lấy các kỳ khác
-        var  lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
                 cid,
                 listAccountIdsTemp.stream().collect(Collectors.toList()),
                 listPeriodIds,
@@ -2221,11 +2414,11 @@ public class ApTransHeaderService {
 
                 var sumAmount = BigDecimal.ZERO;
 
-                if(!lineFromAccountVendorMap.containsKey(key)) {
-                    if(lineFromAccountVendorOthersMap.containsKey(key)) {
+                if (!lineFromAccountVendorMap.containsKey(key)) {
+                    if (lineFromAccountVendorOthersMap.containsKey(key)) {
                         List<AccountVendorHistory> accountHistories = lineFromAccountVendorOthersMap.get(key);
 
-                        if(accountHistories != null && !accountHistories.isEmpty()) {
+                        if (accountHistories != null && !accountHistories.isEmpty()) {
                             Comparator<AccountVendorHistory> comParseAccount = (f1, f2) -> {
                                 PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
                                 PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
@@ -2241,8 +2434,7 @@ public class ApTransHeaderService {
                             }
                         }
                     }
-                }
-                else {
+                } else {
                     lineFromAccountVendorHistory = lineFromAccountVendorMap.get(key);
                     if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
                         sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
@@ -3192,7 +3384,7 @@ public class ApTransHeaderService {
                 );
 
         // lấy các kỳ khác
-        var  lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
                 cid,
                 listAccountIdsTemp.stream().collect(Collectors.toList()),
                 listPeriodIds,
@@ -3220,11 +3412,11 @@ public class ApTransHeaderService {
 
                 var sumAmount = BigDecimal.ZERO;
 
-                if(!lineFromAccountVendorMap.containsKey(key)) {
-                    if(lineFromAccountVendorOthersMap.containsKey(key)) {
+                if (!lineFromAccountVendorMap.containsKey(key)) {
+                    if (lineFromAccountVendorOthersMap.containsKey(key)) {
                         List<AccountVendorHistory> accountHistories = lineFromAccountVendorOthersMap.get(key);
 
-                        if(accountHistories != null && !accountHistories.isEmpty()) {
+                        if (accountHistories != null && !accountHistories.isEmpty()) {
                             Comparator<AccountVendorHistory> comParseAccount = (f1, f2) -> {
                                 PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
                                 PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
@@ -3240,8 +3432,7 @@ public class ApTransHeaderService {
                             }
                         }
                     }
-                }
-                else {
+                } else {
                     lineFromAccountVendorHistory = lineFromAccountVendorMap.get(key);
                     if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
                         sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
