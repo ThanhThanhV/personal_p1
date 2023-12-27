@@ -940,22 +940,30 @@ public class AccountCustomerHistoryService {
                         closeCreditAmount = totalClose;
                     }
 
-                    level++;
-                    resultLine.setDebitAmount(debitAmount);
-                    resultLine.setAccountId(accountLine);
-                    resultLine.setCreditAmount(creditAmount);
-                    resultLine.setOpenDebitAmount(openDebitAmount);
-                    resultLine.setOpenCreditAmount(openCreditAmount);
-                    resultLine.setCloseCreditAmount(closeCreditAmount);
-                    resultLine.setCloseDebitAmount(closeDebitAmount);
-                    resultLine.setCustomerId(customerLine);
+                    if(debitAmount.compareTo(BigDecimal.ZERO) != 0
+                            || creditAmount.compareTo(BigDecimal.ZERO) != 0
+                            || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
+                            || closeCreditAmount.compareTo(BigDecimal.ZERO) != 0 || closeDebitAmount.compareTo(BigDecimal.ZERO) != 0
+                    ) {
+                        level++;
 
-                    sumCreditAmount = sumCreditAmount.add(creditAmount);
-                    sumDebitAmount = sumDebitAmount.add(debitAmount);
-                    sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
-                    sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
+                        resultLine.setDebitAmount(debitAmount);
+                        resultLine.setAccountId(accountLine);
+                        resultLine.setCreditAmount(creditAmount);
+                        resultLine.setOpenDebitAmount(openDebitAmount);
+                        resultLine.setOpenCreditAmount(openCreditAmount);
+                        resultLine.setCloseCreditAmount(closeCreditAmount);
+                        resultLine.setCloseDebitAmount(closeDebitAmount);
+                        resultLine.setCustomerId(customerLine);
+                        resultLine.setLevel(level);
 
-                    result.add(resultLine);
+                        sumCreditAmount = sumCreditAmount.add(creditAmount);
+                        sumDebitAmount = sumDebitAmount.add(debitAmount);
+                        sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
+                        sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
+
+                        result.add(resultLine);
+                    }
                 }
             }
 
