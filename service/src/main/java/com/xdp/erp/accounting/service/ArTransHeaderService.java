@@ -1472,7 +1472,7 @@ public class ArTransHeaderService {
                     arDoc.setBaseAmount(details.getBaseAmount());
                     arDoc.setLocalAmount(details.getLocalAmount());
                     arDoc.setDescription(details.getDescription());
-                    arDoc.setInvoiceId(invoice.getId());
+                    arDoc.setInvoiceId(details.getInvoiceId());
                     arDoc.setInvoiceNumber(invoice.getInvoiceNumber());
                     arDoc.setDueDate(details.getDueDate());
                     result.add(arDoc);
