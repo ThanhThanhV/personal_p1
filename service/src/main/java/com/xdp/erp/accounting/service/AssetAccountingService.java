@@ -45,7 +45,15 @@ public class AssetAccountingService {
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
-            return asset.get().toDTO();
+            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+            BigDecimal accumulatedDepr = BigDecimal.ZERO;
+            for (AssetDeprDetail dt: assetDeprDetails) {
+                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
+            }
+            var dto = asset.get().toDTO();
+            accumulatedDepr.add(dto.getAccumulatedDepr());
+            dto.setAccumulatedDepr(accumulatedDepr);
+            return dto;
         }
         return null;
     }

@@ -228,6 +228,9 @@ public class AssetDeprHeaderService {
             for (AssetDeprDetail dt: assetDeprDetail) {
                 accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
             }
+            if (assetAc != null) {
+                accumulatedDepr.add(assetAc.getAccumulatedDepr());
+            }
             accumulatedDepr = accumulatedDepr.add(item.getDeprAmount());
             history.setAccumulatedDepr(accumulatedDepr);
 
