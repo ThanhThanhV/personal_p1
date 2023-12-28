@@ -1494,7 +1494,7 @@ public class ApTransHeaderService {
                     apDoc.setBaseAmount(details.getBaseAmount());
                     apDoc.setLocalAmount(details.getLocalAmount());
                     apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(invoice.getId());
+                    apDoc.setInvoiceId(details.getInvoiceId());
                     apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
                     apDoc.setDueDate(details.getDueDate());
 
