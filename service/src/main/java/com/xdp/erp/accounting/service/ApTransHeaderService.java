@@ -1751,7 +1751,8 @@ public class ApTransHeaderService {
 
                 resultLine.setInDueDate(accountDetails.getDueDate());
 
-                if(document.getPrintFormatNumber() != null) resultLine.setDocumentNumber(document.getPrintFormatNumber());
+                if (document.getPrintFormatNumber() != null)
+                    resultLine.setDocumentNumber(document.getPrintFormatNumber());
                 else resultLine.setDocumentNumber("");
 
                 if (accountDetails.getInvoiceId() == null) {
@@ -1777,12 +1778,16 @@ public class ApTransHeaderService {
 
                 if (accountDetails.getDueDate() == null) {
                     // không có hạn nợ
-                    nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
-
-                    resultLine.setNonDueAmount(nonDueAmount.negate());
-
                     resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
-                    resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                    if (diffDay < 0) {
+                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                    }
+
+                    // tổng nợ
+                    BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount());
+
+                    resultLine.setTotalDebitAmount(totalDebit);
+
                 } else {
                     if (accountDetails.getInvoiceId() != null) {
 
@@ -1825,26 +1830,26 @@ public class ApTransHeaderService {
                         resultLine.setTotalDebitAmount(totalDebit);
 
                     } else {
-                        resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
-                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                        resultLine.setNonDueAmount(BigDecimal.ZERO);
 
-
-                       if(diffDay == 0) {
-                           resultLine.setDueAmount(accountDetails.getLocalAmount().negate());
-                       } else if(diffDay > 0 && diffDay <= 30) {
-                           resultLine.setBeforeDue1_30Amount(accountDetails.getLocalAmount().negate());
-                       } else if(diffDay > 30 && diffDay <= 60) {
-                           resultLine.setBeforeDue31_60Amount(accountDetails.getLocalAmount().negate());
-                       } else if(diffDay > 60) {
-                           resultLine.setBeforeDueOver60Amount(accountDetails.getLocalAmount().negate());
-                       }
+                        if (diffDay < 0) {
+                            resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay == 0) {
+                            resultLine.setDueAmount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 0 && diffDay <= 30) {
+                            resultLine.setBeforeDue1_30Amount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 30 && diffDay <= 60) {
+                            resultLine.setBeforeDue31_60Amount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 60) {
+                            resultLine.setBeforeDueOver60Amount(accountDetails.getLocalAmount().negate());
+                        }
 
                         BigDecimal totalDebitDue = resultLine.getBeforeDue1_30Amount().add(resultLine.getBeforeDue31_60Amount()).add(resultLine.getBeforeDueOver60Amount());
 
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = nonDueAmount.add(resultLine.getInDueAmount()).add(totalDebitDue);
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
                     }
