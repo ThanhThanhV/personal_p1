@@ -1673,7 +1673,7 @@ public class ApTransHeaderService {
 
         Map<Long, ApTransHeader> listDocumentMap = listDocument.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
-        List<Long> invoiceIds = listDocument.stream().map(ApTransHeader::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
+        List<Long> invoiceIds = listAccountDetails.stream().map(ApTransDetails::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
 
         List<Invoice> invoices = invoiceRepo.findByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, invoiceIds);
 
@@ -1815,12 +1815,12 @@ public class ApTransHeaderService {
 
                         // tổng nợ quá hạn
 
-                        BigDecimal totalDebitDue = in1_30Debit.add(in31_60Debit).add(over60Debit);
+                        BigDecimal totalDebitDue = in1_30Debit.negate().add(in31_60Debit.negate()).add(over60Debit.negate());
 
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(dueDebit).add(totalDebitDue);
+                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
 
@@ -1844,7 +1844,7 @@ public class ApTransHeaderService {
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = nonDueAmount.add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
+                        BigDecimal totalDebit = nonDueAmount.add(resultLine.getInDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
                     }
@@ -1938,7 +1938,7 @@ public class ApTransHeaderService {
 //            }
         }
 
-//        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
