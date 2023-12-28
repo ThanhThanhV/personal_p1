@@ -1771,14 +1771,20 @@ public class ApTransHeaderService {
                     }
                 }
 
-                // không có hạn nợ
+                BigDecimal nonDueAmount = BigDecimal.ZERO;
+
+                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
+
                 if (accountDetails.getDueDate() == null) {
+                    // không có hạn nợ
+                    nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
+
+                    resultLine.setNonDueAmount(nonDueAmount.negate());
+
+                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
+                    resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                } else {
                     if (accountDetails.getInvoiceId() != null) {
-
-                        // không có hạn nợ
-                        BigDecimal nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setNonDueAmount(nonDueAmount.negate());
 
                         // nợ trong hạn
                         BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
@@ -1811,7 +1817,7 @@ public class ApTransHeaderService {
 
                         BigDecimal totalDebitDue = in1_30Debit.add(in31_60Debit).add(over60Debit);
 
-                        resultLine.setTotalDebitDueAmount(totalDebitDue.negate());
+                        resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
                         BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(dueDebit).add(totalDebitDue);
@@ -1821,12 +1827,28 @@ public class ApTransHeaderService {
                     } else {
                         resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
                         resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+
+
+                       if(diffDay == 0) {
+                           resultLine.setDueAmount(accountDetails.getLocalAmount().negate());
+                       } else if(diffDay > 0 && diffDay <= 30) {
+                           resultLine.setBeforeDue1_30Amount(accountDetails.getLocalAmount().negate());
+                       } else if(diffDay > 30 && diffDay <= 60) {
+                           resultLine.setBeforeDue31_60Amount(accountDetails.getLocalAmount().negate());
+                       } else if(diffDay > 60) {
+                           resultLine.setBeforeDueOver60Amount(accountDetails.getLocalAmount().negate());
+                       }
+
+                        BigDecimal totalDebitDue = resultLine.getBeforeDue1_30Amount().add(resultLine.getBeforeDue31_60Amount()).add(resultLine.getBeforeDueOver60Amount());
+
+                        resultLine.setTotalDebitDueAmount(totalDebitDue);
+
+                        // tổng nợ
+                        BigDecimal totalDebit = nonDueAmount.add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
+
+                        resultLine.setTotalDebitAmount(totalDebit);
                     }
-                } else {
-                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
-                    resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
                 }
-                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
 
                 resultLine.setDueDay(diffDay);
 
@@ -1971,7 +1993,7 @@ public class ApTransHeaderService {
                 Date dueDateCompare = null;
                 dueDateCompare = sdformat.parse(sdformat.format(dueDate));
                 Date toDateCompare = sdformat.parse(sdformat.format(toDate));
-                var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
+                var diffTimes = toDateCompare.getTime() - dueDateCompare.getTime();
                 diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
             } catch (ParseException e) {
                 throw new BusinessException(e);
