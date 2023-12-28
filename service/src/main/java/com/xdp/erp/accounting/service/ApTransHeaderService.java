@@ -1494,7 +1494,7 @@ public class ApTransHeaderService {
                     apDoc.setBaseAmount(details.getBaseAmount());
                     apDoc.setLocalAmount(details.getLocalAmount());
                     apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(invoice.getId());
+                    apDoc.setInvoiceId(details.getInvoiceId());
                     apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
                     apDoc.setDueDate(details.getDueDate());
 
@@ -1673,7 +1673,7 @@ public class ApTransHeaderService {
 
         Map<Long, ApTransHeader> listDocumentMap = listDocument.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
-        List<Long> invoiceIds = listDocument.stream().map(ApTransHeader::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
+        List<Long> invoiceIds = listAccountDetails.stream().map(ApTransDetails::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
 
         List<Invoice> invoices = invoiceRepo.findByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, invoiceIds);
 
@@ -1751,7 +1751,8 @@ public class ApTransHeaderService {
 
                 resultLine.setInDueDate(accountDetails.getDueDate());
 
-                if(document.getPrintFormatNumber() != null) resultLine.setDocumentNumber(document.getPrintFormatNumber());
+                if (document.getPrintFormatNumber() != null)
+                    resultLine.setDocumentNumber(document.getPrintFormatNumber());
                 else resultLine.setDocumentNumber("");
 
                 if (accountDetails.getInvoiceId() == null) {
@@ -1771,14 +1772,24 @@ public class ApTransHeaderService {
                     }
                 }
 
-                // không có hạn nợ
+                BigDecimal nonDueAmount = BigDecimal.ZERO;
+
+                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
+
                 if (accountDetails.getDueDate() == null) {
+                    // không có hạn nợ
+                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
+                    if (diffDay < 0) {
+                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                    }
+
+                    // tổng nợ
+                    BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount());
+
+                    resultLine.setTotalDebitAmount(totalDebit);
+
+                } else {
                     if (accountDetails.getInvoiceId() != null) {
-
-                        // không có hạn nợ
-                        BigDecimal nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
-
-                        resultLine.setNonDueAmount(nonDueAmount.negate());
 
                         // nợ trong hạn
                         BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
@@ -1809,24 +1820,40 @@ public class ApTransHeaderService {
 
                         // tổng nợ quá hạn
 
-                        BigDecimal totalDebitDue = in1_30Debit.add(in31_60Debit).add(over60Debit);
+                        BigDecimal totalDebitDue = in1_30Debit.negate().add(in31_60Debit.negate()).add(over60Debit.negate());
 
-                        resultLine.setTotalDebitDueAmount(totalDebitDue.negate());
+                        resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(dueDebit).add(totalDebitDue);
+                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
 
                     } else {
-                        resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
-                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                        resultLine.setNonDueAmount(BigDecimal.ZERO);
+
+                        if (diffDay < 0) {
+                            resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay == 0) {
+                            resultLine.setDueAmount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 0 && diffDay <= 30) {
+                            resultLine.setBeforeDue1_30Amount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 30 && diffDay <= 60) {
+                            resultLine.setBeforeDue31_60Amount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 60) {
+                            resultLine.setBeforeDueOver60Amount(accountDetails.getLocalAmount().negate());
+                        }
+
+                        BigDecimal totalDebitDue = resultLine.getBeforeDue1_30Amount().add(resultLine.getBeforeDue31_60Amount()).add(resultLine.getBeforeDueOver60Amount());
+
+                        resultLine.setTotalDebitDueAmount(totalDebitDue);
+
+                        // tổng nợ
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(totalDebitDue);
+
+                        resultLine.setTotalDebitAmount(totalDebit);
                     }
-                } else {
-                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
-                    resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
                 }
-                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
 
                 resultLine.setDueDay(diffDay);
 
@@ -1916,7 +1943,7 @@ public class ApTransHeaderService {
 //            }
         }
 
-//        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
@@ -1935,10 +1962,12 @@ public class ApTransHeaderService {
             resultLineTotal.setVendorId(item.getVendorId());
             resultLineTotal.setDocumentNumber("Total");
             resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
+            resultLineTotal.setInDueAmount(resultLineTotal.getInDueAmount().add(item.getInDueAmount()));
             resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
             resultLineTotal.setTotalDebitDueAmount(resultLineTotal.getTotalDebitDueAmount().add(item.getTotalDebitDueAmount()));
             resultLineTotal.setBeforeDue1_30Amount(resultLineTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
             resultLineTotal.setBeforeDue31_60Amount(resultLineTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
+            resultLineTotal.setDueDay(resultLineTotal.getDueDay() + item.getDueDay());
             resultLineTotal.setBeforeDueOver60Amount(resultLineTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
         }
         if (resultLineTotal.getVendorId() != null) {
@@ -1969,7 +1998,7 @@ public class ApTransHeaderService {
                 Date dueDateCompare = null;
                 dueDateCompare = sdformat.parse(sdformat.format(dueDate));
                 Date toDateCompare = sdformat.parse(sdformat.format(toDate));
-                var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
+                var diffTimes = toDateCompare.getTime() - dueDateCompare.getTime();
                 diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
             } catch (ParseException e) {
                 throw new BusinessException(e);
