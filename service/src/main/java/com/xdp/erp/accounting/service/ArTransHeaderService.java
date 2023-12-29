@@ -1883,7 +1883,7 @@ public class ArTransHeaderService {
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(totalDebitDue);
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
 
@@ -1907,7 +1907,7 @@ public class ArTransHeaderService {
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(totalDebitDue);
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
                     }
