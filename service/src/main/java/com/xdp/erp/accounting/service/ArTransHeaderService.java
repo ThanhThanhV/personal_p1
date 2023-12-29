@@ -1834,9 +1834,9 @@ public class ArTransHeaderService {
 
                 if (accountDetails.getDueDate() == null) {
                     // không có hạn nợ
-                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
+                    resultLine.setNonDueAmount(accountDetails.getLocalAmount());
                     if (diffDay < 0) {
-                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                        resultLine.setInDueAmount(accountDetails.getLocalAmount());
                     }
 
                     // tổng nợ
@@ -1852,33 +1852,33 @@ public class ArTransHeaderService {
                         // nợ trong hạn
                         BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
 
-                        resultLine.setInDueAmount(inDueDebit.negate());
+                        resultLine.setInDueAmount(inDueDebit);
 
                         // nợ đến hạn
                         BigDecimal dueDebit = dueAmount(detailDueDebitMapInvoice, accountDetails.getInvoiceId());
 
-                        resultLine.setDueAmount(dueDebit.negate());
+                        resultLine.setDueAmount(dueDebit);
 
                         // nợ quá 1-30 ngày
                         BigDecimal in1_30Debit = dueAmount(detailInDue1_30DebitMapInvoice, accountDetails.getInvoiceId());
 
-                        resultLine.setOverDue1_30Amount(in1_30Debit.negate());
+                        resultLine.setOverDue1_30Amount(in1_30Debit);
 
                         // nợ quá 31-60 ngày
 
                         BigDecimal in31_60Debit = dueAmount(detailInDue31_60DebitMapInvoice, accountDetails.getInvoiceId());
 
-                        resultLine.setOverDue31_60Amount(in31_60Debit.negate());
+                        resultLine.setOverDue31_60Amount(in31_60Debit);
 
                         // nợ quá 61 ngày
 
                         BigDecimal over60Debit = dueAmount(detailOver60DebitMapInvoice, accountDetails.getInvoiceId());
 
-                        resultLine.setOverDueOver60Amount(over60Debit.negate());
+                        resultLine.setOverDueOver60Amount(over60Debit);
 
                         // tổng nợ quá hạn
 
-                        BigDecimal totalDebitDue = in1_30Debit.negate().add(in31_60Debit.negate()).add(over60Debit.negate());
+                        BigDecimal totalDebitDue = in1_30Debit.add(in31_60Debit).add(over60Debit);
 
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
@@ -1891,15 +1891,15 @@ public class ArTransHeaderService {
                         resultLine.setNonDueAmount(BigDecimal.ZERO);
 
                         if (diffDay < 0) {
-                            resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                            resultLine.setInDueAmount(accountDetails.getLocalAmount());
                         } else if (diffDay == 0) {
-                            resultLine.setDueAmount(accountDetails.getLocalAmount().negate());
+                            resultLine.setDueAmount(accountDetails.getLocalAmount());
                         } else if (diffDay > 0 && diffDay <= 30) {
-                            resultLine.setOverDue1_30Amount(accountDetails.getLocalAmount().negate());
+                            resultLine.setOverDue1_30Amount(accountDetails.getLocalAmount());
                         } else if (diffDay > 30 && diffDay <= 60) {
-                            resultLine.setOverDue31_60Amount(accountDetails.getLocalAmount().negate());
+                            resultLine.setOverDue31_60Amount(accountDetails.getLocalAmount());
                         } else if (diffDay > 60) {
-                            resultLine.setOverDueOver60Amount(accountDetails.getLocalAmount().negate());
+                            resultLine.setOverDueOver60Amount(accountDetails.getLocalAmount());
                         }
 
                         BigDecimal totalDebitDue = resultLine.getOverDue1_30Amount().add(resultLine.getOverDue31_60Amount()).add(resultLine.getOverDueOver60Amount());
@@ -1947,7 +1947,7 @@ public class ArTransHeaderService {
             }
         }
 
-        result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId).thenComparing(ArAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ArAgedTrialBalanceReportDTO::getBillingDate));
+        result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId).thenComparing(ArAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ArAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ArAgedTrialBalanceReportDTO::getPostingDate));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ArAgedTrialBalanceReportDTO();
