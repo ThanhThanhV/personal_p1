@@ -1830,7 +1830,7 @@ public class ApTransHeaderService {
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(totalDebitDue);
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
 
@@ -1971,7 +1971,7 @@ public class ApTransHeaderService {
 //            }
         }
 
-        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber));
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
