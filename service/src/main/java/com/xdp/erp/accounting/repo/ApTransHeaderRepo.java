@@ -244,13 +244,13 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ath.status = 1" +
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
-            " and (ath.id in :ids or 0 in :ids) " +
+//            " and (ath.id in :ids or 0 in :ids) " +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
     List<ApTransHeader> listByApReport(
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorIds
-            , @Param("ids") HashSet<Long> ids
+//            , @Param("ids") HashSet<Long> ids
             , @Param("toDate") Date toDate
     );
 

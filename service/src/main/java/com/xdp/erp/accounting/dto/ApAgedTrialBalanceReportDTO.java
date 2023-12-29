@@ -47,4 +47,8 @@ public class ApAgedTrialBalanceReportDTO {
     private BigDecimal beforeDueOver60Amount = BigDecimal.ZERO;
 
     private int dueDay;
+
+    private Long invoiceId;
+
+    private Long transHeaderId;
 }
