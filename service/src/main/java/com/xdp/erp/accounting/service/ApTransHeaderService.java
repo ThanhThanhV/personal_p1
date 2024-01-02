@@ -1971,7 +1971,7 @@ public class ApTransHeaderService {
 //            }
         }
 
-        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate));
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
