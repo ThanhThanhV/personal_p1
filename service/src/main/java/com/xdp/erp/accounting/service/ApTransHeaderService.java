@@ -1989,6 +1989,7 @@ public class ApTransHeaderService {
             }
             resultLineTotal.setVendorId(item.getVendorId());
             resultLineTotal.setDocumentNumber("Total");
+            resultLineTotal.setDueAmount(resultLineTotal.getDueAmount().add(item.getDueAmount()));
             resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
             resultLineTotal.setInDueAmount(resultLineTotal.getInDueAmount().add(item.getInDueAmount()));
             resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
