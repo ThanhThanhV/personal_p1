@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -179,7 +180,7 @@ public class ReportApi {
         }
     }
 
-    @PostMapping("/report-asset-depr")
+    @GetMapping("/report-asset-depr")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
             , description = "View report detail account"
@@ -189,10 +190,16 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                @RequestBody Map<String, Object> payload
+                                                @RequestParam(value = "search", defaultValue = "#") String search,
+                                                @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+            Pageable pageable
     ) {
         try {
-            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, payload));
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
