@@ -93,4 +93,20 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             @Param("transactionId") Long transactionId);
 
     List<ArTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
+
+    @Query("select ad from ArTransDetails ad inner join ArTransHeader a on " +
+            "a.id = ad.arTransHeaderId where a.companyId = :cid and " +
+            "ad.companyId = :cid and " +
+            "ad.status = 1 and a.status = 1 and " +
+            "ad.clearingStatus = :clearingStatus and " +
+            "ad.accountId in :accountIds and " +
+            "ad.arTransHeaderId in :transHeaderIds and " +
+            "a.transStage = 3 and " +
+            "a.cancelStatus = 0")
+    List<ArTransDetails> getDetailArAgedTrial(
+            @Param("cid") long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("clearingStatus") Integer clearingStatus,
+            @Param("transHeaderIds") List<Long> transHeaderIds
+    );
 }

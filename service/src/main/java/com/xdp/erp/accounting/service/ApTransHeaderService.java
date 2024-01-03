@@ -28,6 +28,7 @@ import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -1663,13 +1664,15 @@ public class ApTransHeaderService {
             listAccountIds.add(Long.parseLong(account));
         }
 
-        var listAccountDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdInAndClearingStatus(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN);
+        var listDocument = repo.listByApReport(cid, listVendorIds, toDateFilter);
+
+        List<Long> transHeaderIds = listDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList());
+
+        var listAccountDetails = apTransDetailsRepo.getDetailApAgedTrial(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN, transHeaderIds);
 
         for (var accountDetail : listAccountDetails) {
             listIds.add(accountDetail.getApTransHeaderId());
         }
-
-        var listDocument = repo.listByApReport(cid, listVendorIds, listIds, toDateFilter);
 
         Map<Long, ApTransHeader> listDocumentMap = listDocument.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
@@ -1791,6 +1794,8 @@ public class ApTransHeaderService {
                 } else {
                     if (accountDetails.getInvoiceId() != null) {
 
+                        nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
+
                         // nợ trong hạn
                         BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
 
@@ -1825,7 +1830,7 @@ public class ApTransHeaderService {
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = nonDueAmount.add(inDueDebit).add(totalDebitDue);
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
 
@@ -1849,7 +1854,7 @@ public class ApTransHeaderService {
                         resultLine.setTotalDebitDueAmount(totalDebitDue);
 
                         // tổng nợ
-                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(totalDebitDue);
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
 
                         resultLine.setTotalDebitAmount(totalDebit);
                     }
@@ -1860,8 +1865,31 @@ public class ApTransHeaderService {
                 resultLine.setVendorId(document.getVendorId());
                 resultLine.setAccountId(accountDetails.getAccountId());
                 resultLine.setPostingDate(document.getPostingDate());
+                resultLine.setInvoiceId(accountDetails.getInvoiceId());
 
-                result.add(resultLine);
+                if (resultLine.getInvoiceId() != null) {
+                    AtomicReference<Boolean> duplicate = new AtomicReference<>(false);
+                    result.stream().forEach(r -> {
+                        if (r.getInvoiceId() != null && r.getInvoiceId().equals(resultLine.getInvoiceId())) {
+                            duplicate.set(true);
+
+                            if(accountDetails.getDueDate() == null) {
+                                r.setTotalDebitAmount(resultLine.getTotalDebitAmount().add(r.getTotalDebitAmount()));
+                                r.setTotalDebitDueAmount(resultLine.getTotalDebitDueAmount().add(r.getTotalDebitDueAmount()));
+                                r.setBeforeDueOver60Amount(resultLine.getBeforeDueOver60Amount().add(r.getBeforeDueOver60Amount()));
+                                r.setBeforeDue1_30Amount(resultLine.getBeforeDue1_30Amount().add(r.getBeforeDue1_30Amount()));
+                                r.setBeforeDue31_60Amount(resultLine.getBeforeDue31_60Amount().add(r.getBeforeDue31_60Amount()));
+                                r.setDueAmount(resultLine.getDueAmount().add(r.getDueAmount()));
+                                r.setInDueAmount(resultLine.getInDueAmount().add(r.getInDueAmount()));
+                                r.setNonDueAmount(resultLine.getNonDueAmount().add(r.getNonDueAmount()));
+                            }
+                        }
+                    });
+
+                    if (!duplicate.get())
+                        result.add(resultLine);
+                } else
+                    result.add(resultLine);
 
             }
 
@@ -1943,7 +1971,7 @@ public class ApTransHeaderService {
 //            }
         }
 
-        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate));
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
@@ -1952,7 +1980,7 @@ public class ApTransHeaderService {
         resultTotal.addAll(result);
 
         for (var item : resultTotal) {
-            if (item.getVendorId().compareTo(_atNewCompanyId) != 0) {
+            if (item.getVendorId().compareTo(_atNewCompanyId) != 0 && item.getVendorId().compareTo(_atNewCompanyId) != 0) {
                 if (_atNewCompanyId != 0L) {
                     result.add(resultLineTotal);
                     resultLineTotal = new ApAgedTrialBalanceReportDTO();
@@ -1961,6 +1989,7 @@ public class ApTransHeaderService {
             }
             resultLineTotal.setVendorId(item.getVendorId());
             resultLineTotal.setDocumentNumber("Total");
+            resultLineTotal.setDueAmount(resultLineTotal.getDueAmount().add(item.getDueAmount()));
             resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
             resultLineTotal.setInDueAmount(resultLineTotal.getInDueAmount().add(item.getInDueAmount()));
             resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
