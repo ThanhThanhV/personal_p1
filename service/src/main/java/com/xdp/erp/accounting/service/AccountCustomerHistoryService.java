@@ -707,7 +707,8 @@ public class AccountCustomerHistoryService {
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+        var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
         for (var periodBeforeTo : listBeforeToPeriod) {
             listPeriodIds.add(periodBeforeTo.getId());
