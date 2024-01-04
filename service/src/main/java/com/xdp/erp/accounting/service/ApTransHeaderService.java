@@ -2110,7 +2110,7 @@ public class ApTransHeaderService {
                 var resultLine = new ListOfInvoiceDocumentsReportDTO();
                 if (invoice.getSrcApp().equals(Constants.MODULE_ID.GL.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
                     GlTransHeader glTransHeader = glTransHeaderMap.get(invoice.getTransHeaderId());
-                    if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                    if (glTransHeader != null && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
                         var listDetails = glTransDetailsListMap.get(invoice.getTransHeaderId());
                         level++;
                         resultLine.setLevel(level);
@@ -2157,7 +2157,7 @@ public class ApTransHeaderService {
                     }
                 } else if (invoice.getSrcApp().equals(Constants.MODULE_ID.AP.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
                     ApTransHeader apTransHeader = apTransHeaderMap.get(invoice.getTransHeaderId());
-                    if (apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
+                    if (apTransHeader != null && apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
                         level++;
