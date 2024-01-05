@@ -2076,7 +2076,7 @@ public class ArTransHeaderService {
             for (Invoice invoice : listDocumentInvoice) {
                 if (invoice.getSrcApp().equals(Constants.MODULE_ID.GL.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.output.v())) {
                     GlTransHeader glTransHeader = glTransHeaderMap.get(invoice.getTransHeaderId());
-                    if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                    if (glTransHeader != null && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
                         var listDetails = glTransDetailsListMap.get(invoice.getTransHeaderId());
                         Map<Long, List<GlTransDetails>> glTransDetailsMap = listDetails.stream().filter(g -> g.getTaxId() != null && g.getTaxId().equals(taxId)).collect(Collectors.groupingBy(GlTransDetails::getTaxId));
 
@@ -2127,7 +2127,7 @@ public class ArTransHeaderService {
                 } else if (invoice.getSrcApp().equals(Constants.MODULE_ID.AR.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.output.v())) {
                     ArTransHeader arTransHeader = arTransHeaderMap.get(invoice.getTransHeaderId());
 
-                    if (arTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
+                    if (arTransHeader != null && arTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
                         Map<Long, List<ArTransDetails>> arTransDetailsMap = listDetails.stream().filter(g -> g.getTaxId() != null && g.getTaxId().equals(taxId)).collect(Collectors.groupingBy(ArTransDetails::getTaxId));
@@ -2616,7 +2616,11 @@ public class ArTransHeaderService {
         //sort Date desc in array
         listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+        var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+        listAllPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
         var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
 
@@ -3473,10 +3477,14 @@ public class ArTransHeaderService {
 
         var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
 
+        var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
         //sort Date desc in array
         listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listBeforeFromPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+        listAllPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
 
         for (var periodBeforeTo : listBeforeToPeriod) {
             listPeriodIds.add(periodBeforeTo.getId());
