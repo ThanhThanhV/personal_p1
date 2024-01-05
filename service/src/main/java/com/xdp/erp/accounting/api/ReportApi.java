@@ -204,4 +204,24 @@ public class ReportApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/report-fa-trans/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report detail account"
+            , description = "View report detail account"
+            , tags = { "Report detail account" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId,
+                                                @RequestParam(value = "funcType", defaultValue = "0") Integer funcType
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportFaTransByAssetId(cid, uid, assetId, funcType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

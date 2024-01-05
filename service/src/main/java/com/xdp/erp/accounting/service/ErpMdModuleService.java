@@ -1093,7 +1093,32 @@ public class ErpMdModuleService {
         result = body != null ? body.getData() : new ArrayList<>();
         return result;
     }
+    public List<FiscalYearDTO> listFiscalYearByIds(Long cid, String uid, List<Long> ids) {
 
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        map.put("ids", ids);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/fiscal-year/ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<FiscalYearDTO>>>() {
+        };
+
+        List<FiscalYearDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new ArrayList<>();
+        return result;
+    }
 
     //-------------------------------------------------AccountRef-------------------------------------------------
     public List<CreateAccountForward> getAccountRefBySobId(Long cid, String uid, Long sobId) {

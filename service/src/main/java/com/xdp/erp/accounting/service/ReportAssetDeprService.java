@@ -1,12 +1,19 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDTO;
+import com.xdp.erp.accounting.dto.Report.ReportFaTransDTO;
+import com.xdp.erp.accounting.dto.Report.ReportFiscalYearAssetDepr;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
-import com.xdp.erp.accounting.repo.AssetAccountingRepo;
-import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
-import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
+import com.xdp.erp.accounting.model.AssetDeprHeader;
+import com.xdp.erp.accounting.model.FaTransDetails;
+import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.Constants;
+//import com.xdp.lib.utils.Constants;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import io.vertx.core.json.JsonObject;
@@ -27,7 +34,11 @@ public class ReportAssetDeprService {
     private final ErpMdModuleService mdService;
     private final AssetAccountingRepo assetAccountingRepo;
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
+    private final AssetDeprHeaderRepo assetDeprHeaderRepo;
     private final AssetDeprDetailRepo assetDeprDetailRepo;
+    private final FaTransHeaderRepo faTransHeaderRepo;
+    private final FaTransDetailsRepo faTransDetailsRepo;
+    private final ErpMdModuleService erpMdModuleService;
     private static final String BRANCH_IDS_KEY = "branchIds";
     private static final String ORGANIZATION_IDS_KEY = "organizationIds";
     private static final String GROUP_IDS_KEY = "groupIds";
@@ -39,11 +50,15 @@ public class ReportAssetDeprService {
     private static final String ALL_KEY = "all";
     private static final String accumulated_depr_KEY = "accumulated_depr";
 
-    public ReportAssetDeprService(ErpMdModuleService mdService, AssetAccountingRepo assetAccountingRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo) {
+    public ReportAssetDeprService(ErpMdModuleService mdService, AssetAccountingRepo assetAccountingRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, FaTransDetailsRepo faTransDetailsRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, ErpMdModuleService erpMdModuleService) {
         this.mdService = mdService;
         this.assetAccountingRepo = assetAccountingRepo;
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
+        this.faTransHeaderRepo = faTransHeaderRepo;
+        this.faTransDetailsRepo = faTransDetailsRepo;
+        this.assetDeprHeaderRepo = assetDeprHeaderRepo;
+        this.erpMdModuleService = erpMdModuleService;
     }
 
     public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds, String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
@@ -120,6 +135,70 @@ public class ReportAssetDeprService {
         }
         return new PageImpl <>(result, pageable, dataAsset.getTotalElements());
     }
+
+    public ReportFaTransDTO getReportFaTransByAssetId(Long cid, String uid, Long assetId, Integer funcType) {
+        ReportFaTransDTO result = new ReportFaTransDTO();
+        List<FaTransHeader> faHeaders = new ArrayList<>();
+        if (funcType != 0) {
+            faHeaders = faTransHeaderRepo.findByCompanyIdAndAssetIdAndFuncTypeAndStatus(cid, assetId, funcType, Constants.ENTITY_ACTIVE);
+        } else {
+            faHeaders = faTransHeaderRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+        }
+
+        var dto = faHeaders.stream().map(o -> o.toDTO()).collect(Collectors.toList());
+
+        List<FaTransDetails> faDetails = new ArrayList<>();
+        if (faHeaders.size() > 0) {
+            faDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndRecordTypeAndIsAutoAndStatus(cid, faHeaders.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.TRANSACTION_RECORD_TYPE_DEBIT, true, Constants.ENTITY_ACTIVE);
+        }
+        for(FaTransHeaderDTO item: dto) {
+            var details = faDetails.stream().filter(o -> o.getFaTransHeaderId().equals(item.getId())).collect(Collectors.toList());
+            BigDecimal debit = BigDecimal.ZERO;
+            for(FaTransDetails dt: details) {
+                debit = debit.add(dt.getLocalAmount());
+            }
+            item.setDebitAmount(debit);
+        }
+        result.setFaTransHeaders(dto);
+        var deprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+        List<Long> deprHeaderIds = new ArrayList<>();
+        for (AssetDeprDetail item: deprDetails) {
+            if (deprHeaderIds.contains(item.getAssetDeprHeaderId()) == false) {
+                deprHeaderIds.add(item.getAssetDeprHeaderId());
+            }
+        }
+        List< AssetDeprHeader> headers = new ArrayList<>();
+        if (deprHeaderIds.size() > 0) {
+            headers = assetDeprHeaderRepo.findByCompanyIdAndIdInAndStatus(cid, deprHeaderIds, Constants.ENTITY_ACTIVE);
+        }
+        List<Long> fiscalYearIds = new ArrayList<>();
+        for (AssetDeprHeader item: headers) {
+            if (fiscalYearIds.contains(item.getFiscalYearId()) == false) {
+                fiscalYearIds.add(item.getFiscalYearId());
+            }
+        }
+        List<FiscalYearDTO> fiscalYears = new ArrayList<>();
+        if (fiscalYearIds.size() > 0) {
+            fiscalYears = erpMdModuleService.listFiscalYearByIds(cid, uid, fiscalYearIds);
+        }
+        List<ReportFiscalYearAssetDepr> reportFiscalYearAssetDepr = new ArrayList<>();
+        for (FiscalYearDTO item: fiscalYears) {
+            ReportFiscalYearAssetDepr rp = new ReportFiscalYearAssetDepr();
+            var headerIds = headers.stream().filter(o -> o.getFiscalYearId().equals(item.getId())).map(o -> o.getId()).collect(Collectors.toList());
+            var _deprDetails = deprDetails.stream().filter(o -> headerIds.contains(o.getAssetDeprHeaderId())).collect(Collectors.toList());
+            rp.setFiscalYearId(item.getId());
+            rp.setFiscalYearName(item.getFiscalYear());
+            BigDecimal deprAmount = BigDecimal.ZERO;
+            for (AssetDeprDetail x: _deprDetails) {
+                deprAmount = deprAmount.add(x.getDeprAmount());
+            }
+            rp.setDeprAmount(deprAmount);
+            reportFiscalYearAssetDepr.add(rp);
+        }
+        result.setFiscalYearAssetDepr(reportFiscalYearAssetDepr);
+        return result;
+    }
+
 
     public static int getYear(Date date) {
         Calendar cal = Calendar.getInstance();
