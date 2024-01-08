@@ -281,7 +281,7 @@ public class AssetDeprHeaderService {
                         item.setAssetCode(asset.getAssetCode());
                         item.setQuantity(asset.getQuantity());
                         item.setUnitId(asset.getUnitId());
-                        item.setValueAccount(asset.getValueAccount());
+                        item.setValueAccount(asset.getDeprAccount());
                         item.setExpenseAccount(asset.getExpenseAccount());
                         item.setUsefulLife(asset.getUsefulLife());
                         var assetAccounting = assetAccountings.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
