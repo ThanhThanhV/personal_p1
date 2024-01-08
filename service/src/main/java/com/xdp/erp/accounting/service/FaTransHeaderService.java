@@ -963,7 +963,7 @@ public class FaTransHeaderService {
                 }
                 if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_revaluation.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
                     assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getCurrentValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
-                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
+//                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
                 if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
