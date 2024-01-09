@@ -81,6 +81,8 @@ public class AssetTransferService {
         var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
         if (asset != null) {
             asset.setAssetUserId(request.getNewAssetUserId());
+            asset.setInchargeUserId(request.getDestEmployeeId());
+            asset.setOrganizationId(request.getDestOrgId());
             erpMdModuleService.putAssetDTOById(cid, uid, asset);
         }
 //        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
@@ -104,6 +106,8 @@ public class AssetTransferService {
         var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
         if (asset != null) {
             asset.setAssetUserId(request.getNewAssetUserId());
+            asset.setInchargeUserId(request.getDestEmployeeId());
+            asset.setOrganizationId(request.getDestOrgId());
             erpMdModuleService.putAssetDTOById(cid, uid, asset);
         }
 //        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
