@@ -283,4 +283,24 @@ public class FaTransHeaderApi {
         }
     }
 
+    @PostMapping("/check-account-transaction")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check account transaction"
+            , description = "check account transaction"
+            , tags = {"CheckAccountTransaction"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkAccountInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

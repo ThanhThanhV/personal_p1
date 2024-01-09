@@ -468,4 +468,9 @@ public class AccountHistoryService {
         }
         return result;
     }
+
+    public List<AccountHistory> getListAccountHistoryByAccountIds(Long cid ,List<Long> accountIds, List<Long> periodIds) {
+        List<AccountHistory> accountHistories = repo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, periodIds, Constants.ENTITY_ACTIVE);
+        return accountHistories;
+    }
 }
