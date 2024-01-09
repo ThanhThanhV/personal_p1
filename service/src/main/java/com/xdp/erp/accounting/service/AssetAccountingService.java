@@ -143,8 +143,8 @@ public class AssetAccountingService {
                 item.setValueAccount(asset.getDeprAccount());
                 item.setExpenseAccount(asset.getExpenseAccount());
                 item.setAssetGroupId(asset.getAssetGroupId());
-                if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
-                    accountIds.add(asset.getValueAccount());
+                if (asset.getDeprAccount() != null && accountIds.contains(asset.getDeprAccount()) == false) {
+                    accountIds.add(asset.getDeprAccount());
                 }
                 if (asset.getExpenseAccount() != null && accountIds.contains(asset.getExpenseAccount()) == false) {
                     accountIds.add(asset.getExpenseAccount());
