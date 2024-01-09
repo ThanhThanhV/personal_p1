@@ -1020,14 +1020,14 @@ public class FaTransHeaderService {
                 for (var faToGlItem : listFaDetails) {
                     var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
                     itemGL.setReferenceItemId(faToGlItem.getId());
-                    itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
-                    itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
 
-                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
 
                 // Tạo liên kết CO
                 List<CoElement> coe = new ArrayList<>();
