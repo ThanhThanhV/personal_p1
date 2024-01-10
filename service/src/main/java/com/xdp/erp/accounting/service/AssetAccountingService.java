@@ -4,21 +4,18 @@ import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
+import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
+import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.exceptions.BusinessException;
-import io.netty.util.Constant;
 import lombok.extern.log4j.Log4j2;
-import org.camunda.feel.syntaxtree.In;
-import org.joda.time.DateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -31,24 +28,30 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 public class AssetAccountingService {
 
     private final AssetAccountingRepo repo;
+
     private final AssetDeprDetailRepo assetDeprDetailRepo;
+
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
+
     private final ErpMdModuleService erpMdModuleService;
 
-    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo) {
+    private final AssetDeprHistoryRepo assetDeprHistoryRepo;
+
+    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AssetDeprHistoryRepo assetDeprHistoryRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
+        this.assetDeprHistoryRepo = assetDeprHistoryRepo;
     }
 
-    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
+    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
-            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
-            for (AssetDeprDetail dt: assetDeprDetails) {
-                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
+            for (AssetDeprHistory dt: assetDeprHistories) {
+                accumulatedDepr = accumulatedDepr.add(dt.getAccumulatedDepr());
             }
             var dto = asset.get().toDTO();
             accumulatedDepr.add(dto.getAccumulatedDepr());

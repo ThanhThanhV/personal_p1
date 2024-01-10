@@ -24,7 +24,7 @@ import java.util.Date;
 public class AssetAccountingApi {
     private final AssetAccountingService service;
 
-    @GetMapping("/asset/{id}")
+    @GetMapping("/asset/{id}/{periodId}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "info data AssetAccounting"
             , description = "info data AssetAccounting"
@@ -35,9 +35,11 @@ public class AssetAccountingApi {
     protected ResponseEntity getAsset(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId) {
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId
+            , @Parameter(description = "Path Variable") @PathVariable(value = "periodId") Long periodId
+    ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId));
+            return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId, periodId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

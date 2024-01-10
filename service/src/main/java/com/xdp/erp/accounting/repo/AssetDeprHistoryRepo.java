@@ -29,4 +29,6 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             @Param("assetIds") List<Long> assetIds,
             @Param("year") String year);
 
+    List<AssetDeprHistory> findByCompanyIdAndAssetIdAndPeriodIdAndStatus(Long cid, Long id, Long periodId, Integer status);
+
 }
