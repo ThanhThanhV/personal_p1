@@ -48,4 +48,7 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private Date periodStartDate;
     private Long assetGroupId;
     private Integer assetType;
+    private Long organizationId;
+    private Long inchargeUserId;
+    private Integer state;
 }
