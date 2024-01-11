@@ -1352,6 +1352,50 @@ public class GlTransHeaderService {
         return false;
     }
 
+    public List<String> accountInTransaction(Long cid, String uid, List<Long> headerIds) {
+        List<String> response = new ArrayList<>();
+
+        List<GlTransHeader> glTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, headerIds);
+
+        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
+
+        List<Long> accountIds = glTransDetails.stream().map(GlTransDetails::getAccountId).collect(Collectors.toList());
+
+        var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+
+        var accountPricing = accounts.stream()
+                .filter(a -> a.getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()));
+
+        var periods = glTransHeaders.stream().map(GlTransHeader::getPeriodId).collect(Collectors.toList());
+
+        Map<Long, List<GlTransDetails>> localAmountOfAccount = glTransDetails.stream()
+                .collect(Collectors.groupingBy(GlTransDetails::getAccountId));
+
+        Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+        List<AccountHistory> accountHistories = accountHistoryService.getListAccountHistoryByAccountIds(cid, accountIds, periods);
+
+        Map<Long, List<AccountHistory>> accountHistoryMap = accountHistories.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
+
+        accountHistoryMap.forEach((accountId, detail) -> {
+            BigDecimal endBalance = detail.stream()
+                    .map(AccountHistory::getEndBalance)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            List<GlTransDetails> glTransDetailsAccount = localAmountOfAccount.get(accountId);
+
+            BigDecimal localAmount = glTransDetailsAccount.stream()
+                    .map(GlTransDetails::getLocalAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            if(accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+                response.add(accountDTOMap.get(accountId).getAccountCode());
+            }
+        });
+
+        return response;
+    }
+
     public Boolean existsByCoaId (Long cid, String uid, Long sobId){
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }

@@ -282,6 +282,7 @@ public class AssetDeprHeaderService {
                         item.setQuantity(asset.getQuantity());
                         item.setUnitId(asset.getUnitId());
                         item.setValueAccount(asset.getValueAccount());
+                        item.setDeprAccount(asset.getDeprAccount());
                         item.setExpenseAccount(asset.getExpenseAccount());
                         item.setUsefulLife(asset.getUsefulLife());
                         var assetAccounting = assetAccountings.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
@@ -302,6 +303,11 @@ public class AssetDeprHeaderService {
                         if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
                             accountIds.add(asset.getValueAccount());
                         }
+
+                        if (asset.getDeprAccount() != null && accountIds.contains(asset.getDeprAccount()) == false) {
+                            accountIds.add(asset.getDeprAccount());
+                        }
+
                         if (asset.getExpenseAccount() != null && accountIds.contains(asset.getExpenseAccount()) == false) {
                             accountIds.add(asset.getExpenseAccount());
                         }
@@ -329,6 +335,11 @@ public class AssetDeprHeaderService {
                     if (valueAccount != null) {
                         item.setValueAccountName(valueAccount.getAccountName());
                         item.setValueAccountCode(valueAccount.getAccountCode());
+                    }
+                    var deprAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getDeprAccount())).findFirst().orElse(null);
+                    if (deprAccount != null) {
+                        item.setDeprAccountName(deprAccount.getAccountName());
+                        item.setDeprAccountCode(deprAccount.getAccountCode());
                     }
                     var expenseAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getExpenseAccount())).findFirst().orElse(null);
                     if (expenseAccount != null) {
