@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
 
     Optional<AssetDeprDetail> findByCompanyIdAndId(long cid, Long id);
-
+    List<AssetDeprDetail> findByCompanyIdAndAssetIdAndStatus(Long cid, Long id, Integer status);
     List<AssetDeprDetail> findByCompanyIdAndAssetDeprHeaderIdAndStatus(Long cid, Long id, Integer status);
     List<AssetDeprDetail> findByCompanyIdAndAssetDeprHeaderIdInAndStatus(Long cid, List<Long> ids, Integer status);
     List<AssetDeprDetail> findByCompanyIdAndAssetIdInAndStatus(Long cid, List<Long> ids, Integer status);

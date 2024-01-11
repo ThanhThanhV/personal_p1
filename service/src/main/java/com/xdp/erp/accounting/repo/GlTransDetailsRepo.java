@@ -68,5 +68,5 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     List<GlTransDetails> findAllByCompanyIdAndStatusAndReferenceItemIdIn(Long cid, Integer status, Set<Long> referenceIds);
 
-
+    List<GlTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
 }

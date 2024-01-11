@@ -14,6 +14,8 @@ public interface FaTransDetailsRepo extends BaseRepo<FaTransDetails, Long> {
     Optional<FaTransDetails> findByCompanyIdAndId(long cid, Long id);
 
     List<FaTransDetails> findAllByCompanyIdAndFaTransHeaderIdAndStatus(Long cid, Long faTransHeaderId, Integer status);
+    List<FaTransDetails> findAllByCompanyIdAndFaTransHeaderIdInAndStatus(Long cid, List<Long> arTransId, Integer status);
+    List<FaTransDetails> findAllByCompanyIdAndFaTransHeaderIdInAndRecordTypeAndIsAutoAndStatus(Long cid, List<Long> arTransId, Integer recordType, Boolean isAuto, Integer status);
 
     List<FaTransDetails> findAllByCompanyIdAndFaTransHeaderIdAndAccountIdInAndStatus(Long cid, Long faTransId, List<Long> accountIds, Integer status);
 

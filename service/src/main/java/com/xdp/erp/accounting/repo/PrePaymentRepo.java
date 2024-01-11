@@ -44,4 +44,11 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             @Param("cid")Long cid,
             @Param("prepaymentIds") Set<Long> prepaymentIds
     );
+
+    @Query(value = "select case when count(p) > 0 then true else false end from PrePayment p " +
+            "where p.companyId = :cid and p.coaId = :coaId and p.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("coaId") Long coaId,
+            @Param("status") Integer status);
 }

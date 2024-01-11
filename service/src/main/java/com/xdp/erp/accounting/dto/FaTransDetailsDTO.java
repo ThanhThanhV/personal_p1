@@ -118,6 +118,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .transactionAmount(transactionAmount)
                 .isAuto(true)
                 .indexItem(indexItem)
+                .assetId(asset.getId())
 
                 .segment01(asset.getSegment01())
                 .segment02(asset.getSegment02())

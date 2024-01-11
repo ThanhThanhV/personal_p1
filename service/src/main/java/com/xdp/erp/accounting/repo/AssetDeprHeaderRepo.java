@@ -29,6 +29,7 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
             " and ath.companyId = :companyId" +
             " and (0L = :fiscalYearId or ath.fiscalYearId = :fiscalYearId)" +
             " and (0L = :periodId or ath.periodId = :periodId)" +
+            " and (0 = :deprType or ath.deprType = :deprType)" +
             " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
@@ -37,6 +38,7 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
             , @Param("search") String search
             , @Param("fiscalYearId") Long fiscalYearId
             , @Param("periodId") Long periodId
+            , @Param("deprType") Integer deprType
             , Pageable pageable
     );
 
