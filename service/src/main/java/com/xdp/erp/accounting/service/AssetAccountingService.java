@@ -48,10 +48,19 @@ public class AssetAccountingService {
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
-            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
+//            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
+//            BigDecimal accumulatedDepr = BigDecimal.ZERO;
+//            for (AssetDeprHistory dt: assetDeprHistories) {
+//                accumulatedDepr = accumulatedDepr.add(dt.getAccumulatedDepr());
+//            }
+//            var dto = asset.get().toDTO();
+//            accumulatedDepr.add(dto.getAccumulatedDepr());
+//            dto.setAccumulatedDepr(accumulatedDepr);
+//            return dto;
+            var assetDeprDetails = assetDeprDetailRepo.getAllByCompanyIdInPeriodId(cid, assetId, Constants.ENTITY_ACTIVE, periodId);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
-            for (AssetDeprHistory dt: assetDeprHistories) {
-                accumulatedDepr = accumulatedDepr.add(dt.getAccumulatedDepr());
+            for (AssetDeprDetail dt: assetDeprDetails) {
+                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
             }
             var dto = asset.get().toDTO();
             accumulatedDepr.add(dto.getAccumulatedDepr());
