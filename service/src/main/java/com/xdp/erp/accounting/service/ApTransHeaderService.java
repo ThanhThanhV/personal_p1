@@ -4167,4 +4167,45 @@ public class ApTransHeaderService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
+    public List<String> accountInTransaction(Long cid, String uid, List<Long> headerIds) {
+        List<String> response = new ArrayList<>();
+
+        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, headerIds);
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
+
+        List<Long> accountIds = apTransDetails.stream().map(ApTransDetails::getAccountId).collect(Collectors.toList());
+
+        var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+
+        var periods = apTransHeaders.stream().map(ApTransHeader::getPeriodId).collect(Collectors.toList());
+
+        Map<Long, List<ApTransDetails>> localAmountOfAccount = apTransDetails.stream()
+                .collect(Collectors.groupingBy(ApTransDetails::getAccountId));
+
+        Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+        List<AccountHistory> accountHistories = accountHistoryService.getListAccountHistoryByAccountIds(cid, accountIds, periods);
+
+        Map<Long, List<AccountHistory>> accountHistoryMap = accountHistories.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
+
+        accountHistoryMap.forEach((accountId, detail) -> {
+            BigDecimal endBalance = detail.stream()
+                    .map(AccountHistory::getEndBalance)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            List<ApTransDetails> apTransDetailsAccount = localAmountOfAccount.get(accountId);
+
+            BigDecimal localAmount = apTransDetailsAccount.stream()
+                    .map(ApTransDetails::getLocalAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            if(accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+                response.add(accountDTOMap.get(accountId).getAccountCode());
+            }
+        });
+
+        return response;
+    }
+
 }

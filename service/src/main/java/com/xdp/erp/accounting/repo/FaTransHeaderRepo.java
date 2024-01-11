@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.repo;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.lib.repo.BaseRepo;
+import org.camunda.feel.syntaxtree.In;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -156,4 +157,6 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             , @Param("fromPostingDate") Date fromPostingDate
             , @Param("toPostingDate") Date toPostingDate
     );
+
+    List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }

@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -46,10 +47,14 @@ public class FaTransHeaderService {
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
     private final GlTransHeaderService glTransHeaderService;
+
     private final AssetAccountingRepo assetAccountingRepo;
+
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo) {
+    private final AccountHistoryService accountHistoryService;
+
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -60,6 +65,7 @@ public class FaTransHeaderService {
         this.glTransHeaderService = glTransHeaderService;
         this.assetAccountingRepo = assetAccountingRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
+        this.accountHistoryService = accountHistoryService;
     }
 
 
@@ -961,10 +967,15 @@ public class FaTransHeaderService {
                 if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_revaluation.v() && faTransHeader.getPositive() == Constants.POSITIVE.negative.v())) {
                     positive = BigDecimal.valueOf(-1);
                 }
-                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_revaluation.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
+                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() || faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_revaluation.v()) {
                     assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getCurrentValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
-                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
+//                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
+
+                if(faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
+                    assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
+                }
+
                 if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                     assetAccounting.setLiquidatedDate(faTransHeader.getDocDate());
@@ -1014,14 +1025,14 @@ public class FaTransHeaderService {
                 for (var faToGlItem : listFaDetails) {
                     var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
                     itemGL.setReferenceItemId(faToGlItem.getId());
-                    itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
-                    itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
 
-                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
 
                 // Tạo liên kết CO
                 List<CoElement> coe = new ArrayList<>();
@@ -1106,6 +1117,47 @@ public class FaTransHeaderService {
         }
 
         return result;
+    }
+
+    public List<String> accountInTransaction(Long cid, String uid, List<Long> headerIds) {
+        List<String> response = new ArrayList<>();
+
+        List<FaTransHeader> faTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, headerIds);
+
+        List<FaTransDetails> faTransDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
+
+        List<Long> accountIds = faTransDetails.stream().map(FaTransDetails::getAccountId).collect(Collectors.toList());
+
+        var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+
+        var periods = faTransHeaders.stream().map(FaTransHeader::getPeriodId).collect(Collectors.toList());
+
+        Map<Long, List<FaTransDetails>> localAmountOfAccount = faTransDetails.stream()
+                .collect(Collectors.groupingBy(FaTransDetails::getAccountId));
+
+        Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+        List<AccountHistory> accountHistories = accountHistoryService.getListAccountHistoryByAccountIds(cid, accountIds, periods);
+
+        Map<Long, List<AccountHistory>> accountHistoryMap = accountHistories.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
+
+        accountHistoryMap.forEach((accountId, detail) -> {
+            BigDecimal endBalance = detail.stream()
+                    .map(AccountHistory::getEndBalance)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            List<FaTransDetails> faTransDetailsAccount = localAmountOfAccount.get(accountId);
+
+            BigDecimal localAmount = faTransDetailsAccount.stream()
+                    .map(FaTransDetails::getLocalAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            if(accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+                response.add(accountDTOMap.get(accountId).getAccountCode());
+            }
+        });
+
+        return response;
     }
 
 
