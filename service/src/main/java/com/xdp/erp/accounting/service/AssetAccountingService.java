@@ -4,21 +4,18 @@ import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
+import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
+import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.exceptions.BusinessException;
-import io.netty.util.Constant;
 import lombok.extern.log4j.Log4j2;
-import org.camunda.feel.syntaxtree.In;
-import org.joda.time.DateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -31,24 +28,30 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 public class AssetAccountingService {
 
     private final AssetAccountingRepo repo;
+
     private final AssetDeprDetailRepo assetDeprDetailRepo;
+
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
+
     private final ErpMdModuleService erpMdModuleService;
 
-    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo) {
+    private final AssetDeprHistoryRepo assetDeprHistoryRepo;
+
+    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AssetDeprHistoryRepo assetDeprHistoryRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
+        this.assetDeprHistoryRepo = assetDeprHistoryRepo;
     }
 
-    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
+    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
-            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
-            for (AssetDeprDetail dt: assetDeprDetails) {
-                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
+            for (AssetDeprHistory dt: assetDeprHistories) {
+                accumulatedDepr = accumulatedDepr.add(dt.getAccumulatedDepr());
             }
             var dto = asset.get().toDTO();
             accumulatedDepr.add(dto.getAccumulatedDepr());
@@ -136,15 +139,18 @@ public class AssetAccountingService {
                 item.setAssetCode(asset.getAssetCode());
                 item.setAssetName(asset.getAssetName());
                 item.setAssetType(asset.getAssetType());
+                item.setOrganizationId(asset.getOrganizationId());
                 item.setQuantity(asset.getQuantity());
                 item.setSegmentValueId(asset.getSegment01() != null ? asset.getSegment01() : asset.getSegment02() != null ? asset.getSegment02() : asset.getSegment03() != null ? asset.getSegment03() : asset.getSegment04() != null ? asset.getSegment04() : asset.getSegment05() != null ? asset.getSegment05() : asset.getSegment06() != null ? asset.getSegment06() : asset.getSegment07());
                 item.setUnitId(asset.getUnitId());
                 item.setUsefulLife(asset.getUsefulLife());
-                item.setValueAccount(asset.getValueAccount());
+                item.setValueAccount(asset.getDeprAccount());
                 item.setExpenseAccount(asset.getExpenseAccount());
                 item.setAssetGroupId(asset.getAssetGroupId());
-                if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
-                    accountIds.add(asset.getValueAccount());
+                item.setInchargeUserId(asset.getInchargeUserId());
+                item.setState(asset.getState());
+                if (asset.getDeprAccount() != null && accountIds.contains(asset.getDeprAccount()) == false) {
+                    accountIds.add(asset.getDeprAccount());
                 }
                 if (asset.getExpenseAccount() != null && accountIds.contains(asset.getExpenseAccount()) == false) {
                     accountIds.add(asset.getExpenseAccount());

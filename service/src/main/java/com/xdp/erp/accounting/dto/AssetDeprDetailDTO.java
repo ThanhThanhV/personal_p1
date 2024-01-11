@@ -37,15 +37,21 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private Integer expiredUl;
     private Date startDeprDate;
     private Long valueAccount;
+    private Long deprAccount;
     private Long expenseAccount;
     private BigDecimal accumulatedDepr;
     private String valueAccountName;
     private String expenseAccountName;
     private String valueAccountCode;
+    private String deprAccountCode;
+    private String deprAccountName;
     private String expenseAccountCode;
     private String segmentValueName;
     private BigDecimal remainAmount;
     private Date periodStartDate;
     private Long assetGroupId;
     private Integer assetType;
+    private Long organizationId;
+    private Long inchargeUserId;
+    private Integer state;
 }
