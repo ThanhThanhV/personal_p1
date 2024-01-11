@@ -43,6 +43,8 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Long invoiceFormatId;
     private Integer cancelStatus;
     private Date startDeprDate;
+    private Boolean positive;
+    private BigDecimal debitAmount;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 

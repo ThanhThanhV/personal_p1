@@ -1,6 +1,9 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -44,5 +47,5 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private BigDecimal remainAmount;
     private Date periodStartDate;
     private Long assetGroupId;
-
+    private Integer assetType;
 }
