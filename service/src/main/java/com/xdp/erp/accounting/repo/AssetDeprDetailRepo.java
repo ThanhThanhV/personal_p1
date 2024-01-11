@@ -20,4 +20,13 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
     List<AssetDeprDetail> findByCompanyIdAndAssetDeprHeaderIdInAndStatus(Long cid, List<Long> ids, Integer status);
     List<AssetDeprDetail> findByCompanyIdAndAssetIdInAndStatus(Long cid, List<Long> ids, Integer status);
 
+
+    @Query("select ad from AssetDeprDetail ad inner join " +
+            "AssetDeprHeader a on a.id = ad.assetDeprHeaderId and " +
+            "a.status = 1 and a.companyId = :cid and " +
+            "ad.companyId = :cid and " +
+            "ad.assetId = :id and " +
+            "a.periodId = :periodId")
+    List<AssetDeprDetail> getAllByCompanyIdInPeriodId(Long cid, Long id, Integer status, Long periodId);
+
 }
