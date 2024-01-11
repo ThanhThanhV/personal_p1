@@ -612,4 +612,8 @@ public class CarryForwardService {
         return result;
 
     }
+
+    public Boolean existsByCoaId (Long cid, String uid, Long sobId){
+        return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
+    }
 }

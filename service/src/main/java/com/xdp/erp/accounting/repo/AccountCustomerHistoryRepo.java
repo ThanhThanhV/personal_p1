@@ -23,4 +23,7 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
                                          ,@Param("accountIds") List<Long> accountIds
                                          ,@Param("customerIds") List<Long> customerIds
     );
+
+    List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(Long cid, List<Long> accountId, Long periodId, List<Long> customerIds, Integer status);
+    List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, List<Long> customerIds, Integer status);
 }

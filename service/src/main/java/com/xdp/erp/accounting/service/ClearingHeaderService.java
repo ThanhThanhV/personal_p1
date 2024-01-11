@@ -11,6 +11,8 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.erp.md.share.dto.DocumentTypeDTO;
+import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -95,6 +97,19 @@ public class ClearingHeaderService {
 
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
         obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+
+        if(documentTypeDTO.getPrintFormatId() != null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(obj.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            obj.setPrintFormatNumber(printFormatLog.getFormat());
+        }
 
         obj = repo.save(obj);
 

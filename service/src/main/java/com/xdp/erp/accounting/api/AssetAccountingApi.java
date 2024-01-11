@@ -54,7 +54,7 @@ public class AssetAccountingApi {
     protected ResponseEntity getAssetByStatus(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "assetStatus", defaultValue = "2") Integer assetStatus
+            , @RequestParam(value = "assetStatus", required = false) String assetStatus
             , @RequestParam(value = "assetType", required = false) Integer assetType
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "depSituation", required = false) Boolean depSituation
