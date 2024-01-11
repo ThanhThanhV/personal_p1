@@ -89,6 +89,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private String printFormatNumberHeader;
 
+    private Long invoiceId;
+
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
         return ApTransDetailDTO.builder()
                 .id(apTransDetails.getId())

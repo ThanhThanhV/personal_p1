@@ -209,4 +209,11 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<GlTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     List<GlTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+
+    @Query(value = "select case when count(th) > 0 then true else false end from GlTransHeader th " +
+            "where th.companyId = :cid and th.sobId = :sobId and th.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("status") Integer status);
 }

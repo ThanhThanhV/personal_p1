@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -32,5 +33,9 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
             @Param("accountId")  Long accountId,
             @Param("periodId")  Long periodId
     );
+
+    List<AccountHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, Integer status);
+
+    List<AccountHistory> findByCompanyIdAndAccountIdAndPeriodIdInAndStatus(Long cid, Long accountId, List<Long> periodIds, Integer status);
 }
 

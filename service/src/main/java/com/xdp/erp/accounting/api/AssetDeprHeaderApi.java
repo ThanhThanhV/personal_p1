@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.service.AssetDeprHeaderService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -40,9 +41,10 @@ public class AssetDeprHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#") String search
             , @RequestParam(value = "fiscalYearId", defaultValue = "0") Long fiscalYearId
             , @RequestParam(value = "periodId", defaultValue = "0") Long periodId
+            , @RequestParam(value = "deprType", defaultValue = "0") Integer deprType
             , Pageable pageable) {
         try{
-            return ResponseUtils.handlerSuccess(service.search(cid, uid, processSearchString(search), fiscalYearId, periodId, pageable));
+            return ResponseUtils.handlerSuccess(service.search(cid, uid, processSearchString(search), fiscalYearId, periodId, deprType, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -59,7 +61,7 @@ public class AssetDeprHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody AssetDeprHeaderDTO payload) {
         try {
-            return ResponseUtils.handlerSuccess(service.create(cid, uid, payload));
+            return ResponseUtils.handlerSuccess(service.create(cid, uid, payload, false));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -98,6 +100,25 @@ public class AssetDeprHeaderApi {
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.getById(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/fa-trans")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create FaTransHeader with mutil Items"
+            , description = "Create FaTransHeader with mutil Items"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createFaTrans(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateFaTransHeader request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createFaTrans(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
