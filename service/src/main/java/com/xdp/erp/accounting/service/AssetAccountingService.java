@@ -48,10 +48,19 @@ public class AssetAccountingService {
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
-            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
+//            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
+//            BigDecimal accumulatedDepr = BigDecimal.ZERO;
+//            for (AssetDeprHistory dt: assetDeprHistories) {
+//                accumulatedDepr = accumulatedDepr.add(dt.getAccumulatedDepr());
+//            }
+//            var dto = asset.get().toDTO();
+//            accumulatedDepr.add(dto.getAccumulatedDepr());
+//            dto.setAccumulatedDepr(accumulatedDepr);
+//            return dto;
+            var assetDeprDetails = assetDeprDetailRepo.getAllByCompanyIdInPeriodId(cid, assetId, Constants.ENTITY_ACTIVE, periodId);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
-            for (AssetDeprHistory dt: assetDeprHistories) {
-                accumulatedDepr = accumulatedDepr.add(dt.getAccumulatedDepr());
+            for (AssetDeprDetail dt: assetDeprDetails) {
+                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
             }
             var dto = asset.get().toDTO();
             accumulatedDepr.add(dto.getAccumulatedDepr());
@@ -144,11 +153,16 @@ public class AssetAccountingService {
                 item.setSegmentValueId(asset.getSegment01() != null ? asset.getSegment01() : asset.getSegment02() != null ? asset.getSegment02() : asset.getSegment03() != null ? asset.getSegment03() : asset.getSegment04() != null ? asset.getSegment04() : asset.getSegment05() != null ? asset.getSegment05() : asset.getSegment06() != null ? asset.getSegment06() : asset.getSegment07());
                 item.setUnitId(asset.getUnitId());
                 item.setUsefulLife(asset.getUsefulLife());
-                item.setValueAccount(asset.getDeprAccount());
+                item.setValueAccount(asset.getValueAccount());
+                item.setDeprAccount(asset.getDeprAccount());
                 item.setExpenseAccount(asset.getExpenseAccount());
                 item.setAssetGroupId(asset.getAssetGroupId());
                 item.setInchargeUserId(asset.getInchargeUserId());
                 item.setState(asset.getState());
+
+                if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
+                    accountIds.add(asset.getValueAccount());
+                }
                 if (asset.getDeprAccount() != null && accountIds.contains(asset.getDeprAccount()) == false) {
                     accountIds.add(asset.getDeprAccount());
                 }
@@ -205,6 +219,11 @@ public class AssetAccountingService {
                     if (valueAccount != null) {
                         item.setValueAccountName(valueAccount.getAccountName());
                         item.setValueAccountCode(valueAccount.getAccountCode());
+                    }
+                    var deprAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getDeprAccount())).findFirst().orElse(null);
+                    if (deprAccount != null) {
+                        item.setDeprAccountName(deprAccount.getAccountName());
+                        item.setDeprAccountCode(deprAccount.getAccountCode());
                     }
                     var expenseAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getExpenseAccount())).findFirst().orElse(null);
                     if (expenseAccount != null) {
