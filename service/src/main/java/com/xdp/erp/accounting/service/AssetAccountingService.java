@@ -57,7 +57,7 @@ public class AssetAccountingService {
 //            accumulatedDepr.add(dto.getAccumulatedDepr());
 //            dto.setAccumulatedDepr(accumulatedDepr);
 //            return dto;
-            var assetDeprDetails = assetDeprDetailRepo.getAllByCompanyIdInPeriodId(cid, assetId, Constants.ENTITY_ACTIVE, periodId);
+            var assetDeprDetails = assetDeprDetailRepo.getAllByCompanyIdInPeriodId(cid, assetId, periodId);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
             for (AssetDeprDetail dt: assetDeprDetails) {
                 accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
