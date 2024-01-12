@@ -154,6 +154,7 @@ public class AssetAccountingService {
                 item.setUnitId(asset.getUnitId());
                 item.setUsefulLife(asset.getUsefulLife());
                 item.setValueAccount(asset.getDeprAccount());
+                item.setDeprAccount(asset.getDeprAccount());
                 item.setExpenseAccount(asset.getExpenseAccount());
                 item.setAssetGroupId(asset.getAssetGroupId());
                 item.setInchargeUserId(asset.getInchargeUserId());
@@ -214,6 +215,11 @@ public class AssetAccountingService {
                     if (valueAccount != null) {
                         item.setValueAccountName(valueAccount.getAccountName());
                         item.setValueAccountCode(valueAccount.getAccountCode());
+                    }
+                    var deprAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getDeprAccount())).findFirst().orElse(null);
+                    if (deprAccount != null) {
+                        item.setDeprAccountName(deprAccount.getAccountName());
+                        item.setDeprAccountCode(deprAccount.getAccountCode());
                     }
                     var expenseAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getExpenseAccount())).findFirst().orElse(null);
                     if (expenseAccount != null) {
