@@ -207,7 +207,7 @@ public class AssetDeprHeaderService {
             if (requestItem != null) {
                 var asset = assets.stream().filter(o -> o.getId().equals(item.getAssetId())).findFirst().orElse(new AssetDTO());
                 var faTransItem1 = FaTransDetailsDTO.ofAssetDeprHeader(requestItem.getExpenseAccount(), Constants.TRANSACTION_RECORD_TYPE_DEBIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset);
-                var faTransItem2 = FaTransDetailsDTO.ofAssetDeprHeader(requestItem.getValueAccount(), Constants.TRANSACTION_RECORD_TYPE_CREDIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset);
+                var faTransItem2 = FaTransDetailsDTO.ofAssetDeprHeader(requestItem.getDeprAccount(), Constants.TRANSACTION_RECORD_TYPE_CREDIT, item.getDeprAmount(), item.getDeprAmount(), 1, asset);
 
                 faItems.add(faTransItem1);
                 faItems.add(faTransItem2);
