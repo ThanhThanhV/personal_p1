@@ -12,10 +12,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -1769,5 +1766,33 @@ public class ErpMdModuleService {
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage());
         }
+    }
+
+    public List<AutoFieldDTO> getAutoFieldByModuleIdAndFuncType(Long cid, String uid, Long moduleId, Integer funcType) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        HttpEntity requestEntity = new HttpEntity<>(headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(UserServiceURL + "/auto-field/list").queryParam("moduleId", moduleId)
+                .queryParam("funcType", funcType);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AutoFieldDTO>>>() {
+        };
+
+
+        List<AutoFieldDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(),
+                HttpMethod.GET,requestEntity, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
     }
 }

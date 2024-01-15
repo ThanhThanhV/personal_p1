@@ -242,6 +242,7 @@ public class AssetDeprHeaderService {
         }
         if (!fromFA) {
             createFaTranHeader.setItems(faItems);
+            createFaTranHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
             faTransHeaderService.create(cid, uid, createFaTranHeader);
         }
 
