@@ -31,7 +31,6 @@ import java.util.Map;
 @Tag(name = "Gl Trans Header", description = "Gl Trans Header API ")
 public class GlTransHeaderApi {
     private final GlTransHeaderService service;
-    private final ApTransHeaderService apTransHeaderService;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)

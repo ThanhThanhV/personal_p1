@@ -645,6 +645,12 @@ public class FaTransHeaderService {
         if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
             throw new BusinessException("company-code-is-inactive");
         }
+
+        if(request.getTransactionTypeId() == null) {
+            AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
+            request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
+        }
+
         FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
         var result = createSingleFaTransHeader(cid, uid, request, salePersonDTO);
 
@@ -691,6 +697,7 @@ public class FaTransHeaderService {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
 
+        List<FaTransDetails> listFaDetails = new ArrayList<>();
 
         for (var item : request.getItems()) {
             item.setFaTransHeaderId(result.getId());
@@ -764,6 +771,8 @@ public class FaTransHeaderService {
                     }
                     transDetail = faTransDetailsRepo.save(transDetail);
 
+                    listFaDetails.add(transDetail);
+
 //                    if (hasCoElement(coElementDTO)) {
 //                        if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
 //                            coElement.setTransactionItemId(transDetail.getId());
@@ -774,7 +783,42 @@ public class FaTransHeaderService {
             }
         }
 
+        if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+
+            var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
+            transHeaderDTO.setExchangeRate(result.getExchangeRate());
+            transHeaderDTO.setFuncId(result.getId());
+
+            List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+
+            for (var faToGlItem : listFaDetails) {
+                var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
+                itemGL.setReferenceItemId(faToGlItem.getId());
+                itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                itemGL.setLocalAmount(itemGL.getLocalAmount());
+                listGlDetails.add(itemGL);
+            }
+
+            transHeaderDTO.setItems(listGlDetails);
+
+            glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+        }
+
         return result;
+    }
+
+    private AutoFieldDetailDTO getAutoFieldDetail(Long cid, String uid, Integer functionType) {
+        List<AutoFieldDTO> autoFieldDTOs = erpMdModuleService.getAutoFieldByModuleIdAndFuncType(cid, uid,
+                com.xdp.erp.md.share.utils.Constants.MODULE_ID.FA.v(), functionType);
+        if((autoFieldDTOs == null || autoFieldDTOs.isEmpty())) {
+            throw new BusinessException("auto-field-not-found");
+        }
+
+        AutoFieldDetailDTO autoFieldDetailDTO = autoFieldDTOs.stream().findFirst().orElse(new AutoFieldDTO())
+                .getItems().stream().filter(x -> x.getModuleId().equals(com.xdp.erp.md.share.utils.Constants.MODULE_ID.INV.v()))
+                .findFirst().orElse(new AutoFieldDetailDTO());
+
+        return autoFieldDetailDTO;
     }
 
     public FaTransHeaderDTO createForImport(Long cid, String uid, CreateFaTransHeader request,

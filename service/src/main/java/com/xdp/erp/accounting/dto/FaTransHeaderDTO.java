@@ -67,6 +67,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApprovedDate())
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
+                .funcType(request.getFuncType())
                 .build();
     }
 }
