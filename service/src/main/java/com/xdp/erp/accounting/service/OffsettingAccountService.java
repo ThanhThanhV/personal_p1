@@ -247,7 +247,7 @@ public class OffsettingAccountService {
 
         for (GlTransDetails dt : transDetailsDTOList) {
             BigDecimal localAmount = dt.getLocalAmount();
-            localAmount = negateValue(localAmount, postingType);
+            localAmount = localAmount.abs();
 
             if(amountTransDetailPerAccount.containsKey(dt.getAccountId())) {
                 amountTransDetailPerAccount.put(dt.getAccountId(), amountTransDetailPerAccount.get(dt.getAccountId()).add(localAmount));
