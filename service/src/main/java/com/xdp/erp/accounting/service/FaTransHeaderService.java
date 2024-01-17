@@ -646,10 +646,8 @@ public class FaTransHeaderService {
             throw new BusinessException("company-code-is-inactive");
         }
 
-        if(request.getTransactionTypeId() == null) {
-            AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
-            request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
-        }
+        AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
+        request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
 
         FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
         var result = createSingleFaTransHeader(cid, uid, request, salePersonDTO);
