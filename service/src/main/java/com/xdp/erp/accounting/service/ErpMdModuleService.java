@@ -145,6 +145,25 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public void updateAssetGroup(Long cid, String uid, Long id, Long groupId) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", UserServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/update-asset-group/" + id + "/" + groupId);
+        var responseType = new ParameterizedTypeReference<>() {
+        };
+
+        restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.PUT, requestHttp, responseType);
+    }
+
     public AssetDTO getAssetById(Long cid, String uid, Long id) {
         RestTemplate restTemplate = new RestTemplate();
 

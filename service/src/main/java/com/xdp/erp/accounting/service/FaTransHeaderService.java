@@ -1042,6 +1042,9 @@ public class FaTransHeaderService {
 //                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
 //                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
 
+                if(faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
+                    erpMdModuleService.updateAssetGroup(cid, uid, faTransHeader.getAssetId(), faTransHeader.getNewAssetGroupId());
+                }
 
                 var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(faTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(faTransHeader.getExchangeRate());
