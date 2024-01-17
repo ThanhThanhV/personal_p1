@@ -985,7 +985,7 @@ public class FaTransHeaderService {
                 faTransHeader = repo.save(faTransHeader);
 
                 var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                var detailIsAuto = details.stream().filter(o -> o.getIsAuto()).findFirst().orElse(null);
+                var detailIsAuto = details.stream().filter(o -> o.getIsAuto() != null && o.getIsAuto()).findFirst().orElse(null);
 
                 if (assetAccounting.isNew()) {
                     assetAccounting.setAssetId(faTransHeader.getAssetId());
