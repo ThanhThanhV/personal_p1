@@ -813,7 +813,7 @@ public class FaTransHeaderService {
         }
 
         AutoFieldDetailDTO autoFieldDetailDTO = autoFieldDTOs.stream().findFirst().orElse(new AutoFieldDTO())
-                .getItems().stream().filter(x -> x.getModuleId().equals(com.xdp.erp.md.share.utils.Constants.MODULE_ID.INV.v()))
+                .getItems().stream().filter(x -> x.getModuleId().equals(com.xdp.erp.md.share.utils.Constants.MODULE_ID.GL.v()))
                 .findFirst().orElse(new AutoFieldDetailDTO());
 
         return autoFieldDetailDTO;
