@@ -853,12 +853,6 @@ public class AccountCustomerHistoryService {
 
                 BigDecimal closeAmount = openCreditAmount.abs().subtract(openDebitAmount);
 
-                if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
-                    closeDebitAmount = closeAmount.abs();
-                } else {
-                    closeCreditAmount = closeAmount;
-                }
-
                 if(offSettingItemReportArs != null) {
                     boolean checkExistCustomer = false;
 
