@@ -851,10 +851,10 @@ public class AccountCustomerHistoryService {
                     sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
                 }
 
-                BigDecimal closeAmount = openCreditAmount.abs().subtract(openDebitAmount);
+//                BigDecimal closeAmount = openCreditAmount.abs().subtract(openDebitAmount);
 
                 if(offSettingItemReportArs != null) {
-                    boolean checkExistCustomer = false;
+//                    boolean checkExistCustomer = false;
 
                     for (OffSettingItemReportAr offSettingItemReportAr : offSettingItemReportArs) {
                         if(offSettingItemReportAr.getCustomerId().equals(customerLine)) {
@@ -866,7 +866,7 @@ public class AccountCustomerHistoryService {
                             Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
 
                             if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
-                                checkExistCustomer = true;
+//                                checkExistCustomer = true;
                                 Long debitAcct = offSettingItemReportAr.getDebitAcct();
                                 Long creditAcct = offSettingItemReportAr.getCreditAcct();
                                 BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
@@ -885,29 +885,28 @@ public class AccountCustomerHistoryService {
                                     }
                                 }
 
-                                BigDecimal totalClose = closeAmount.add(creditAmount).subtract(debitAmount);
-
-                                if(totalClose.compareTo(BigDecimal.ZERO) < 0) {
-                                    closeDebitAmount = totalClose.abs();
-                                } else {
-                                    closeCreditAmount = totalClose;
-                                }
+//                                BigDecimal totalClose = closeAmount.add(creditAmount).subtract(debitAmount);
+//
+//                                if(totalClose.compareTo(BigDecimal.ZERO) < 0) {
+//                                    closeDebitAmount = totalClose.abs();
+//                                } else {
+//                                    closeCreditAmount = totalClose;
+//                                }
 
                             }
                         }
                     }
 
-                    if(!checkExistCustomer) {
-                        if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
-                            closeDebitAmount = closeAmount.abs();
-                        } else {
-                            closeCreditAmount = closeAmount;
-                        }
-                    }
+//                    if(!checkExistCustomer) {
+//                        if (closeAmount.compareTo(BigDecimal.ZERO) < 0) {
+//                            closeDebitAmount = closeAmount.abs();
+//                        } else {
+//                            closeCreditAmount = closeAmount;
+//                        }
+//                    }
 
                     if (debitAmount.compareTo(BigDecimal.ZERO) != 0 || creditAmount.compareTo(BigDecimal.ZERO) != 0
                             || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
-                            || closeDebitAmount.compareTo(BigDecimal.ZERO) != 0 || closeCreditAmount.compareTo(BigDecimal.ZERO) != 0
                     ) {
                         level++;
                         resultLine.setDebitAmount(debitAmount);
@@ -915,30 +914,36 @@ public class AccountCustomerHistoryService {
                         resultLine.setCreditAmount(creditAmount);
                         resultLine.setOpenDebitAmount(openDebitAmount);
                         resultLine.setOpenCreditAmount(openCreditAmount);
-                        resultLine.setCloseCreditAmount(closeCreditAmount);
-                        resultLine.setCloseDebitAmount(closeDebitAmount);
+//                        resultLine.setCloseCreditAmount(closeCreditAmount);
+//                        resultLine.setCloseDebitAmount(closeDebitAmount);
                         resultLine.setCustomerId(customerLine);
 
                         sumCreditAmount = sumCreditAmount.add(creditAmount);
                         sumDebitAmount = sumDebitAmount.add(debitAmount);
-                        sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
-                        sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
+
+                        BigDecimal debitAmountLastMonth = openCreditAmount.add(openDebitAmount).subtract(creditAmount).add(debitAmount);
+                        if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                            resultLine.setCloseDebitAmount(debitAmountLastMonth);
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(debitAmountLastMonth);
+                        } else {
+                            resultLine.setCloseCreditAmount(debitAmountLastMonth);
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(debitAmountLastMonth);
+                        }
 
                         result.add(resultLine);
                     }
                 } else {
-                    BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
-
-                    if (totalClose.compareTo(BigDecimal.ZERO) < 0) {
-                        closeDebitAmount = totalClose.abs();
-                    } else {
-                        closeCreditAmount = totalClose;
-                    }
+//                    BigDecimal totalClose = openCreditAmount.abs().subtract(openDebitAmount).add(creditAmount).subtract(debitAmount);
+//
+//                    if (totalClose.compareTo(BigDecimal.ZERO) < 0) {
+//                        closeDebitAmount = totalClose.abs();
+//                    } else {
+//                        closeCreditAmount = totalClose;
+//                    }
 
                     if(debitAmount.compareTo(BigDecimal.ZERO) != 0
                             || creditAmount.compareTo(BigDecimal.ZERO) != 0
                             || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
-                            || closeCreditAmount.compareTo(BigDecimal.ZERO) != 0 || closeDebitAmount.compareTo(BigDecimal.ZERO) != 0
                     ) {
                         level++;
 
@@ -947,15 +952,22 @@ public class AccountCustomerHistoryService {
                         resultLine.setCreditAmount(creditAmount);
                         resultLine.setOpenDebitAmount(openDebitAmount);
                         resultLine.setOpenCreditAmount(openCreditAmount);
-                        resultLine.setCloseCreditAmount(closeCreditAmount);
-                        resultLine.setCloseDebitAmount(closeDebitAmount);
+//                        resultLine.setCloseCreditAmount(closeCreditAmount);
+//                        resultLine.setCloseDebitAmount(closeDebitAmount);
                         resultLine.setCustomerId(customerLine);
                         resultLine.setLevel(level);
 
                         sumCreditAmount = sumCreditAmount.add(creditAmount);
                         sumDebitAmount = sumDebitAmount.add(debitAmount);
-                        sumCloseCreditAmount = sumCloseCreditAmount.add(closeCreditAmount);
-                        sumCloseDebitAmount = sumCloseDebitAmount.add(closeDebitAmount);
+
+                        BigDecimal debitAmountLastMonth = openCreditAmount.add(openDebitAmount).subtract(creditAmount).add(debitAmount);
+                        if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                            resultLine.setCloseDebitAmount(debitAmountLastMonth);
+                            sumCloseDebitAmount = sumCloseDebitAmount.add(debitAmountLastMonth);
+                        } else {
+                            resultLine.setCloseCreditAmount(debitAmountLastMonth);
+                            sumCloseCreditAmount = sumCloseCreditAmount.add(debitAmountLastMonth);
+                        }
 
                         result.add(resultLine);
                     }
