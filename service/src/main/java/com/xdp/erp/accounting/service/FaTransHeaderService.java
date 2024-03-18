@@ -815,7 +815,7 @@ public class FaTransHeaderService {
         }
 
         AutoFieldDetailDTO autoFieldDetailDTO = autoFieldDTOs.stream().findFirst().orElse(new AutoFieldDTO())
-                .getItems().stream().filter(x -> x.getModuleId().equals(com.xdp.erp.md.share.utils.Constants.MODULE_ID.INV.v()))
+                .getItems().stream().filter(x -> x.getModuleId().equals(com.xdp.erp.md.share.utils.Constants.MODULE_ID.GL.v()))
                 .findFirst().orElse(new AutoFieldDetailDTO());
 
         return autoFieldDetailDTO;
@@ -987,7 +987,7 @@ public class FaTransHeaderService {
                 faTransHeader = repo.save(faTransHeader);
 
                 var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                var detailIsAuto = details.stream().filter(o -> o.getIsAuto()).findFirst().orElse(null);
+                var detailIsAuto = details.stream().filter(o -> o.getIsAuto() != null && o.getIsAuto()).findFirst().orElse(null);
 
                 if (assetAccounting.isNew()) {
                     assetAccounting.setAssetId(faTransHeader.getAssetId());
@@ -1044,6 +1044,9 @@ public class FaTransHeaderService {
 //                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
 //                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
 
+                if(faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
+                    erpMdModuleService.updateAssetGroup(cid, uid, faTransHeader.getAssetId(), faTransHeader.getNewAssetGroupId());
+                }
 
                 var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(faTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(faTransHeader.getExchangeRate());
