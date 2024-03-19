@@ -402,7 +402,7 @@ public class CarryForwardService {
                             detailSender.setTransactionAmount(detailSender.getLocalAmount().divide(createGlTransHeader.getExchangeRate()));
                         } else if (totalLocalAmount.compareTo(BigDecimal.ZERO) < 0) {
                             detailSender.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-                            detailSender.setLocalAmount(listItemInSeq.get(i).getLocalAmount());
+                            detailSender.setLocalAmount(listItemInSeq.get(i).getLocalAmount().abs());
                             detailSender.setTransactionAmount(detailSender.getLocalAmount().divide(createGlTransHeader.getExchangeRate()));
                         }
                         detailSender.setAccountId(listItemInSeq.get(i).getAccountIdSender());
