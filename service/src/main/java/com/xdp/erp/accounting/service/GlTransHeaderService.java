@@ -628,10 +628,17 @@ public class GlTransHeaderService {
 
         if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
             if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                if (glTransDetails.getLocalAmount() != null) {
+                if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                     glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
                 }
-                if (glTransDetails.getTransactionAmount() != null) {
+                if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
+                }
+            } else if (glTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                if (glTransDetails.getLocalAmount() != null && glTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) < 0) {
+                    glTransDetails.setLocalAmount(glTransDetails.getLocalAmount().negate());
+                }
+                if (glTransDetails.getTransactionAmount() != null && glTransDetails.getTransactionAmount().compareTo(BigDecimal.ZERO) < 0) {
                     glTransDetails.setTransactionAmount(glTransDetails.getTransactionAmount().negate());
                 }
             }
