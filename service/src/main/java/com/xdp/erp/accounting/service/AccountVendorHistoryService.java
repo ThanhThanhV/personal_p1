@@ -622,6 +622,8 @@ public class AccountVendorHistoryService {
                         resultLine.setCreditAmount(creditAmount);
                         resultLine.setOpenDebitAmount(openDebitAmount);
                         resultLine.setOpenCreditAmount(openCreditAmount);
+                        resultLine.setVendorId(vendorLine);
+                        resultLine.setLevel(level);
 //                        resultLine.setCloseCreditAmount(closeCreditAmount);
 //                        resultLine.setCloseDebitAmount(closeDebitAmount);
 
