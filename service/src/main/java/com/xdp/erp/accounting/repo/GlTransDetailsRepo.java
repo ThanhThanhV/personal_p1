@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
@@ -39,4 +41,32 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("glTransHeaderId") Long glTransHeaderId,
             @Param("inactiveIds") ArrayList<Long> inactiveIds
     );
+
+    List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdInAndStatus(Long cid, List<Long> transactionHeaderIds, Integer status);
+
+    List<GlTransDetails> findAllByCompanyIdAndStatusAndTaxId(Long cid, Integer status, Long taxId);
+
+    @Query(value = "select count(*) " +
+            "from GlTransDetails t1 " +
+            "where t1.companyId = :cid " +
+            "and t1.accountId = :accountId"
+    )
+    Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
+
+    @Query("select g from GlTransDetails g " +
+            "inner join GlTransHeader gl on " +
+            "g.glTransHeaderId = gl.id where " +
+            "g.companyId = :cid and " +
+            "gl.status = :status and " +
+            "gl.transactionTypeId = :transactionId and " +
+            "g.accountId in :accountIds")
+    List<GlTransDetails> getByAccountIdAndTransactionId(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("transactionId") Long transactionId);
+
+    List<GlTransDetails> findAllByCompanyIdAndStatusAndReferenceItemIdIn(Long cid, Integer status, Set<Long> referenceIds);
+
+    List<GlTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
 }

@@ -391,7 +391,7 @@ public class ApTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReport(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -440,7 +440,46 @@ public class ApTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer2(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.accountsPayablePaymentsReportVer3(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/exists-by-sobId")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "exists by Sob"
+            , description = "exists by Sob"
+            , tags = { "ApTransHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity existsByCoaId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "sobId") Long sobId){
+        try {
+            return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/check-account-transaction")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check account transaction"
+            , description = "check account transaction"
+            , tags = {"CheckAccountTransaction"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkAccountInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

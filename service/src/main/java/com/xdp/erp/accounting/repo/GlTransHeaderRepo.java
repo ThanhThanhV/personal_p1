@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -63,9 +64,21 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.moduleId as moduleId" +
             ", th.paymentMethod as paymentMethod" +
             ", th.funcType as funcType " +
+            ", th.printFormatId as printFormatId " +
+            ", th.printFormatNumber as printFormatNumber " +
+            ", th.taxId as taxId " +
+            ", th.taxCal as taxCal " +
+            ", i.invoiceNumber as invoiceNumber " +
+            ", i.invoiceFormat as invoiceFormat " +
+            ", i.invoiceSign as invoiceSign " +
+            ", i.taxCategory as taxCategory " +
+            ", i.partnerIssueId as partnerIssueId " +
+            ", th.namePartner as namePartner " +
+            ", th.address as address " +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
+            " left join Invoice i on i.transHeaderId = th.id and i.status = 1 " +
             " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
@@ -79,7 +92,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )"
             + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
-            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
+            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId "
     )
     Page<Map<String, Object>> search(
             @Param("companyId" ) Long cid
@@ -190,4 +203,17 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("glTransIds") List<Long> glTransIds,
             @Param("status") int status);
+
+    List<GlTransHeader> findAllByCompanyIdAndDocumentNumberInAndStatus(Long cid, Set<String> documentNumber, Integer status);
+
+    List<GlTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<GlTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+
+    @Query(value = "select case when count(th) > 0 then true else false end from GlTransHeader th " +
+            "where th.companyId = :cid and th.sobId = :sobId and th.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("status") Integer status);
 }

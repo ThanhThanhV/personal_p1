@@ -2,11 +2,13 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.inv.share.dto.PoPostingDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -26,9 +28,13 @@ import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
+import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 
 @Service
 @Transactional
@@ -73,9 +79,11 @@ public class ApTransHeaderService {
 
     private final OffsettingItemRepo offsettingItemRepo;
 
+    private final ErpInvService erpInvService;
+
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -95,6 +103,7 @@ public class ApTransHeaderService {
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
+        this.erpInvService = erpInvService;
     }
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
@@ -125,6 +134,21 @@ public class ApTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        }
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+
+        // create printFormatLog
+        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(obj.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            obj.setPrintFormatNumber(printFormatLog.getFormat());
+        } else {
+            obj.setPrintFormatNumber(request.getPrintFormatNumber());
         }
 
         obj = repo.save(obj);
@@ -268,6 +292,7 @@ public class ApTransHeaderService {
      **/
 
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
+        validateTaxApTransDetailsFromPo(cid, uid, request);
 //        valid(cid, request);
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class,
                 id));
@@ -319,23 +344,27 @@ public class ApTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ApTransDetailDTO apItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (apItem.getLocalAmount() != null) {
-                    debit = debit.add(apItem.getLocalAmount());
-                }
-            } else {
-                if (apItem.getLocalAmount() != null) {
-                    credit = credit.add(apItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ApTransDetailDTO apItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (apItem.getLocalAmount() != null) {
+                        debit = debit.add(apItem.getLocalAmount());
+                    }
+                } else {
+                    if (apItem.getLocalAmount() != null) {
+                        credit = credit.add(apItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-        }
+//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+//        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -641,6 +670,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
         validateTransactionRequest(cid, uid, request);
+        validateTaxApTransDetailsFromPo(cid, uid, request);
 
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, null);
@@ -652,8 +682,11 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setTaxCategory(request.getTaxCategory());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
 
-        var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        var invoice = invoiceService.create(cid, uid, invoiceDTO);
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
@@ -679,7 +712,10 @@ public class ApTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
-
+            if (item.getInvoiceId() == null
+                    && !request.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
+                    && !request.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
+            ) item.setInvoiceId(invoice.getId());
             ApTransDetails transDetail = ApTransDetails.of(cid, uid, item);
 
             /**
@@ -723,29 +759,6 @@ public class ApTransHeaderService {
                     transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                 }
             }
-
-//            /**
-//             * process clearing status when cancel transaction
-//             **/
-//            if (request.getReferenceDocument() != null) {
-//                var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
-//                if (apTransDetails.isPresent()) {
-//                    apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-//                    apTransDetails.get().setUpdateBy(uid);
-//                    apTransDetailsRepo.save(apTransDetails.get());
-//                    if (apTransDetails.get().getReferenceItemId() != null) {
-//                        var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransDetails.get().getReferenceItemId());
-//                        if (apTransDetailsRoot.isPresent()) {
-//                            apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
-//                            apTransDetailsRoot.get().setUpdateBy(uid);
-//                            apTransDetailsRepo.save(apTransDetailsRoot.get());
-//                        }
-//                    }
-//                }
-//            }
-//            /**
-//             * End process clearing status when cancel transaction
-//             **/
 
             if (item.getReferenceItemId() != null) {
                 var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, item.getReferenceItemId());
@@ -814,9 +827,6 @@ public class ApTransHeaderService {
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
-//        if (Objects.isNull(request.getExchangeRateId())) {
-//            throw new BusinessException(errorMessage("exchange_rate_id_is_null"));
-//        }
         if (Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
         }
@@ -872,9 +882,9 @@ public class ApTransHeaderService {
                 if (Objects.isNull(t.getAccountId())) {
                     throw new BusinessException(errorMessage("account_id_is_null"));
                 }
-                if (!accountIds.contains(t.getAccountId())) {
-                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-                }
+                //                if (!accountIds.contains(t.getAccountId())) {
+                //                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
+                //                }
             });
         }
 
@@ -893,9 +903,9 @@ public class ApTransHeaderService {
                 throw new BusinessException(errorMessage("clearing_status_is_null"));
             }
 
-//            if (Objects.isNull(item.getVendorId())) {
-//                throw new BusinessException(errorMessage("vendor_id_is_null"));
-//            }
+            if (Objects.isNull(item.getVendorId()) && request.getApDocType() != Constants.AP_DOC_TYPE.postWithClearing.v()) {
+                throw new BusinessException(errorMessage("vendor_id_is_null"));
+            }
 
             if (Objects.isNull(item.getBlockStatus())) {
                 throw new BusinessException(errorMessage("block_status_is_null"));
@@ -921,21 +931,23 @@ public class ApTransHeaderService {
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
-        for (ApTransDetailDTO apItem : request.getItems()) {
-            //validate credit - debit = 0
-            if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (apItem.getLocalAmount() != null) {
-                    debit = debit.add(apItem.getLocalAmount());
-                }
-            } else {
-                if (apItem.getLocalAmount() != null) {
-                    credit = credit.add(apItem.getLocalAmount());
+        if (request.getItems().size() > 0) {
+            for (ApTransDetailDTO apItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (apItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (apItem.getLocalAmount() != null) {
+                        debit = debit.add(apItem.getLocalAmount());
+                    }
+                } else {
+                    if (apItem.getLocalAmount() != null) {
+                        credit = credit.add(apItem.getLocalAmount());
+                    }
                 }
             }
+        } else {
+            throw new BusinessException(errorMessage("items-can-not-be-empty"));
         }
-//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
+
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
@@ -943,8 +955,76 @@ public class ApTransHeaderService {
         }
     }
 
+    private void validateTaxApTransDetailsFromPo(Long cid, String uid, CreateApTransHeaderDTO request) {
+        if (request.getApDocType() != null && request.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
+
+            var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
+
+            //remove account null in listTaxCoa
+            listTaxCoa.removeIf(x -> x.getPurchaseAccountId() == null);
+
+            Map<Long, List<TaxCoaDTO>> listTaxCoasMap = listTaxCoa.stream().collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
+
+            List<ApTransDetailDTO> details = request.getItems();
+
+            List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
+
+            Map<Long, TaxDTO> taxDTOMap = taxDTOs.stream()
+                    .collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
+
+            Map<Long, List<ApTransDetailDTO>> detailsGroupByTax = details.stream()
+                    .filter(apTransDetailDTO -> apTransDetailDTO.getTaxId() != null)
+                    .collect(Collectors.groupingBy(ApTransDetailDTO::getTaxId));
+
+            detailsGroupByTax.forEach((taxId, detailsOfTax) -> {
+
+                TaxDTO taxDTO = taxDTOMap.get(taxId);
+
+                var listByIsTax = detailsOfTax
+                        .stream()
+                        .filter(apTransDetailDTO -> isTaxAP(listTaxCoasMap, apTransDetailDTO.getAccountId(), taxDTO))
+                        .collect(Collectors.toList());
+
+                var listByIsNotTax = detailsOfTax
+                        .stream()
+                        .filter(apTransDetailDTO -> !isTaxAP(listTaxCoasMap, apTransDetailDTO.getAccountId(), taxDTO))
+                        .collect(Collectors.toList());
+
+                BigDecimal amountIsTax = listByIsTax.stream()
+                        .map(apTransDetailDTO -> apTransDetailDTO.getLocalAmount() != null ? apTransDetailDTO.getLocalAmount() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .setScale(0, RoundingMode.HALF_UP);
+
+                BigDecimal amountIsNotTax = listByIsNotTax.stream()
+                        .map(apTransDetailDTO -> apTransDetailDTO.getTaxAmount() != null ? apTransDetailDTO.getTaxAmount() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+                        .setScale(0, RoundingMode.HALF_UP);
+
+                if (!amountIsTax.equals(amountIsNotTax) || listByIsTax.isEmpty()) {
+                    throw new BusinessException("5000", "vat_amount_and_recorded_vat_amount_po_not_same", new Object[]{taxDTO.getTaxCode()});
+                }
+            });
+        }
+    }
+
+    private Boolean isTaxAP(Map<Long, List<TaxCoaDTO>> listTaxCoasMap, Long accountId, TaxDTO taxDTO) {
+        List<Long> accountPurchases =
+                listTaxCoasMap.containsKey(taxDTO.getId()) ?
+                        listTaxCoasMap.get(taxDTO.getId())
+                                .stream()
+                                .map(tax ->
+                                        taxDTO.getTaxType().equals(Constants.TAX_TYPE.input.v()) ?
+                                                tax.getPurchaseAccountId() :
+                                                taxDTO.getTaxType().equals(Constants.TAX_TYPE.output.v()) ?
+                                                        tax.getSaleAccountId() :
+                                                        tax.getContractorAccountId()
+                                )
+                                .collect(Collectors.toList())
+                        : new ArrayList<>();
+        return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
+    }
+
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
-//        validateTransactionSequence(cid, request);
 
         var result = new ArrayList<ApTransHeaderDTO>();
 
@@ -1038,10 +1118,12 @@ public class ApTransHeaderService {
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
-
+//
                 if (apTransHeader.getApDocType() != null) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoice.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_invoice.v());
+                    } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_invoice_po.v());
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())) {
                         transHeaderDTO.setFuncType(Constants.FUNC_TYPE.vendor_outgoing_payment.v());
                     } else if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())) {
@@ -1054,19 +1136,32 @@ public class ApTransHeaderService {
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
+
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
                     itemGL.setReferenceItemId(apToGlItem.getId());
-                    itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
-                    itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
+
+                    if (apToGlItem.getPurchaseOrderId() != null && apToGlItem.getPurchaseOrderItemId() != null) {
+                        PoPostingDTO poPostingDTO = new PoPostingDTO();
+                        poPostingDTO.setAccountId(itemGL.getAccountId());
+                        poPostingDTO.setPoHeaderId(apToGlItem.getPurchaseOrderId());
+                        poPostingDTO.setPoDetailId(apToGlItem.getPurchaseOrderItemId());
+                        poPostingDTO.setRecordType(apToGlItem.getRecordType());
+                        poPostingDTO.setSrcApp(Constants.MODULE_ID.AP.v());
+                        poPostingDTOS.add(poPostingDTO);
+                    }
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                erpInvService.poPosting(cid, uid, poPostingDTOS);
 
                 for (var apDetails : listApDetails) {
 
@@ -1226,6 +1321,28 @@ public class ApTransHeaderService {
                      **/
                 }
 
+                if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoicePo.v())) {
+                    List<PoIrHisDTO> poIrHisDTOList = new ArrayList<>();
+                    listApDetails.forEach(apTransDetails -> {
+                        if (apTransDetails.getPurchaseOrderId() != null) {
+                            PoIrHisDTO poIrHisDTO = new PoIrHisDTO();
+                            poIrHisDTO.setApDetailsId(apTransDetails.getId());
+                            poIrHisDTO.setPoDetailsId(apTransDetails.getPurchaseOrderItemId());
+                            poIrHisDTO.setPoHeaderId(apTransDetails.getPurchaseOrderId());
+                            poIrHisDTO.setApQuantity(apTransDetails.getQuantity() == null ? 0 : apTransDetails.getQuantity());
+                            poIrHisDTO.setApLocalAmount(apTransDetails.getLocalAmount() == null ? BigDecimal.ZERO : apTransDetails.getLocalAmount());
+                            poIrHisDTO.setApBaseAmount(apTransDetails.getBaseAmount() == null ? BigDecimal.ZERO : apTransDetails.getBaseAmount());
+                            poIrHisDTO.setTax(apTransDetails.getTaxId());
+                            poIrHisDTO.setApDocType(apTransHeader.getApDocType());
+                            poIrHisDTO.setRecordType(apTransDetails.getRecordType());
+                            poIrHisDTO.setCurrency(apTransHeader.getFromCurrencyId());
+                            poIrHisDTO.setTaxAmount(apTransDetails.getTaxAmount());
+                            poIrHisDTOList.add(poIrHisDTO);
+                        }
+                    });
+                    erpInvService.poHistoryFromAP(cid, uid, poIrHisDTOList);
+                }
+
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 for (var apDetails : listApDetails) {
@@ -1319,6 +1436,7 @@ public class ApTransHeaderService {
         types.add(Constants.AP_DOC_TYPE.downPayment.v());
         types.add(Constants.AP_DOC_TYPE.outGoingPayment.v());
         types.add(Constants.AP_DOC_TYPE.postWithClearing.v());
+        types.add(Constants.AP_DOC_TYPE.vendorInvoicePo.v());
 
         var vendorIdQuery = new ArrayList<Long>();
 
@@ -1377,7 +1495,7 @@ public class ApTransHeaderService {
                     apDoc.setBaseAmount(details.getBaseAmount());
                     apDoc.setLocalAmount(details.getLocalAmount());
                     apDoc.setDescription(details.getDescription());
-                    apDoc.setInvoiceId(invoice.getId());
+                    apDoc.setInvoiceId(details.getInvoiceId());
                     apDoc.setInvoiceNumber(invoice.getInvoiceNumber());
                     apDoc.setDueDate(details.getDueDate());
 
@@ -1419,6 +1537,7 @@ public class ApTransHeaderService {
             apVendorDTO.setContactName(vendorDTO.getContactName());
             apVendorDTO.setTaxCode(vendorDTO.getTaxCode());
             apVendorDTO.setContactPhone(vendorDTO.getContactPhone());
+            apVendorDTO.setContactEmail(vendorDTO.getEmail());
 
             apVendorDTOS.add(apVendorDTO);
         }
@@ -1545,95 +1664,314 @@ public class ApTransHeaderService {
             listAccountIds.add(Long.parseLong(account));
         }
 
-        var listAccountDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdInAndClearingStatus(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN);
+        var listDocument = repo.listByApReport(cid, listVendorIds, toDateFilter);
+
+        List<Long> transHeaderIds = listDocument.stream().map(ApTransHeader::getId).collect(Collectors.toList());
+
+        var listAccountDetails = apTransDetailsRepo.getDetailApAgedTrial(cid, listAccountIds, Constants.CONTRA_STATUS_OPEN, transHeaderIds);
 
         for (var accountDetail : listAccountDetails) {
             listIds.add(accountDetail.getApTransHeaderId());
         }
 
-        var listDocument = repo.listByApReport(cid, listVendorIds, listIds, toDateFilter);
+        Map<Long, ApTransHeader> listDocumentMap = listDocument.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+
+        List<Long> invoiceIds = listAccountDetails.stream().map(ApTransDetails::getInvoiceId).filter(Objects::nonNull).collect(Collectors.toList());
+
+        List<Invoice> invoices = invoiceRepo.findByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, invoiceIds);
+
+        List<Long> apTransHeaderIds = invoices.stream().map(Invoice::getTransHeaderId).filter(Objects::nonNull).collect(Collectors.toList());
+
+        var apTransHeader = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, apTransHeaderIds);
+
+        Map<Long, ApTransHeader> apTransHeaderMap = apTransHeader.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
+
+        Map<Long, Invoice> invoiceMap = invoices.stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
+
+        //
+        Map<Long, List<ApTransDetails>> detailNonDebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> apTransDetails.getInvoiceId() != null
+                                && apTransDetails.getDueDate() == null
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailInDueDebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> apTransDetails.getInvoiceId() != null
+                                && apTransDetails.getDueDate() != null
+                                && diffDay(apTransDetails.getDueDate(), toDate) < 0
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailDueDebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> apTransDetails.getInvoiceId() != null
+                                && apTransDetails.getDueDate() != null
+                                && diffDay(apTransDetails.getDueDate(), toDate) == 0
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailInDue1_30DebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> {
+                            int diffDay = diffDay(apTransDetails.getDueDate(), toDate);
+                            return apTransDetails.getInvoiceId() != null
+                                    && apTransDetails.getDueDate() != null
+                                    && diffDay > 0 && diffDay <= 30;
+                        }
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailInDue31_60DebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> {
+                            int diffDay = diffDay(apTransDetails.getDueDate(), toDate);
+                            return apTransDetails.getInvoiceId() != null
+                                    && apTransDetails.getDueDate() != null
+                                    && diffDay > 30 && diffDay <= 60;
+                        }
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
+        Map<Long, List<ApTransDetails>> detailOver60DebitMapInvoice = listAccountDetails.stream()
+                .filter(
+                        apTransDetails -> {
+                            int diffDay = diffDay(apTransDetails.getDueDate(), toDate);
+                            return apTransDetails.getInvoiceId() != null
+                                    && apTransDetails.getDueDate() != null
+                                    && diffDay >= 61;
+                        }
+                )
+                .collect(Collectors.groupingBy(ApTransDetails::getInvoiceId));
+
 
         for (var accountDetails : listAccountDetails) {
-            var document = listDocument.stream().filter(x -> x.getId().equals(accountDetails.getApTransHeaderId())).findFirst().orElse(null);
+            var document = listDocumentMap.get(accountDetails.getApTransHeaderId());
 
             if (document != null) {
-                var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
-                if (duplicateResult != null) {
-//                    break;
+                var resultLine = new ApAgedTrialBalanceReportDTO();
+
+                resultLine.setInDueDate(accountDetails.getDueDate());
+
+                if (document.getPrintFormatNumber() != null)
+                    resultLine.setDocumentNumber(document.getPrintFormatNumber());
+                else resultLine.setDocumentNumber("");
+
+                if (accountDetails.getInvoiceId() == null) {
+                    resultLine.setBillingDate(document.getDocDate());
+                    resultLine.setDescription(document.getDescription());
                 } else {
-                    var nonDueAmount = BigDecimal.ZERO;
-                    var totalDebitAmount = BigDecimal.ZERO;
-                    var beforeDue1_30Amount = BigDecimal.ZERO;
-                    var beforeDue31_60Amount = BigDecimal.ZERO;
-                    var beforeDueOver60Amount = BigDecimal.ZERO;
-                    var beforeDueTotalAmount = BigDecimal.ZERO;
-                    var overDue1_30Amount = BigDecimal.ZERO;
-                    var overDue31_60Amount = BigDecimal.ZERO;
-                    var overDueOver60Amount = BigDecimal.ZERO;
-                    var overDueTotalAmount = BigDecimal.ZERO;
+                    Invoice invoice = invoiceMap.get(accountDetails.getInvoiceId());
 
-                    var resultLine = new ApAgedTrialBalanceReportDTO();
+                    if (invoice != null) {
+                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
 
-                    var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
-
-                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
-
-                    for (var documentDetail : documentDetails) {
-
-                        //subtract Date
-                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-                        var diffDays = 0;
-                        if (documentDetail.getDueDate() != null) {
-                            Date dueDateCompare = sdformat.parse(sdformat.format(documentDetail.getDueDate()));
-                            Date toDateCompare = sdformat.parse(sdformat.format(toDate));
-                            var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
-                            diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
-                        }
-
-                        if (documentDetail.getDueDate() == null) {
-                            nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 0 && diffDays <= 30) {
-                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 31 && diffDays <= 60) {
-                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays >= 61) {
-                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays <= -1 && diffDays >= -30) {
-                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays <= -31 && diffDays >= -60) {
-                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getLocalAmount());
-                        } else if (diffDays <= -61) {
-                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getLocalAmount());
+                        ApTransHeader apTransHeaderInvoice = apTransHeaderMap.get(invoice.getTransHeaderId());
+                        if (apTransHeaderInvoice != null) {
+                            resultLine.setBillingDate(apTransHeaderInvoice.getDocDate());
+                            resultLine.setDescription(apTransHeaderInvoice.getDescription());
                         }
                     }
-
-                    beforeDueTotalAmount = beforeDue1_30Amount.add(beforeDue31_60Amount).add(beforeDueOver60Amount);
-                    overDueTotalAmount = overDue1_30Amount.add(overDue31_60Amount).add(overDueOver60Amount);
-                    totalDebitAmount = nonDueAmount.add(beforeDueTotalAmount).add(overDueTotalAmount);
-
-                    resultLine.setPostingDate(document.getPostingDate());
-                    resultLine.setDocumentNumber(document.getDocumentNumber());
-                    resultLine.setBillingDate(document.getDocDate());
-                    resultLine.setInvoiceNumber(invoice.get().getInvoiceNumber());
-                    resultLine.setDescription(document.getDescription());
-                    resultLine.setVendorId(document.getVendorId());
-                    resultLine.setAccountId(accountDetails.getAccountId());
-                    resultLine.setNonDueAmount(nonDueAmount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setTotalDebitAmount(totalDebitAmount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDue1_30Amount(overDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDue31_60Amount(overDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDueOver60Amount(overDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
-                    resultLine.setOverDueTotalAmount(overDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
-                    result.add(resultLine);
                 }
+
+                BigDecimal nonDueAmount = BigDecimal.ZERO;
+
+                int diffDay = diffDay(accountDetails.getDueDate(), toDate);
+
+                if (accountDetails.getDueDate() == null) {
+                    // không có hạn nợ
+                    resultLine.setNonDueAmount(accountDetails.getLocalAmount().negate());
+                    if (diffDay < 0) {
+                        resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                    }
+
+                    // tổng nợ
+                    BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount());
+
+                    resultLine.setTotalDebitAmount(totalDebit);
+
+                } else {
+                    if (accountDetails.getInvoiceId() != null) {
+
+                        nonDueAmount = dueAmount(detailNonDebitMapInvoice, accountDetails.getInvoiceId());
+
+                        // nợ trong hạn
+                        BigDecimal inDueDebit = dueAmount(detailInDueDebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setInDueAmount(inDueDebit.negate());
+
+                        // nợ đến hạn
+                        BigDecimal dueDebit = dueAmount(detailDueDebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setDueAmount(dueDebit.negate());
+
+                        // nợ quá 1-30 ngày
+                        BigDecimal in1_30Debit = dueAmount(detailInDue1_30DebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setBeforeDue1_30Amount(in1_30Debit.negate());
+
+                        // nợ quá 31-60 ngày
+
+                        BigDecimal in31_60Debit = dueAmount(detailInDue31_60DebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setBeforeDue31_60Amount(in31_60Debit.negate());
+
+                        // nợ quá 61 ngày
+
+                        BigDecimal over60Debit = dueAmount(detailOver60DebitMapInvoice, accountDetails.getInvoiceId());
+
+                        resultLine.setBeforeDueOver60Amount(over60Debit.negate());
+
+                        // tổng nợ quá hạn
+
+                        BigDecimal totalDebitDue = in1_30Debit.negate().add(in31_60Debit.negate()).add(over60Debit.negate());
+
+                        resultLine.setTotalDebitDueAmount(totalDebitDue);
+
+                        // tổng nợ
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
+
+                        resultLine.setTotalDebitAmount(totalDebit);
+
+                    } else {
+                        resultLine.setNonDueAmount(BigDecimal.ZERO);
+
+                        if (diffDay < 0) {
+                            resultLine.setInDueAmount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay == 0) {
+                            resultLine.setDueAmount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 0 && diffDay <= 30) {
+                            resultLine.setBeforeDue1_30Amount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 30 && diffDay <= 60) {
+                            resultLine.setBeforeDue31_60Amount(accountDetails.getLocalAmount().negate());
+                        } else if (diffDay > 60) {
+                            resultLine.setBeforeDueOver60Amount(accountDetails.getLocalAmount().negate());
+                        }
+
+                        BigDecimal totalDebitDue = resultLine.getBeforeDue1_30Amount().add(resultLine.getBeforeDue31_60Amount()).add(resultLine.getBeforeDueOver60Amount());
+
+                        resultLine.setTotalDebitDueAmount(totalDebitDue);
+
+                        // tổng nợ
+                        BigDecimal totalDebit = resultLine.getNonDueAmount().add(resultLine.getInDueAmount()).add(resultLine.getDueAmount()).add(totalDebitDue);
+
+                        resultLine.setTotalDebitAmount(totalDebit);
+                    }
+                }
+
+                resultLine.setDueDay(diffDay);
+
+                resultLine.setVendorId(document.getVendorId());
+                resultLine.setAccountId(accountDetails.getAccountId());
+                resultLine.setPostingDate(document.getPostingDate());
+                resultLine.setInvoiceId(accountDetails.getInvoiceId());
+
+                if (resultLine.getInvoiceId() != null) {
+                    AtomicReference<Boolean> duplicate = new AtomicReference<>(false);
+                    result.stream().forEach(r -> {
+                        if (r.getInvoiceId() != null && r.getInvoiceId().equals(resultLine.getInvoiceId())) {
+                            duplicate.set(true);
+
+                            if(accountDetails.getDueDate() == null) {
+                                r.setTotalDebitAmount(resultLine.getTotalDebitAmount().add(r.getTotalDebitAmount()));
+                                r.setTotalDebitDueAmount(resultLine.getTotalDebitDueAmount().add(r.getTotalDebitDueAmount()));
+                                r.setBeforeDueOver60Amount(resultLine.getBeforeDueOver60Amount().add(r.getBeforeDueOver60Amount()));
+                                r.setBeforeDue1_30Amount(resultLine.getBeforeDue1_30Amount().add(r.getBeforeDue1_30Amount()));
+                                r.setBeforeDue31_60Amount(resultLine.getBeforeDue31_60Amount().add(r.getBeforeDue31_60Amount()));
+                                r.setDueAmount(resultLine.getDueAmount().add(r.getDueAmount()));
+                                r.setInDueAmount(resultLine.getInDueAmount().add(r.getInDueAmount()));
+                                r.setNonDueAmount(resultLine.getNonDueAmount().add(r.getNonDueAmount()));
+                            }
+                        }
+                    });
+
+                    if (!duplicate.get())
+                        result.add(resultLine);
+                } else
+                    result.add(resultLine);
+
             }
+
+
+//            if (document != null) {
+//                var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
+//                if (duplicateResult != null) {
+////                    break;
+//                } else {
+//                    var nonDueAmount = BigDecimal.ZERO;
+//                    var totalDebitAmount = BigDecimal.ZERO;
+//                    var beforeDue1_30Amount = BigDecimal.ZERO;
+//                    var beforeDue31_60Amount = BigDecimal.ZERO;
+//                    var beforeDueOver60Amount = BigDecimal.ZERO;
+//                    var beforeDueTotalAmount = BigDecimal.ZERO;
+//                    var overDue1_30Amount = BigDecimal.ZERO;
+//                    var overDue31_60Amount = BigDecimal.ZERO;
+//                    var overDueOver60Amount = BigDecimal.ZERO;
+//                    var overDueTotalAmount = BigDecimal.ZERO;
+//
+//                    var resultLine = new ApAgedTrialBalanceReportDTO();
+//
+//                    var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
+//
+//                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
+//
+//                    for (var documentDetail : documentDetails) {
+//
+//                        //subtract Date
+//                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+//                        var diffDays = 0;
+//                        if (documentDetail.getDueDate() != null) {
+//                            Date dueDateCompare = sdformat.parse(sdformat.format(documentDetail.getDueDate()));
+//                            Date toDateCompare = sdformat.parse(sdformat.format(toDate));
+//                            var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
+//                            diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
+//                        }
+//
+//                        if (documentDetail.getDueDate() == null) {
+//                            nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays >= 0 && diffDays <= 30) {
+//                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays >= 31 && diffDays <= 60) {
+//                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays >= 61) {
+//                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays <= -1 && diffDays >= -30) {
+//                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays <= -31 && diffDays >= -60) {
+//                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getLocalAmount());
+//                        } else if (diffDays <= -61) {
+//                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getLocalAmount());
+//                        }
+//                    }
+//
+//                    beforeDueTotalAmount = beforeDue1_30Amount.add(beforeDue31_60Amount).add(beforeDueOver60Amount);
+//                    overDueTotalAmount = overDue1_30Amount.add(overDue31_60Amount).add(overDueOver60Amount);
+//                    totalDebitAmount = nonDueAmount.add(beforeDueTotalAmount).add(overDueTotalAmount);
+//
+//                    resultLine.setPostingDate(document.getPostingDate());
+//                    resultLine.setDocumentNumber(document.getDocumentNumber());
+//                    resultLine.setBillingDate(document.getDocDate());
+//                    resultLine.setInvoiceNumber(invoice.get().getInvoiceNumber());
+//                    resultLine.setDescription(document.getDescription());
+//                    resultLine.setVendorId(document.getVendorId());
+//                    resultLine.setAccountId(accountDetails.getAccountId());
+//                    resultLine.setNonDueAmount(nonDueAmount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setTotalDebitAmount(totalDebitAmount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDue1_30Amount(overDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDue31_60Amount(overDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDueOver60Amount(overDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
+//                    resultLine.setOverDueTotalAmount(overDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
+//                    result.add(resultLine);
+//                }
+//            }
         }
 
-        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate));
+        result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber));
         //sum total by CompanyId
         var _atNewCompanyId = 0L;
         var resultLineTotal = new ApAgedTrialBalanceReportDTO();
@@ -1642,7 +1980,7 @@ public class ApTransHeaderService {
         resultTotal.addAll(result);
 
         for (var item : resultTotal) {
-            if (item.getVendorId().compareTo(_atNewCompanyId) != 0) {
+            if (item.getVendorId().compareTo(_atNewCompanyId) != 0 && item.getVendorId().compareTo(_atNewCompanyId) != 0) {
                 if (_atNewCompanyId != 0L) {
                     result.add(resultLineTotal);
                     resultLineTotal = new ApAgedTrialBalanceReportDTO();
@@ -1651,16 +1989,15 @@ public class ApTransHeaderService {
             }
             resultLineTotal.setVendorId(item.getVendorId());
             resultLineTotal.setDocumentNumber("Total");
+            resultLineTotal.setDueAmount(resultLineTotal.getDueAmount().add(item.getDueAmount()));
             resultLineTotal.setNonDueAmount(resultLineTotal.getNonDueAmount().add(item.getNonDueAmount()));
+            resultLineTotal.setInDueAmount(resultLineTotal.getInDueAmount().add(item.getInDueAmount()));
             resultLineTotal.setTotalDebitAmount(resultLineTotal.getTotalDebitAmount().add(item.getTotalDebitAmount()));
+            resultLineTotal.setTotalDebitDueAmount(resultLineTotal.getTotalDebitDueAmount().add(item.getTotalDebitDueAmount()));
             resultLineTotal.setBeforeDue1_30Amount(resultLineTotal.getBeforeDue1_30Amount().add(item.getBeforeDue1_30Amount()));
             resultLineTotal.setBeforeDue31_60Amount(resultLineTotal.getBeforeDue31_60Amount().add(item.getBeforeDue31_60Amount()));
+            resultLineTotal.setDueDay(resultLineTotal.getDueDay() + item.getDueDay());
             resultLineTotal.setBeforeDueOver60Amount(resultLineTotal.getBeforeDueOver60Amount().add(item.getBeforeDueOver60Amount()));
-            resultLineTotal.setBeforeDueTotalAmount(resultLineTotal.getBeforeDueTotalAmount().add(item.getBeforeDueTotalAmount()));
-            resultLineTotal.setOverDue1_30Amount(resultLineTotal.getOverDue1_30Amount().add(item.getOverDue1_30Amount()));
-            resultLineTotal.setOverDue31_60Amount(resultLineTotal.getOverDue31_60Amount().add(item.getOverDue31_60Amount()));
-            resultLineTotal.setOverDueOver60Amount(resultLineTotal.getOverDueOver60Amount().add(item.getOverDueOver60Amount()));
-            resultLineTotal.setOverDueTotalAmount(resultLineTotal.getOverDueTotalAmount().add(item.getOverDueTotalAmount()));
         }
         if (resultLineTotal.getVendorId() != null) {
             result.add(resultLineTotal);
@@ -1668,18 +2005,53 @@ public class ApTransHeaderService {
         return result;
     }
 
+    private BigDecimal dueAmount(Map<Long, List<ApTransDetails>> debitAmount, Long invoiceId) {
+        List<ApTransDetails> apTransDetailDebit = debitAmount.get(invoiceId);
+
+        BigDecimal nonDueAmount = BigDecimal.ZERO;
+
+        if (apTransDetailDebit != null && !apTransDetailDebit.isEmpty()) {
+            nonDueAmount = apTransDetailDebit.stream()
+                    .map(ApTransDetails::getLocalAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        return nonDueAmount;
+    }
+
+    private int diffDay(Date dueDate, Date toDate) {
+        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
+        var diffDays = 0;
+        if (dueDate != null) {
+            try {
+                Date dueDateCompare = null;
+                dueDateCompare = sdformat.parse(sdformat.format(dueDate));
+                Date toDateCompare = sdformat.parse(sdformat.format(toDate));
+                var diffTimes = toDateCompare.getTime() - dueDateCompare.getTime();
+                diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
+            } catch (ParseException e) {
+                throw new BusinessException(e);
+            }
+        }
+        return diffDays;
+    }
+
     public List<ListOfInvoiceDocumentsReportDTO> listOfInvoiceDocumentsReport(Long cid, String uid, Date fromDate, Date toDate) {
+
+        var company = erpMdModuleService.listCompanyInfo(cid, uid);
 
         var result = new ArrayList<ListOfInvoiceDocumentsReportDTO>();
 
         var listVendor = erpMdModuleService.listVendor(cid, uid);
 
-        var listAccount = erpMdModuleService.listAccountIds(cid, uid, "1");
+        var listAccount = erpMdModuleService.getAllAccountByCid(cid);
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
         //remove account null in listTaxCoa
         listTaxCoa.removeIf(x -> x.getPurchaseAccountId() == null);
+
+        Map<Long, List<TaxCoaDTO>> listTaxCoasMap = listTaxCoa.stream().collect(Collectors.groupingBy(TaxCoaDTO::getTaxId));
 
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
@@ -1693,69 +2065,168 @@ public class ApTransHeaderService {
             listTaxCategory.add(taxCategory);
         }
 
-        var listDocument = repo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
+        List<Long> srcApp = List.of(Constants.MODULE_ID.GL.v(), Constants.MODULE_ID.AP.v());
+        var listDocumentInvoice = invoiceRepo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory, srcApp);
 
-        if (listDocument.size() == 0) {
+        if (listDocumentInvoice.size() == 0) {
             throw new BusinessException(errorMessage("no_data_in_period"));
         }
 
-        for (var taxCategory : listTaxCategory) {
+        List<Long> tranHeaderIdOfAP = listDocumentInvoice
+                .stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.AP.v()))
+                .map(Invoice::getTransHeaderId)
+                .collect(Collectors.toList());
+        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfAP);
+        Map<Long, ApTransHeader> apTransHeaderMap = apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
-            var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
-            //sort listDocumentReport by invoiceDate then invoiceNumber
-            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
+        List<ApTransDetails> apTransDetailsList = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(cid, tranHeaderIdOfAP, Constants.ENTITY_ACTIVE);
+        Map<Long, List<ApTransDetails>> apTransDetailsListMap = apTransDetailsList.stream().collect(Collectors.groupingBy(ApTransDetails::getApTransHeaderId));
+
+
+        List<Long> tranHeaderIdOfGL = listDocumentInvoice
+                .stream().filter(l -> l.getSrcApp().equals(Constants.MODULE_ID.GL.v()))
+                .map(Invoice::getTransHeaderId)
+                .collect(Collectors.toList());
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, tranHeaderIdOfGL);
+        Map<Long, GlTransHeader> glTransHeaderMap = glTransHeaders.stream().collect(Collectors.toMap(GlTransHeader::getId, Function.identity()));
+
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdInAndStatus(cid, tranHeaderIdOfGL, Constants.ENTITY_ACTIVE);
+        Map<Long, List<GlTransDetails>> glTransDetailsListMap = glTransDetailsList.stream().collect(Collectors.groupingBy(GlTransDetails::getGlTransHeaderId));
+
+        for (var taxCategory : listTaxCategory) {
+            var listInvoice = new ArrayList<ListOfInvoiceDocumentsReportDTO>();
+            var listDocumentReport = listDocumentInvoice.stream().filter(x -> x.getTaxCategory().equals(taxCategory)).collect(Collectors.toList());
+
             var level = 0;
             var sumRevenueAmount = BigDecimal.ZERO;
-
             var sumGTGTAmount = BigDecimal.ZERO;
 
-            for (var document : listDocumentReport) {
+            for (Invoice invoice : listDocumentInvoice) {
 
-                var vendor = listVendor.stream().filter(x -> x.getId().equals(document.get("vendorId"))).findFirst();
-
-                Long apTransHeaderId = Long.parseLong(document.get("apTransHeaderId").toString());
-
-                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+                if (!invoice.getTaxCategory().equals(taxCategory)) {
+                    continue;
+                }
 
                 var resultLine = new ListOfInvoiceDocumentsReportDTO();
+                if (invoice.getSrcApp().equals(Constants.MODULE_ID.GL.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
+                    GlTransHeader glTransHeader = glTransHeaderMap.get(invoice.getTransHeaderId());
+                    if (glTransHeader != null && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                        var listDetails = glTransDetailsListMap.get(invoice.getTransHeaderId());
+                        level++;
+                        resultLine.setLevel(level);
+                        resultLine.setTransHeaderId(glTransHeader.getId());
+                        resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
+                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
+                        resultLine.setInvoiceDate(glTransHeader.getDocDate());
 
-                level++;
-                resultLine.setLevel(level);
-                resultLine.setApTransHeaderId(apTransHeaderId);
-                resultLine.setDocumentNumber(document.get("documentNumber").toString());
-                if (document.get("invoiceNumber") != null) {
-                    resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
-                }
-                resultLine.setInvoiceDate((Date) document.get("invoiceDate"));
-                resultLine.setVendorId(Long.parseLong(document.get("vendorId").toString()));
-                resultLine.setSalesPersonName(vendor.get().getVendorName());
-                resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
-                if (document.get("noted") != null) {
-                    resultLine.setNoted(document.get("noted").toString());
-                }
-                resultLine.setTaxCategoryId(Integer.parseInt(document.get("taxCategoryId").toString()));
+                        if (invoice.getPartnerIssueId() != null) {
+                            var vendor = listVendor.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
+                            resultLine.setVendorId(invoice.getPartnerIssueId());
+                            resultLine.setSalesPersonName(vendor.get().getVendorName());
+                            resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                        }
 
-                for (var itemDetail : listDetails) {
-                    var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
-                    if (revenueAccount.isPresent()) {
-                        resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().add(itemDetail.getLocalAmount()));
-                        sumRevenueAmount = sumRevenueAmount.add(itemDetail.getLocalAmount());
+                        resultLine.setTaxCategoryId(invoice.getTaxCategory());
+
+                        BigDecimal revenueNonTax = BigDecimal.ZERO;
+                        BigDecimal gtgtHaveDeduct = BigDecimal.ZERO;
+                        for (var itemDetail : listDetails) {
+                            var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+                            if (!revenueAccount.isPresent() || itemDetail.getTaxId() == null) {
+                                continue;
+                            }
+
+                            Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
+                            BigDecimal localAmount = itemDetail.getLocalAmount();
+
+                            if (!isTax && itemDetail.getTaxId() != null) {
+                                revenueNonTax = revenueNonTax.add(localAmount);
+                                sumRevenueAmount = sumRevenueAmount.add(localAmount);
+                            }
+
+                            if (isTax && itemDetail.getTaxId() != null) {
+                                gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                                sumGTGTAmount = sumGTGTAmount.add(localAmount);
+                            }
+                        }
+
+                        resultLine.setRevenueNonTax(revenueNonTax);
+                        resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+
+                        listInvoice.add(resultLine);
                     }
+                } else if (invoice.getSrcApp().equals(Constants.MODULE_ID.AP.v()) && invoice.getTransHeaderId() != null && invoice.getTaxType().equals(Constants.TAX_TYPE.input.v())) {
+                    ApTransHeader apTransHeader = apTransHeaderMap.get(invoice.getTransHeaderId());
+                    if (apTransHeader != null && apTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !apTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
+                        var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
-                    var taxAccount = listTaxCoa.stream().filter(x -> x.getPurchaseAccountId().equals(itemDetail.getAccountId())).findFirst();
-                    if (taxAccount.isPresent()) {
-                        resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().add(itemDetail.getLocalAmount()));
-                        sumGTGTAmount = sumGTGTAmount.add(itemDetail.getLocalAmount());
+                        level++;
+                        resultLine.setLevel(level);
+                        resultLine.setTransHeaderId(apTransHeader.getId());
+                        resultLine.setDocumentNumber(apTransHeader.getDocumentNumber());
+                        resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
+                        resultLine.setInvoiceDate(apTransHeader.getDocDate());
+
+                        if (invoice.getPartnerIssueId() != null) {
+                            var vendor = listVendor.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
+                            resultLine.setVendorId(invoice.getPartnerIssueId());
+                            resultLine.setSalesPersonName(vendor.get().getVendorName());
+                            resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                        } else if (apTransHeader.getVendorId() != null) {
+                            var vendor = listVendor.stream().filter(x -> x.getId().equals(apTransHeader.getVendorId())).findFirst();
+                            resultLine.setVendorId(apTransHeader.getVendorId());
+                            resultLine.setSalesPersonName(vendor.get().getVendorName());
+                            resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+                        }
+                        resultLine.setTaxCategoryId(invoice.getTaxCategory());
+
+                        BigDecimal revenueNonTax = BigDecimal.ZERO;
+                        BigDecimal gtgtHaveDeduct = BigDecimal.ZERO;
+                        for (var itemDetail : listDetails) {
+                            var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+                            if (!revenueAccount.isPresent()) {
+                                continue;
+                            }
+
+                            Boolean isTax = isTax(listTaxCoasMap, itemDetail.getTaxId(), itemDetail.getAccountId());
+                            BigDecimal localAmount = itemDetail.getLocalAmount();
+
+                            if (itemDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                                if (localAmount.compareTo(BigDecimal.ZERO) > 0)
+                                    localAmount = BigDecimal.ZERO.subtract(localAmount);
+                            } else {
+                                if (localAmount.compareTo(BigDecimal.ZERO) < 0)
+                                    localAmount = BigDecimal.ZERO.subtract(localAmount);
+                            }
+
+                            if (!isTax && itemDetail.getTaxId() != null) {
+                                revenueNonTax = revenueNonTax.add(localAmount);
+                                sumRevenueAmount = sumRevenueAmount.add(localAmount);
+                            }
+                            if (isTax && itemDetail.getTaxId() != null) {
+                                gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                                sumGTGTAmount = sumGTGTAmount.add(localAmount);
+                            }
+                        }
+                        resultLine.setRevenueNonTax(revenueNonTax);
+                        resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
+
+                        listInvoice.add(resultLine);
                     }
                 }
-
-                result.add(resultLine);
             }
 
             if (listDocumentReport.size() == 0) {
                 ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
                 resultLine.setTaxCategoryId(taxCategory);
-                result.add(resultLine);
+                listInvoice.add(resultLine);
+            } else listInvoice.sort(Comparator.comparing(ListOfInvoiceDocumentsReportDTO::getInvoiceDate));
+
+
+            level = 0;
+            for (var resultLine : listInvoice) {
+                level++;
+                resultLine.setLevel(level);
             }
 
             ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
@@ -1763,10 +2234,429 @@ public class ApTransHeaderService {
             resultLine.setRevenueNonTax(sumRevenueAmount);
             resultLine.setGtgtHaveDeducted(sumGTGTAmount);
             resultLine.setTaxCategoryId(taxCategory);
-            result.add(resultLine);
+
+            listInvoice.add(resultLine);
+            result.addAll(listInvoice);
         }
 
+
+//        var listDocument = repo.listByApListOfDocumentReport(cid, fromDate, toDate, listTaxCategory);
+//
+//        if (listDocument.size() == 0) {
+//            throw new BusinessException(errorMessage("no_data_in_period"));
+//        }
+//
+//        for (var taxCategory : listTaxCategory) {
+//
+//            var listDocumentReport = listDocument.stream().filter(x -> x.get("taxCategoryId").equals(taxCategory)).collect(Collectors.toList());
+//            //sort listDocumentReport by invoiceDate then invoiceNumber
+//            listDocumentReport.sort(Comparator.comparing(x -> x.get("invoiceDate").toString()));
+//            var level = 0;
+//            var sumRevenueAmount = BigDecimal.ZERO;
+//
+//            var sumGTGTAmount = BigDecimal.ZERO;
+//
+//            for (var document : listDocumentReport) {
+//
+//                var vendor = listVendor.stream().filter(x -> x.getId().equals(document.get("vendorId"))).findFirst();
+//
+//                Long apTransHeaderId = Long.parseLong(document.get("apTransHeaderId").toString());
+//
+//                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+//
+//                var resultLine = new ListOfInvoiceDocumentsReportDTO();
+//
+//                level++;
+//                resultLine.setLevel(level);
+//                resultLine.setApTransHeaderId(apTransHeaderId);
+//                resultLine.setDocumentNumber(document.get("documentNumber").toString());
+//                if (document.get("invoiceNumber") != null) {
+//                    resultLine.setInvoiceNumber(document.get("invoiceNumber").toString());
+//                }
+//                resultLine.setInvoiceDate((Date) document.get("invoiceDate"));
+//                resultLine.setVendorId(Long.parseLong(document.get("vendorId").toString()));
+//                resultLine.setSalesPersonName(vendor.get().getVendorName());
+//                resultLine.setSalesPersonTaxCode(vendor.get().getTaxCode());
+//                if (document.get("noted") != null) {
+//                    resultLine.setNoted(document.get("noted").toString());
+//                }
+//                resultLine.setTaxCategoryId(Integer.parseInt(document.get("taxCategoryId").toString()));
+//
+//                for (var itemDetail : listDetails) {
+//                    var revenueAccount = listAccount.stream().filter(x -> x.getId().equals(itemDetail.getAccountId())).findFirst();
+//                    if (revenueAccount.isPresent()) {
+//                        resultLine.setRevenueNonTax(resultLine.getRevenueNonTax().add(itemDetail.getLocalAmount()));
+//                        sumRevenueAmount = sumRevenueAmount.add(itemDetail.getLocalAmount());
+//                    }
+//
+//                    var taxAccount = listTaxCoa.stream().filter(x -> x.getPurchaseAccountId().equals(itemDetail.getAccountId())).findFirst();
+//                    if (taxAccount.isPresent()) {
+//                        resultLine.setGtgtHaveDeducted(resultLine.getGtgtHaveDeducted().add(itemDetail.getLocalAmount()));
+//                        sumGTGTAmount = sumGTGTAmount.add(itemDetail.getLocalAmount());
+//                    }
+//                }
+//
+//                result.add(resultLine);
+//            }
+//
+//            if (listDocumentReport.size() == 0) {
+//                ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
+//                resultLine.setTaxCategoryId(taxCategory);
+//                result.add(resultLine);
+//            }
+//
+//            ListOfInvoiceDocumentsReportDTO resultLine = new ListOfInvoiceDocumentsReportDTO();
+//            resultLine.setLevel(0);
+//            resultLine.setRevenueNonTax(sumRevenueAmount);
+//            resultLine.setGtgtHaveDeducted(sumGTGTAmount);
+//            resultLine.setTaxCategoryId(taxCategory);
+//            result.add(resultLine);
+//        }
+
         return result;
+    }
+
+    private Boolean isTax(Map<Long, List<TaxCoaDTO>> listTaxCoasMap, Long taxId, Long accountId) {
+        List<Long> accountPurchases =
+                listTaxCoasMap.containsKey(taxId) ?
+                        listTaxCoasMap.get(taxId)
+                                .stream()
+                                .map(TaxCoaDTO::getPurchaseAccountId).collect(Collectors.toList())
+                        : new ArrayList<>();
+        return !accountPurchases.isEmpty() && accountPurchases.contains(accountId);
+    }
+
+    public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
+        var response = new ArrayList<ApTrialBalanceDetailReportDTO>();
+
+        Date toDateFilter = toDate;
+
+        var listVendorIds = new ArrayList<Long>();
+        var listVendorIdsTemp = new HashSet<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listAccountIdsTemp = new HashSet<Long>();
+        var listPeriodIds = new ArrayList<Long>();
+        var listBetweenPeriodIds = new ArrayList<Long>();
+        var listBetweenFiscalYearIds = new ArrayList<Long>();
+
+        if (toDateFilter != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDateFilter);
+            c.add(Calendar.DATE, 1);
+            toDateFilter = c.getTime();
+        }
+
+        for (String customer : vendorIds.split(",")) {
+            listVendorIds.add(Long.parseLong(customer));
+        }
+
+        for (String account : accountIds.split(",")) {
+            listAccountIds.add(Long.parseLong(account));
+        }
+
+        var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
+
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
+
+        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
+
+        var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+        listAllPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        //sort Date desc in array
+        listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
+        }
+
+        if (fromPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(fromPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(fromPeriodDTO.getFiscalYearId());
+        }
+
+        for (var periodBetween : betweenPeriodDTO) {
+            listBetweenPeriodIds.add(periodBetween.getId());
+            listBetweenFiscalYearIds.add(periodBetween.getFiscalYearId());
+        }
+        if (toPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(toPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
+        }
+
+        var listAccVenHistoryBefore = accountVendorHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
+
+        var listVendor = erpMdModuleService.listVendor(cid, uid);
+
+        if (vendorIdSelected.compareTo(0L) != 0) {
+            listVendorIdsTemp.add(vendorIdSelected);
+        } else if (listAccVenHistoryBefore.size() > 0) {
+            listVendorIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getVendorId).collect(Collectors.toList()));
+        } else if (listVendorIds.size() > 0 && listVendorIds.get(0) != 0) {
+            listVendorIdsTemp.addAll(listVendorIds);
+        } else {
+            listVendorIdsTemp.addAll(listVendor.stream().map(VendorDTO::getId).collect(Collectors.toList()));
+        }
+
+        if (listAccVenHistoryBefore.size() > 0) {
+            listAccountIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getAccountId).collect(Collectors.toList()));
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
+        }
+
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+
+
+        Set<Long> referenceItemIds = new HashSet<>();
+
+        for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
+            referenceItemIds.add(offSettingItemReportAp.getReferenceCreditId());
+            referenceItemIds.add(offSettingItemReportAp.getReferenceDebitId());
+        }
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceItemIds), Constants.ENTITY_ACTIVE);
+        Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds);
+
+        Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getReferenceItemId, Function.identity()));
+
+        Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
+
+        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                fromPeriodDTO.getId(),
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+                .stream()
+                .collect(
+                        Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
+                                Function.identity())
+                );
+
+        // lấy các kỳ khác
+        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                listPeriodIds,
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+                .stream()
+                .collect(
+                        Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
+                );
+
+        for (var accountLine : listAccountIdsTemp) {
+            List<OffSettingItemReportAp> offSettingItemReportAps = listReportGroupAccountId.get(accountLine);
+            var result = new ArrayList<ApTrialBalanceDetailReportDTO>();
+
+
+            ApTrialBalanceDetailReportDTO resultLine = new ApTrialBalanceDetailReportDTO();
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+
+            for (var vendorLine : listVendorIdsTemp) {
+                var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
+                var lineFromAccountVendorHistory = new AccountVendorHistory();
+
+                var sumAmount = BigDecimal.ZERO;
+
+                if (!lineFromAccountVendorMap.containsKey(key)) {
+                    if (lineFromAccountVendorOthersMap.containsKey(key)) {
+                        List<AccountVendorHistory> accountHistories = lineFromAccountVendorOthersMap.get(key);
+
+                        if (accountHistories != null && !accountHistories.isEmpty()) {
+                            Comparator<AccountVendorHistory> comParseAccount = (f1, f2) -> {
+                                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                                return (periodDTO1 != null && periodDTO2 != null) ? periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate()) : 1;
+                            };
+
+                            accountHistories.sort(comParseAccount);
+
+                            lineFromAccountVendorHistory = accountHistories.stream().reduce((first, second) -> second).get();
+
+                            if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                                sumAmount = lineFromAccountVendorHistory.getEndBalance();
+                            }
+                        }
+                    }
+                } else {
+                    lineFromAccountVendorHistory = lineFromAccountVendorMap.get(key);
+                    if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                        sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    }
+                }
+
+                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                } else {
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                }
+
+            }
+
+            //Set So du dau thang
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+            resultLine.setDebitAmount(sumOpenDebitAmount);
+            resultLine.setCreditAmount(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
+
+            if (offSettingItemReportAps != null) {
+                var sumDebitAmount = BigDecimal.ZERO;
+                var sumCreditAmount = BigDecimal.ZERO;
+
+                for (OffSettingItemReportAp offSettingItemReportAp : offSettingItemReportAps) {
+
+                    Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceDebitId()).getReferenceItemId() : null;
+                    Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
+
+                    Long idTransApCredit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceCreditId()).getReferenceItemId() : null;
+                    Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
+
+                    if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
+                        resultLine = new ApTrialBalanceDetailReportDTO();
+                        resultLine.setAccountId(accountLine);
+                        resultLine.setVendorId(offSettingItemReportAp.getVendorId());
+                        resultLine.setPostingDate(offSettingItemReportAp.getPostingDate());
+                        resultLine.setDocumentNumber(offSettingItemReportAp.getPrintFormatNumber());
+
+                        Long debitAcct = offSettingItemReportAp.getDebitAcct();
+                        Long creditAcct = offSettingItemReportAp.getCreditAcct();
+                        BigDecimal localAmount = offSettingItemReportAp.getLocalAmount();
+
+                        // Check desc
+                        GlTransDetails glTransDetails = glTransDetailsMap.getOrDefault(
+                                debitAcct.equals(accountLine) ? offSettingItemReportAp.getReferenceCreditId() : offSettingItemReportAp.getReferenceDebitId(),
+                                new GlTransDetails()
+                        );
+                        resultLine.setDescription(glTransDetails.getDescription());
+
+                        // Handle amounts and offset accounts
+                        if (!debitAcct.equals(creditAcct)) {
+                            if (creditAcct.equals(accountLine)) {
+                                resultLine.setOffsetAccountId(debitAcct);
+                                sumCreditAmount = sumCreditAmount.add(localAmount);
+                                resultLine.setCreditAmount(localAmount);
+                            } else if (debitAcct.equals(accountLine)) {
+                                resultLine.setOffsetAccountId(creditAcct);
+                                sumDebitAmount = sumDebitAmount.add(localAmount);
+                                resultLine.setDebitAmount(localAmount);
+                            }
+                        } else {
+                            if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getDebitAcct());
+
+                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setCreditAmount(offSettingItemReportAp.getLocalAmount());
+                            } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
+
+                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setDebitAmount(offSettingItemReportAp.getLocalAmount());
+                            }
+                        }
+
+                        result.add(resultLine);
+                    }
+                }
+
+                //Set Tong so phat sinh
+                resultLine = new ApTrialBalanceDetailReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                resultLine.setDebitAmount(sumDebitAmount);
+                resultLine.setCreditAmount(sumCreditAmount);
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+
+                //Set So du cuoi thang
+                BigDecimal debitAmountLastMonth = sumOpenDebitAmount.add(sumOpenCreditAmount).subtract(sumCreditAmount).add(sumDebitAmount);
+                resultLine = new ApTrialBalanceDetailReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                    resultLine.setDebitAmount(debitAmountLastMonth);
+                } else resultLine.setCreditAmount(debitAmountLastMonth);
+
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+            } else {
+                resultLine = new ApTrialBalanceDetailReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                resultLine.setDebitAmount(BigDecimal.ZERO);
+                resultLine.setCreditAmount(BigDecimal.ZERO);
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+
+                //Set So du cuoi thang
+                BigDecimal debitAmountLastMonth = sumOpenDebitAmount.add(sumOpenCreditAmount);
+                resultLine = new ApTrialBalanceDetailReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                    resultLine.setDebitAmount(debitAmountLastMonth);
+                } else resultLine.setCreditAmount(debitAmountLastMonth);
+
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+            }
+
+            if (!result.isEmpty()) {
+                result.stream()
+                        .filter(a ->
+                                a.getDescription() == null ||
+                                        (
+                                                a.getDescription() != null
+                                                        && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v())
+                                                        && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v())
+                                                        && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v())
+                                        )
+                        ).map(a -> {
+                            if (a.getDocumentNumber() == null) {
+                                a.setDocumentNumber("");
+                            }
+                            if (a.getDescription() == null) {
+                                a.setDescription("");
+                            }
+                            return a;
+                        })
+                        .collect(Collectors.toList());
+                response.addAll(result);
+            }
+        }
+
+        return response;
+    }
+
+    private Boolean isReportTrialBalance(OffSettingItemReportAp offSettingItemReportAp, Long accountLine, Long vendorDebit, Long vendorCredit) {
+        Long debitAcc = offSettingItemReportAp.getDebitAcct();
+        Long creditAcct = offSettingItemReportAp.getCreditAcct();
+
+        if ((!debitAcc.equals(creditAcct) && (debitAcc.equals(accountLine) || creditAcct.equals(accountLine))))
+            return true;
+
+        if (vendorDebit != null && vendorCredit != null && debitAcc.equals(accountLine) && creditAcct.equals(accountLine)) {
+            if (!vendorDebit.equals(vendorCredit)) return true;
+        } else if (vendorDebit == null && vendorCredit == null) {
+            return false;
+        }
+        return false;
     }
 
     public List<ApTrialBalanceDetailReportDTO> trialBalanceDetailReport(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Date fromDate, Date toDate) {
@@ -1852,8 +2742,7 @@ public class ApTransHeaderService {
         }
 
         var listApDocument = repo.listByApHeaderReport(cid, listVendorIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
-        listApDocument.sort(Comparator.comparing(ApTransHeader::getDocumentNumber));
-        //remove duplicate
+
         listApDocument = listApDocument.stream().collect(
                 Collectors.collectingAndThen(
                         Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(ApTransHeader::getDocumentNumber))), ArrayList::new)
@@ -1920,9 +2809,19 @@ public class ApTransHeaderService {
             listApDocument.sort(Comparator.comparing(ApTransHeader::getPostingDate));
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
+            Set<String> documentNumbers = listApDocument
+                    .stream()
+                    .map(ApTransHeader::getDocumentNumber)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberInAndStatus(cid, documentNumbers, Constants.ENTITY_ACTIVE);
+            Map<String, List<GlTransHeader>> glTransHeadersMap = glTransHeaders.stream().collect(Collectors.groupingBy(GlTransHeader::getDocumentNumber));
+
             for (var apDocument : listApDocument) {
-                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
-                if (glDocument.isNew() == false) {
+                var glDocument = glTransHeadersMap.containsKey(apDocument.getDocumentNumber())
+                        ? glTransHeadersMap.get(apDocument.getDocumentNumber()).stream().findFirst().get()
+                        : null;
+                if (glDocument != null) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
                         List<OffsettingAccountItem> listOffsetDebitDocumentDetails = offsettingItemRepo.findByCompanyIdAndOffsetHeaderIdAndReferenceDebitIdInAndStatus(
@@ -1971,11 +2870,11 @@ public class ApTransHeaderService {
                             }
 
                             if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
-                                var apDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                var apDocumentOther = repo.findAllByCompanyIdAndDocumentNumberAndStatus(
                                         cid,
                                         apDocument.getDocumentNumber(),
                                         Constants.ENTITY_ACTIVE
-                                ).orElse(new ApTransHeader());
+                                ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
                                     var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(
@@ -2430,6 +3329,348 @@ public class ApTransHeaderService {
 
     }
 
+    public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
+        var response = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
+
+        Date toDateFilter = toDate;
+
+        var listVendorIds = new ArrayList<Long>();
+        var listVendorIdsTemp = new HashSet<Long>();
+        var listAccountIds = new ArrayList<Long>();
+        var listAccountIdsTemp = new HashSet<Long>();
+        var listPeriodIds = new ArrayList<Long>();
+        var listBetweenPeriodIds = new ArrayList<Long>();
+        var listBetweenFiscalYearIds = new ArrayList<Long>();
+
+        if (toDateFilter != null) {
+            Calendar c = Calendar.getInstance();
+            c.setTime(toDateFilter);
+            c.add(Calendar.DATE, 1);
+            toDateFilter = c.getTime();
+        }
+
+        for (String customer : vendorIds.split(",")) {
+            listVendorIds.add(Long.parseLong(customer));
+        }
+
+        for (String account : accountIds.split(",")) {
+            listAccountIds.add(Long.parseLong(account));
+        }
+
+        var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, fromDate);
+
+        var listAllPeriod = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+        //sort Date desc in array
+        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        listAllPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        Map<Long, PeriodDTO> listBeforeFromPeriodMap = listAllPeriod.stream().collect(Collectors.toMap(PeriodDTO::getId, Function.identity()));
+
+        var betweenPeriodDTO = erpMdModuleService.getBetweenPeriod(cid, uid, fromDate, toDate);
+
+        var toPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, toDate);
+
+        var listBeforeToPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, toDate);
+
+        //sort Date desc in array
+        listBeforeToPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
+
+        for (var periodBeforeTo : listBeforeToPeriod) {
+            listPeriodIds.add(periodBeforeTo.getId());
+        }
+
+        if (fromPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(fromPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(fromPeriodDTO.getFiscalYearId());
+        }
+
+        for (var periodBetween : betweenPeriodDTO) {
+            listBetweenPeriodIds.add(periodBetween.getId());
+            listBetweenFiscalYearIds.add(periodBetween.getFiscalYearId());
+        }
+        if (toPeriodDTO.getId() != null) {
+            listBetweenPeriodIds.add(toPeriodDTO.getId());
+            listBetweenFiscalYearIds.add(toPeriodDTO.getFiscalYearId());
+        }
+
+        var listAccVenHistoryBefore = accountVendorHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
+
+        var listVendor = erpMdModuleService.listVendor(cid, uid);
+
+        if (vendorIdSelected.compareTo(0L) != 0) {
+            listVendorIdsTemp.add(vendorIdSelected);
+        } else if (listAccVenHistoryBefore.size() > 0) {
+            listVendorIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getVendorId).collect(Collectors.toList()));
+        } else if (listVendorIds.size() > 0 && listVendorIds.get(0) != 0) {
+            listVendorIdsTemp.addAll(listVendorIds);
+        } else {
+            listVendorIdsTemp.addAll(listVendor.stream().map(VendorDTO::getId).collect(Collectors.toList()));
+        }
+
+        if (listAccVenHistoryBefore.size() > 0) {
+            listAccountIdsTemp.addAll(listAccVenHistoryBefore.stream().map(AccountVendorHistory::getAccountId).collect(Collectors.toList()));
+        } else {
+            listAccountIdsTemp.addAll(listAccountIds);
+        }
+
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+
+        Set<Long> referenceItemIds = new HashSet<>();
+
+        for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
+            referenceItemIds.add(offSettingItemReportAp.getReferenceCreditId());
+            referenceItemIds.add(offSettingItemReportAp.getReferenceDebitId());
+        }
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceItemIds), Constants.ENTITY_ACTIVE);
+        Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds);
+
+        Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getReferenceItemId, Function.identity()));
+
+        Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
+
+        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                fromPeriodDTO.getId(),
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+                .stream()
+                .collect(
+                        Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
+                                Function.identity())
+                );
+
+        // lấy các kỳ khác
+        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                cid,
+                listAccountIdsTemp.stream().collect(Collectors.toList()),
+                listPeriodIds,
+                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+
+
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+                .stream()
+                .collect(
+                        Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
+                );
+
+        for (var accountLine : listAccountIdsTemp) {
+            List<OffSettingItemReportAp> offSettingItemReportAps = listReportGroupAccountId.get(accountLine);
+            var result = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
+
+            ApAccountsPayablePaymentsReportDTO resultLine = new ApAccountsPayablePaymentsReportDTO();
+
+            var sumOpenDebitAmount = BigDecimal.ZERO;
+            var sumOpenCreditAmount = BigDecimal.ZERO;
+
+            for (var vendorLine : listVendorIdsTemp) {
+                var key = ConstantsAccounting.genKeyAccount(accountLine, vendorLine);
+                var lineFromAccountVendorHistory = new AccountVendorHistory();
+
+                var sumAmount = BigDecimal.ZERO;
+
+                if (!lineFromAccountVendorMap.containsKey(key)) {
+                    if (lineFromAccountVendorOthersMap.containsKey(key)) {
+                        List<AccountVendorHistory> accountHistories = lineFromAccountVendorOthersMap.get(key);
+
+                        if (accountHistories != null && !accountHistories.isEmpty()) {
+                            Comparator<AccountVendorHistory> comParseAccount = (f1, f2) -> {
+                                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
+                                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
+                                return (periodDTO1 != null && periodDTO2 != null) ? periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate()) : 1;
+                            };
+
+                            accountHistories.sort(comParseAccount);
+
+                            lineFromAccountVendorHistory = accountHistories.stream().reduce((first, second) -> second).get();
+
+                            if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                                sumAmount = lineFromAccountVendorHistory.getEndBalance();
+                            }
+                        }
+                    }
+                } else {
+                    lineFromAccountVendorHistory = lineFromAccountVendorMap.get(key);
+                    if (lineFromAccountVendorHistory != null && !lineFromAccountVendorHistory.isNew()) {
+                        sumAmount = lineFromAccountVendorHistory.getOpenDebitBalance().add(lineFromAccountVendorHistory.getOpenCreditBalance());
+                    }
+                }
+
+                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
+                } else {
+                    sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
+                }
+
+            }
+
+            //Set So du dau thang
+            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+            resultLine.setAccountDebitBalance(sumOpenDebitAmount);
+            resultLine.setAccountCreditBalance(sumOpenCreditAmount);
+            resultLine.setAccountId(accountLine);
+            result.add(resultLine);
+
+            if (offSettingItemReportAps != null) {
+                var sumDebitAmount = BigDecimal.ZERO;
+                var sumCreditAmount = BigDecimal.ZERO;
+
+                var sumCreditTopLine = sumOpenCreditAmount;
+                var sumDebitTopLine = sumOpenDebitAmount;
+
+                for (OffSettingItemReportAp offSettingItemReportAp : offSettingItemReportAps) {
+
+                    var sumCreditTopLineCopy = sumCreditTopLine.abs();
+                    var sumDebitTopLineCopy = sumDebitTopLine.abs();
+
+                    Long idTransApDebit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceDebitId()).getReferenceItemId() : null;
+                    Long vendorDebit = idTransApDebit != null && apTransDetailsMap.containsKey(idTransApDebit) ? apTransDetailsMap.get(idTransApDebit).getVendorId() : null;
+
+                    Long idTransApCredit = glTransDetailsMap.containsKey(offSettingItemReportAp.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAp.getReferenceCreditId()).getReferenceItemId() : null;
+                    Long vendorCredit = idTransApCredit != null && apTransDetailsMap.containsKey(idTransApCredit) ? apTransDetailsMap.get(idTransApCredit).getVendorId() : null;
+
+                    if (isReportTrialBalance(offSettingItemReportAp, accountLine, vendorDebit, vendorCredit)) {
+                        resultLine = new ApAccountsPayablePaymentsReportDTO();
+                        resultLine.setAccountId(accountLine);
+                        resultLine.setDocumentDate(offSettingItemReportAp.getDocumentDate());
+                        resultLine.setVendorId(offSettingItemReportAp.getVendorId());
+                        resultLine.setPostingDate(offSettingItemReportAp.getPostingDate());
+                        resultLine.setDocumentNumber(offSettingItemReportAp.getPrintFormatNumber());
+
+                        Long debitAcct = offSettingItemReportAp.getDebitAcct();
+                        Long creditAcct = offSettingItemReportAp.getCreditAcct();
+                        BigDecimal localAmount = offSettingItemReportAp.getLocalAmount();
+
+                        // Check desc
+                        GlTransDetails glTransDetails = glTransDetailsMap.getOrDefault(
+                                debitAcct.equals(accountLine) ? offSettingItemReportAp.getReferenceCreditId() : offSettingItemReportAp.getReferenceDebitId(),
+                                new GlTransDetails()
+                        );
+                        resultLine.setDescription(glTransDetails.getDescription());
+
+                        // Handle amounts and offset accounts
+                        if (!debitAcct.equals(creditAcct)) {
+                            if (creditAcct.equals(accountLine)) {
+                                resultLine.setOffsetAccountId(debitAcct);
+                                sumCreditAmount = sumCreditAmount.add(localAmount);
+                                resultLine.setLocalCreditAmount(localAmount);
+                            } else if (debitAcct.equals(accountLine)) {
+                                resultLine.setOffsetAccountId(creditAcct);
+                                sumDebitAmount = sumDebitAmount.add(localAmount);
+                                resultLine.setLocalDebitAmount(localAmount);
+                            }
+                        } else {
+                            if (vendorCredit != null && offSettingItemReportAp.getCreditAcct().equals(accountLine) && vendorCredit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getDebitAcct());
+
+                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalCreditAmount(offSettingItemReportAp.getLocalAmount());
+                            } else if (vendorDebit != null && offSettingItemReportAp.getDebitAcct().equals(accountLine) && vendorDebit.equals(offSettingItemReportAp.getVendorId())) {
+                                resultLine.setOffsetAccountId(offSettingItemReportAp.getCreditAcct());
+
+                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAp.getLocalAmount());
+                                resultLine.setLocalDebitAmount(offSettingItemReportAp.getLocalAmount());
+                            }
+                        }
+
+                        sumCreditTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
+                        if (sumCreditTopLine.compareTo(BigDecimal.ZERO) > 0) {
+                            resultLine.setAccountCreditBalance(sumCreditTopLine);
+                        } else {
+                            sumCreditTopLine = BigDecimal.ZERO;
+                        }
+
+                        sumDebitTopLine = sumCreditTopLineCopy.subtract(sumDebitTopLineCopy).add(resultLine.getLocalCreditAmount()).subtract(resultLine.getLocalDebitAmount());
+                        if (sumDebitTopLine.compareTo(BigDecimal.ZERO) < 0) {
+                            resultLine.setAccountDebitBalance(sumDebitTopLine);
+                        } else {
+                            sumDebitTopLine = BigDecimal.ZERO;
+                        }
+
+
+                        result.add(resultLine);
+                    }
+                }
+
+                //Set Tong so phat sinh
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                resultLine.setLocalDebitAmount(sumDebitAmount);
+                resultLine.setLocalCreditAmount(sumCreditAmount);
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+
+                //Set So du cuoi thang
+                BigDecimal debitAmountLastMonth = sumOpenCreditAmount.add(sumOpenDebitAmount).subtract(sumCreditAmount).add(sumDebitAmount);
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                    resultLine.setAccountDebitBalance(debitAmountLastMonth);
+                } else resultLine.setAccountCreditBalance(debitAmountLastMonth);
+
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+            } else {
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                resultLine.setLocalDebitAmount(BigDecimal.ZERO);
+                resultLine.setLocalCreditAmount(BigDecimal.ZERO);
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+
+                //Set So du cuoi thang
+                //Set So du cuoi thang
+                BigDecimal debitAmountLastMonth = sumOpenCreditAmount.add(sumOpenDebitAmount);
+                resultLine = new ApAccountsPayablePaymentsReportDTO();
+                resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
+                    resultLine.setAccountDebitBalance(debitAmountLastMonth);
+                } else resultLine.setAccountCreditBalance(debitAmountLastMonth);
+
+                resultLine.setAccountId(accountLine);
+                result.add(resultLine);
+            }
+
+
+            if (!result.isEmpty()) {
+                result.stream()
+                        .filter(a ->
+                                a.getDescription() == null ||
+                                        (
+                                                a.getDescription() != null
+                                                        && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v())
+                                                        && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v())
+                                                        && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v())
+                                        )
+                        ).map(a -> {
+                            if (a.getDocumentNumber() == null) {
+                                a.setDocumentNumber("");
+                            }
+                            if (a.getDescription() == null) {
+                                a.setDescription("");
+                            }
+                            return a;
+                        })
+                        .collect(Collectors.toList());
+                response.addAll(result);
+            }
+        }
+
+        return response;
+    }
+
+
     public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer2(Long cid, String uid, String vendorIds, Long vendorIdSlected, String accountIds, Date fromDate, Date toDate) {
 
         var result = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
@@ -2582,7 +3823,10 @@ public class ApTransHeaderService {
             List<ApTransDetails> apDocumentDetail = listApDocumentDetails.stream().filter(x -> x.getAccountId().compareTo(accountLine) == 0).collect(Collectors.toList());
 
             for (var apDocument : listApDocument) {
-                var glDocument = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, apDocument.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                var glDocument = glTransHeaderRepo.findAllByCompanyIdAndDocumentNumberAndStatus(
+                        cid,
+                        apDocument.getDocumentNumber(),
+                        Constants.ENTITY_ACTIVE).stream().findFirst().orElse(new GlTransHeader());
                 if (glDocument.isNew() == false) {
                     var offsetDocument = offsettingHeaderRepo.findByCompanyIdAndTransHeaderIdAndStatusAndOffsetStatus(cid, glDocument.getId(), Constants.ENTITY_ACTIVE, Constants.ENTITY_ACTIVE).orElse(new OffsettingAccountHeader());
                     if (offsetDocument.isNew() == false) {
@@ -2632,11 +3876,11 @@ public class ApTransHeaderService {
                             }
 
                             if (listOffsetDebitDocumentDetails.size() == 0 && listOffsetCreditDocumentDetails.size() == 0) {
-                                var apDocumentOther = repo.findByCompanyIdAndDocumentNumberAndStatus(
+                                var apDocumentOther = repo.findAllByCompanyIdAndDocumentNumberAndStatus(
                                         cid,
                                         apDocument.getDocumentNumber(),
                                         Constants.ENTITY_ACTIVE
-                                ).orElse(new ApTransHeader());
+                                ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
                                     var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(
@@ -2737,8 +3981,11 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
+        invoiceDTO.setPostingDate(request.getPostingDate());
+        invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
 
-        var resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        invoiceService.create(cid, uid, invoiceDTO);
         for (var item : request.getItems()) {
             item.setApTransHeaderId(result.getId());
 
@@ -2915,4 +4162,50 @@ public class ApTransHeaderService {
                 salePersonDTO, accountRevenueCost,
                 accountExpense);
     }
+
+    public Boolean existsByCoaId (Long cid, String uid, Long sobId){
+        return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
+    }
+
+    public List<String> accountInTransaction(Long cid, String uid, List<Long> headerIds) {
+        List<String> response = new ArrayList<>();
+
+        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, headerIds);
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
+
+        List<Long> accountIds = apTransDetails.stream().map(ApTransDetails::getAccountId).collect(Collectors.toList());
+
+        var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+
+        var periods = apTransHeaders.stream().map(ApTransHeader::getPeriodId).collect(Collectors.toList());
+
+        Map<Long, List<ApTransDetails>> localAmountOfAccount = apTransDetails.stream()
+                .collect(Collectors.groupingBy(ApTransDetails::getAccountId));
+
+        Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+        List<AccountHistory> accountHistories = accountHistoryService.getListAccountHistoryByAccountIds(cid, accountIds, periods);
+
+        Map<Long, List<AccountHistory>> accountHistoryMap = accountHistories.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
+
+        accountHistoryMap.forEach((accountId, detail) -> {
+            BigDecimal endBalance = detail.stream()
+                    .map(AccountHistory::getEndBalance)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            List<ApTransDetails> apTransDetailsAccount = localAmountOfAccount.get(accountId);
+
+            BigDecimal localAmount = apTransDetailsAccount.stream()
+                    .map(ApTransDetails::getLocalAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            if(accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+                response.add(accountDTOMap.get(accountId).getAccountCode());
+            }
+        });
+
+        return response;
+    }
+
 }

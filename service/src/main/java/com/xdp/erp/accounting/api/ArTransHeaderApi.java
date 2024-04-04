@@ -357,7 +357,7 @@ public class ArTransHeaderApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity selesInvoiceList(
+    protected ResponseEntity listInvoiceReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "fromDate", required = false) Date fromDate
@@ -365,7 +365,7 @@ public class ArTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.salesInvoiceListReport(cid, uid, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.listInvoiceReport(cid, uid, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -390,7 +390,7 @@ public class ArTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReport(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.trialBalanceDetailReportV2(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -439,9 +439,49 @@ public class ArTransHeaderApi {
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer2(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer3(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/exists-by-sobId")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "exists by Sob"
+            , description = "exists by Sob"
+            , tags = { "ArTransHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity existsByCoaId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "sobId") Long sobId){
+        try {
+            return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/check-account-transaction")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check account transaction"
+            , description = "check account transaction"
+            , tags = {"CheckAccountTransaction"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkAccountInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

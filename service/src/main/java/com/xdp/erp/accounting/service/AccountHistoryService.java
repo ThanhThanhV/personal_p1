@@ -125,21 +125,7 @@ public class AccountHistoryService {
             obj = repo.save(obj);
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
-            for (PeriodDTO period : afterDatePeriods) {
-                var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
-
-                if (accountHistoryUpdate.isNew() == false) {
-                    if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
-                    } else if (obj.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(request.getCreditAmount()));
-                    }
-                    accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
-                    accountHistoryUpdate = repo.save(accountHistoryUpdate);
-                }
-            }
-
-            return obj.toDTO();
+            return getAccountHistoryDTO(cid, request, obj, afterDatePeriods);
 
         } else {
             exists.setPtdCreditBalance(exists.getPtdCreditBalance());
@@ -150,22 +136,37 @@ public class AccountHistoryService {
             repo.save(exists);
 
             var afterDatePeriods = erpMdModuleService.getAfterPeriod(cid, uid, request.getPeriodId());
-            for (PeriodDTO period : afterDatePeriods) {
-                var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
-
-                if (accountHistoryUpdate.isNew() == false) {
-                    if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
-                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
-                    } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
-                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(request.getCreditAmount()));
-                    }
-                    accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
-                    accountHistoryUpdate = repo.save(accountHistoryUpdate);
-                }
-            }
-
-            return exists.toDTO();
+            return getAccountHistoryDTO(cid, request, exists, afterDatePeriods);
         }
+    }
+
+    private AccountHistoryDTO getAccountHistoryDTO(Long cid, AccountHistoryDTO request, AccountHistory exists, List<PeriodDTO> afterDatePeriods) {
+        for (PeriodDTO period : afterDatePeriods) {
+            var accountHistoryUpdate = repo.findByCompanyIdAndAccountIdAndPeriodIdAndStatus(cid, request.getAccountId(), period.getId(), Constants.ENTITY_ACTIVE).orElse(new AccountHistory());
+
+            if (accountHistoryUpdate.isNew() == false) {
+                if (request.getDebitAmount() != BigDecimal.ZERO) {
+                    accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
+                } else if (request.getCreditAmount() != BigDecimal.ZERO) {
+                    accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(request.getCreditAmount()));
+                }
+
+                accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+                repo.save(accountHistoryUpdate);
+            }
+//
+//                if (accountHistoryUpdate.isNew() == false) {
+//                    if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == 1) {
+//                        accountHistoryUpdate.setPtdDebitBalance(accountHistoryUpdate.getPtdDebitBalance().add(request.getDebitAmount()));
+//                    } else if (exists.getEndBalance().compareTo(BigDecimal.ZERO) == -1) {
+//                        accountHistoryUpdate.setPtdCreditBalance(accountHistoryUpdate.getPtdCreditBalance().add(request.getCreditAmount()));
+//                    }
+//                    accountHistoryUpdate.setEndBalance(accountHistoryUpdate.getEndBalance().add(request.getCreditAmount()).add(request.getDebitAmount()));
+//                    accountHistoryUpdate = repo.save(accountHistoryUpdate);
+//                }
+        }
+
+        return exists.toDTO();
     }
 
 
@@ -466,5 +467,10 @@ public class AccountHistoryService {
             }
         }
         return result;
+    }
+
+    public List<AccountHistory> getListAccountHistoryByAccountIds(Long cid ,List<Long> accountIds, List<Long> periodIds) {
+        List<AccountHistory> accountHistories = repo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, accountIds, periodIds, Constants.ENTITY_ACTIVE);
+        return accountHistories;
     }
 }

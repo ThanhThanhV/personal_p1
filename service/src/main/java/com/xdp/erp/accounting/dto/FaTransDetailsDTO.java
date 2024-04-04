@@ -2,9 +2,13 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.FaTransDetails;
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -23,6 +27,8 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
 
     private Long faTransHeaderId;
 
+    private Long assetId;
+
     private Long accountId;
 
     private Integer recordType;
@@ -32,6 +38,10 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
     private BigDecimal localAmount;
 
     private String description;
+
+    private Boolean isAuto;
+
+    private Integer indexItem;
 
     private Long segment01 = 0l;
 
@@ -69,6 +79,8 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .localAmount(faTransDetails.getLocalAmount())
                 .transactionAmount(faTransDetails.getTransactionAmount())
                 .description(faTransDetails.getDescription())
+                .isAuto(faTransDetails.getIsAuto())
+                .indexItem(faTransDetails.getIndexItem())
 
                 .segment01(coElement.getSegment01())
                 .segment02(coElement.getSegment02())
@@ -96,6 +108,29 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
 
         return result;
 
+    }
+    public static FaTransDetailsDTO ofAssetDeprHeader(Long accountId, Integer recordType, BigDecimal localAmount, BigDecimal transactionAmount, Integer indexItem, AssetDTO asset){
+
+        return FaTransDetailsDTO.builder()
+                .accountId(accountId)
+                .recordType(recordType)
+                .localAmount(localAmount)
+                .transactionAmount(transactionAmount)
+                .isAuto(true)
+                .indexItem(indexItem)
+                .assetId(asset.getId())
+
+                .segment01(asset.getSegment01())
+                .segment02(asset.getSegment02())
+                .segment03(asset.getSegment03())
+                .segment04(asset.getSegment04())
+                .segment05(asset.getSegment05())
+                .segment06(asset.getSegment06())
+                .segment07(asset.getSegment07())
+                .segment08(asset.getSegment08())
+                .segment09(asset.getSegment09())
+                .segment10(asset.getSegment10())
+                .build();
     }
 }
 

@@ -5,7 +5,9 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
@@ -23,4 +25,32 @@ public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
     List<Invoice> findByCompanyIdAndStatus(
             @Param("companyId") Long cid
             ,@Param("status") Integer status);
+
+    @Query("select i from Invoice i " +
+            " where i.companyId = :companyId " +
+            " and (i.taxCategory in :listTaxCategory or 0 in :listTaxCategory) " +
+            " and (i.srcApp in :srcApp or 0 in :srcApp) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))")
+    List<Invoice> listByApListOfDocumentReport(
+            @Param("companyId") Long cid
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("listTaxCategory") List<Integer> listTaxCategory
+            , @Param("srcApp") List<Long> srcApp
+    );
+
+    @Query("select i from Invoice i " +
+            " where i.companyId = :companyId " +
+            " and (i.srcApp in :srcApp or 0 in :srcApp) " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (i.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (i.postingDate < :toDate))")
+    List<Invoice> listByArListOfDocumentReport(
+            @Param("companyId") Long cid
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("srcApp") List<Long> srcApp
+    );
+
+    List<Invoice> findByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 }

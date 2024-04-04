@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -65,5 +66,47 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> findArTransDetailByIds(
             @Param("cid") Long cid,
             @Param("referenceItemIds") Set<Long> referenceItemIds
+    );
+
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdInAndStatus(Long cid, List<Long> transHeaderId, Integer status);
+
+    List<ArTransDetails> findAllByCompanyIdAndStatusAndTaxId(Long cid, Integer status, Long taxId);
+
+    @Query(value = "select count(*) " +
+            "from ArTransDetails t1 " +
+            "where t1.companyId = :cid " +
+            "and t1.accountId = :accountId"
+    )
+    Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
+
+    @Query("select ad from ArTransDetails ad " +
+            "inner join ArTransHeader ar on " +
+            "ad.arTransHeaderId = ar.id where " +
+            "ar.companyId = :cid and " +
+            "ar.status = :status and " +
+            "ar.transactionTypeId = :transactionId and " +
+            "ad.accountId in :accountIds")
+    List<ArTransDetails> getByAccountIdAndTransactionId(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("transactionId") Long transactionId);
+
+    List<ArTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
+
+    @Query("select ad from ArTransDetails ad inner join ArTransHeader a on " +
+            "a.id = ad.arTransHeaderId where a.companyId = :cid and " +
+            "ad.companyId = :cid and " +
+            "ad.status = 1 and a.status = 1 and " +
+            "ad.clearingStatus = :clearingStatus and " +
+            "ad.accountId in :accountIds and " +
+            "ad.arTransHeaderId in :transHeaderIds and " +
+            "a.transStage = 3 and " +
+            "a.cancelStatus = 0")
+    List<ArTransDetails> getDetailArAgedTrial(
+            @Param("cid") long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("clearingStatus") Integer clearingStatus,
+            @Param("transHeaderIds") List<Long> transHeaderIds
     );
 }

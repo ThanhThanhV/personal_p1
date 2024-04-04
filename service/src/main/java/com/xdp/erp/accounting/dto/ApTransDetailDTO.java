@@ -31,6 +31,16 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private BigDecimal baseAmount;
 
+    private Long taxId;
+
+    private Boolean isTax;
+
+    private Long purchaseOrderId;
+
+    private Long purchaseOrderItemId;
+
+    private Integer quantity;
+
     private BigDecimal transferAmount;
 
     private String description;
@@ -75,6 +85,11 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long segment10 = 0L;
 
+    private BigDecimal taxAmount;
+
+    private String printFormatNumberHeader;
+
+    private Long invoiceId;
 
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
         return ApTransDetailDTO.builder()
@@ -84,12 +99,16 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .updateBy(apTransDetails.getUpdateBy())
                 .createDate(apTransDetails.getCreateDate())
                 .modifiedDate(apTransDetails.getModifiedDate())
-
                 .apTransHeaderId(apTransDetails.getApTransHeaderId())
                 .accountId(apTransDetails.getAccountId())
                 .recordType(apTransDetails.getRecordType())
                 .localAmount(apTransDetails.getLocalAmount())
                 .baseAmount(apTransDetails.getBaseAmount())
+                .taxId(apTransDetails.getTaxId())
+                .isTax(apTransDetails.getIsTax())
+                .purchaseOrderId(apTransDetails.getPurchaseOrderId())
+                .purchaseOrderItemId(apTransDetails.getPurchaseOrderItemId())
+                .quantity(apTransDetails.getQuantity())
                 .transferAmount(apTransDetails.getTransferAmount())
                 .description(apTransDetails.getDescription())
                 .clearingStatus(apTransDetails.getClearingStatus())
@@ -114,6 +133,8 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .segment08(coElement.getSegment08())
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
+                .taxAmount(apTransDetails.getTaxAmount())
+                .printFormatNumberHeader(apTransDetails.getPrintFormatNumberHeader())
                 .build();
     }
 

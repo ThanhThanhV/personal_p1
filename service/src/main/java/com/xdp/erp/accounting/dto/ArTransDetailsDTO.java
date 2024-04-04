@@ -49,6 +49,16 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Long vendorId;
 
+    private Long taxId;
+
+    private Boolean isTax;
+
+    private Long deliveryOrderId;
+
+    private Long deliveryOrderItemId;
+
+    private Integer quantity;;
+
     private Boolean isMoney;
 
     private Boolean isExchangeRateDiff;
@@ -75,6 +85,11 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Long segment10 = 0L;
 
+    private String printFormatNumberHeader;
+
+    private Long invoiceId;
+
+
     public static ArTransDetailsDTO setSegment(ArTransDetails arTransDetails, CoElement coElement){
         return ArTransDetailsDTO.builder()
 
@@ -99,6 +114,11 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .referenceItemId(arTransDetails.getReferenceItemId())
                 .dueDate(arTransDetails.getDueDate())
                 .vendorId(arTransDetails.getVendorId())
+                .taxId(arTransDetails.getTaxId())
+                .isTax(arTransDetails.getIsTax())
+                .deliveryOrderId(arTransDetails.getDeliveryOrderId())
+                .deliveryOrderItemId(arTransDetails.getDeliveryOrderItemId())
+                .quantity(arTransDetails.getQuantity())
                 .dueDate(arTransDetails.getDueDate())
                 .isMoney(arTransDetails.getIsMoney())
                 .isExchangeRateDiff(arTransDetails.getIsExchangeRateDiff())
@@ -114,6 +134,9 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
                 .segment08(coElement.getSegment08())
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
+
+                .printFormatNumberHeader(arTransDetails.getPrintFormatNumberHeader())
+                .invoiceId(arTransDetails.getInvoiceId())
 
                 .build();
 

@@ -34,12 +34,17 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Integer funcType;
     private Long documentTypeId;
     private Long assetId;
+    private Long assetGroupId;
     private Long newAssetGroupId;
     private Long salePersonId;
     private String approvedBy;
     private Date approvedDate;
     private Long fiscalYearId;
     private Long invoiceFormatId;
+    private Integer cancelStatus;
+    private Date startDeprDate;
+    private Boolean positive;
+    private BigDecimal debitAmount;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
@@ -62,6 +67,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApprovedDate())
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
+                .funcType(request.getFuncType())
                 .build();
     }
 }

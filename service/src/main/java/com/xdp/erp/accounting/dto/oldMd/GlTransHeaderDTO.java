@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -64,8 +65,31 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private Date approvedDate;
 
     private Long moduleId;
+
     private Long fiscalYearId;
+
     private Integer paymentMethod;
 
+    private Long printFormatId;
+
+    private String printFormatNumber;
+
+    private Long taxId;
+
+    private Boolean taxCal;
+
+    private String invoiceFormat;
+
+    private String invoiceSign;
+
+    private String invoiceNumber;
+
+    private Long partnerIssueId;
+
+    private Integer taxCategory;
+
+    private String namePartner;
+
+    private String address;
 }
 

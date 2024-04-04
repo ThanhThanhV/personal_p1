@@ -78,7 +78,28 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
     private Long vendorId;
 
     @Column
+    private Long taxId;
+
+    @Column
+    private Boolean isTax;
+
+    @Column
+    private Long deliveryOrderId;
+
+    @Column
+    private Long deliveryOrderItemId;
+
+    @Column
+    private Integer quantity;
+
+    @Column
     private Integer indexItem;
+
+    @Column
+    private String printFormatNumberHeader;
+
+    @Column
+    private Long invoiceId;
 
     public static ArTransDetails of(Long cid, String uid, ArTransDetailsDTO request){
         return ArTransDetails.builder()
@@ -96,10 +117,17 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .referenceItemId(request.getReferenceItemId())
                 .vendorId(request.getVendorId())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
+                .deliveryOrderId(request.getDeliveryOrderId())
+                .deliveryOrderItemId(request.getDeliveryOrderItemId())
+                .quantity(request.getQuantity())
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
+                .invoiceId(request.getInvoiceId())
                 .build();
 
     }
@@ -128,10 +156,17 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .documentNumberHeader(request.getDocumentNumberHeader())
                 .referenceItemId(request.getReferenceItemId())
                 .vendorId(request.getVendorId())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
+                .deliveryOrderId(request.getDeliveryOrderId())
+                .deliveryOrderItemId(request.getDeliveryOrderItemId())
+                .quantity(request.getQuantity())
                 .dueDate(request.getDueDate())
                 .isMoney(request.getIsMoney())
                 .isExchangeRateDiff(request.getIsExchangeRateDiff())
                 .indexItem(request.getIndexItem())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
+                .invoiceId(request.getInvoiceId())
                 .build();
     }
 

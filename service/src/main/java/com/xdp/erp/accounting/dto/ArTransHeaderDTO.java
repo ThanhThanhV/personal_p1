@@ -35,6 +35,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private String documentNumber;
 
+    private String deliveryOrderIds;
+
     private String referenceDocument;
 
     private Integer cancelStatus;
@@ -117,6 +119,9 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long version;
 
+    private String printFormatNumber;
+
+    private Long printFormatId;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
@@ -140,6 +145,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .approvedDate(request.getApprovedDate())
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
+                .printFormatNumber(request.getPrintFormatNumber())
+                .printFormatId(request.getPrintFormatId())
                 .build();
     }
 

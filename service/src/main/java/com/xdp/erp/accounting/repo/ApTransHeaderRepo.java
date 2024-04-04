@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -88,6 +89,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.exchangeRate as exchangeRate  " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
+            ", a.purchaseOrderIds as purchaseOrderIds " +
             ", a.referenceDocument as referenceDocument  " +
             ", a.cancelStatus as cancelStatus  " +
             ", a.rootDocumentNumber as rootDocumentNumber  " +
@@ -124,6 +126,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.isPaymentBlock as isPaymentBlock " +
             ", i.taxCategory as taxCategory " +
             ", i.partnerIssueId as partnerIssueId " +
+            ", a.printFormatId as printFormatId " +
+            ", a.printFormatNumber as printFormatNumber " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -151,6 +155,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query(value = " select a.id as id " +
             ", a.vendorId as vendorId " +
+            ", a.vendorPoId as vendorPoId " +
             ", a.termId as termId  " +
             ", a.transactionTypeId as transactionTypeId  " +
             ", a.documentTypeId as documentTypeId  " +
@@ -159,6 +164,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.exchangeRate as exchangeRate " +
             ", a.postingType as postingType  " +
             ", a.documentNumber as documentNumber  " +
+            ", a.purchaseOrderIds as purchaseOrderIds " +
             ", a.referenceDocument as referenceDocument  " +
             ", a.cancelStatus as cancelStatus  " +
             ", a.rootDocumentNumber as rootDocumentNumber  " +
@@ -201,6 +207,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.isPaymentBlock as isPaymentBlock " +
             ", i.taxCategory as taxCategory " +
             ", i.partnerIssueId as partnerIssueId " +
+            ", a.isOrderCost as isOrderCost " +
+            ", a.printFormatNumber as printFormatNumber " +
+            ", a.printFormatId as printFormatId " +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -235,13 +244,13 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and ath.status = 1" +
             " and ath.transStage = 3" +
             " and ath.cancelStatus = 0" +
-            " and (ath.id in :ids or 0 in :ids) " +
+//            " and (ath.id in :ids or 0 in :ids) " +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
     )
     List<ApTransHeader> listByApReport(
             @Param("companyId") Long cid
             , @Param("vendorIds") List<Long> vendorIds
-            , @Param("ids") HashSet<Long> ids
+//            , @Param("ids") HashSet<Long> ids
             , @Param("toDate") Date toDate
     );
 
@@ -318,4 +327,17 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("periodIds") List<Long> periodIds
             , @Param("accountIds") List<Long> accountIds
     );
+
+    List<ApTransHeader> findAllByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+
+    List<ApTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+
+    List<ApTransHeader> findByCompanyIdAndDocumentNumberInAndStatus(long cid, List<String> documentNumbers, Integer status);
+
+    @Query(value = "select case when count(ath) > 0 then true else false end from ApTransHeader ath " +
+            "where ath.companyId = :cid and ath.sobId = :sobId and ath.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("sobId") Long sobId,
+            @Param("status") Integer status);
 }

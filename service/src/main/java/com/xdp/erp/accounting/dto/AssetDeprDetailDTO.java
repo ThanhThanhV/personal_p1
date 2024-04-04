@@ -1,0 +1,57 @@
+package com.xdp.erp.accounting.dto;
+
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.AssetDTO;
+import com.xdp.erp.md.share.utils.Constants;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import javax.persistence.Column;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class AssetDeprDetailDTO extends XDPBaseDTO {
+
+    private Long id;
+    private Long assetDeprHeaderId;
+    private Long assetId;
+    private Integer sequence;
+    private BigDecimal deprAmount = BigDecimal.ZERO;
+    private Long segmentValueId;
+
+    private BigDecimal quantity;
+    private String assetCode;
+    private String assetName;
+    private Long unitId;
+    private String unitName;
+    private BigDecimal currentValue;
+    private Integer usefulLife;
+    private Integer expiredUl;
+    private Date startDeprDate;
+    private Long valueAccount;
+    private Long deprAccount;
+    private Long expenseAccount;
+    private BigDecimal accumulatedDepr;
+    private String valueAccountName;
+    private String expenseAccountName;
+    private String valueAccountCode;
+    private String deprAccountCode;
+    private String deprAccountName;
+    private String expenseAccountCode;
+    private String segmentValueName;
+    private BigDecimal remainAmount;
+    private Date periodStartDate;
+    private Long assetGroupId;
+    private Integer assetType;
+    private Long organizationId;
+    private Long inchargeUserId;
+    private Integer state;
+}

@@ -37,7 +37,7 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
             , description = "Search all Transaction "
-            , tags = { "FaTransHeader"  }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -53,7 +53,7 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "fromPostingDate", required = false) Date fromPostingDate
             , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
             , Pageable pageable) {
-        try{
+        try {
             Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -65,14 +65,14 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List all Transaction with type"
             , description = "List all Transaction "
-            , tags = { "FaTransHeader"  }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity list(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid ){
-        try{
+            , @Parameter(description = "Id of User") @RequestHeader String uid) {
+        try {
             List<Map<String, Object>> results = service.list(cid, uid);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -84,7 +84,7 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create FaTransHeader with mutil Items"
             , description = "Create FaTransHeader with mutil Items"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -103,7 +103,7 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi FaTransHeader"
             , description = "Create multi FaTransHeader"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -122,7 +122,7 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Change Stage FaTransHeader "
             , description = "Change Stage FaTransHeader"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -141,7 +141,7 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Change Stage FaTransHeader "
             , description = "Change Stage FaTransHeader"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -160,7 +160,7 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Update FaTransHeader by Id "
             , description = "Update single Transaction, path param is TransactionId"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -180,14 +180,14 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Transaction by Id "
             , description = "View single Transaction, path param is TransactionId"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
         } catch (Exception ex) {
@@ -199,14 +199,14 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
             , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
         } catch (Exception ex) {
@@ -218,16 +218,86 @@ public class FaTransHeaderApi {
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
             , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "FaTransHeader" }
+            , tags = {"FaTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody DeleteDTO dto){
+            , @RequestBody DeleteDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/get-asset-approved")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "get-asset-approved"
+            , description = "get-asset-approved"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAssetApprove(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "assetId") Long assetId
+            , @RequestParam(value = "funcType") Integer funcType
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getApprovedAsset(cid, uid, assetId, funcType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/search/all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all FaTrans "
+            , description = "Search all FaTrans "
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchAllDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
+            , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
+            , @RequestParam(value = "fromDocDate", required = false) Date fromDocDate
+            , @RequestParam(value = "toDocDate", required = false) Date toDocDate
+            , @RequestParam(value = "fromPostingDate", required = false) Date fromPostingDate
+            , @RequestParam(value = "toPostingDate", required = false) Date toPostingDate
+            , Pageable pageable) {
+        try {
+
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, processSearchString(search), transactionTypeIds, transactionStages, fromDocDate, toDocDate, fromPostingDate, toPostingDate, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/check-account-transaction")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check account transaction"
+            , description = "check account transaction"
+            , tags = {"CheckAccountTransaction"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkAccountInTransaction(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> ids
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

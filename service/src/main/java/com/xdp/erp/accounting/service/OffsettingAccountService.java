@@ -99,11 +99,11 @@ public class OffsettingAccountService {
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
-                .peek(td -> {
-                    if (td.getReferenceItemId() == null) {
-                        throw new BusinessException("reference_item_id_not_found");
-                    }
-                })
+//                .peek(td -> {
+//                    if (td.getReferenceItemId() == null) {
+//                        throw new BusinessException("reference_item_id_not_found");
+//                    }
+//                })
                 .map(glTransDetails -> objectMapper.convertValue(glTransDetails, GlTransDetailsDTO.class))
                 .collect(Collectors.toList());
         documentOffsettingDTO.setTransDetailsDTOList(transDetailsDTOS);
@@ -237,9 +237,9 @@ public class OffsettingAccountService {
             //tk co
             if(amountRequestPerAccount.containsKey(itemRequest.getCreditAcct())) {
                 amountRequestPerAccount.put(itemRequest.getCreditAcct(),
-                        amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount().negate()));
+                        amountRequestPerAccount.get(itemRequest.getCreditAcct()).add(itemRequest.getLocalAmount()));
             } else {
-                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount().negate());
+                amountRequestPerAccount.put(itemRequest.getCreditAcct(), itemRequest.getLocalAmount());
             }
         }
 
@@ -247,7 +247,7 @@ public class OffsettingAccountService {
 
         for (GlTransDetails dt : transDetailsDTOList) {
             BigDecimal localAmount = dt.getLocalAmount();
-            localAmount = negateValue(localAmount, postingType);
+            localAmount = localAmount.abs();
 
             if(amountTransDetailPerAccount.containsKey(dt.getAccountId())) {
                 amountTransDetailPerAccount.put(dt.getAccountId(), amountTransDetailPerAccount.get(dt.getAccountId()).add(localAmount));
@@ -340,7 +340,7 @@ public class OffsettingAccountService {
         BigDecimal totalDebit = debitDetails.stream().map(GlTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalCredit = creditDetails.stream().map(GlTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        if (totalDebit.add(totalCredit).compareTo(BigDecimal.ZERO) != 0) {
+        if (totalDebit.abs().subtract(totalCredit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             message = errorMessage("debit_and_credit_not_equal");
         }
 

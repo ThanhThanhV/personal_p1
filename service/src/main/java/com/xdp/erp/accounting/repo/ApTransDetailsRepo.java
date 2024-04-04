@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -68,5 +69,51 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findApTransDetailByIds(
             @Param("cid") Long cid,
             @Param("referenceItemIds") Set<Long> referenceItemIds
+    );
+
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndStatus(Long cid, List<Long> apTransHeaderId, Integer status);
+
+    List<ApTransDetails> findAllByCompanyIdAndStatusAndTaxId(Long cid, Integer status, Long taxId);
+
+    @Query(value = "select count(*) " +
+            "from ApTransDetails t1 " +
+            "where t1.companyId = :cid " +
+            "and t1.accountId = :accountId"
+    )
+    Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
+
+    @Query("select ap from ApTransDetails ap " +
+            "inner join ApTransHeader ah on " +
+            "ap.apTransHeaderId = ah.id where " +
+            "ap.companyId = :cid and " +
+            "ah.status = :status and " +
+            "ah.transactionTypeId = :transactionId and " +
+            "ap.accountId in :accountIds")
+    List<ApTransDetails> getByAccountIdAndTransactionId(
+            @Param("cid") Long cid,
+            @Param("status") Integer status,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("transactionId") Long transactionId);
+
+    List<ApTransDetails> findAllByCompanyIdAndVendorIdInAndAccountIdInAndStatusAndApTransHeaderIdIn(
+            Long cid, HashSet<Long> vendorIds, HashSet<Long> accountIds, Integer status, List<Long> apTransHeaderId);
+
+    List<ApTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
+
+
+    @Query("select ad from ApTransDetails ad inner join ApTransHeader a on " +
+            "a.id = ad.apTransHeaderId where a.companyId = :cid and " +
+            "ad.companyId = :cid and " +
+            "ad.status = 1 and a.status = 1 and " +
+            "ad.clearingStatus = :clearingStatus and " +
+            "ad.accountId in :accountIds and " +
+            "ad.apTransHeaderId in :transHeaderIds and " +
+            "a.transStage = 3 and " +
+            "a.cancelStatus = 0")
+    List<ApTransDetails> getDetailApAgedTrial(
+            @Param("cid") long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("clearingStatus") Integer clearingStatus,
+            @Param("transHeaderIds") List<Long> transHeaderIds
     );
 }

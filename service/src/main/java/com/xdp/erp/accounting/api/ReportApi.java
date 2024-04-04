@@ -10,10 +10,12 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
+import java.util.Map;
 
 @RestController
 @RequestMapping("gl-report")
@@ -30,6 +32,7 @@ public class ReportApi {
     private final ReportDetailAccountService reportDetailAccountService;
 
     private final ReportCashFlowService reportCashFlowService;
+    private final ReportAssetDeprService reportAssetDeprService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -172,6 +175,51 @@ public class ReportApi {
             return ResponseUtils.handlerSuccess(reportCashFlowService.reportCashFlowService(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
                     prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/report-asset-depr")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report detail account"
+            , description = "View report detail account"
+            , tags = { "Report detail account" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @RequestParam(value = "search", defaultValue = "#") String search,
+                                                @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+            Pageable pageable
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/report-fa-trans/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report detail account"
+            , description = "View report detail account"
+            , tags = { "Report detail account" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId,
+                                                @RequestParam(value = "funcType", defaultValue = "0") Integer funcType
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportFaTransByAssetId(cid, uid, assetId, funcType));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

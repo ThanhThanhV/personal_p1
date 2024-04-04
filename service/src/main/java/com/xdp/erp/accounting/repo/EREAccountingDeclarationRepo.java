@@ -16,7 +16,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
 
     Optional<EREAccountingDeclaration> findByCompanyIdAndIdAndStatus(long cid, Long id, Integer status);
 
-    Optional<EREAccountingDeclaration> findByCompanyIdAndAccDeclarationCodeAndStatus(Long cid, String AccDeclaration, Integer status);
+    Optional<EREAccountingDeclaration> findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(Long cid, String AccDeclaration, Integer status);
 
     @Query(value = "select t1" +
             " from EREAccountingDeclaration t1" +
@@ -73,4 +73,11 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
     List<Map<String, Object>>  validUsingExRateEvaluate(
             @Param("companyId") Long cid,
             @Param("id") Long id);
+
+    @Query(value = "select case when count(t1) > 0 then true else false end from EREAccountingDeclaration t1 " +
+            "where t1.companyId = :cid and t1.coaId = :coaId and t1.status = :status")
+    Boolean existsByCoaId(
+            @Param("cid") Long cid,
+            @Param("coaId") Long coaId,
+            @Param("status") Integer status);
 }
