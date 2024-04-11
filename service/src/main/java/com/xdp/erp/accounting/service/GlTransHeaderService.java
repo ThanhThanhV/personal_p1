@@ -1320,7 +1320,8 @@ public class GlTransHeaderService {
                     .collect(Collectors.toList());
             transHeaderPrintDTO.setAccountCredit(accountDTOList);
         }
-
+        transHeaderPrintDTO.setVendorName(glTransHeader.getNamePartner());
+        transHeaderPrintDTO.setAddress(glTransHeader.getAddress());
         transHeaderPrintDTO.setDescription(glTransHeader.getDescription());
         transHeaderPrintDTO.setSumPaymentBase(sumPaymentBase);
         transHeaderPrintDTO.setSumPaymentLocal(sumPaymentLocal);
