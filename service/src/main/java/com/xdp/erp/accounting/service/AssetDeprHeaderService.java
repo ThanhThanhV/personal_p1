@@ -73,6 +73,7 @@ public class AssetDeprHeaderService {
             var assetDeprHeader = AssetDeprHeaderDTO.fromCreateFaTransHeader(request, period.getFiscalYearId(), asset);
             var header = create(cid, uid, assetDeprHeader, true);
             request.setDocumentNumber(header.getDocumentNumber());
+            request.setFiscalYearId(header.getFiscalYearId()); //assign fiscalYearId to fix ticket 5634
             return faTransHeaderService.create(cid, uid, request);
         }
         catch (Exception e) {
