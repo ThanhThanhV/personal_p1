@@ -654,27 +654,27 @@ public class FaTransHeaderService {
         FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
         var result = createSingleFaTransHeader(cid, uid, request, salePersonDTO);
 
-//        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-//
-//        var listAccountIdType1 = new ArrayList<Long>();
-//        var listAccountIdType2 = new ArrayList<Long>();
-//        var listAccountIdType3 = new ArrayList<Long>();
-//
-//        for (var accountDTO : listAccountByType) {
-//
-//            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-//                listAccountIdType1.add(accountDTO.getId());
-//            }
-//
-//            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-//                listAccountIdType2.add(accountDTO.getId());
-//            }
-//
-//            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-//                listAccountIdType3.add(accountDTO.getId());
-//            }
-//
-//        }
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
+
+        var listAccountIdType1 = new ArrayList<Long>();
+        var listAccountIdType2 = new ArrayList<Long>();
+        var listAccountIdType3 = new ArrayList<Long>();
+
+        for (var accountDTO : listAccountByType) {
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(accountDTO.getId());
+            }
+
+        }
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
@@ -754,13 +754,13 @@ public class FaTransHeaderService {
             transDetail.setUpdateBy(uid);
             transDetail.setStatus(Constants.ENTITY_ACTIVE);
 
-//            CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, item);
-//            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
-//
-//            coElement.setCompanyId(cid);
-//            coElement.setCreateBy(uid);
-//            coElement.setUpdateBy(uid);
-//            coElement.setStatus(Constants.ENTITY_INACTIVE);
+            CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, item);
+            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+            coElement.setCompanyId(cid);
+            coElement.setCreateBy(uid);
+            coElement.setUpdateBy(uid);
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
 
 
             if (transDetail.getLocalAmount() != null) {
@@ -773,12 +773,12 @@ public class FaTransHeaderService {
 
                     listFaDetails.add(transDetail);
 
-//                    if (hasCoElement(coElementDTO)) {
-//                        if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
-//                            coElement.setTransactionItemId(transDetail.getId());
-//                            coElementRepo.save(coElement);
-//                        }
-//                    }
+                    if (hasCoElement(MapperUtils.map(coElementDTO, CoElement.class))) {
+                        if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
+                            coElement.setTransactionItemId(transDetail.getId());
+                            coElementRepo.save(coElement);
+                        }
+                    }
                 }
             }
         }
