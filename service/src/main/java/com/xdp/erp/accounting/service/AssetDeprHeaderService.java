@@ -71,6 +71,7 @@ public class AssetDeprHeaderService {
             var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
             var period = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
             var assetDeprHeader = AssetDeprHeaderDTO.fromCreateFaTransHeader(request, period.getFiscalYearId(), asset);
+            bindSegmentToItemFromFaTrans(request, asset);
             var header = create(cid, uid, assetDeprHeader, true);
             request.setDocumentNumber(header.getDocumentNumber());
             request.setFiscalYearId(header.getFiscalYearId()); //assign fiscalYearId to fix ticket 5634
@@ -79,6 +80,71 @@ public class AssetDeprHeaderService {
         catch (Exception e) {
             throw new BusinessException(e);
         }
+    }
+
+    public CreateFaTransHeader bindSegmentToItemFromFaTrans(CreateFaTransHeader request, AssetDTO asset) {
+        if (asset.getSegment01() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment01(asset.getSegment01());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment02() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment02(asset.getSegment02());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment03() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment03(asset.getSegment03());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment04() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment04(asset.getSegment04());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment05() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment05(asset.getSegment05());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment06() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment06(asset.getSegment06());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment07() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment07(asset.getSegment07());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment08() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment08(asset.getSegment08());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment09() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment09(asset.getSegment09());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+        if (asset.getSegment10() != null) {
+            request.setItems(request.getItems().stream().map(o -> {
+                o.setSegment10(asset.getSegment10());
+                return o;
+            }).collect(Collectors.toList()));
+        }
+
+        return request;
     }
 
     public AssetDeprHeaderDTO create(Long cid, String uid, AssetDeprHeaderDTO request, Boolean fromFA) throws Exception {
