@@ -1,6 +1,14 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.AssetAccountingDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.erp.accounting.model.AssetAccounting;
+import com.xdp.erp.accounting.model.FaTransDetails;
+import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.request.AssetAccountingReq;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.request.FaTransDetailsReq;
+import com.xdp.erp.accounting.request.FaTransHeaderReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
@@ -15,10 +23,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -302,5 +314,37 @@ public class FaTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+
+
+    @PostMapping(value = "/import"
+            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+            produces = {"application/json"})
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import FaTrans from excel",
+            description = "Import FaTrans from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity importTransactionAP2(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "file") MultipartFile file) throws IOException {
+        try {
+            Class<FaTransHeader> model = FaTransHeader.class;
+            Class<FaTransHeaderReq> dtoClass = FaTransHeaderReq.class;
+            Class<FaTransDetails> modelDetail = FaTransDetails.class;
+            Class<FaTransDetailsReq> dtoDetailClas = FaTransDetailsReq.class;
+            Map<Object, Object> objectMap = new HashMap<>();
+            objectMap.put(model, dtoClass);
+            objectMap.put(modelDetail,dtoDetailClas);
+            List<FaTransHeaderDTO> faTransHeaderDTOS= service.importFaTrans(cid, uid, file, objectMap);
+            return ResponseUtils.handlerSuccess(faTransHeaderDTOS);
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+
 
 }

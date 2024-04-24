@@ -1,24 +1,26 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
@@ -41,7 +43,8 @@ public class AccountCustomerHistoryService {
 
     private final GlTransDetailsRepo glTransDetailsRepo;
 
-    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo) {
+
+    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, ImportTransactionGLService importTransactionGLService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.arTransHeaderRepo = arTransHeaderRepo;

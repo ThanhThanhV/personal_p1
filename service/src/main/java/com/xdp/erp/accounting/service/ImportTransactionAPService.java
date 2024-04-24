@@ -5,8 +5,10 @@ import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -20,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -85,7 +88,6 @@ public class ImportTransactionAPService {
             List<ApTransDetailDTO> items = apTransDetailsDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
                     .collect(Collectors.toList());
             createApTransHeaderDTO.setItems(items);
-
             DocumentTypeDTO documentTypeDTO = documentTypeDTOS.stream().filter(dt -> dt.getId().equals(createApTransHeaderDTO.getDocumentTypeId()))
                     .findFirst().orElse(new DocumentTypeDTO());
             createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
@@ -112,8 +114,7 @@ public class ImportTransactionAPService {
             message = validateAPRequest(cid, uid, createApTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
             if (ObjectUtils.isEmpty(message)) {
-                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
-                        salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor);
+                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO, salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor);
                 message = "success";
                 apTransId = apTransHeader.getId();
                 apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
@@ -184,7 +185,7 @@ public class ImportTransactionAPService {
         ExtendTransCoaDTO transCoaDTO = transCoaDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).findFirst().orElse(null);
         if (transCoaDTO == null) {
-            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");
+            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");////
         }
         List<ExtendAccountDTO> accountDTOs = extendAccountDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).collect(Collectors.toList());
@@ -251,7 +252,7 @@ public class ImportTransactionAPService {
 //            message.append(errorMessage("debit_or_credit_is_zero")).append(";");
 //        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            message.append(errorMessage("debit_and_credit_not_equal")).append(";");
+            message.append(errorMessage("debit_and_credit_not_equal")).append(";");///
         }
         return message.toString();
     }
@@ -565,4 +566,181 @@ public class ImportTransactionAPService {
         }
         return accountIds;
     }
+
+
+
+
+    public void handleImportAPTrans2(Long cid, String uid, MultipartFile inputFile, Map<Object, Object> objectMap) throws IOException {
+     List<ApTransHeaderDTO> apTransHeaderDTOS =MapperUtils.map(importDataHeader(cid, uid, inputFile, objectMap), ApTransHeaderDTO.class);
+        List<ApTransDetailDTO> apTransDetalDTOS =MapperUtils.map(importDataDeails(cid, uid, inputFile, objectMap), ApTransDetailDTO.class);
+
+        for (ApTransHeaderDTO transHeaderDTO: apTransHeaderDTOS
+        ) {
+            System.out.println(transHeaderDTO);
+        }
+        for (ApTransDetailDTO apTransDetailDTO: apTransDetalDTOS
+             ) {
+            System.out.println(apTransDetailDTO);
+        }
+
+//        List<ApTransHeaderDTO> apTransHeaderDTOS = importTransAP(cid, uid, inputFile);
+//        List<ApTransDetailDTO> apTransDetailsDTOS = importTransDetailAP(cid, uid, inputFile);
+
+//        List<DocumentTypeDTO> documentTypeDTOS = erpMdModuleService.getAllDocumentType(cid, uid);
+//
+//
+//        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+//        Long fromCurrency = baseExchangeRate.getFromCurrency();
+//        List<ExtendPeriodDTO> extendPeriodDTOS = erpMdModuleService.getAllPeriod(cid, uid);
+//        List<ExtendTransCoaDTO> transCoaDTOS = erpMdModuleService.getAllExtendTransCoa(cid, uid);
+//        List<ExtendAccountDTO> extendAccountDTOS = erpMdModuleService.getAllExtendAccount(cid, uid);
+//
+//        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
+//        Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
+//
+//        List<AccountDTO> listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+//        List<AccountDTO> listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+//
+//        for (ApTransHeaderDTO apTransHeaderDTO : apTransHeaderDTOS) {
+//            CreateApTransHeaderDTO createApTransHeaderDTO = MapperUtils.map(apTransHeaderDTO, CreateApTransHeaderDTO.class);
+//            List<ApTransDetailDTO> items = apTransDetalDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
+//                    .collect(Collectors.toList());
+//            createApTransHeaderDTO.setItems(items);
+//
+//            DocumentTypeDTO documentTypeDTO = documentTypeDTOS.stream().filter(dt -> dt.getId().equals(createApTransHeaderDTO.getDocumentTypeId()))
+//                    .findFirst().orElse(new DocumentTypeDTO());
+//            createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+//
+//            executorService.submit(() ->  createAPTrans(cid, uid, createApTransHeaderDTO,
+//                    fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
+//                    salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor));
+//        }
+    }
+
+
+
+    public List<Object> importDataHeader(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        if (file.isEmpty()) {
+            throw new BusinessException("file-can-not-be-empty");
+        }
+
+        // Lấy phần tử đầu tiên từ Map
+        Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
+        Object key = firstEntry.getKey();
+        Object valueKey = firstEntry.getValue();
+
+        // Sử dụng key và value lấy được
+        Class<?> modelClass = (Class<?>) key;
+        Class<?> dtoClass = (Class<?>) valueKey;
+        List<Object> dtoList = new ArrayList<>();
+
+        try (InputStream excelFile = file.getInputStream()) {
+            Workbook workbook = new XSSFWorkbook(excelFile);
+            Sheet datatypeSheet = workbook.getSheet("header"); // Đọc sheet có tên là "header"
+
+            if (datatypeSheet == null) {
+                throw new BusinessException("Sheet 'header' not found");
+            }
+
+            DataFormatter formatter = new DataFormatter();
+            Iterator<Row> iterator = datatypeSheet.iterator();
+
+            // Bỏ qua hàng đầu tiên (tiêu đề)
+            if (iterator.hasNext()) {
+                iterator.next();
+            }
+            while (iterator.hasNext()) {
+                Row currentRow = iterator.next();
+                Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
+                Iterator<Cell> cellIterator = currentRow.cellIterator();
+                int cellIdx = 0;
+
+                while (cellIterator.hasNext()) {
+                    Cell currentCell = cellIterator.next();
+                    String value = formatter.formatCellValue(currentCell);
+                    Method setFieldMethod = dtoClass.getMethod("Field", int.class, String.class);
+                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
+                    cellIdx++;
+                }
+                    dtoList.add(dtoInstance);
+            }
+            workbook.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.out.println("Co loi xay ra: " + e.getMessage());
+        }
+//        List<Object> modelList = MapperUtils.map(dtoList, (Class<Object>) modelClass);
+//        for (Object modelInstance : modelList) {
+//            System.out.println(modelInstance);
+//        }
+        return dtoList;
+    }
+
+
+    public List<Object> importDataDeails(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        if (file.isEmpty()) {
+            throw new BusinessException("file-can-not-be-empty");
+        }
+
+        // Chuyển Map thành một danh sách các phần tử
+        List<Map.Entry<Object, Object>> entryList = new ArrayList<>(objectMap.entrySet());
+
+        // Lấy phần tử cuối cùng từ danh sách
+        Map.Entry<Object, Object> lastEntry = entryList.get(entryList.size() - 1);
+        Object key = lastEntry.getKey();
+        Object Keyvalue = lastEntry.getValue();
+
+        // Sử dụng key và value lấy được
+        Class<?> modelClass = (Class<?>) key;
+        Class<?> dtoClass = (Class<?>) Keyvalue;
+        List<Object> dtoList = new ArrayList<>();
+
+        try (InputStream excelFile = file.getInputStream()) {
+            Workbook workbook = new XSSFWorkbook(excelFile);
+            Sheet datatypeSheet = workbook.getSheet("details"); // Đọc sheet có tên là "header"
+
+            if (datatypeSheet == null) {
+                throw new BusinessException("Sheet 'details' not found");
+            }
+
+            DataFormatter formatter = new DataFormatter();
+            Iterator<Row> iterator = datatypeSheet.iterator();
+
+            // Bỏ qua hàng đầu tiên (tiêu đề)
+            if (iterator.hasNext()) {
+                iterator.next();
+            }
+            while (iterator.hasNext()) {
+                Row currentRow = iterator.next();
+                Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
+                Iterator<Cell> cellIterator = currentRow.cellIterator();
+                int cellIdx = 0;
+
+                while (cellIterator.hasNext()) {
+                    Cell currentCell = cellIterator.next();
+                    String value = formatter.formatCellValue(currentCell);
+                    Method setFieldMethod = dtoClass.getMethod("Field", int.class, String.class);
+                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
+                    cellIdx++;
+                }
+
+                    dtoList.add(dtoInstance);
+            }
+            workbook.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.out.println("Co loi xay ra: " + e.getMessage());
+        }
+//        List<Object> modelList = MapperUtils.map(dtoList, (Class<Object>) modelClass);
+//        for (Object modelInstance : modelList) {
+//            System.out.println(modelInstance);
+//        }
+        return dtoList;
+    }
+
 }
+
+

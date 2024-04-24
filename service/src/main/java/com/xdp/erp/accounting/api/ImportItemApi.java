@@ -1,0 +1,123 @@
+//package com.xdp.erp.accounting.api;
+//
+//import com.xdp.erp.accounting.service.ImportItemService;
+//import com.xdp.lib.annotation.ActionMapping;
+//import com.xdp.lib.utils.ResponseUtils;
+//import com.xdp.policy.utils.Permission;
+//import io.swagger.v3.oas.annotations.Operation;
+//import io.swagger.v3.oas.annotations.Parameter;
+//import io.swagger.v3.oas.annotations.enums.ParameterIn;
+//import io.swagger.v3.oas.annotations.media.Schema;
+//import org.springframework.http.MediaType;
+//import org.springframework.http.ResponseEntity;
+//import org.springframework.web.bind.annotation.*;
+//import org.springframework.web.multipart.MultipartFile;
+//
+//import java.io.IOException;
+//import java.util.concurrent.ExecutionException;
+//
+//@RestController
+//@RequestMapping("import-item")
+//
+//public class ImportItemApi {
+//    private final ImportItemService importItemService ;
+//
+//    public ImportItemApi(ImportItemService importItemService) {
+//        this.importItemService = importItemService;
+//    }
+//
+//
+//    @PostMapping(value = "/import"
+//            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+//            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+//            produces = {"application/json"})
+//    @ActionMapping(action = Permission.CREATE)
+//    @Operation(summary = "Import item from excel",
+//            description = "Import item from excel")
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    public ResponseEntity importTransactionGL(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+//            @Parameter(description = "Id of User") @RequestHeader String uid,
+//            @RequestPart(value = "file") MultipartFile file) throws IOException, ExecutionException, InterruptedException {
+//        try {
+//            return ResponseUtils.handlerSuccess(importItemService.importItem(cid, uid, file));
+//        }
+//        catch (Exception exception){
+//            return ResponseUtils.handlerException(exception);
+//        }
+//    }
+//
+////    @PostMapping(value = "/import-trans-ar"
+////            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+////            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+////            produces = {"application/json"})
+////    @ActionMapping(action = Permission.CREATE)
+////    @Operation(summary = "Import transaction from excel",
+////            description = "Import transaction from excel")
+////    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+////            , schema = @Schema(implementation = String.class))
+////    public ResponseEntity importTransactionAR(
+////            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+////            @Parameter(description = "Id of User") @RequestHeader String uid,
+////            @RequestPart(value = "file") MultipartFile file) throws IOException {
+////        importTransactionARService.handleImportARTrans(cid, uid, file);
+////        return ResponseUtils.handlerSuccess();
+////    }
+////
+////
+////    @PostMapping(value = "/import-trans-ap"
+////            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+////            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+////            produces = {"application/json"})
+////    @ActionMapping(action = Permission.CREATE)
+////    @Operation(summary = "Import transaction from excel",
+////            description = "Import transaction from excel")
+////    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+////            , schema = @Schema(implementation = String.class))
+////    public ResponseEntity importTransactionAP(
+////            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+////            @Parameter(description = "Id of User") @RequestHeader String uid,
+////            @RequestPart(value = "file") MultipartFile file) throws IOException {
+////        importTransactionAPService.handleImportAPTrans(cid, uid, file);
+////        return ResponseUtils.handlerSuccess();
+////    }
+////
+////    @GetMapping(value = "/get-template-gl")
+////    @ActionMapping(action = Permission.CREATE)
+////    @Operation(summary = "Import transaction from excel",
+////            description = "Import transaction from excel")
+////    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+////            , schema = @Schema(implementation = String.class))
+////    public ResponseEntity<ByteArrayResource> getTemplateGL(
+////            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+////            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+////        return importTransactionGLService.getTemplateGL(cid, uid);
+////    }
+////
+////    @GetMapping(value = "/get-template-ar")
+////    @ActionMapping(action = Permission.CREATE)
+////    @Operation(summary = "Import transaction from excel",
+////            description = "Import transaction from excel")
+////    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+////            , schema = @Schema(implementation = String.class))
+////    public ResponseEntity<ByteArrayResource> getTemplateAR(
+////            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+////            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+////        return importTransactionARService.getTemplateAR(cid, uid);
+////    }
+////
+////    @GetMapping(value = "/get-template-ap")
+////    @ActionMapping(action = Permission.CREATE)
+////    @Operation(summary = "Import transaction from excel",
+////            description = "Import transaction from excel")
+////    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+////            , schema = @Schema(implementation = String.class))
+////    public ResponseEntity<ByteArrayResource> getTemplateAP(
+////            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+////            @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
+////        return importTransactionAPService.getTemplateAP(cid, uid);
+////    }
+////
+//
+//}

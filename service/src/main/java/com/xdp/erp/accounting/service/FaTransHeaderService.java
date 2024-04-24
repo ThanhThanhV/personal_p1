@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.FaDocumentDTO;
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -18,7 +20,9 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.util.*;
@@ -54,7 +58,10 @@ public class FaTransHeaderService {
 
     private final AccountHistoryService accountHistoryService;
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService) {
+    private final ImportTransactionAPService importTransactionAPService;
+
+
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -66,6 +73,7 @@ public class FaTransHeaderService {
         this.assetAccountingRepo = assetAccountingRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
         this.accountHistoryService = accountHistoryService;
+        this.importTransactionAPService = importTransactionAPService;
     }
 
 
@@ -156,7 +164,7 @@ public class FaTransHeaderService {
 
         var activeList = listFaDocument.subList(start, end);
         List<String> docNumbers = new ArrayList<>();
-        for (FaDocumentDTO item: activeList) {
+        for (FaDocumentDTO item : activeList) {
             if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
                 docNumbers.add(item.getDocumentNumber());
             }
@@ -165,7 +173,7 @@ public class FaTransHeaderService {
         if (docNumbers.size() > 0) {
             assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, docNumbers);
         }
-        for (FaDocumentDTO item: activeList) {
+        for (FaDocumentDTO item : activeList) {
             if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
                 var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getDocumentNumber().equals(item.getDocumentNumber())).findFirst().orElse(null);
                 if (assetDeprHeader != null) {
@@ -175,7 +183,7 @@ public class FaTransHeaderService {
         }
         var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndStatus(cid, activeList.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
         List<Long> assetIds = new ArrayList<>();
-        for (FaTransDetails item: details) {
+        for (FaTransDetails item : details) {
             if (item.getAssetId() != null && assetIds.contains(item.getAssetId()) == false) {
                 assetIds.add(item.getAssetId());
             }
@@ -184,7 +192,7 @@ public class FaTransHeaderService {
         if (assetIds.size() > 0) {
             assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
         }
-        for (FaDocumentDTO item: activeList) {
+        for (FaDocumentDTO item : activeList) {
             var _details = details.stream().filter(o -> o.getFaTransHeaderId().equals(item.getId())).collect(Collectors.toList());
             var _assets = assets.stream().filter(o -> _details.stream().anyMatch(x -> o.getId().equals(x.getAssetId()))).collect(Collectors.toList());
             item.setAssets(_assets);
@@ -646,7 +654,7 @@ public class FaTransHeaderService {
             throw new BusinessException("company-code-is-inactive");
         }
 
-        if(request.getTransactionTypeId() == null) {
+        if (request.getTransactionTypeId() == null) {
             AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
             request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
         }
@@ -810,7 +818,7 @@ public class FaTransHeaderService {
     private AutoFieldDetailDTO getAutoFieldDetail(Long cid, String uid, Integer functionType) {
         List<AutoFieldDTO> autoFieldDTOs = erpMdModuleService.getAutoFieldByModuleIdAndFuncType(cid, uid,
                 com.xdp.erp.md.share.utils.Constants.MODULE_ID.FA.v(), functionType);
-        if((autoFieldDTOs == null || autoFieldDTOs.isEmpty())) {
+        if ((autoFieldDTOs == null || autoFieldDTOs.isEmpty())) {
             throw new BusinessException("auto-field-not-found");
         }
 
@@ -962,7 +970,7 @@ public class FaTransHeaderService {
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
 
                 AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
-                if(!assetAccounting.isNew()) {
+                if (!assetAccounting.isNew()) {
                     if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
                         throw new BusinessException("trans-header-start-depr-date-is-not-match");
                     }
@@ -1016,7 +1024,7 @@ public class FaTransHeaderService {
 //                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
 
-                if(faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
+                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                 }
 
@@ -1025,7 +1033,6 @@ public class FaTransHeaderService {
                     assetAccounting.setLiquidatedDate(faTransHeader.getDocDate());
                 }
                 assetAccountingRepo.save(assetAccounting);
-
 
 
 //                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
@@ -1044,7 +1051,7 @@ public class FaTransHeaderService {
 //                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
 //                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
 
-                if(faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
+                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
                     erpMdModuleService.updateAssetGroup(cid, uid, faTransHeader.getAssetId(), faTransHeader.getNewAssetGroupId());
                 }
 
@@ -1107,7 +1114,7 @@ public class FaTransHeaderService {
                 List<Long> assetIds = new ArrayList<>();
                 assetIds.add(faTransHeader.getAssetId());
                 var asset = erpMdModuleService.getAssetById(cid, uid, faTransHeader.getAssetId());
-                for (FaTransDetails item: details) {
+                for (FaTransDetails item : details) {
                     CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, item.toDTO());
                     CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
@@ -1199,7 +1206,7 @@ public class FaTransHeaderService {
                     .map(FaTransDetails::getLocalAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            if(accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+            if (accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
                 response.add(accountDTOMap.get(accountId).getAccountCode());
             }
         });
@@ -1208,4 +1215,48 @@ public class FaTransHeaderService {
     }
 
 
+    public List<FaTransHeaderDTO> importFaTrans(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        List<FaTransHeaderDTO> faTransHeaderDTOS = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMap), FaTransHeaderDTO.class);
+        List<FaTransDetailsDTO> faTransDetailsDTOS = MapperUtils.map(importTransactionAPService.importDataDeails(cid, uid, file, objectMap), FaTransDetailsDTO.class);
+        List<FaTransDetailsDTO> detailSaves= faTransDetailsDTOS;
+        faTransHeaderDTOS.forEach(y-> System.out.println(y));
+        faTransDetailsDTOS.forEach(x-> System.out.println(x));
+
+        List<FaTransHeader> faTransHeaders = MapperUtils.map(faTransHeaderDTOS, FaTransHeader.class);
+        faTransHeaders = repo.saveAll(faTransHeaders);
+
+        for (int i=0;i<faTransHeaderDTOS.size();i++){
+            FaTransHeader faTransHeader = faTransHeaders.get(i);
+            for (FaTransDetailsDTO faTransDetailsDTO:faTransDetailsDTOS) {
+                if(faTransHeaderDTOS.get(i).getId().equals(faTransDetailsDTO.getFaTransHeaderId())){
+                    faTransDetailsDTO.setFaTransHeaderId(faTransHeader.getId());
+                }
+            }
+        }
+
+//        Map<Long, FaTransDetailsDTO> faTransDetailsMap = new HashMap<>();
+//        for (FaTransDetailsDTO faTransDetailsDTO : faTransDetailsDTOS) {
+//            faTransDetailsMap.put(faTransDetailsDTO.getId(), faTransDetailsDTO);
+//        }
+//
+//        for (FaTransHeader faTransHeader : faTransHeaders) {
+//            for (FaTransHeaderDTO faTransHeaderDTO : faTransHeaderDTOS) {
+//                FaTransDetailsDTO faTransDetailsDTO = faTransDetailsMap.get(faTransHeader.getId());
+//                if (faTransDetailsDTO != null && faTransHeaderDTO.getId().equals(faTransDetailsDTO.getFaTransHeaderId())) {
+//                    faTransDetailsDTO.setFaTransHeaderId(faTransHeader.getId());
+//                    faTransDetailsSave.add(faTransDetailsDTO);
+//                }
+//            }
+//        }
+
+  faTransHeaders.forEach(x -> System.out.println(x));
+        List<FaTransDetails> faTransDetails = MapperUtils.map(faTransDetailsDTOS, FaTransDetails.class);
+        List<FaTransDetails> faTransDetails1 = faTransDetailsRepo.saveAll(faTransDetails);
+        faTransDetails1.forEach(z -> System.out.println(z));
+
+        return null;
+    }
+
+
 }
+

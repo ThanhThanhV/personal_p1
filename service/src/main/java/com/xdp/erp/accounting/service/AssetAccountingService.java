@@ -2,24 +2,25 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
-import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
-
-import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 
 @Service
@@ -37,12 +38,15 @@ public class AssetAccountingService {
 
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
 
-    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AssetDeprHistoryRepo assetDeprHistoryRepo) {
+    private final ImportTransactionAPService importTransactionAPService;
+
+    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, ImportTransactionAPService importTransactionAPService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
+        this.importTransactionAPService = importTransactionAPService;
     }
 
     public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
@@ -240,4 +244,45 @@ public class AssetAccountingService {
         }
         return new ArrayList<>();
     }
+
+    public List<AssetAccountingDTO> importAssetAccounting(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        List<AssetAccountingDTO> accountingDTOList = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMap), AssetAccountingDTO.class);
+        accountingDTOList.forEach(x-> System.out.println(x));
+        List<AssetAccountingDTO> validDTOList = new ArrayList<>();
+        List<Integer> invalidRows = new ArrayList<>();
+
+        for (int i = 0; i < accountingDTOList.size(); i++) {
+            AssetAccountingDTO assetAccountingDTO = accountingDTOList.get(i);
+            if (isValidAssetAccounting(assetAccountingDTO, i + 2, invalidRows)) {
+                validDTOList.add(assetAccountingDTO);
+            }
+        }
+
+        List<AssetAccounting> assetAccountings = MapperUtils.map(validDTOList, AssetAccounting.class);
+        List result = repo.saveAll(assetAccountings);
+        return MapperUtils.map(result, AssetAccountingDTO.class);
+    }
+
+    private boolean isValidAssetAccounting(AssetAccountingDTO assetAccountingDTO, int rowNum, List<Integer> invalidRows) {
+        boolean isValid = true;
+        if (assetAccountingDTO.getAssetId() == null ||
+                assetAccountingDTO.getAssetStatus() == null ||
+                assetAccountingDTO.getStartDeprDate() == null ||
+                assetAccountingDTO.getExpiredUl() == null ||
+                assetAccountingDTO.getInitialValue() == null ||
+                assetAccountingDTO.getCurrentValue() == null ||
+                assetAccountingDTO.getAccumulatedDepr() == null ||
+                assetAccountingDTO.getLiquidatedDate() == null ||
+                assetAccountingDTO.getLiquidateValue() == null ||
+                assetAccountingDTO.getLiquidateReason() == null||
+                assetAccountingDTO.getLiquidateReason().isEmpty()
+        ) {
+            isValid = false;
+            invalidRows.add(rowNum);
+            System.out.println("lỗi tại dòng:" + rowNum);
+        }
+        return isValid;
+    }
+
+
 }
