@@ -917,6 +917,7 @@ public class AccountCustomerHistoryService {
 //                        resultLine.setCloseCreditAmount(closeCreditAmount);
 //                        resultLine.setCloseDebitAmount(closeDebitAmount);
                         resultLine.setCustomerId(customerLine);
+                        resultLine.setLevel(level);
 
                         sumCreditAmount = sumCreditAmount.add(creditAmount);
                         sumDebitAmount = sumDebitAmount.add(debitAmount);
