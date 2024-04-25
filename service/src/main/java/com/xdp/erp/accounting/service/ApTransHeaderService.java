@@ -3973,9 +3973,9 @@ public class ApTransHeaderService {
                                             Set<Long> accountExpense,
                                             List<AccountDTO> accountCustomerList,
                                             List<AccountDTO> accountVendorList) {
+        System.out.println("bbbbbbbbbb");
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, salePersonDTO);
-
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
@@ -4110,6 +4110,7 @@ public class ApTransHeaderService {
                 }
             }
         }
+        System.out.println("Result before returning: " + result);
         return result;
     }
 

@@ -1,5 +1,12 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.AssetAccountingDTO;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.erp.accounting.model.AssetAccounting;
+import com.xdp.erp.accounting.request.ApTransDetailsReq;
+import com.xdp.erp.accounting.request.ApTransHeaderReq;
+import com.xdp.erp.accounting.request.AssetAccountingReq;
 import com.xdp.erp.accounting.service.AssetAccountingService;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
@@ -11,10 +18,16 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 
 @RestController
@@ -68,6 +81,34 @@ public class AssetAccountingApi {
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
+    }
+
+
+    @PostMapping(value = "/import"
+            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+            produces = {"application/json"})
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import AssetAccounting from excel",
+            description = "Import AssetAccounting from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity importTransactionAP2(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "file") MultipartFile file) throws IOException {
+        try {
+            Class<AssetAccounting> model = AssetAccounting.class;
+            Class<AssetAccountingReq> dtoClass = AssetAccountingReq.class;
+            Map<Object, Object> objectMap = new HashMap<>();
+            objectMap.put(model, dtoClass);
+           List<AssetAccountingDTO> assetAccountingDTOList= service.importAssetAccounting(cid, uid, file, objectMap);
+            return ResponseUtils.handlerSuccess(assetAccountingDTOList);
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+
+
     }
 
 }

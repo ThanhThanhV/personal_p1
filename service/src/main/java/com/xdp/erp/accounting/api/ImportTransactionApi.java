@@ -1,8 +1,14 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.accounting.model.ApTransDetails;
+import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.erp.accounting.request.ApTransDetailsReq;
+import com.xdp.erp.accounting.request.ApTransHeaderReq;
 import com.xdp.erp.accounting.service.ImportTransactionAPService;
 import com.xdp.erp.accounting.service.ImportTransactionARService;
 import com.xdp.erp.accounting.service.ImportTransactionGLService;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -18,6 +24,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 @RestController
@@ -118,7 +127,5 @@ public class ImportTransactionApi {
             @Parameter(description = "Id of User") @RequestHeader String uid) throws IOException {
         return importTransactionAPService.getTemplateAP(cid, uid);
     }
-
-
 
 }
