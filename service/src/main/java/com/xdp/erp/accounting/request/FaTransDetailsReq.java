@@ -64,57 +64,54 @@ public class FaTransDetailsReq extends XDPBaseDTO {
                     setFaTransHeaderId(Long.parseLong(value));
                     break;
                 case 2:
-                    setAssetId(Long.parseLong(value));
-                    break;
-                case 3:
                     setAccountId(Long.parseLong(value));
                     break;
-                case 4:
+                case 3:
                     setRecordType(Integer.parseInt(value));
                     break;
-                case 5:
+                case 4:
                     setTransactionAmount(new BigDecimal(value));
                     break;
-                case 6:
+                case 5:
                     setLocalAmount(new BigDecimal(value));
                     break;
-                case 7:
+                case 6:
                     setDescription(value);
                     break;
-                case 8:
+                case 7:
                     setIsAuto(Boolean.parseBoolean(value));
                     break;
-                case 9:
+                case 8:
                     setIndexItem(Integer.parseInt(value));
                     break;
-                case 10:
+                case 9:
                     setSegment01(Long.parseLong(value));
                     break;
-                case 11:
+                case 10:
                     setSegment02(Long.parseLong(value));
                     break;
-                case 12:
+                case 11:
                     setSegment03(Long.parseLong(value));
                     break;
-                case 13:
+                case 12:
                     setSegment04(Long.parseLong(value));
                     break;
-                case 14:
+                case 13:
                     setSegment05(Long.parseLong(value));
                     break;
-                case 15:
+                case 14:
                     setSegment06(Long.parseLong(value));
                     break;
-                case 16:
+                case 15:
                     setSegment07(Long.parseLong(value));
                     break;
-                case 17:
+                case 16:
                     setSegment08(Long.parseLong(value));
                     break;
-                case 18:
+                case 17:
                     setSegment09(Long.parseLong(value));
                     break;
-                case 19:
+                case 18:
                     setSegment10(Long.parseLong(value));
                     break;
                 default:
