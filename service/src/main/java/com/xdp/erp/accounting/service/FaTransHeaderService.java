@@ -1218,8 +1218,8 @@ public class FaTransHeaderService {
     public void importFaTrans(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMapHeader, Map<Object, Object> objectMapDetail) throws IOException {
         List<FaTransHeaderDTO> faTransHeaderDTOS = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMapHeader), FaTransHeaderDTO.class);
         List<FaTransDetailsDTO> faTransDetailsDTOS = MapperUtils.map(importTransactionAPService.importDataDeails(cid, uid, file, objectMapDetail), FaTransDetailsDTO.class);
-        faTransHeaderDTOS.forEach(y -> System.out.println(y));
-        faTransDetailsDTOS.forEach(x -> System.out.println(x));
+//        faTransHeaderDTOS.forEach(y -> System.out.println(y));
+//        faTransDetailsDTOS.forEach(x -> System.out.println(x));
 
         List<FaTransHeader> faTransHeaders = MapperUtils.map(faTransHeaderDTOS, FaTransHeader.class);
         faTransHeaders.forEach(x -> {
@@ -1246,11 +1246,9 @@ public class FaTransHeaderService {
             createFaTransHeader.setItems(transDetailsDTOS);
             createFaTransHeaders.add(createFaTransHeader);
         }
-        createFaTransHeaders.forEach(x -> System.out.println(x));
 
 
-        createFaTransHeaders.forEach(request -> {
-
+                     createFaTransHeaders.stream().parallel().forEach(request -> {
                     validateTransactionRequest(cid, uid, request);
 
                     var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
