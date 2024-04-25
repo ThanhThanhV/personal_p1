@@ -284,7 +284,6 @@ public class AssetAccountingService {
         ) {
             isValid = false;
             invalidRows.add(rowNum);
-            System.out.println("lỗi tại dòng:" + rowNum);
         }
         return isValid;
     }

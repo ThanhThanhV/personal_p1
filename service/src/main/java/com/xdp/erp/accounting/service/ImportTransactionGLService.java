@@ -563,7 +563,6 @@ public class ImportTransactionGLService {
             DataFormatter formatter = new DataFormatter();
             Iterator<Row> iterator = datatypeSheet.iterator();
 
-            // Bỏ qua hàng đầu tiên (tiêu đề)
             if (iterator.hasNext()) {
                 iterator.next();
             }
@@ -588,11 +587,9 @@ public class ImportTransactionGLService {
                     dtoList.add(dtoInstance);
                 }
             }
-            // Đóng workbook sau khi sử dụng
             workbook.close();
 
         } catch (Exception e) {
-            // In lỗi ra và có thể xử lý thêm
             e.printStackTrace();
             System.out.println("Co loi xay ra: " + e.getMessage());
         }

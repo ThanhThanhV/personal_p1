@@ -568,58 +568,6 @@ public class ImportTransactionAPService {
     }
 
 
-
-
-    public void handleImportAPTrans2(Long cid, String uid, MultipartFile inputFile, Map<Object, Object> objectMap) throws IOException {
-     List<ApTransHeaderDTO> apTransHeaderDTOS =MapperUtils.map(importDataHeader(cid, uid, inputFile, objectMap), ApTransHeaderDTO.class);
-        List<ApTransDetailDTO> apTransDetalDTOS =MapperUtils.map(importDataDeails(cid, uid, inputFile, objectMap), ApTransDetailDTO.class);
-
-        for (ApTransHeaderDTO transHeaderDTO: apTransHeaderDTOS
-        ) {
-            System.out.println(transHeaderDTO);
-        }
-        for (ApTransDetailDTO apTransDetailDTO: apTransDetalDTOS
-             ) {
-            System.out.println(apTransDetailDTO);
-        }
-
-//        List<ApTransHeaderDTO> apTransHeaderDTOS = importTransAP(cid, uid, inputFile);
-//        List<ApTransDetailDTO> apTransDetailsDTOS = importTransDetailAP(cid, uid, inputFile);
-
-//        List<DocumentTypeDTO> documentTypeDTOS = erpMdModuleService.getAllDocumentType(cid, uid);
-//
-//
-//        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
-//        Long fromCurrency = baseExchangeRate.getFromCurrency();
-//        List<ExtendPeriodDTO> extendPeriodDTOS = erpMdModuleService.getAllPeriod(cid, uid);
-//        List<ExtendTransCoaDTO> transCoaDTOS = erpMdModuleService.getAllExtendTransCoa(cid, uid);
-//        List<ExtendAccountDTO> extendAccountDTOS = erpMdModuleService.getAllExtendAccount(cid, uid);
-//
-//        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-//        Set<Long> accountRevenueCost = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_REVENUE_COST);
-//        Set<Long> accountExpense = getAccountIdsByType(extendAccountDTOS, Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
-//
-//        List<AccountDTO> listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
-//        List<AccountDTO> listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
-//
-//        for (ApTransHeaderDTO apTransHeaderDTO : apTransHeaderDTOS) {
-//            CreateApTransHeaderDTO createApTransHeaderDTO = MapperUtils.map(apTransHeaderDTO, CreateApTransHeaderDTO.class);
-//            List<ApTransDetailDTO> items = apTransDetalDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
-//                    .collect(Collectors.toList());
-//            createApTransHeaderDTO.setItems(items);
-//
-//            DocumentTypeDTO documentTypeDTO = documentTypeDTOS.stream().filter(dt -> dt.getId().equals(createApTransHeaderDTO.getDocumentTypeId()))
-//                    .findFirst().orElse(new DocumentTypeDTO());
-//            createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
-//
-//            executorService.submit(() ->  createAPTrans(cid, uid, createApTransHeaderDTO,
-//                    fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS,
-//                    salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor));
-//        }
-    }
-
-
-
     public List<Object> importDataHeader(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
         if (file.isEmpty()) {
             throw new BusinessException("file-can-not-be-empty");
@@ -637,7 +585,7 @@ public class ImportTransactionAPService {
 
         try (InputStream excelFile = file.getInputStream()) {
             Workbook workbook = new XSSFWorkbook(excelFile);
-            Sheet datatypeSheet =  workbook.getSheetAt(0); // Đọc sheet có tên là "header"
+            Sheet datatypeSheet =  workbook.getSheetAt(0);
 
             if (datatypeSheet == null) {
                 throw new BusinessException("Sheet 'header' not found");
@@ -669,12 +617,7 @@ public class ImportTransactionAPService {
 
         } catch (Exception e) {
             e.printStackTrace();
-            System.out.println("Co loi xay ra: " + e.getMessage());
         }
-//        List<Object> modelList = MapperUtils.map(dtoList, (Class<Object>) modelClass);
-//        for (Object modelInstance : modelList) {
-//            System.out.println(modelInstance);
-//        }
         return dtoList;
     }
 
@@ -684,27 +627,17 @@ public class ImportTransactionAPService {
             throw new BusinessException("file-can-not-be-empty");
         }
 
-//        // Chuyển Map thành một danh sách các phần tử
-//        List<Map.Entry<Object, Object>> entryList = new ArrayList<>(objectMap.entrySet());
-//
-//        // Lấy phần tử cuối cùng từ danh sách
-//        Map.Entry<Object, Object> lastEntry = entryList.get(entryList.size() - 1);
-//        Object key = lastEntry.getKey();
-//        Object Keyvalue = lastEntry.getValue();
-        // Lấy phần tử đầu tiên từ Map
-
         Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
         Object key = firstEntry.getKey();
         Object Keyvalue = firstEntry.getValue();
 
-        // Sử dụng key và value lấy được
         Class<?> modelClass = (Class<?>) key;
         Class<?> dtoClass = (Class<?>) Keyvalue;
         List<Object> dtoList = new ArrayList<>();
 
         try (InputStream excelFile = file.getInputStream()) {
             Workbook workbook = new XSSFWorkbook(excelFile);
-            Sheet datatypeSheet =  workbook.getSheetAt(1); // Đọc sheet có tên là "header"
+            Sheet datatypeSheet =  workbook.getSheetAt(1);
 
             if (datatypeSheet == null) {
                 throw new BusinessException("Sheet 'details' not found");
@@ -737,12 +670,7 @@ public class ImportTransactionAPService {
 
         } catch (Exception e) {
             e.printStackTrace();
-            System.out.println("Co loi xay ra: " + e.getMessage());
         }
-//        List<Object> modelList = MapperUtils.map(dtoList, (Class<Object>) modelClass);
-//        for (Object modelInstance : modelList) {
-//            System.out.println(modelInstance);
-//        }
         return dtoList;
     }
 
