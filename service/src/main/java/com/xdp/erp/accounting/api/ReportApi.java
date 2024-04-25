@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 import com.xdp.erp.accounting.service.*;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -220,6 +221,25 @@ public class ReportApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportFaTransByAssetId(cid, uid, assetId, funcType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/report-fa-trans")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View report detail account"
+            , description = "View report detail account"
+            , tags = { "Report detail account" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @RequestBody ReportAssetDeprReq req
+                                                ) {
+        try {
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportFaTransByAssetIdAndCreateDate(cid, uid, req));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
