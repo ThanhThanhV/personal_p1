@@ -1215,67 +1215,9 @@ public class FaTransHeaderService {
     }
 
 
-//    public List<FaTransHeaderDTO> importFaTrans(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
-//        List<FaTransHeaderDTO> faTransHeaderDTOS = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMap), FaTransHeaderDTO.class);
-//        List<FaTransDetailsDTO> faTransDetailsDTOS = MapperUtils.map(importTransactionAPService.importDataDeails(cid, uid, file, objectMap), FaTransDetailsDTO.class);
-//        faTransHeaderDTOS.forEach(y-> System.out.println(y));
-//        faTransDetailsDTOS.forEach(x-> System.out.println(x));
-//
-//
-//        List<FaTransHeader> faTransHeaders = MapperUtils.map(faTransHeaderDTOS, FaTransHeader.class);
-//        faTransHeaders.forEach(x->{
-//            x.setCompanyId(cid);
-//            x.setCreateBy(uid);
-//            x.setUpdateBy(uid);
-//        });
-//        faTransHeaders = repo.saveAll(faTransHeaders);
-//
-//        for (int i=0;i<faTransHeaderDTOS.size();i++){
-//            FaTransHeader faTransHeader = faTransHeaders.get(i);
-//            for (FaTransDetailsDTO faTransDetailsDTO:faTransDetailsDTOS) {
-//                if(faTransHeaderDTOS.get(i).getId().equals(faTransDetailsDTO.getFaTransHeaderId())){
-//                  faTransDetailsDTO.setFaTransHeaderId(faTransHeader.getId());
-//                }
-//            }
-//        }
-//
-////        Map<Long, FaTransDetailsDTO> faTransDetailsMap = new HashMap<>();
-////        for (FaTransDetailsDTO faTransDetailsDTO : faTransDetailsDTOS) {
-////            faTransDetailsMap.put(faTransDetailsDTO.getId(), faTransDetailsDTO);
-////        }
-////
-////        for (FaTransHeader faTransHeader : faTransHeaders) {
-////            for (FaTransHeaderDTO faTransHeaderDTO : faTransHeaderDTOS) {
-////                FaTransDetailsDTO faTransDetailsDTO = faTransDetailsMap.get(faTransHeader.getId());
-////                if (faTransDetailsDTO != null && faTransHeaderDTO.getId().equals(faTransDetailsDTO.getFaTransHeaderId())) {
-////                    faTransDetailsDTO.setFaTransHeaderId(faTransHeader.getId());
-////                    faTransDetailsSave.add(faTransDetailsDTO);
-////                }
-////            }
-////        }
-//
-//
-//
-//        List<FaTransDetails> faTransDetails = MapperUtils.map(faTransDetailsDTOS,FaTransDetails.class);
-//        faTransDetails.forEach(x->{
-//            x.setCompanyId(cid);
-//            x.setCreateBy(uid);
-//            x.setUpdateBy(uid);
-//        });
-//        List<FaTransDetails> faTransDetailSave = faTransDetailsRepo.saveAll(faTransDetails);
-//        faTransHeaders.forEach(x -> System.out.println(x));
-//        faTransDetailSave.forEach(z -> System.out.println(z));
-//
-//        return null;
-//
-//
-//    }
-
-
     public void importFaTrans(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMapHeader, Map<Object, Object> objectMapDetail) throws IOException {
         List<FaTransHeaderDTO> faTransHeaderDTOS = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMapHeader), FaTransHeaderDTO.class);
         List<FaTransDetailsDTO> faTransDetailsDTOS = MapperUtils.map(importTransactionAPService.importDataDeails(cid, uid, file, objectMapDetail), FaTransDetailsDTO.class);
-        List<CreateFaTransHeader> createFaTransHeadersSave = new ArrayList<>();
         faTransHeaderDTOS.forEach(y -> System.out.println(y));
         faTransDetailsDTOS.forEach(x -> System.out.println(x));
 
@@ -1440,6 +1382,5 @@ public class FaTransHeaderService {
                 }
         );
     }
-
 }
 

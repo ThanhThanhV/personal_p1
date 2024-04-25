@@ -128,33 +128,4 @@ public class ImportTransactionApi {
         return importTransactionAPService.getTemplateAP(cid, uid);
     }
 
-    @PostMapping(value = "/import-trans-ap2"
-            , consumes = {MediaType.APPLICATION_JSON_VALUE,
-            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
-            produces = {"application/json"})
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Import transaction from excel",
-            description = "Import transaction from excel")
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    public ResponseEntity importTransactionAP2(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @RequestPart(value = "file") MultipartFile file) throws IOException {
-        try {
-            Class<ApTransHeader> model = ApTransHeader.class;
-            Class<ApTransHeaderReq> dtoClass = ApTransHeaderReq.class;
-            Class<ApTransDetails> modelDetails = ApTransDetails.class;
-            Class<ApTransDetailsReq> detailDtoClass = ApTransDetailsReq.class;
-            Map<Object, Object> objectMap = new HashMap<>();
-            objectMap.put(model, dtoClass);
-            objectMap.put(modelDetails,detailDtoClass);
-            importTransactionAPService.handleImportAPTrans2(cid, uid, file, objectMap);
-          return ResponseUtils.handlerSuccess();
-        } catch (Exception exception) {
-            return ResponseUtils.handlerException(exception);
-        }
-
-
-    }
 }
