@@ -333,13 +333,17 @@ public class FaTransHeaderApi {
         try {
             Class<FaTransHeader> model = FaTransHeader.class;
             Class<FaTransHeaderReq> dtoClass = FaTransHeaderReq.class;
+
             Class<FaTransDetails> modelDetail = FaTransDetails.class;
             Class<FaTransDetailsReq> dtoDetailClas = FaTransDetailsReq.class;
-            Map<Object, Object> objectMap = new HashMap<>();
-            objectMap.put(model, dtoClass);
-            objectMap.put(modelDetail,dtoDetailClas);
-            List<FaTransHeaderDTO> faTransHeaderDTOS= service.importFaTrans(cid, uid, file, objectMap);
-            return ResponseUtils.handlerSuccess(faTransHeaderDTOS);
+
+            Map<Object, Object> objectMapHeader = new HashMap<>();
+            objectMapHeader.put(model, dtoClass);
+
+            Map<Object, Object> objectMapDetail = new HashMap<>();
+            objectMapDetail.put(modelDetail,dtoDetailClas);
+             service.importFaTrans(cid, uid, file, objectMapHeader,objectMapDetail);
+            return ResponseUtils.handlerSuccess();
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }

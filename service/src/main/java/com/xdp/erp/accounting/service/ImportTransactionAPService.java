@@ -637,7 +637,7 @@ public class ImportTransactionAPService {
 
         try (InputStream excelFile = file.getInputStream()) {
             Workbook workbook = new XSSFWorkbook(excelFile);
-            Sheet datatypeSheet = workbook.getSheet("header"); // Đọc sheet có tên là "header"
+            Sheet datatypeSheet =  workbook.getSheetAt(0); // Đọc sheet có tên là "header"
 
             if (datatypeSheet == null) {
                 throw new BusinessException("Sheet 'header' not found");
@@ -684,13 +684,18 @@ public class ImportTransactionAPService {
             throw new BusinessException("file-can-not-be-empty");
         }
 
-        // Chuyển Map thành một danh sách các phần tử
-        List<Map.Entry<Object, Object>> entryList = new ArrayList<>(objectMap.entrySet());
+//        // Chuyển Map thành một danh sách các phần tử
+//        List<Map.Entry<Object, Object>> entryList = new ArrayList<>(objectMap.entrySet());
+//
+//        // Lấy phần tử cuối cùng từ danh sách
+//        Map.Entry<Object, Object> lastEntry = entryList.get(entryList.size() - 1);
+//        Object key = lastEntry.getKey();
+//        Object Keyvalue = lastEntry.getValue();
+        // Lấy phần tử đầu tiên từ Map
 
-        // Lấy phần tử cuối cùng từ danh sách
-        Map.Entry<Object, Object> lastEntry = entryList.get(entryList.size() - 1);
-        Object key = lastEntry.getKey();
-        Object Keyvalue = lastEntry.getValue();
+        Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
+        Object key = firstEntry.getKey();
+        Object Keyvalue = firstEntry.getValue();
 
         // Sử dụng key và value lấy được
         Class<?> modelClass = (Class<?>) key;
@@ -699,7 +704,7 @@ public class ImportTransactionAPService {
 
         try (InputStream excelFile = file.getInputStream()) {
             Workbook workbook = new XSSFWorkbook(excelFile);
-            Sheet datatypeSheet = workbook.getSheet("details"); // Đọc sheet có tên là "header"
+            Sheet datatypeSheet =  workbook.getSheetAt(1); // Đọc sheet có tên là "header"
 
             if (datatypeSheet == null) {
                 throw new BusinessException("Sheet 'details' not found");

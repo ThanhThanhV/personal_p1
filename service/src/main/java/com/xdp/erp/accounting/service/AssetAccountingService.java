@@ -247,7 +247,6 @@ public class AssetAccountingService {
 
     public List<AssetAccountingDTO> importAssetAccounting(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
         List<AssetAccountingDTO> accountingDTOList = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMap), AssetAccountingDTO.class);
-        accountingDTOList.forEach(x-> System.out.println(x));
         List<AssetAccountingDTO> validDTOList = new ArrayList<>();
         List<Integer> invalidRows = new ArrayList<>();
 
@@ -257,10 +256,16 @@ public class AssetAccountingService {
                 validDTOList.add(assetAccountingDTO);
             }
         }
+        List<AssetAccounting> assetAccountings=MapperUtils.map(validDTOList,AssetAccounting.class);
+        assetAccountings.forEach(x->{
+            x.setCompanyId(cid);
+            x.setCreateBy(uid);
+            x.setUpdateBy(uid);
+        });
 
-        List<AssetAccounting> assetAccountings = MapperUtils.map(validDTOList, AssetAccounting.class);
-        List result = repo.saveAll(assetAccountings);
-        return MapperUtils.map(result, AssetAccountingDTO.class);
+        assetAccountings= repo.saveAll(assetAccountings);
+        assetAccountings.forEach(x-> System.out.println(x));
+        return MapperUtils.map(assetAccountings, AssetAccountingDTO.class);
     }
 
     private boolean isValidAssetAccounting(AssetAccountingDTO assetAccountingDTO, int rowNum, List<Integer> invalidRows) {
