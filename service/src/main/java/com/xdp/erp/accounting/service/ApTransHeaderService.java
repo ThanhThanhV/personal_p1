@@ -1161,7 +1161,7 @@ public class ApTransHeaderService {
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
-                erpInvService.poPosting(cid, uid, poPostingDTOS);
+//                erpInvService.poPosting(cid, uid, poPostingDTOS); //temporarily disable, open after deploy erp-inv
 
                 for (var apDetails : listApDetails) {
 
