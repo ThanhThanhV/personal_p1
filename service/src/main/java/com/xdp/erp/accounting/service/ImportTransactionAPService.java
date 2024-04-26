@@ -585,41 +585,41 @@ public class ImportTransactionAPService {
 
         try (InputStream excelFile = file.getInputStream()) {
             Workbook workbook = new XSSFWorkbook(excelFile);
-            Sheet datatypeSheet =  workbook.getSheetAt(0);
+            Sheet datatypeSheet = workbook.getSheetAt(0);
 
             if (datatypeSheet == null) {
                 throw new BusinessException("Sheet 'header' not found");
             }
 
             DataFormatter formatter = new DataFormatter();
-            Iterator<Row> iterator = datatypeSheet.iterator();
 
-            // Bỏ qua hàng đầu tiên (tiêu đề)
-            if (iterator.hasNext()) {
-                iterator.next();
-            }
-            while (iterator.hasNext()) {
-                Row currentRow = iterator.next();
+            // Duyệt qua từng hàng, bắt đầu từ hàng thứ hai
+            for (int i = 1; i <= datatypeSheet.getLastRowNum(); i++) {
+                Row currentRow = datatypeSheet.getRow(i);
                 Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
                 Iterator<Cell> cellIterator = currentRow.cellIterator();
-                int cellIdx = 0;
 
                 while (cellIterator.hasNext()) {
                     Cell currentCell = cellIterator.next();
+                    int columnIndex = currentCell.getColumnIndex();
+                    String header = formatter.formatCellValue(datatypeSheet.getRow(0).getCell(columnIndex)); // Lấy tên tiêu đề từ hàng đầu tiên
                     String value = formatter.formatCellValue(currentCell);
-                    Method setFieldMethod = dtoClass.getMethod("Field", int.class, String.class);
-                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
-                    cellIdx++;
-                }
-                    dtoList.add(dtoInstance);
-            }
-            workbook.close();
 
+                    // Gọi phương thức Field của DTO với tên tiêu đề và giá trị
+                    Method setFieldMethod = dtoClass.getMethod("Field", String.class, String.class);
+                    setFieldMethod.invoke(dtoInstance, header, value);
+                }
+
+                dtoList.add(dtoInstance);
+            }
+
+            workbook.close();
         } catch (Exception e) {
             e.printStackTrace();
         }
         return dtoList;
     }
+
 
 
     public List<Object> importDataDeails(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
@@ -627,52 +627,165 @@ public class ImportTransactionAPService {
             throw new BusinessException("file-can-not-be-empty");
         }
 
+        // Lấy phần tử đầu tiên từ Map
         Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
         Object key = firstEntry.getKey();
-        Object Keyvalue = firstEntry.getValue();
+        Object valueKey = firstEntry.getValue();
 
+        // Sử dụng key và value lấy được
         Class<?> modelClass = (Class<?>) key;
-        Class<?> dtoClass = (Class<?>) Keyvalue;
+        Class<?> dtoClass = (Class<?>) valueKey;
         List<Object> dtoList = new ArrayList<>();
 
         try (InputStream excelFile = file.getInputStream()) {
             Workbook workbook = new XSSFWorkbook(excelFile);
-            Sheet datatypeSheet =  workbook.getSheetAt(1);
+            Sheet datatypeSheet = workbook.getSheetAt(1);
 
             if (datatypeSheet == null) {
                 throw new BusinessException("Sheet 'details' not found");
             }
 
             DataFormatter formatter = new DataFormatter();
-            Iterator<Row> iterator = datatypeSheet.iterator();
 
-            // Bỏ qua hàng đầu tiên (tiêu đề)
-            if (iterator.hasNext()) {
-                iterator.next();
-            }
-            while (iterator.hasNext()) {
-                Row currentRow = iterator.next();
+            // Duyệt qua từng hàng, bắt đầu từ hàng thứ hai
+            for (int i = 1; i <= datatypeSheet.getLastRowNum(); i++) {
+                Row currentRow = datatypeSheet.getRow(i);
                 Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
                 Iterator<Cell> cellIterator = currentRow.cellIterator();
-                int cellIdx = 0;
 
                 while (cellIterator.hasNext()) {
                     Cell currentCell = cellIterator.next();
+                    int columnIndex = currentCell.getColumnIndex();
+                    String header = formatter.formatCellValue(datatypeSheet.getRow(0).getCell(columnIndex)); // Lấy tên tiêu đề từ hàng đầu tiên
                     String value = formatter.formatCellValue(currentCell);
-                    Method setFieldMethod = dtoClass.getMethod("Field", int.class, String.class);
-                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
-                    cellIdx++;
+
+                    // Gọi phương thức Field của DTO với tên tiêu đề và giá trị
+                    Method setFieldMethod = dtoClass.getMethod("Field", String.class, String.class);
+                    setFieldMethod.invoke(dtoInstance, header, value);
                 }
 
-                    dtoList.add(dtoInstance);
+                dtoList.add(dtoInstance);
             }
-            workbook.close();
 
+            workbook.close();
         } catch (Exception e) {
             e.printStackTrace();
         }
         return dtoList;
     }
+
+
+
+
+
+//    public List<Object> importDataHeader(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+//        if (file.isEmpty()) {
+//            throw new BusinessException("file-can-not-be-empty");
+//        }
+//
+//        // Lấy phần tử đầu tiên từ Map
+//        Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
+//        Object key = firstEntry.getKey();
+//        Object valueKey = firstEntry.getValue();
+//
+//        // Sử dụng key và value lấy được
+//        Class<?> modelClass = (Class<?>) key;
+//        Class<?> dtoClass = (Class<?>) valueKey;
+//        List<Object> dtoList = new ArrayList<>();
+//
+//        try (InputStream excelFile = file.getInputStream()) {
+//            Workbook workbook = new XSSFWorkbook(excelFile);
+//            Sheet datatypeSheet =  workbook.getSheetAt(0);
+//
+//            if (datatypeSheet == null) {
+//                throw new BusinessException("Sheet 'header' not found");
+//            }
+//
+//            DataFormatter formatter = new DataFormatter();
+//            Iterator<Row> iterator = datatypeSheet.iterator();
+//
+//            // Bỏ qua hàng đầu tiên (tiêu đề)
+//            if (iterator.hasNext()) {
+//                iterator.next();
+//            }
+//            while (iterator.hasNext()) {
+//                Row currentRow = iterator.next();
+//                Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
+//                Iterator<Cell> cellIterator = currentRow.cellIterator();
+//                int cellIdx = 0;
+//
+//                while (cellIterator.hasNext()) {
+//                    Cell currentCell = cellIterator.next();
+//                    String value = formatter.formatCellValue(currentCell);
+//                    Method setFieldMethod = dtoClass.getMethod("Field", int.class, String.class);
+//                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
+//                    cellIdx++;
+//                }
+//
+//
+//                dtoList.add(dtoInstance);
+//            }
+//            workbook.close();
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
+//        return dtoList;
+//    }
+
+
+
+//    public List<Object> importDataDeails(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+//        if (file.isEmpty()) {
+//            throw new BusinessException("file-can-not-be-empty");
+//        }
+//
+//        Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
+//        Object key = firstEntry.getKey();
+//        Object Keyvalue = firstEntry.getValue();
+//
+//        Class<?> modelClass = (Class<?>) key;
+//        Class<?> dtoClass = (Class<?>) Keyvalue;
+//        List<Object> dtoList = new ArrayList<>();
+//
+//        try (InputStream excelFile = file.getInputStream()) {
+//            Workbook workbook = new XSSFWorkbook(excelFile);
+//            Sheet datatypeSheet =  workbook.getSheetAt(1);
+//
+//            if (datatypeSheet == null) {
+//                throw new BusinessException("Sheet 'details' not found");
+//            }
+//
+//            DataFormatter formatter = new DataFormatter();
+//            Iterator<Row> iterator = datatypeSheet.iterator();
+//
+//            // Bỏ qua hàng đầu tiên (tiêu đề)
+//            if (iterator.hasNext()) {
+//                iterator.next();
+//            }
+//            while (iterator.hasNext()) {
+//                Row currentRow = iterator.next();
+//                Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
+//                Iterator<Cell> cellIterator = currentRow.cellIterator();
+//                int cellIdx = 0;
+//
+//                while (cellIterator.hasNext()) {
+//                    Cell currentCell = cellIterator.next();
+//                    String value = formatter.formatCellValue(currentCell);
+//                    Method setFieldMethod = dtoClass.getMethod("Field", int.class, String.class);
+//                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
+//                    cellIdx++;
+//                }
+//
+//                    dtoList.add(dtoInstance);
+//            }
+//            workbook.close();
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
+//        return dtoList;
+//    }
 
 }
 

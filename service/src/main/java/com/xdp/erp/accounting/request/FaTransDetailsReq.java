@@ -54,72 +54,141 @@ public class FaTransDetailsReq extends XDPBaseDTO {
 
     private Long segment10 = 0l;
 
-    public void Field(int index, String value) {
+    public void Field(String header, String value) {
         try {
-            switch (index) {
-                case 0:
+            switch (header) {
+                case "id":
                     setId(Long.parseLong(value));
                     break;
-                case 1:
+                case "faTransHeaderId":
                     setFaTransHeaderId(Long.parseLong(value));
                     break;
-                case 2:
+                case "assetId":
+                    setAssetId(Long.parseLong(value));
+                    break;
+                case "accountId":
                     setAccountId(Long.parseLong(value));
                     break;
-                case 3:
+                case "recordType":
                     setRecordType(Integer.parseInt(value));
                     break;
-                case 4:
+                case "transactionAmount":
                     setTransactionAmount(new BigDecimal(value));
                     break;
-                case 5:
+                case "localAmount":
                     setLocalAmount(new BigDecimal(value));
                     break;
-                case 6:
+                case "description":
                     setDescription(value);
                     break;
-                case 7:
+                case "isAuto":
                     setIsAuto(Boolean.parseBoolean(value));
                     break;
-                case 8:
+                case "indexItem":
                     setIndexItem(Integer.parseInt(value));
                     break;
-                case 9:
+                case "segment01":
                     setSegment01(Long.parseLong(value));
                     break;
-                case 10:
+                case "segment02":
                     setSegment02(Long.parseLong(value));
                     break;
-                case 11:
+                case "segment03":
                     setSegment03(Long.parseLong(value));
                     break;
-                case 12:
+                case "segment04":
                     setSegment04(Long.parseLong(value));
                     break;
-                case 13:
+                case "segment05":
                     setSegment05(Long.parseLong(value));
                     break;
-                case 14:
+                case "segment06":
                     setSegment06(Long.parseLong(value));
                     break;
-                case 15:
+                case "segment07":
                     setSegment07(Long.parseLong(value));
                     break;
-                case 16:
+                case "segment08":
                     setSegment08(Long.parseLong(value));
                     break;
-                case 17:
+                case "segment9":
                     setSegment09(Long.parseLong(value));
                     break;
-                case 18:
+                case "segment10":
                     setSegment10(Long.parseLong(value));
                     break;
                 default:
                     break;
             }
         } catch (NumberFormatException e) {
-            System.out.println("Lỗi khi chuyển đổi giá trị: " + value);
         }
     }
+
+//    public void Field(int index, String value) {
+//        try {
+//            switch (index) {
+//                case 0:
+//                    setId(Long.parseLong(value));
+//                    break;
+//                case 1:
+//                    setFaTransHeaderId(Long.parseLong(value));
+//                    break;
+//                case 2:
+//                    setAccountId(Long.parseLong(value));
+//                    break;
+//                case 3:
+//                    setRecordType(Integer.parseInt(value));
+//                    break;
+//                case 4:
+//                    setTransactionAmount(new BigDecimal(value));
+//                    break;
+//                case 5:
+//                    setLocalAmount(new BigDecimal(value));
+//                    break;
+//                case 6:
+//                    setDescription(value);
+//                    break;
+//                case 7:
+//                    setIsAuto(Boolean.parseBoolean(value));
+//                    break;
+//                case 8:
+//                    setIndexItem(Integer.parseInt(value));
+//                    break;
+//                case 9:
+//                    setSegment01(Long.parseLong(value));
+//                    break;
+//                case 10:
+//                    setSegment02(Long.parseLong(value));
+//                    break;
+//                case 11:
+//                    setSegment03(Long.parseLong(value));
+//                    break;
+//                case 12:
+//                    setSegment04(Long.parseLong(value));
+//                    break;
+//                case 13:
+//                    setSegment05(Long.parseLong(value));
+//                    break;
+//                case 14:
+//                    setSegment06(Long.parseLong(value));
+//                    break;
+//                case 15:
+//                    setSegment07(Long.parseLong(value));
+//                    break;
+//                case 16:
+//                    setSegment08(Long.parseLong(value));
+//                    break;
+//                case 17:
+//                    setSegment09(Long.parseLong(value));
+//                    break;
+//                case 18:
+//                    setSegment10(Long.parseLong(value));
+//                    break;
+//                default:
+//                    break;
+//            }
+//        } catch (NumberFormatException e) {
+//        }
+//    }
 
 }

@@ -326,7 +326,7 @@ public class FaTransHeaderApi {
             description = "Import FaTrans from excel")
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    public ResponseEntity importTransactionAP2(
+    public ResponseEntity importFaTrans(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestPart(value = "file") MultipartFile file) throws IOException {
@@ -342,7 +342,7 @@ public class FaTransHeaderApi {
 
             Map<Object, Object> objectMapDetail = new HashMap<>();
             objectMapDetail.put(modelDetail,dtoDetailClas);
-             service.importFaTrans(cid, uid, file, objectMapHeader,objectMapDetail);
+            service.importFaTrans(cid, uid, file, objectMapHeader,objectMapDetail);
             return ResponseUtils.handlerSuccess();
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
