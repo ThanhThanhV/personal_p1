@@ -34,6 +34,34 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             Long cid, Long assetId, Integer functype, Integer status
     );
 
+    @Query(value = "SELECT * FROM erp_accounting_service.fa_trans_header " +
+            "WHERE company_id = :companyId " +
+            "AND asset_id = :assetId " +
+            "AND func_type = :funcType " +
+            "AND date_trunc('day', CAST(create_date AS TIMESTAMP)) = date_trunc('day', CAST(:createDate AS TIMESTAMP)) " +
+            "AND status = :status", nativeQuery = true)
+    List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndCreateDateAndStatus(
+            @Param("companyId") Long companyId,
+            @Param("assetId") Long assetId,
+            @Param("funcType") Integer funcType,
+            @Param("createDate") Date createDate,
+            @Param("status") Integer status
+    );
+
+
+    //get list of FaTransHeader by companyId, assetId, createDate without time and status
+    @Query(value = "select ath from FaTransHeader ath " +
+            "where ath.companyId = :companyId " +
+            "and ath.assetId = :assetId " +
+            "and ath.createDate = :createDate " +
+            "and ath.status = :status")
+    List<FaTransHeader> findByCompanyIdAndAssetIdAndCreateDateAndStatus(
+            @Param("companyId") Long cid
+            , @Param("assetId") Long assetId
+            , @Param("createDate") Date createDate
+            , @Param("status") Integer status
+    );
+
     @Query(value = " select ath.id as id " +
             ", ath.status as status  " +
             ", ath.createBy as createBy  " +
