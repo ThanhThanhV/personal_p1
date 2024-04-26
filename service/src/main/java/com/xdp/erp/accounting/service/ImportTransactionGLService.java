@@ -12,6 +12,7 @@ import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.ExtendSalePersonDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -26,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
@@ -41,21 +43,26 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 @RequiredArgsConstructor
 public class ImportTransactionGLService {
 
+    //dùng để ghi lại các tin nhắn, lỗi và thông tin khác
     private final Logger logger = org.slf4j.LoggerFactory.getLogger(ImportTransactionGLService.class);
 
+    //Định nghĩa Header và danh sách các trường dữ liệu
     private static final String[] HEADERS_IMPORT_TRANSACTION_HEADERS = {"id","approved_by",
             "approved_date","description","doc_date","document_type_id",
             "edit_from_id","exchange_rate","exchange_rate_id", "fiscal_year_id","from_currency_id","func_id","func_type",
             "module_id","period_id","posting_date","posting_type","reference_document", "sale_person_id",
             "sob_id","transaction_stage","transaction_type_id"};
 
+    //Định nghĩa Header và danh sách các trường dữ liệu
     private static final String[] HEADERS_IMPORT_TRANSACTION_DETAILS = {"id","account_id",
             "description","gl_trans_header_id","local_amount","record_type","transaction_amount","reference_item_id",
             "segment01", "segment02", "segment03", "segment04", "segment05", "segment06",
             "segment07", "segment08", "segment09", "segment10"};
 
+    //Tên Sheet
     private static final String HEADER_SHEET_NAME = "gl_trans_header";
 
+    //Tên Sheet
     private static final String DETAIL_SHEET_NAME = "gl_trans_details";
 
     private final GlTransHeaderService glTransHeaderService;
@@ -79,6 +86,7 @@ public class ImportTransactionGLService {
         //Get all md data
         logger.info("Get all md data at {}", System.currentTimeMillis());
 
+        //Lấy toàn bộ Dữ liệu
         List<DocumentTypeDTO> documentTypeDTOS = erpMdModuleService.getAllDocumentType(cid, uid);
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
         Long fromCurrency = baseExchangeRate.getFromCurrency();
@@ -92,6 +100,10 @@ public class ImportTransactionGLService {
         logger.info("Get all md done at {}", System.currentTimeMillis());
 
         Map<Long, Long> glIdMap = new HashMap<>();
+
+       // lặp qua danh sách các tiêu đề giao dịch và tạo các transaction GL bằng cách gọi hàm createGLTrans().
+        // Mỗi tiêu đề này được chuyển đổi thành đối tượng CreateGlTransHeader,
+        // sau đó các chi tiết giao dịch được kết hợp với mỗi tiêu đề trước khi tạo.
         List<CreateGlTransHeader> createGlTransHeaders = new ArrayList<>();
 
         logger.info("Starting create gl at {}", System.currentTimeMillis());
@@ -108,6 +120,10 @@ public class ImportTransactionGLService {
             createGlTransHeaders.add(createGlTransHeader);
         }
 
+
+        //sử dụng ExecutorService để quản lý các luồng song song khi tạo các giao dịch
+        // Mỗi giao dịch được tạo trong một luồng riêng biệt
+        // và CountDownLatch được sử dụng để đợi cho đến khi tất cả các luồng kết thúc
         CountDownLatch latch = new CountDownLatch(createGlTransHeaders.size());
         for (CreateGlTransHeader createGlTransHeader : createGlTransHeaders) {
             Future<Long> createdTransGL = executorService.submit(() ->  createGLTrans(cid, uid, createGlTransHeader,
@@ -121,6 +137,7 @@ public class ImportTransactionGLService {
         try {
             latch.await();
             // All tasks are completed at this point
+            //cập nhật các tiêu đề giao dịch GL nếu cần
             onLoopFinished(glIdMap);
         } catch (InterruptedException e) {
             // Handle the interruption if needed
@@ -373,6 +390,7 @@ public class ImportTransactionGLService {
         return glTransDetailsDTOS;
     }
 
+    //validate
     private String validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request,
                                                 Long fromCurrency,
                                                 List<ExtendPeriodDTO> extendPeriodDTOS,
@@ -512,11 +530,13 @@ public class ImportTransactionGLService {
         return message.toString();
     }
 
+    //Trả về một tệp mẫu (template) cho việc nhập dữ liệu giao dịch kế toán tổng hợp (GL)
     public ResponseEntity<ByteArrayResource> getTemplateGL(Long cid, String uid) throws IOException {
         String filename = "Template_Import_GL.xlsx";
         return exportTemplateExample(cid, uid, filename, HEADER_SHEET_NAME, HEADERS_IMPORT_TRANSACTION_HEADERS,
                 DETAIL_SHEET_NAME, HEADERS_IMPORT_TRANSACTION_DETAILS);
     }
+    //Lấy danh sách ID tài khoản theo loại từ danh sách các đối tượng ExtendAccountDTO
     private Set<Long> getAccountIdsByType(List<ExtendAccountDTO> accountDTOS, Integer type) {
         Set<Long> accountIds = new HashSet<>();
         for (ExtendAccountDTO accountDTO : accountDTOS) {
@@ -526,4 +546,60 @@ public class ImportTransactionGLService {
         }
         return accountIds;
     }
+
+
+    public List<Object> importData(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        if (file.isEmpty()) {
+            throw new BusinessException("file-can-not-be-empty");
+        }
+        Class<?> modelClass = (Class<?>) objectMap.keySet().iterator().next();
+        Class<?> dtoClass = (Class<?>) objectMap.get(modelClass);
+        List<Object> dtoList = new ArrayList<>();
+
+        try (InputStream excelFile = file.getInputStream()) {
+            Workbook workbook = new XSSFWorkbook(excelFile);
+            Sheet datatypeSheet = workbook.getSheetAt(0);
+
+            DataFormatter formatter = new DataFormatter();
+            Iterator<Row> iterator = datatypeSheet.iterator();
+
+            if (iterator.hasNext()) {
+                iterator.next();
+            }
+            while (iterator.hasNext()) {
+                Row currentRow = iterator.next();
+                Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
+                Iterator<Cell> cellIterator = currentRow.cellIterator();
+                int cellIdx = 0;
+
+                while (cellIterator.hasNext()) {
+                    Cell currentCell = cellIterator.next();
+                    String value = formatter.formatCellValue(currentCell);
+                    Method setFieldMethod = dtoClass.getMethod("setField", int.class, String.class);
+                    setFieldMethod.invoke(dtoInstance, cellIdx, value);
+                    cellIdx++;
+                }
+
+                Method isValidMethod = dtoClass.getMethod("isValid");
+                boolean isValid = (boolean) isValidMethod.invoke(dtoInstance);
+
+                if (isValid) {
+                    dtoList.add(dtoInstance);
+                }
+            }
+            workbook.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.out.println("Co loi xay ra: " + e.getMessage());
+        }
+        List<Object> modelList = MapperUtils.map(dtoList, (Class<Object>) modelClass);
+        for (Object modelInstance : modelList) {
+            System.out.println(modelInstance);
+        }
+        return dtoList;
+    }
+
+
+
 }
