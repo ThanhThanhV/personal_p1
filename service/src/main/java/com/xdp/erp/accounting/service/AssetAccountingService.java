@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
@@ -45,7 +46,7 @@ public class AssetAccountingService {
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
     }
 
-    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
+    public AssetAccountingDTO getAssetByIdAndPeriod(Long cid, String uid, Long assetId, Long periodId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
 //            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
@@ -69,6 +70,23 @@ public class AssetAccountingService {
         }
         return null;
     }
+
+    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
+        var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
+        if (asset.isPresent()) {
+            var assetDeprDetails = assetDeprDetailRepo.getAllById(cid, assetId);
+            BigDecimal accumulatedDepr = BigDecimal.ZERO;
+            for (AssetDeprDetail dt: assetDeprDetails) {
+                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
+            }
+            var dto = asset.get().toDTO();
+            accumulatedDepr.add(dto.getAccumulatedDepr());
+            dto.setAccumulatedDepr(dto.getAccumulatedDepr().add(accumulatedDepr));
+            return dto;
+        }
+        return null;
+    }
+
     public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate) {
         List<Integer> _assetStatus = new ArrayList<>();
         var _assetStatusArray = assetStatus.split(",");

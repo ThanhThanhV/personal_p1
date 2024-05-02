@@ -32,14 +32,34 @@ public class AssetAccountingApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity getAsset(
+    protected ResponseEntity getAssetByIdAndPeriod(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId
             , @Parameter(description = "Path Variable") @PathVariable(value = "periodId") Long periodId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId, periodId));
+            return ResponseUtils.handlerSuccess(service.getAssetByIdAndPeriod(cid, uid, assetId, periodId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/asset/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "info data AssetAccounting"
+            , description = "info data AssetAccounting"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getAsset(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long assetId
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getAsset(cid, uid, assetId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -33,4 +33,13 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             @Param("periodId")  Long periodId
     );
 
+    @Query("select ad from AssetDeprDetail ad " +
+            "where ad.status = 1 " +
+            "and ad.companyId = :cid " +
+            "and ad.assetId = :id ")
+    List<AssetDeprDetail> getAllById(
+            @Param("cid") Long cid,
+            @Param("id") Long id
+    );
+
 }
