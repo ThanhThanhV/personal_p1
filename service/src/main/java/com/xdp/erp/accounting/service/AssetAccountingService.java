@@ -177,6 +177,7 @@ public class AssetAccountingService {
                 item.setAssetGroupId(asset.getAssetGroupId());
                 item.setInchargeUserId(asset.getInchargeUserId());
                 item.setState(asset.getState());
+                item.setStatus(asset.getStatus());
 
                 if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
                     accountIds.add(asset.getValueAccount());
