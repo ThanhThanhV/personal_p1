@@ -247,7 +247,7 @@ public class FaTransHeaderService {
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
             throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
         }
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
 
@@ -601,7 +601,7 @@ public class FaTransHeaderService {
                 }
             }
         }
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }

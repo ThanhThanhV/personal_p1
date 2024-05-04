@@ -49,7 +49,7 @@ public class AssetAccountingService {
         this.importTransactionAPService = importTransactionAPService;
     }
 
-    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId, Long periodId) {
+    public AssetAccountingDTO getAssetByIdAndPeriod(Long cid, String uid, Long assetId, Long periodId) {
         var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
         if (!asset.isEmpty()) {
 //            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdAndPeriodIdAndStatus(cid, assetId, periodId ,Constants.ENTITY_ACTIVE);
@@ -73,6 +73,23 @@ public class AssetAccountingService {
         }
         return null;
     }
+
+    public AssetAccountingDTO getAsset(Long cid, String uid, Long assetId) {
+        var asset = repo.findByCompanyIdAndAssetId(cid, assetId);
+        if (asset.isPresent()) {
+            var assetDeprDetails = assetDeprDetailRepo.getAllById(cid, assetId);
+            BigDecimal accumulatedDepr = BigDecimal.ZERO;
+            for (AssetDeprDetail dt: assetDeprDetails) {
+                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
+            }
+            var dto = asset.get().toDTO();
+            accumulatedDepr.add(dto.getAccumulatedDepr());
+            dto.setAccumulatedDepr(dto.getAccumulatedDepr().add(accumulatedDepr));
+            return dto;
+        }
+        return null;
+    }
+
     public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate) {
         List<Integer> _assetStatus = new ArrayList<>();
         var _assetStatusArray = assetStatus.split(",");
@@ -163,6 +180,7 @@ public class AssetAccountingService {
                 item.setAssetGroupId(asset.getAssetGroupId());
                 item.setInchargeUserId(asset.getInchargeUserId());
                 item.setState(asset.getState());
+                item.setStatus(asset.getStatus());
 
                 if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
                     accountIds.add(asset.getValueAccount());
