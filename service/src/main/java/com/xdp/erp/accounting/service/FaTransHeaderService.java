@@ -1221,10 +1221,6 @@ public class FaTransHeaderService {
 //      faTransHeaderDTOS.forEach(y -> System.out.println(y));
 //       faTransDetailsDTOS.forEach(x -> System.out.println(x));
 
-       if(faTransHeaderDTOS.isEmpty()){
-           return;
-       }
-
         List<FaTransHeader> faTransHeaders = MapperUtils.map(faTransHeaderDTOS, FaTransHeader.class);
         faTransHeaders.forEach(x -> {
             x.setCompanyId(cid);
