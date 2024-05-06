@@ -84,10 +84,10 @@ public class FaTransHeaderReq extends XDPBaseDTO {
                     setEditFromId(parseLong(value));
                     break;
                 case "docDate":
-                    setDocDate(parseStringToDate(value));
+                        setDocDate(parseStringToDate(value));
                     break;
                 case "postingDate":
-                    setPostingDate(parseStringToDate(value));
+                        setPostingDate(parseStringToDate(value));
                     break;
                 case "sobId":
                     setSobId(Long.parseLong(value));
@@ -117,7 +117,7 @@ public class FaTransHeaderReq extends XDPBaseDTO {
                     setApprovedBy(value);
                     break;
                 case "approvedDate":
-                    setApprovedDate(parseStringToDate(value));
+                        setApprovedDate(parseStringToDate(value));
                     break;
                 case "fiscalYearId":
                     setFiscalYearId(Long.parseLong(value));
@@ -129,8 +129,8 @@ public class FaTransHeaderReq extends XDPBaseDTO {
                     setCancelStatus(Integer.parseInt(value));
                     break;
                 case "startDeprDate":
-                    setStartDeprDate(parseStringToDate(value));
-                    break;
+                        setApprovedDate(parseStringToDate(value));
+                   break;
                 case "positive":
                     setPositive(Boolean.parseBoolean(value));
                     break;

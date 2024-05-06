@@ -104,6 +104,9 @@ public class ExcelCommon {
     }
 
     public static Date parseStringToDate(String dateString) {
+        if (dateString == null || dateString.isEmpty()) {
+            return null;
+        }
         SimpleDateFormat sdf = new SimpleDateFormat(ConstantsAccounting.DATE_IMPORT_FORMAT);
         try {
             return sdf.parse(dateString);
