@@ -129,7 +129,7 @@ public class FaTransHeaderReq extends XDPBaseDTO {
                     setCancelStatus(Integer.parseInt(value));
                     break;
                 case "startDeprDate":
-                    setApprovedDate(parseStringToDate(value));
+                    setStartDeprDate(parseStringToDate(value));
                    break;
                 case "positive":
                     setPositive(Boolean.parseBoolean(value));
