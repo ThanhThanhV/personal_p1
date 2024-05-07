@@ -130,7 +130,7 @@ public class FaTransHeaderReq extends XDPBaseDTO {
                     break;
                 case "startDeprDate":
                     setStartDeprDate(parseStringToDate(value));
-                    break;
+                   break;
                 case "positive":
                     setPositive(Boolean.parseBoolean(value));
                     break;
