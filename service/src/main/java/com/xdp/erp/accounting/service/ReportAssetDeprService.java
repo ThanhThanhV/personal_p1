@@ -266,6 +266,71 @@ public class ReportAssetDeprService {
         return result;
     }
 
+    public ReportFaTransDTO getReportFaTransByAssetIdAndFuncTypes(Long cid, String uid, Long assetId, Map<String, Object> req) {
+        ReportFaTransDTO result = new ReportFaTransDTO();
+        List<FaTransHeader> faHeaders = new ArrayList<>();
+        List<Integer> funcTypes = req.get("funcTypes") != null ? (List<Integer>) req.get("funcTypes") : new ArrayList<>();
+
+        if (!funcTypes.isEmpty()) {
+            faHeaders = faTransHeaderRepo.findByCompanyIdAndAssetIdAndInFuncTypesAndStatus(cid, assetId, funcTypes, Constants.ENTITY_ACTIVE);
+        } else {
+            faHeaders = faTransHeaderRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+        }
+
+        var dto = faHeaders.stream().map(o -> o.toDTO()).collect(Collectors.toList());
+
+        List<FaTransDetails> faDetails = new ArrayList<>();
+        if (faHeaders.size() > 0) {
+            faDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndRecordTypeAndIsAutoAndStatus(cid, faHeaders.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.TRANSACTION_RECORD_TYPE_DEBIT, true, Constants.ENTITY_ACTIVE);
+        }
+        for(FaTransHeaderDTO item: dto) {
+            var details = faDetails.stream().filter(o -> o.getFaTransHeaderId().equals(item.getId())).collect(Collectors.toList());
+            BigDecimal debit = BigDecimal.ZERO;
+            for(FaTransDetails dt: details) {
+                debit = debit.add(dt.getLocalAmount());
+            }
+            item.setDebitAmount(debit);
+        }
+        result.setFaTransHeaders(dto);
+        var deprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
+        List<Long> deprHeaderIds = new ArrayList<>();
+        for (AssetDeprDetail item: deprDetails) {
+            if (deprHeaderIds.contains(item.getAssetDeprHeaderId()) == false) {
+                deprHeaderIds.add(item.getAssetDeprHeaderId());
+            }
+        }
+        List< AssetDeprHeader> headers = new ArrayList<>();
+        if (deprHeaderIds.size() > 0) {
+            headers = assetDeprHeaderRepo.findByCompanyIdAndIdInAndStatus(cid, deprHeaderIds, Constants.ENTITY_ACTIVE);
+        }
+        List<Long> fiscalYearIds = new ArrayList<>();
+        for (AssetDeprHeader item: headers) {
+            if (fiscalYearIds.contains(item.getFiscalYearId()) == false) {
+                fiscalYearIds.add(item.getFiscalYearId());
+            }
+        }
+        List<FiscalYearDTO> fiscalYears = new ArrayList<>();
+        if (fiscalYearIds.size() > 0) {
+            fiscalYears = erpMdModuleService.listFiscalYearByIds(cid, uid, fiscalYearIds);
+        }
+        List<ReportFiscalYearAssetDepr> reportFiscalYearAssetDepr = new ArrayList<>();
+        for (FiscalYearDTO item: fiscalYears) {
+            ReportFiscalYearAssetDepr rp = new ReportFiscalYearAssetDepr();
+            var headerIds = headers.stream().filter(o -> o.getFiscalYearId().equals(item.getId())).map(o -> o.getId()).collect(Collectors.toList());
+            var _deprDetails = deprDetails.stream().filter(o -> headerIds.contains(o.getAssetDeprHeaderId())).collect(Collectors.toList());
+            rp.setFiscalYearId(item.getId());
+            rp.setFiscalYearName(item.getFiscalYear());
+            BigDecimal deprAmount = BigDecimal.ZERO;
+            for (AssetDeprDetail x: _deprDetails) {
+                deprAmount = deprAmount.add(x.getDeprAmount());
+            }
+            rp.setDeprAmount(deprAmount);
+            reportFiscalYearAssetDepr.add(rp);
+        }
+        result.setFiscalYearAssetDepr(reportFiscalYearAssetDepr);
+        return result;
+    }
+
 
     public static int getYear(Date date) {
         Calendar cal = Calendar.getInstance();
