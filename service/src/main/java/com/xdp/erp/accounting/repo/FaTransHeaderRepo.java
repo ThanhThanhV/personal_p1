@@ -48,6 +48,18 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("status") Integer status
     );
 
+    @Query(value = "SELECT * FROM erp_accounting_service.fa_trans_header " +
+            "WHERE company_id = :companyId " +
+            "AND asset_id = :assetId " +
+            "AND func_type IN (:funcTypes) " +
+            "AND status = :status", nativeQuery = true)
+    List<FaTransHeader> findByCompanyIdAndAssetIdAndInFuncTypesAndStatus(
+            @Param("companyId") Long companyId,
+            @Param("assetId") Long assetId,
+            @Param("funcTypes") List<Integer> funcTypes,
+            @Param("status") Integer status
+    );
+
 
     //get list of FaTransHeader by companyId, assetId, createDate without time and status
     @Query(value = "select ath from FaTransHeader ath " +
