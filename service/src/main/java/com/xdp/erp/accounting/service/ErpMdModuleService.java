@@ -1328,7 +1328,6 @@ public class ErpMdModuleService {
         var body = response.getBody();
         result = body.getData();
 
-
         return result;
     }
 
