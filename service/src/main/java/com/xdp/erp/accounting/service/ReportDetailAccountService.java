@@ -121,7 +121,7 @@ public class ReportDetailAccountService {
         BigDecimal sumDebitTopLine = BigDecimal.ZERO;
 
         if(reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) < 0) {
-            sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
+            sumCreditTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         } else if (reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) > 0) {
             sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         }
