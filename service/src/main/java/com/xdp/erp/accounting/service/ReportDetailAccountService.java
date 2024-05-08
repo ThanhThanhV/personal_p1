@@ -189,7 +189,7 @@ public class ReportDetailAccountService {
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
                 //bỏ trị truyet doi
-                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount());
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1)));
 
                 if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                     sumDebitTopLine = BigDecimal.ZERO;
@@ -224,7 +224,7 @@ public class ReportDetailAccountService {
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
 
-                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.abs()).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().abs());
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().multiply(new BigDecimal(-1)));
 
                 if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                     sumDebitTopLine = BigDecimal.ZERO;
