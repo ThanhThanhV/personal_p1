@@ -541,6 +541,9 @@ public class ExRateEvaluateService {
 
         var result = EREItem.toDTOs(ereItemList);
 
+        
+
+        result.forEach(x-> System.out.println(x));
         return result;
     }
 
