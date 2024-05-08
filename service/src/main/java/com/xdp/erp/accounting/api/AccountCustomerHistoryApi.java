@@ -63,7 +63,6 @@ public class AccountCustomerHistoryApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try{
-            ;
             return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, customerIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
