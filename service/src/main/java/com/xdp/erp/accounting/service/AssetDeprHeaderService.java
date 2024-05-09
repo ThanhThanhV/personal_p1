@@ -220,6 +220,21 @@ public class AssetDeprHeaderService {
                 detail = assetDeprDetailRepo.saveAll(items);
             }
             updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems(), fromFA);
+
+            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+            // create printFormatLog
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(obj.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+            Optional<AssetDeprHeader>optionalAssetDeprHeader = repo.findById(obj.getId());
+            if(optionalAssetDeprHeader.isPresent()){
+                optionalAssetDeprHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
+            }
+            repo.save(optionalAssetDeprHeader.get());
+
             return obj.toDTO();
         }
         catch (Exception e) {
