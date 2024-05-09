@@ -29,4 +29,12 @@ public interface PrePaymentHisRepo extends JpaRepository<PrePaymentHis, Long> {
             @Param("prepaymentId") Long prepaymentId,
             @Param("periodId") Long periodId
     );
+
+    @Query(value = "select ph from PrePaymentHis ph " +
+            "where ph.prepaymentId = :prepaymentId and ph.periodId in :periodId " +
+            "and ph.status = 1")
+    List<PrePaymentHis> findByPrepaymentIdAndPeriodIdIn(
+            @Param("prepaymentId") Long prepaymentId,
+            @Param("periodId") List<Long> periodId
+    );
 }

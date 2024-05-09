@@ -20,6 +20,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -1573,6 +1574,11 @@ public class ErpMdModuleService {
 
         return result;
     }
+
+    public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid,Long moduleId) {
+        return getAllPeriod(cid,uid).stream().filter(p -> Objects.equals(p.getModuleId(), moduleId)).collect(Collectors.toList());
+    }
+
 
     public List<ExtendTransCoaDTO> getAllExtendTransCoa(Long cid, String uid) {
 
