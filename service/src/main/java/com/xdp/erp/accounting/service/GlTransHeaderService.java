@@ -521,17 +521,17 @@ public class GlTransHeaderService {
             glTransHeader = repo.save(glTransHeader);
         }
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
-
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
-        }
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        // create printFormatLog
+//        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+//            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+//            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//            printFormatLogDTO.setPostingDate(request.getPostingDate());
+//
+//            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+//        }
 
         //coElement
         List<Integer> accountType = new ArrayList<>();

@@ -15,9 +15,11 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -646,6 +648,7 @@ public class FaTransHeaderService {
         return segment != null && segment != 0;
     }
 
+
     public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
 
@@ -812,6 +815,16 @@ public class FaTransHeaderService {
             glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
         }
 
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(result.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            result.setPrintFormatNumber(printFormatLog.getFormat());
+            repo.save(MapperUtils.map(result,FaTransHeader.class));
         return result;
     }
 
