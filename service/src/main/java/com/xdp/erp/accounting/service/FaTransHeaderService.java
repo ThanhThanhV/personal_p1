@@ -1248,7 +1248,8 @@ public class FaTransHeaderService {
         }
 
 
-        createFaTransHeaders.stream().parallel().forEach(request -> {
+//        createFaTransHeaders.stream().parallel().forEach(request -> {
+            for (CreateFaTransHeader request: createFaTransHeaders){
                     validateTransactionRequest(cid, uid, request);
 
                     var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
@@ -1378,8 +1379,9 @@ public class FaTransHeaderService {
                         glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
                     }
                 }
-        );
+
     }
 }
+
 
 
