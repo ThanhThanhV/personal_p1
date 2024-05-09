@@ -94,7 +94,6 @@ public class ReportDetailAccountService {
         List<ArTransHeader> arTransHeaders = arTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds);
         Map<Long, ArTransHeader> arTransHeaderMap = arTransHeaders.stream().collect(Collectors.toMap(ArTransHeader::getId, Function.identity()));
 
-
         List<ApTransHeader> apTransHeaders = apTransHeaderRepo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, funcIds);
         Map<Long, ApTransHeader> apTransHeaderMap =  apTransHeaders.stream().collect(Collectors.toMap(ApTransHeader::getId, Function.identity()));
 
@@ -199,7 +198,7 @@ public class ReportDetailAccountService {
                     sumCreditTopLine = BigDecimal.ZERO;
                 }
 
-                balance = balance.subtract(detailAccountDTO.getCreditAmount().abs()).add(detailAccountDTO.getDebitAmount());
+                balance = balance.subtract(detailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1))).add(detailAccountDTO.getDebitAmount());
                 detailAccountDTO.setOutstandingBalance(outStandingBalance);
 
                 detailAccountResponse.add(detailAccountDTO);
@@ -234,7 +233,7 @@ public class ReportDetailAccountService {
                     sumCreditTopLine = BigDecimal.ZERO;
                 }
 
-                balance = balance.subtract(detailAccountDebit.getCreditAmount().abs()).add(detailAccountDebit.getDebitAmount());
+                balance = balance.subtract(detailAccountDebit.getCreditAmount().multiply(new BigDecimal(-1))).add(detailAccountDebit.getDebitAmount());
                 detailAccountDebit.setOutstandingBalance(outStandingBalance);
 
                 detailAccountResponse.add(detailAccountDebit);
