@@ -646,6 +646,7 @@ public class FaTransHeaderService {
         return segment != null && segment != 0;
     }
 
+
     public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
 
@@ -812,6 +813,16 @@ public class FaTransHeaderService {
             glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
         }
 
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(result.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            result.setPrintFormatNumber(printFormatLog.getFormat());
+            repo.save(MapperUtils.map(result,FaTransHeader.class));
         return result;
     }
 
