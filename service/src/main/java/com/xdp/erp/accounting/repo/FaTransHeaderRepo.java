@@ -200,5 +200,4 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 
-    Boolean checkAssetIdAndPeriodId(Long assetId, Long prriodId);
 }

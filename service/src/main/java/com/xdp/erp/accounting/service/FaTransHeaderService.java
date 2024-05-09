@@ -1385,20 +1385,36 @@ public class FaTransHeaderService {
         );
     }
 
-    public boolean checkPeriod(Long cid, String uid,Map<String, Object> payload) {
-    Long assetId = MapUtils.getLong(payload,"assetId",null);
-    Long prriodId= MapUtils.getLong(payload,"prriodId",null);
-    if(assetId==null){
-        throw new BusinessException("assetId-can-not-be-empty");
-    }
-        if(prriodId==null){
+    public Integer checkPeriod(Long cid, String uid, Map<String, Object> payload) {
+        Long assetId = MapUtils.getLong(payload, "assetId", null);
+        Long prriodId = MapUtils.getLong(payload, "prriodId", null);
+        if (assetId == null) {
             throw new BusinessException("assetId-can-not-be-empty");
         }
-    List<AssetDeprHistory> check = assetDeprHistoryRepo.checkAssetIdAndPeriodId(assetId,prriodId);
-    if(check.isEmpty()){
-        return true;
-    }
-    return false;
+        if (prriodId == null) {
+            throw new BusinessException("assetId-can-not-be-empty");
+        }
+
+//        if(status==1){
+//            List<AssetDeprHistory> check = assetDeprHistoryRepo.checkAssetIdAndPeriodId(assetId,prriodId);
+//            if(!check.isEmpty())
+//            {
+//                System.out.println("đã hạch toán tháng này");
+//                return true;
+//            }
+//        }
+
+            Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+            Integer integer2 =assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+
+            if (integer<integer2){
+                return 1;
+            }
+            if(integer==integer2){
+                return 2;
+            }
+
+        return 0;
     }
 }
 
