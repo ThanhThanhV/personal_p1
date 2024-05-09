@@ -111,6 +111,28 @@ public class FaTransHeaderApi {
         }
     }
 
+
+    @PostMapping("/check-period")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check Period"
+            , description = "check Period"
+            , tags = {"Period"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkPeriod(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            ,@RequestBody Map<String, Object> payload
+            ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkPeriod(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
     @PostMapping("/create-multi")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi FaTransHeader"
