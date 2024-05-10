@@ -224,7 +224,7 @@ public class AccountBalanceService {
 
             //du cuoi ky
             BigDecimal closingBalance;
-            closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount.abs());
+            closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
 
             //no/co cuoi ky
             if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
