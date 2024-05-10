@@ -1107,7 +1107,7 @@ public class FaTransHeaderService {
 
                 transHeaderDTO.setItems(listGlDetails);
 
-                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
 
                 // Tạo liên kết CO
                 List<CoElement> coe = new ArrayList<>();

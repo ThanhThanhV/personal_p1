@@ -470,7 +470,119 @@ public class GlTransHeaderService {
     }
 
     @Transactional
+    public GlTransHeaderDTO createGeneralLedgerByFA(Long cid, String uid, CreateGlTransHeader request) {
+
+        //validate trans request
+        validateCreateGlTransRequest(cid, uid, request);
+
+        return createGeneralLedgerWithoutValidByFA(cid, uid, request);
+    }
+
+    @Transactional
     public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request) {
+
+        //create transaction header
+        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+
+        GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
+
+        if (request.getTransactionStage() == null) {
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        }
+        glTransHeader.setCompanyId(cid);
+        glTransHeader.setCreateBy(uid);
+        glTransHeader.setUpdateBy(uid);
+        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        glTransHeader = repo.save(glTransHeader);
+
+        // invoice
+        if (glTransHeader.getTaxId() != null) {
+            List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
+
+            Map<Long, TaxDTO> taxDTOMap = taxDTOs.stream()
+                    .collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
+
+            TaxDTO taxDTO = taxDTOMap.get(glTransHeader.getTaxId());
+
+            var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setTransHeaderId(glTransHeader.getId());
+            invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+            invoiceDTO.setInvoiceNumber(request.getInvoiceNumber());
+            invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+            invoiceDTO.setTaxCategory(request.getTaxCategory());
+            invoiceDTO.setTaxType(taxDTO.getTaxType());
+            invoiceDTO.setPostingDate(request.getPostingDate());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.GL.v());
+            invoiceService.create(cid, uid, invoiceDTO);
+        }
+
+        //funcID
+        if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
+            glTransHeader.setFuncId(glTransHeader.getId());
+        }
+
+        //create invoiceFormatLog
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            glTransHeader = repo.save(glTransHeader);
+        }
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+        }
+
+        //coElement
+        List<Integer> accountType = new ArrayList<>();
+        accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
+        accountType.add(Constants.ACCOUNT_TYPE_BALANCE_SHEET);
+        accountType.add(Constants.ACCOUNT_TYPE_EXPENSE_ITEM);
+        String accountTypeStr = accountType.stream()
+                .map(Object::toString)
+                .collect(Collectors.joining(","));
+
+        List<AccountDTO> listAccountByType = erpMdModuleService.listAccountIds(cid, uid, accountTypeStr); //type of account
+
+        List<Long> accountsRevenueCost = new ArrayList<>();
+        List<Long> accountsBalanceSheet = new ArrayList<>();
+        List<Long> accountsExpense = new ArrayList<>();
+
+        for (AccountDTO accountDTO : listAccountByType) {
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                accountsRevenueCost.add(accountDTO.getId());
+            }
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                accountsBalanceSheet.add(accountDTO.getId());
+            }
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                accountsExpense.add(accountDTO.getId());
+            }
+        }
+        for (GlTransDetailsDTO item : request.getItems()) {
+            item.setGlTransHeaderId(glTransHeader.getId());
+            GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
+
+            if (hasSegment(item)) {
+                //create coElement
+                item.setId(glTransDetails.getId());
+                createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
+            }
+        }
+        return glTransHeader.toDTO();
+    }
+
+    @Transactional
+    public GlTransHeaderDTO createGeneralLedgerWithoutValidByFA(Long cid, String uid, CreateGlTransHeader request) {
 
         //create transaction header
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
