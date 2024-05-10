@@ -103,7 +103,14 @@ public class TrialBalanceService {
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
 
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
+
+        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
         for (AccountDTO accountDTO : listAccount) {
 
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
@@ -175,9 +182,7 @@ public class TrialBalanceService {
             } else {
                 ptdCreditAmount = ptdCreditAmount.add(sumAmount);
             }
-
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
-
                 if(detailAccountDTO.getFuncId() != null) {
                     if(arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
                         if(!arTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
@@ -264,14 +269,7 @@ public class TrialBalanceService {
             accountTrialBalanceDTOS.add(accountTrial);
         }
 
-        BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
 
-        BigDecimal totalDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalCreditAmount = BigDecimal.ZERO;
-
-        BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
-        BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
 
         for(AccountTrialBalanceDTO accountTrialDTO : accountTrialBalanceDTOS) {
             totalPtdDebitAmount = totalPtdDebitAmount.add(accountTrialDTO.getPtdDebitAmount());
