@@ -2433,14 +2433,11 @@ public class ApTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
-        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                fromPeriodDTO.getId(),
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-
-
-        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        fromPeriodDTO.getId(),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
@@ -2448,14 +2445,12 @@ public class ApTransHeaderService {
                 );
 
         // lấy các kỳ khác
-        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                listPeriodIds,
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
-
-        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        listBeforeFromPeriod.stream().map(p->p.getId()).collect(Collectors.toList()),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
@@ -3435,14 +3430,11 @@ public class ApTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
-        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                fromPeriodDTO.getId(),
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-
-
-        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        fromPeriodDTO.getId(),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
@@ -3450,14 +3442,13 @@ public class ApTransHeaderService {
                 );
 
         // lấy các kỳ khác
-        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                listPeriodIds,
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
 
-        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        listBeforeFromPeriod.stream().map(p->p.getId()).collect(Collectors.toList()),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
