@@ -136,7 +136,7 @@ public class AccountBalanceService {
                     if (detailAccountDTO.getCreditAccountId().equals(account.getId())) {
                         transactionCrAmount = getAmount(transactionCrAmount, detailAccountDTO);
                     }
-                } else if (account.getReconAccountType() != null && account.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+                 } else if (account.getReconAccountType() != null && account.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
                     if (detailAccountDTO.getDebitAccountId().equals(account.getId()) && !detailAccountDTO.getCreditAccountId().equals(account.getId())) {
                         transactionDrAmount = getAmount(transactionDrAmount, detailAccountDTO);
                     } else if (detailAccountDTO.getCreditAccountId().equals(account.getId()) && !detailAccountDTO.getDebitAccountId().equals(account.getId())) {

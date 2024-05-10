@@ -8,7 +8,6 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
@@ -35,14 +34,16 @@ public class AssetDeprHeaderService {
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
     private final AssetAccountingRepo assetAccountingRepo;
     private final FaTransHeaderService faTransHeaderService;
+    private final FaTransHeaderRepo faTransHeaderRepo;
 
-    public AssetDeprHeaderService(AssetDeprHeaderRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetAccountingRepo assetAccountingRepo, FaTransHeaderService faTransHeaderService) {
+    public AssetDeprHeaderService(AssetDeprHeaderRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetAccountingRepo assetAccountingRepo, FaTransHeaderService faTransHeaderService, FaTransHeaderRepo faTransHeaderRepo) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
         this.assetAccountingRepo = assetAccountingRepo;
         this.faTransHeaderService = faTransHeaderService;
+        this.faTransHeaderRepo = faTransHeaderRepo;
     }
 
     public void valid(AssetDeprHeaderDTO dto) throws Exception {
@@ -75,7 +76,20 @@ public class AssetDeprHeaderService {
             var header = create(cid, uid, assetDeprHeader, true);
             request.setDocumentNumber(header.getDocumentNumber());
             request.setFiscalYearId(header.getFiscalYearId()); //assign fiscalYearId to fix ticket 5634
-            return faTransHeaderService.create(cid, uid, request);
+            FaTransHeaderDTO faTransHeaderDTO = new FaTransHeaderDTO();
+            faTransHeaderDTO= faTransHeaderService.create(cid, uid, request);
+
+            Optional<FaTransHeader>optionalFaTransHeader = faTransHeaderRepo.findById(faTransHeaderDTO.getId());
+            if(optionalFaTransHeader.isPresent()){
+                Optional<AssetDeprHeader> assetDeprHeader2 = repo.findById(header.getId());
+                if(assetDeprHeader2.isPresent()){
+                    assetDeprHeader2.get().setPrintFormatNumber(optionalFaTransHeader.get().getPrintFormatNumber());
+                    repo.save(assetDeprHeader2.get());
+                }
+            }
+
+
+            return faTransHeaderDTO;
         }
         catch (Exception e) {
             throw new BusinessException(e);
@@ -220,6 +234,21 @@ public class AssetDeprHeaderService {
                 detail = assetDeprDetailRepo.saveAll(items);
             }
             updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems(), fromFA);
+
+//            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//            // create printFormatLog
+//            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//            printFormatLogDTO.setHeaderTransId(obj.getId());
+//            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//            printFormatLogDTO.setPostingDate(request.getPostingDate());
+//            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//
+//            Optional<AssetDeprHeader>optionalAssetDeprHeader = repo.findById(obj.getId());
+//            if(optionalAssetDeprHeader.isPresent()){
+//                optionalAssetDeprHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
+//            }
+//            repo.save(optionalAssetDeprHeader.get());
+
             return obj.toDTO();
         }
         catch (Exception e) {
@@ -311,7 +340,18 @@ public class AssetDeprHeaderService {
         if (!fromFA) {
             createFaTranHeader.setItems(faItems);
             createFaTranHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-            faTransHeaderService.create(cid, uid, createFaTranHeader);
+           FaTransHeaderDTO faTransHeader= faTransHeaderService.create(cid, uid, createFaTranHeader);
+
+            Optional<FaTransHeader>optionalFaTransHeader = faTransHeaderRepo.findById(faTransHeader.getId());
+            if(optionalFaTransHeader.isPresent()){
+                Optional<AssetDeprHeader> assetDeprHeader = repo.findById(obj.getId());
+                if(assetDeprHeader.isPresent()){
+                    assetDeprHeader.get().setPrintFormatNumber(optionalFaTransHeader.get().getPrintFormatNumber());
+                    repo.save(assetDeprHeader.get());
+                    ///
+                }
+            }
+
         }
 
 
