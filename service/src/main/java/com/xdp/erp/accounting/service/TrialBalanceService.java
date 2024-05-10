@@ -103,7 +103,6 @@ public class TrialBalanceService {
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
-
         BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
         BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
 
@@ -112,7 +111,6 @@ public class TrialBalanceService {
 
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
-
         for (AccountDTO accountDTO : listAccount) {
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
