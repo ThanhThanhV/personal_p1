@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import javax.persistence.Column;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
@@ -31,6 +32,7 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
     private Long sobId;
     private Long documentTypeId;
     private BigDecimal deprAmount;
+    private String printFormatNumber;
 
     private List<AssetDeprDetailDTO> items;
 
@@ -80,6 +82,7 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
                 .method(Constants.ASSET_DEPRECIATION_METHOD.list.v())
                 .sobId(faTransHeader.getSobId())
                 .documentTypeId(faTransHeader.getDocumentTypeId())
+                .printFormatNumber(faTransHeader.getPrintFormatNumber())
                 .items(assetDeprDetailDTOs)
                 .build();
     }
