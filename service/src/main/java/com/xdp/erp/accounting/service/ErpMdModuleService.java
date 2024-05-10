@@ -7,7 +7,6 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
-import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,9 +18,9 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -29,9 +28,9 @@ import java.util.*;
 public class ErpMdModuleService {
 
     @Value("${nspace.service.erp-md.url}")
-    public String UserServiceURL;
+    public String ErpMDServiceURL;
     @Value("${nspace.service.erp-md.key}")
-    public String UserServiceKey;
+    public String ErpMDServiceKey;
 
 
 
@@ -39,7 +38,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", requestUserId);
         headers.set("cid", String.valueOf(companyId));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
         HttpEntity<ResponseEntity> request = new HttpEntity<>(headers);
         return request;
     }
@@ -48,7 +47,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", userId);
         headers.set("cid", String.valueOf(companyId));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
         return headers;
     }
 
@@ -128,13 +127,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
         ObjectMapper oMapper = new ObjectMapper();
         Map<String, Object> map = oMapper.convertValue(asset, Map.class);
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/dto/" + asset.getId());
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/asset/dto/" + asset.getId());
         var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
         };
 
@@ -151,13 +150,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/update-asset-group/" + id + "/" + groupId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/asset/update-asset-group/" + id + "/" + groupId);
         var responseType = new ParameterizedTypeReference<>() {
         };
 
@@ -170,13 +169,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/" + id);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/asset/" + id);
         var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
         };
 
@@ -192,7 +191,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -200,7 +199,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/asset/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
         };
 
@@ -220,13 +219,13 @@ public class ErpMdModuleService {
 
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/getAllByCid");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/getAllByCid");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
@@ -246,13 +245,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/" + id);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/" + id);
         var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
         };
 
@@ -271,13 +270,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-account-with-type").queryParam("accountType", accountTypeParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/list-account-with-type").queryParam("accountType", accountTypeParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
@@ -297,13 +296,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-by-recon-type").queryParam("reconAccountType", reconAccountType);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/list-by-recon-type").queryParam("reconAccountType", reconAccountType);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
@@ -323,13 +322,13 @@ public class ErpMdModuleService {
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-by-recon-type-no-cid").queryParam("reconAccountType", reconAccountType);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/list-by-recon-type-no-cid").queryParam("reconAccountType", reconAccountType);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
@@ -354,13 +353,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/search-by-ids").queryParam("ids", accountIdsParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/search-by-ids").queryParam("ids", accountIdsParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
@@ -380,13 +379,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/list-by-code").queryParam("accountCode", accountCode);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/list-by-code").queryParam("accountCode", accountCode);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
 
@@ -408,13 +407,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account/set-of-book").queryParam("sobId", sobId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/set-of-book").queryParam("sobId", sobId);
 
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
         };
@@ -439,14 +438,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
         headers.set("status", String.valueOf(Constants.STATE_ACTIVE));
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -482,13 +481,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/search-by-ids").queryParam("ids", customerIdsParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/search-by-ids").queryParam("ids", customerIdsParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<CustomerDTO>>>() {
         };
 
@@ -510,13 +509,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/customer/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<CustomerDTO>>>() {
         };
 
@@ -538,13 +537,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/tax-coa/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/tax-coa/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<TaxCoaDTO>>>() {
         };
 
@@ -566,13 +565,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/tax/list");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/tax/list");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<TaxDTO>>>() {
         };
 
@@ -593,11 +592,11 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         HttpEntity requestHttp = new HttpEntity<>(taxIds, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/tax-coa/list");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/tax-coa/list");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<TaxCoaDTO>>>() {
         };
 
@@ -616,14 +615,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
         headers.set("status", String.valueOf(Constants.STATE_ACTIVE));
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -656,13 +655,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
         };
 
@@ -686,13 +685,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/vendor/search-by-ids").queryParam("ids", vendorIdsParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/search-by-ids").queryParam("ids", vendorIdsParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
         };
 
@@ -716,13 +715,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-base-exchange-rate");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/exchange-rate/get-base-exchange-rate");
         var responseType = new ParameterizedTypeReference<BaseResponse<ExchangeRateDTO>>() {
         };
 
@@ -744,13 +743,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/searchByIds").queryParam("ids", exchangeRateIdsParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/exchange-rate/searchByIds").queryParam("ids", exchangeRateIdsParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
         };
 
@@ -772,13 +771,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-exchange-rate-by-currency").queryParam("currencyIds", currencyIdsParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/exchange-rate/get-exchange-rate-by-currency").queryParam("currencyIds", currencyIdsParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {};
 
         List<ExchangeRateDTO> result = null;
@@ -802,13 +801,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/get-by-date")
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/exchange-rate/get-by-date")
                 .queryParam("postingDate",dateParam )
                 .queryParam("currencyId", currencyIds)
                 .queryParam("exchangeRateTypeId", exchangeRateTypeId);
@@ -830,13 +829,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/exchange-rate/" + exchangeRateId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/exchange-rate/" + exchangeRateId);
         var responseType = new ParameterizedTypeReference<BaseResponse<ExchangeRateDTO>>() {
         };
 
@@ -861,13 +860,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/module").queryParam("periodId", periodId).queryParam("moduleId", moduleId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/module").queryParam("periodId", periodId).queryParam("moduleId", moduleId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
         };
 
@@ -889,13 +888,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/fiscal-year/" + fiscalYearId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/fiscal-year/" + fiscalYearId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
         };
 
@@ -917,13 +916,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-before-period").queryParam("period", periodId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/get-before-period").queryParam("period", periodId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
@@ -949,13 +948,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-between-period").queryParam("fromDate", fromDateParam).queryParam("toDate", toDateParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/get-between-period").queryParam("fromDate", fromDateParam).queryParam("toDate", toDateParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
@@ -975,13 +974,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-after-period").queryParam("period", periodId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/get-after-period").queryParam("period", periodId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
@@ -1006,13 +1005,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-by-date").queryParam("date", dateParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/get-by-date").queryParam("date", dateParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
         };
 
@@ -1036,13 +1035,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-before-period-by-date").queryParam("startDate", dateParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/get-before-period-by-date").queryParam("startDate", dateParam);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
@@ -1062,13 +1061,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
@@ -1088,13 +1087,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/" + periodId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/" + periodId);
         var responseType = new ParameterizedTypeReference<BaseResponse<PeriodDTO>>() {
         };
 
@@ -1116,7 +1115,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -1124,7 +1123,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/period/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/period/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<PeriodDTO>>>() {
         };
 
@@ -1142,7 +1141,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -1150,7 +1149,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/fiscal-year/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/fiscal-year/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<FiscalYearDTO>>>() {
         };
 
@@ -1170,13 +1169,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-forward/account-forward-ref/" + sobId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-forward/account-forward-ref/" + sobId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<CreateAccountForward>>>() {
         };
 
@@ -1198,13 +1197,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/sale-person/get-by-uid");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/sale-person/get-by-uid");
         var responseType = new ParameterizedTypeReference<BaseResponse<ExtendSalePersonDTO>>() {
         };
 
@@ -1227,13 +1226,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/document-type/" + documentTypeId.toString());
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/document-type/" + documentTypeId.toString());
         var responseType = new ParameterizedTypeReference<BaseResponse<DocumentTypeDTO>>() {
         };
 
@@ -1254,13 +1253,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/document-type/" + documentTypeId).queryParam("id", documentTypeId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/document-type/" + documentTypeId).queryParam("id", documentTypeId);
         var responseType = new ParameterizedTypeReference<BaseResponse<DocumentTypeDTO>>() {
         };
 
@@ -1279,13 +1278,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/document-type/list/all" );
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/document-type/list/all" );
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -1311,13 +1310,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-forward/list");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-forward/list");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -1339,7 +1338,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -1348,7 +1347,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/invoice-format-log");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/invoice-format-log");
 
         var responseType = new ParameterizedTypeReference<BaseResponse<InvoiceFormatLogDTO>>() {
         };
@@ -1373,13 +1372,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/report-criteria/get-by-report-id/" + reportId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/report-criteria/get-by-report-id/" + reportId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -1415,12 +1414,12 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
 
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/account-criteria/getByListCriteriaId").queryParam("ids",reportCriteriaParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-criteria/getByListCriteriaId").queryParam("ids",reportCriteriaParam);
 
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountCriteriaDTO>>>() {
         };
@@ -1444,13 +1443,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/set-of-book/get-by-coaIds").queryParam("coaIds",coaIdStr);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/set-of-book/get-by-coaIds").queryParam("coaIds",coaIdStr);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<SetOfBookDTO>>>() {
         };
 
@@ -1469,14 +1468,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/account/get-by-sobId-and-trans-typeId")
+                .fromUriString(ErpMDServiceURL + "/account/get-by-sobId-and-trans-typeId")
                 .queryParam("sobId", sobId)
                 .queryParam("transTypeId", transTypeId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
@@ -1498,14 +1497,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/trans-coa/get-by-sobId-and-transTypeId")
+                .fromUriString(ErpMDServiceURL + "/trans-coa/get-by-sobId-and-transTypeId")
                 .queryParam("sobId", sobId)
                 .queryParam("transTypeId", transTypeId);
         var responseType = new ParameterizedTypeReference<BaseResponse<TransCoaDTO>>() {
@@ -1527,14 +1526,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/transaction-type/get-by-sobId/" + sobId);
+                .fromUriString(ErpMDServiceURL + "/transaction-type/get-by-sobId/" + sobId);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<TransactionTypeDTO>>>() {
         };
 
@@ -1555,14 +1554,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/period/get-all-period");
+                .fromUriString(ErpMDServiceURL + "/period/get-all-period");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ExtendPeriodDTO>>>() {
         };
 
@@ -1576,6 +1575,11 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid,Long moduleId) {
+        return getAllPeriod(cid,uid).stream().filter(p -> Objects.equals(p.getModuleId(), moduleId)).collect(Collectors.toList());
+    }
+
+
     public List<ExtendTransCoaDTO> getAllExtendTransCoa(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -1583,14 +1587,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/trans-coa/get-extend-coa");
+                .fromUriString(ErpMDServiceURL + "/trans-coa/get-extend-coa");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -1614,14 +1618,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("uid", uid);
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/account/get-list-extend-account");
+                .fromUriString(ErpMDServiceURL + "/account/get-list-extend-account");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -1646,13 +1650,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/print-format/" + printFormatId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/print-format/" + printFormatId);
         var responseType = new ParameterizedTypeReference<BaseResponse<PrintFormatDTO>>() {
         };
 
@@ -1672,7 +1676,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -1680,7 +1684,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/unit/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {
         };
 
@@ -1697,7 +1701,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
@@ -1705,7 +1709,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/segment-value/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/segment-value/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<SegmentValueDTO>>>() {
         };
 
@@ -1723,13 +1727,13 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/company/get-all?status=1");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/company/get-all?status=1");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
@@ -1746,10 +1750,10 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
         HttpEntity requestHttp = new HttpEntity<>(dto, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/print-format-log");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/print-format-log");
 
         var responseType = new ParameterizedTypeReference<BaseResponse<PrintFormatLogDTO>>() {
         };
@@ -1767,7 +1771,7 @@ public class ErpMdModuleService {
 
     public List<Map<String, Object>> getOrgByParents(Long cid, String uid, List<Long> ids) {
         try {
-            URI uri = new URI(UserServiceURL + "/organization/get-by-parents");
+            URI uri = new URI(ErpMDServiceURL + "/organization/get-by-parents");
             HttpMethod method = HttpMethod.POST;
             RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = createHeader(uid, cid);
@@ -1792,14 +1796,14 @@ public class ErpMdModuleService {
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
-        headers.set("key", UserServiceKey);
+        headers.set("key", ErpMDServiceKey);
 
         headers.setContentType(MediaType.APPLICATION_JSON);
 
         HttpEntity requestEntity = new HttpEntity<>(headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(UserServiceURL + "/auto-field/list").queryParam("moduleId", moduleId)
+                .fromUriString(ErpMDServiceURL + "/auto-field/list").queryParam("moduleId", moduleId)
                 .queryParam("funcType", funcType);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AutoFieldDTO>>>() {
         };
