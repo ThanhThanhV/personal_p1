@@ -121,7 +121,7 @@ public class ReportDetailAccountService {
         BigDecimal sumDebitTopLine = BigDecimal.ZERO;
 
         if(reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) < 0) {
-            sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
+            sumCreditTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         } else if (reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) > 0) {
             sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         }
@@ -188,8 +188,8 @@ public class ReportDetailAccountService {
                 detailAccountDTO.setDebitAmount(BigDecimal.ZERO);
 
                 totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
-
-                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.abs()).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().abs());
+                //bỏ trị truyet doi
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1)));
 
                 if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                     sumDebitTopLine = BigDecimal.ZERO;
@@ -224,7 +224,7 @@ public class ReportDetailAccountService {
 
                 totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
 
-                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.abs()).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().abs());
+                BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().multiply(new BigDecimal(-1)));
 
                 if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                     sumDebitTopLine = BigDecimal.ZERO;
