@@ -167,15 +167,16 @@ public class PrePaymentService {
     public List<ViewAllocationPeriodDTO> viewAllocationPeriod(Long cid, String uid, AllocatePeriodRequest request) {
         List<ViewAllocationPeriodDTO> allocationPeriodDTOS = new ArrayList<>();
         Set<Long> prepaymentIds = new HashSet<>(request.getPrepaymentIds());
-
-        List<PrePayment> prePayments = prePaymentRepo.viewAllocation(cid, prepaymentIds);
+        List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid,Constants.MODULE_ID.GL.v());
+        PeriodDTO periodDTOChoose = allPeriod.stream().filter(p->p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
+        if(periodDTOChoose == null) throw new BusinessException("period_is_not_open");
+        List<PrePayment> prePayments = prePaymentRepo.viewAllocationByStartDateAndCreateDate(cid, prepaymentIds,periodDTOChoose.getStartDate(),periodDTOChoose.getEndDate());
         if (prePayments.isEmpty()) {
             return allocationPeriodDTOS;
         }
-        List<ExtendPeriodDTO> allPeriod = mdModuleService.getAllPeriod(cid, uid);
+        //mdModuleService.getPeriod(cid,uid,request.getPeriodId());
         for (PrePayment prePayment : prePayments) {
-            List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p -> Objects.equals(p.getModuleId(), Constants.MODULE_ID.GL.v())
-                            && request.getFiscalYearId().equals(p.getFiscalYearId())
+            List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p -> request.getFiscalYearId().equals(p.getFiscalYearId())
                             && (p.getStartDate().getMonth() >= (prePayment.getStartDate().getMonth()))
                             && (p.getEndDate().getMonth() <= (prePayment.getEndDate().getMonth())))
                     .collect(Collectors.toList());
@@ -189,12 +190,15 @@ public class PrePaymentService {
             PeriodDTO lastPeriod = periodPayments.get(periodPayments.size() - 1);
 
             List<PeriodDTO> beforeRequestPeriod = periodPayments.stream().filter(p -> p.getStartDate().before(periodDTO.getStartDate())).collect(Collectors.toList());
-            for (PeriodDTO beforePeriod : beforeRequestPeriod) {
-                PrePaymentHis prePaymentHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodId(prePayment.getId(), beforePeriod.getId());
-                if (prePaymentHis == null) {
-                    throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
-                }
-            }
+
+            List listHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodIdIn(prePayment.getId(),beforeRequestPeriod.stream().map(p->p.getId()).collect(Collectors.toList()));
+            if(beforeRequestPeriod.size() != listHis.size()) throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
+//            for (PeriodDTO beforePeriod : beforeRequestPeriod) {
+//                PrePaymentHis prePaymentHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodId(prePayment.getId(), beforePeriod.getId());
+//                if (prePaymentHis == null) {
+//                    throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
+//                }
+//            }
 
             //use for start date -> update later
             Date startDate = periodDTO.getStartDate();

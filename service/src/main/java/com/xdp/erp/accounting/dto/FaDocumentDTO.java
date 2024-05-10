@@ -46,6 +46,7 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private Integer cancelStatus;
     private Date startDeprDate;
     private Long assetDeprHeaderId;
+    private String printFormatNumber;
     private List<AssetDTO> assets;
 
     public static FaDocumentDTO toDTOFromApTrans(FaTransHeaderDTO request){
@@ -83,6 +84,7 @@ public class FaDocumentDTO extends XDPBaseDTO {
                 .fiscalYearId(request.getFiscalYearId())
                 .cancelStatus(request.getCancelStatus())
                 .startDeprDate(request.getStartDeprDate())
+                .printFormatNumber(request.getPrintFormatNumber())
 
                 .build();
     }
