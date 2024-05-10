@@ -76,7 +76,20 @@ public class AssetDeprHeaderService {
             var header = create(cid, uid, assetDeprHeader, true);
             request.setDocumentNumber(header.getDocumentNumber());
             request.setFiscalYearId(header.getFiscalYearId()); //assign fiscalYearId to fix ticket 5634
-            return faTransHeaderService.create(cid, uid, request);
+            FaTransHeaderDTO faTransHeaderDTO = new FaTransHeaderDTO();
+            faTransHeaderDTO= faTransHeaderService.create(cid, uid, request);
+
+            Optional<FaTransHeader>optionalFaTransHeader = faTransHeaderRepo.findById(faTransHeaderDTO.getId());
+            if(optionalFaTransHeader.isPresent()){
+                Optional<AssetDeprHeader> assetDeprHeader2 = repo.findById(header.getId());
+                if(assetDeprHeader2.isPresent()){
+                    assetDeprHeader2.get().setPrintFormatNumber(optionalFaTransHeader.get().getPrintFormatNumber());
+                    repo.save(assetDeprHeader2.get());
+                }
+            }
+
+
+            return faTransHeaderDTO;
         }
         catch (Exception e) {
             throw new BusinessException(e);
