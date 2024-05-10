@@ -810,7 +810,7 @@ public class FaTransHeaderService {
 
             transHeaderDTO.setItems(listGlDetails);
 
-            glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+            glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
         }
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
