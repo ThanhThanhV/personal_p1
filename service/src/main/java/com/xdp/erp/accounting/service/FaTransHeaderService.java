@@ -796,6 +796,23 @@ public class FaTransHeaderService {
             }
         }
 
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(result.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(request.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        Optional<FaTransHeader>optionalFaTransHeader = repo.findById(result.getId());
+        if(optionalFaTransHeader.isPresent()){
+            optionalFaTransHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
+        }
+
+        repo.save(optionalFaTransHeader.get());
+        result.setPrintFormatNumber(printFormatLog.getFormat());
+
+
         if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
 
             var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
@@ -816,21 +833,6 @@ public class FaTransHeaderService {
 
             glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
         }
-
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(result.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-
-            Optional<FaTransHeader>optionalFaTransHeader = repo.findById(result.getId());
-            if(optionalFaTransHeader.isPresent()){
-                optionalFaTransHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
-            }
-            repo.save(optionalFaTransHeader.get());
-            result.setPrintFormatNumber(printFormatLog.getFormat());
 
 
         return result;
