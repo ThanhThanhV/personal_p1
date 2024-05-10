@@ -91,10 +91,12 @@ public class EREAccountingDeclarationService {
 
     public CreateEREAccountingDeclarationDTO update(Long cid, String uid, Long id, CreateEREAccountingDeclarationDTO request) {
 
-        Boolean existed = repo.findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(cid, request.getAccDeclarationCode(), Constants.ENTITY_ACTIVE).isPresent();
-        if (existed) {
+        Optional<EREAccountingDeclaration> optional = repo.findByCompanyIdAndAccDeclarationCodeIgnoreCaseAndStatus(cid, request.getAccDeclarationCode(), Constants.ENTITY_ACTIVE);
+        if (optional.isPresent() && !Objects.equals(id, optional.get().getId())) {
             throw new BusinessException(errorMessage("duplicate-data-with-this-code"));
         }
+
+
 
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
         MapperUtils.copyWithoutAudit(request, obj);
