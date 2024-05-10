@@ -12,6 +12,7 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
@@ -60,8 +61,10 @@ public class FaTransHeaderService {
 
     private final ImportTransactionAPService importTransactionAPService;
 
+    private final AssetDeprHistoryRepo assetDeprHistoryRepo;
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService) {
+
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -74,6 +77,7 @@ public class FaTransHeaderService {
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
         this.accountHistoryService = accountHistoryService;
         this.importTransactionAPService = importTransactionAPService;
+        this.assetDeprHistoryRepo = assetDeprHistoryRepo;
     }
 
 
@@ -1399,6 +1403,29 @@ public class FaTransHeaderService {
                     }
                 }
 
+    }
+
+    public Integer checkPeriod(Long cid, String uid, Map<String, Object> payload) {
+        Long assetId = MapUtils.getLong(payload, "assetId", null);
+        Long prriodId = MapUtils.getLong(payload, "prriodId", null);
+        if (assetId == null) {
+            throw new BusinessException("assetId-can-not-be-empty");
+        }
+        if (prriodId == null) {
+            throw new BusinessException("assetId-can-not-be-empty");
+        }
+
+            Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+            Integer integer2 =assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+
+            if (integer<integer2){
+                return 1;
+            }
+            if(integer==integer2){
+                return 2;
+            }
+
+        return 0;
     }
 }
 
