@@ -808,6 +808,7 @@ public class FaTransHeaderService {
         repo.save(optionalFaTransHeader.get());
         result.setPrintFormatNumber(printFormatLog.getFormat());
 
+
         if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
 
             var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
