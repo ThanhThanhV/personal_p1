@@ -1395,15 +1395,6 @@ public class FaTransHeaderService {
             throw new BusinessException("assetId-can-not-be-empty");
         }
 
-//        if(status==1){
-//            List<AssetDeprHistory> check = assetDeprHistoryRepo.checkAssetIdAndPeriodId(assetId,prriodId);
-//            if(!check.isEmpty())
-//            {
-//                System.out.println("đã hạch toán tháng này");
-//                return true;
-//            }
-//        }
-
             Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
             Integer integer2 =assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
 
