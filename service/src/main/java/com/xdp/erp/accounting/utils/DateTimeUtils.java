@@ -9,10 +9,7 @@ import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.DateTimeException;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 public class DateTimeUtils extends DateUtil {
     public static final String FORMAT = "yyyy-MM-dd'T'HH:mm:ssZ";
@@ -145,5 +142,29 @@ public class DateTimeUtils extends DateUtil {
             fromDate = addMonth(fromDate, 1);
         }
         return result;
+    }
+
+    public static Date truncMonth(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.setTimeZone(TimeZone.getTimeZone(DEFAULT_ZONE));
+        cal.set(Calendar.DATE, 01);
+        cal.set(Calendar.MILLISECOND, 000);
+        cal.set(Calendar.SECOND, 00);
+        cal.set(Calendar.MINUTE, 00);
+        cal.set(Calendar.HOUR_OF_DAY, 00);
+        return cal.getTime();
+    }
+
+    public static Date getLastDayOfMonth(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.setTimeZone(TimeZone.getTimeZone(DEFAULT_ZONE));
+        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
+        cal.set(Calendar.MILLISECOND, 999);
+        cal.set(Calendar.SECOND, 59);
+        cal.set(Calendar.MINUTE, 59);
+        cal.set(Calendar.HOUR_OF_DAY, 23);
+        return cal.getTime();
     }
 }
