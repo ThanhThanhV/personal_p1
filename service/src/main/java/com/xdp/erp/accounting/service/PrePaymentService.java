@@ -180,8 +180,7 @@ public class PrePaymentService {
             List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p ->
                             //request.getFiscalYearId().equals(p.getFiscalYearId()) &&
                             ((DateTimeUtils.truncMonth(prePayment.getStartDate()).before(p.getStartDate()) || DateTimeUtils.truncMonth(prePayment.getStartDate()).equals(p.getStartDate())) &&
-                                    (DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).after(p.getEndDate()) || DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).equals(p.getEndDate()))))
-                    .collect(Collectors.toList());
+                                    (DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).after(p.getEndDate()) || DateTimeUtils.getLastDayOfMonth(prePayment.getEndDate()).equals(p.getEndDate())))).collect(Collectors.toList());
             PeriodDTO periodDTO = periodPayments.stream().filter(p -> p.getId().equals(request.getPeriodId())).findFirst().orElse(null);
             if (periodDTO == null) {
                 continue;
