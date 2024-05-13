@@ -183,8 +183,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
-            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " and ((lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
+            " or (lower(concat(coalesce(ath.printFormatNumber,''), coalesce(ath.description,'')))" +
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#'))" +
             " order by ath.createDate desc"
     )
     List<FaTransHeader> listByCompanyId(
