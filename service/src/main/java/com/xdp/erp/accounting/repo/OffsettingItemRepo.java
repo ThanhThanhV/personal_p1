@@ -79,7 +79,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "gl.documentNumber = ap.documentNumber inner join OffsettingAccountHeader oh on " +
             "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
             "oh.id = oi.offsetHeaderId where " +
-            "ap.status = 1 and " +
+            "ap.status = 1 and oh.offsetStatus = 1 and " +
             "ap.companyId = :cid and " +
             "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
             "(ap.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
@@ -121,7 +121,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "gl.documentNumber = ar.documentNumber inner join OffsettingAccountHeader oh on " +
             "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
             "oh.id = oi.offsetHeaderId where " +
-            "ar.status = 1 and " +
+            "ar.status = 1 and oh.offsetStatus = 1 and " +
             "ar.companyId = :cid and " +
             "(ad.customerId in :customerIds or 0 in :customerIds) and " +
             "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
