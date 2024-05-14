@@ -88,10 +88,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
-            " and ((lower(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')))" +
+            " and (lower(concat(coalesce(th.documentNumber, ''),coalesce(th.printFormatNumber,'') , coalesce(th.description, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
-            " or (lower(concat(coalesce(th.printFormatNumber, ''), coalesce(thp.printFormatNumber, '')))" +
-            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') ))" +
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
             " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId "
