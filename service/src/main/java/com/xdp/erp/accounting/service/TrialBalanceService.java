@@ -269,6 +269,7 @@ public class TrialBalanceService {
             totalCreditAmount=totalCreditAmount.add(creditAmount);
             totalDebitAmount=totalDebitAmount.add(debitAmount);
             totalEndDebitAmount=totalEndDebitAmount.add(endDebitAmount);
+            totalEndCreditAmount=totalEndCreditAmount.add(endCreditAmount);
             totalCreditAmount=totalCreditAmount.add(endCreditAmount);
         }
 
