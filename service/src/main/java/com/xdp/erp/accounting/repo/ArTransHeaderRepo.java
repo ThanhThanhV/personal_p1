@@ -34,25 +34,26 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
 
     @Query(value = "select ath " +
-            " from ArTransHeader ath " +
-            " where ath.companyId = :companyId " +
-            " and ath.customerId = :customerId " +
-            " and (ath.transStage in :transStage or 0 in :transStage)" +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
-            " and (lower(coalesce(ath.documentNumber, ''))" +
-            " like lower((concat('%',:search,'%'))) " +
-            " or coalesce(:search, '#') = '#') " +
-            " and ath.status = 1 " +
-            " order by ath.createDate desc ")
+            "from ArTransHeader ath " +
+            "where ath.companyId = :companyId " +
+            "and ath.customerId = :customerId " +
+            "and (ath.transStage in :transStage or 0 in :transStage) " +
+            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
+            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+            "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
+            "like lower(concat('%', :search, '%')) " +
+            "or COALESCE(:search, '#') = '#') " +
+            "and ath.status = 1 " +
+            "order by ath.createDate desc")
     List<ArTransHeader> listByCompanyIdAndCustomerId(
-            @Param("companyId") Long cid
-            , @Param("customerId") Long customerId
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("search") String search
-            , @Param("transStage") List<Integer> transStage
+            @Param("companyId") Long cid,
+            @Param("customerId") Long customerId,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("search") String search,
+            @Param("transStage") List<Integer> transStage
     );
+
 
     @Query(value = "select ath " +
             " from ArTransHeader ath " +
@@ -124,7 +125,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (ath.transStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
-            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.documentNumber,'')))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.printFormatNumber,''),coalesce(ath.description,'') ))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
