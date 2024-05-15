@@ -38,27 +38,28 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
 
     @Query(
-            value = "select ap" +
-                    " from ApTransHeader ap" +
-                    " where (ap.companyId = :companyId) " +
-                    " and (ap.vendorId = :vendorId ) " +
-                    " and (ap.transStage in :transStage or 0 in :transStage) " +
-                    " and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate))" +
-                    " and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate))" +
-                    " and (lower(coalesce(ap.documentNumber, ''))" +
-                    " like lower((concat('%',:search,'%'))) " +
-                    " or coalesce(:search, '#') = '#') " +
-                    " and ap.status = 1 " +
-                    " order by ap.createDate desc "
+            value = "select ap " +
+                    "from ApTransHeader ap " +
+                    "where (ap.companyId = :companyId) " +
+                    "and (ap.vendorId = :vendorId) " +
+                    "and (ap.transStage in :transStage or 0 in :transStage) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) " +
+                    "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
+                    "like lower(concat('%', :search, '%')) " +
+                    "or COALESCE(:search, '#') = '#') " +
+                    "and ap.status = 1 " +
+                    "order by ap.createDate desc"
     )
     List<ApTransHeader> listByCompanyIdAndVendorId(
-            @Param("companyId") Long cid
-            , @Param("vendorId") Long vendorId
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("search") String search
-            , @Param("transStage") List<Integer> transStage
+            @Param("companyId") Long cid,
+            @Param("vendorId") Long vendorId,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("search") String search,
+            @Param("transStage") List<Integer> transStage
     );
+
 
     @Query(value = "select a " +
             " from ApTransHeader a " +
@@ -138,7 +139,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (a.vendorId = :vendorId or 0 = :vendorId) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))" +
-            " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.documentNumber,'')))" +
+            " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.printFormatNumber,''),coalesce(a.description,'') ))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
