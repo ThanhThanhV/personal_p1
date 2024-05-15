@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
@@ -452,6 +453,20 @@ public class GlTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/gl-general-ledger")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity GLGeneralLedger(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody GLGeneralLedgerReq req
+            ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.GLGeneralLedger(cid, uid, req));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

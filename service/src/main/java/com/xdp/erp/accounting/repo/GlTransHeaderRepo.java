@@ -26,6 +26,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
+
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
 
     @Query(value = "select th " +
@@ -35,7 +36,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     )
     List<GlTransHeader> getAll(
             @Param("companyId") Long cid
-            ,@Param("status") Integer status);
+            , @Param("status") Integer status);
 
 
     @Query(value = " select th.id as id " +
@@ -95,13 +96,13 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId "
     )
     Page<Map<String, Object>> search(
-            @Param("companyId" ) Long cid
-            , @Param("search" ) String search
-            , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
-            , @Param("currencyIdsToQuery" ) List<Long> currencyIdsToQuery
-            , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("currencyIdsToQuery") List<Long> currencyIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
             , Pageable pageable
     );
 
@@ -146,14 +147,14 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
     )
     Page<Map<String, Object>> searchByType(
-            @Param("companyId" ) Long cid
-            , @Param("search" ) String search
-            , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
-            , @Param("exchangeRateIdsToQuery" ) List<Long> exchangeRateIdsToQuery
-            , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
-            , @Param("funcType" ) Integer funcType
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("funcType") Integer funcType
             , Pageable pageable
     );
 
@@ -187,7 +188,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "and th.transactionStage = :transactionStage")
     List<GlTransHeader> getForPrepayment(
             @Param("cid") Long cid,
-            @Param("transactionStage")int transactionStage,
+            @Param("transactionStage") int transactionStage,
             @Param("status") int status);
 
     @Query(value = "select th from GlTransHeader th where th.status = 1 and th.id in :createdGlIds")
@@ -216,4 +217,22 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
+
+
+    @Query(value = "select g " +
+            "from GlTransHeader g " +
+            "left join ApTransHeader aph on aph.id = g.funcId and g.moduleId = 5 " +
+            "left join ArTransHeader arh on arh.id = g.funcId and g.moduleId = 2 " +
+            "where g.companyId = :cid and g.transactionStage = 3 and g.status = 1 " +
+            "and (aph.cancelStatus in :listCancelStatus " +
+            "or arh.cancelStatus in :listCancelStatus) " +
+            "and g.sobId = :sobId " +
+            "and g.postingDate >= :fromDate " +
+            "and g.postingDate <= :toDate ")
+    List<GlTransHeader> getForGLGeneralLedger(@Param("cid") Long cid,
+                                              @Param("listCancelStatus") List<Integer> listCancelStatus,
+                                              @Param("sobId") Long sobId,
+                                              @Param("fromDate") Date fromDate,
+                                              @Param("toDate") Date toDate);
+
 }

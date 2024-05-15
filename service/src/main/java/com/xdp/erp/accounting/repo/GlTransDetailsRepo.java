@@ -15,6 +15,8 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     Optional<GlTransDetails> findByCompanyIdAndId(long cid, Long id);
 
+    List<GlTransDetails> findByCompanyIdAndGlTransHeaderIdIn(long cid, List<Long> ids);
+
     Optional<GlTransDetails> findByCompanyIdAndReferenceItemIdAndStatus(Long cid, Long referenceItemId, Integer status);
 
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdAndStatus(Long cid, Long transactionHeaderId, Integer status);

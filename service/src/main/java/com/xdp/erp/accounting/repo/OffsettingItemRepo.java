@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
 
@@ -159,5 +160,36 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("accountId") List<Long> accountId
     );
 
-
+    @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
+            "th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, oai.localAmount," +
+            "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, oai.referenceDebitId, th.funcId, " +
+            "case " +
+            " when aptd.vendorId = aptd2.vendorId then true " +
+            " when aptd.vendorId != aptd2.vendorId then false " +
+            " else false " +
+            "end," +
+            "case " +
+            "   when artd.customerId = artd2.customerId then true " +
+            "   when artd.customerId != artd2.customerId then false " +
+            "   else false " +
+            "end,oai.id)" +
+            "from OffsettingAccountItem oai " +
+            "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
+            "inner join GlTransHeader th on oah.transHeaderId = th.id " +
+            "left join ApTransDetails aptd on aptd.id = oai.referenceCreditId " +
+            "left join ApTransDetails aptd2 on aptd2.id = oai.referenceDebitId " +
+            "left join ArTransDetails artd on artd.id = oai.referenceCreditId " +
+            "left join ArTransDetails artd2 on artd2.id = oai.referenceDebitId " +
+            "where th.companyId = :cid and oah.offsetStatus = 1 " +
+            "and th.transactionStage = 3 " +
+            "and th.id in :listTransHeaderId ")
+    List<DetailAccountDTO> getListForGLGeneralLedger(@Param("cid") Long cid, @Param("listTransHeaderId") List<Long> listTransHeaderId);
+//
+//    @Query(value = "select o " +
+//            "from OffsettingAccountItem o " +
+//            "inner join OffsettingAccountHeader oh on oh.id = o.offsetHeaderId " +
+//            "inner join ArTransDetails atd on atd.id = o.referenceCreditId " +
+//            "inner join ArTransDetails atd1 on atd1.id = o.referenceDebitId " +
+//            "where oh.transHeaderId in :transHeaderIds", nativeQuery = true)
+//    List<Map<String, Object>> getListIdOffItemWhenCheckEqual(List<Long> transHeaderIds);
 }
