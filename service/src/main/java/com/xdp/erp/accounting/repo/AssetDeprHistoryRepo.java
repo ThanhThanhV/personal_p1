@@ -31,4 +31,27 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
 
     List<AssetDeprHistory> findByCompanyIdAndAssetIdAndPeriodIdAndStatus(Long cid, Long id, Long periodId, Integer status);
 
+//    @Query(value ="SELECT a.*, b.period_number  \n" +
+//            "FROM erp_accounting_service.asset_depr_history a \n" +
+//            "LEFT JOIN erp_md_service.\"period\" b ON a.period_id = b.id \n" +
+//            "WHERE a.asset_id =: assetId\n" +
+//            "ORDER BY b.period_number DESC\n" +
+//            "LIMIT 1;\n", nativeQuery = true)
+//    List<AssetDeprHistory> checkAssetIdAndPeriodId2(@Param("assetId") Long assetId);
+
+
+    @Query(value = "SELECT b.period_number " +
+            "FROM erp_accounting_service.asset_depr_history a " +
+            "LEFT JOIN erp_md_service.period b ON a.period_id = b.id " +
+            "WHERE a.asset_id = :assetId " +
+            "ORDER BY b.period_number DESC " +
+            "LIMIT 1",
+            nativeQuery = true)
+    Integer findMaxPeriodNumberByAssetId(@Param("assetId") Long assetId);
+
+
+    @Query(value = "SELECT a.period_number  \n" +
+            "FROM erp_md_service.period a \n" +
+            "WHERE a.id =:prriodId ", nativeQuery = true)
+    Integer findPeriodNumberById(@Param("prriodId") Long prriodId);
 }
