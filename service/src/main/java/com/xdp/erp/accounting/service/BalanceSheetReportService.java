@@ -86,7 +86,7 @@ public class BalanceSheetReportService {
             }
         }
         for (BalanceSheetDTO balanceSheetDTO : balanceSheetDTOList) {
-            List<AccountCriteriaDTO> accountCriteria = new ArrayList<>();
+            List<AccountCriteriaDTO> accountCriteria;
             //no child -> calculate by its account criteria
             if (ObjectUtils.isEmpty(balanceSheetDTO.getChildBalanceSheetDTO())) {
                 accountCriteria = accountCriteriaDTOS.stream()

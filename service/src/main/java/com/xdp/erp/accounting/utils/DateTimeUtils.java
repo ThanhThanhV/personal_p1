@@ -14,6 +14,7 @@ import java.util.*;
 public class DateTimeUtils extends DateUtil {
     public static final String FORMAT = "yyyy-MM-dd'T'HH:mm:ssZ";
     public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
+    public static final String FORMAT_3 = "yyyy/MM/dd";
 
     public static Date minDate() {
         try {
@@ -166,5 +167,18 @@ public class DateTimeUtils extends DateUtil {
         cal.set(Calendar.MINUTE, 59);
         cal.set(Calendar.HOUR_OF_DAY, 23);
         return cal.getTime();
+    }
+
+    public static Date convertStringToDate(String dateStr,String DATE_FORMAT) {
+        // Khởi tạo SimpleDateFormat với định dạng đã cho
+        SimpleDateFormat sdf = new SimpleDateFormat(DATE_FORMAT);
+        try {
+            // Chuyển đổi chuỗi sang Date
+            return sdf.parse(dateStr);
+        } catch (ParseException e) {
+            // Xử lý ngoại lệ nếu chuỗi không đúng định dạng
+            e.printStackTrace();
+            return null;
+        }
     }
 }

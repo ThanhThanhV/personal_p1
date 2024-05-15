@@ -13,11 +13,11 @@ import java.util.Date;
 @NoArgsConstructor
 public class GLGeneralLedgerReq {
 
-    private Date fromDate;
-    private Date toDate;
+    private String fromDate;
+    private String toDate;
     private Long sobId;
     private Long companyId;
     private Date reportDate;
-    private Integer fiscalYear;
+    private Long fiscalYear;
     private Boolean cancelDoc;
 }
