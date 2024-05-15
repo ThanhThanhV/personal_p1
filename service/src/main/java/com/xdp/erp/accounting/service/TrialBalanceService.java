@@ -264,12 +264,12 @@ public class TrialBalanceService {
             accountTrial.setEndDebitAmount(endDebitAmount);
             accountTrial.setEndCreditAmount(endCreditAmount);
             accountTrialBalanceDTOS.add(accountTrial);
-            totalPtdDebitAmount.add(ptdDebitAmount);
-            totalPtdCreditAmount.add(ptdCreditAmount);
-            totalCreditAmount.add(creditAmount);
-            totalDebitAmount.add(debitAmount);
-            totalEndDebitAmount.add(endDebitAmount);
-            totalCreditAmount.add(endCreditAmount);
+            totalPtdDebitAmount=totalPtdDebitAmount.add(ptdDebitAmount);
+            totalPtdCreditAmount=totalPtdCreditAmount.add(ptdCreditAmount);
+            totalCreditAmount=totalCreditAmount.add(creditAmount);
+            totalDebitAmount=totalDebitAmount.add(debitAmount);
+            totalEndDebitAmount=totalEndDebitAmount.add(endDebitAmount);
+            totalEndCreditAmount=totalEndCreditAmount.add(endCreditAmount);
         }
 
 
