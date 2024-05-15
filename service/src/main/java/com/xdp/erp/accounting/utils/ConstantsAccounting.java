@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.utils;
 
+import com.xdp.lib.utils.MessageContext;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,5 +50,9 @@ public  class ConstantsAccounting {
         genKey.append("-");
         genKey.append(customerId);
         return genKey.toString();
+    }
+
+    public static String getLocalisedText(String code) {
+        return MessageContext.getMessage(code);
     }
 }
