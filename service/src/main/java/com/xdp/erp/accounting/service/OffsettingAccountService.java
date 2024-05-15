@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.OffsettingAccountItemDTO;
 import com.xdp.erp.accounting.dto.ResultAutoOffsetDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.model.OffsettingAccountHeader;
@@ -377,5 +378,9 @@ public class OffsettingAccountService {
             offsets.add(off);
         }
         offsettingItemRepo.saveAll(offsets);
+    }
+
+    public List<DetailAccountDTO> getListByListTransHeaderId(Long cid, List<Long> listTransHeaderId) {
+        return offsettingItemRepo.getListForGLGeneralLedger(cid,listTransHeaderId);
     }
 }
