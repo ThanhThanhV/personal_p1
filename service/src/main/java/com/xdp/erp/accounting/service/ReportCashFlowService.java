@@ -37,12 +37,12 @@ public class ReportCashFlowService {
 
 
     public List<ReportCashFlowDTO> reportCashFlowService(Long cid, String uid, Long reportId, Long thisFiscalYearId,
-                                                   Long fromPeriodThisYear, Long toPeriodThisYear,
-                                                   Long prevFiscalYearId, Long fromPeriodPrevYear,
-                                                   Long toPeriodPrevYear) {
+                                                         Long fromPeriodThisYear, Long toPeriodThisYear,
+                                                         Long prevFiscalYearId, Long fromPeriodPrevYear,
+                                                         Long toPeriodPrevYear) {
         //Get all account with cid
         List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid);
-        if(ObjectUtils.isEmpty(accountDTOS)) {
+        if (ObjectUtils.isEmpty(accountDTOS)) {
             return new ArrayList<>();
         }
         //Get all report criteria by reportId and cid
@@ -50,7 +50,7 @@ public class ReportCashFlowService {
         reportCriteriaDTOS.sort(Comparator.comparing(ReportCriteriaDTO::getCriteriaCode, collator));
         List<Long> reportCriteriaIds = reportCriteriaDTOS.stream().map(ReportCriteriaDTO::getId).collect(Collectors.toList());
 
-        if(ObjectUtils.isEmpty(reportCriteriaIds)) {
+        if (ObjectUtils.isEmpty(reportCriteriaIds)) {
             return new ArrayList<>();
         }
         //Get all account criteria by report criteria ids
@@ -123,8 +123,7 @@ public class ReportCashFlowService {
         for (ReportCashFlowDTO reportCashFlowDTO : reportCashFlowDTOs) {
             //no child -> calculate by its account criteria
             if (ObjectUtils.isEmpty(reportCashFlowDTO.getChildReportCashFlowDTO())) {
-                List<AccountCriteriaDTO> accountCriteria;
-                accountCriteria = accountCriteriaDTOS.stream()
+                List<AccountCriteriaDTO> accountCriteria = accountCriteriaDTOS.stream()
                         .filter(ac -> ac.getCriteriaId().equals(reportCashFlowDTO.getCriteriaId()))
                         .collect(Collectors.toList());
                 //calculate totalThisYear
@@ -170,7 +169,7 @@ public class ReportCashFlowService {
             Long toRefAccountCode = accountDTOS.stream().filter(acc -> acc.getId().equals(accountCriteriaDTO.getToRefaccountId()))
                     .findFirst().orElse(new AccountDTO()).getRefAccountCode();
 
-            if(fromAccountCode == null) {
+            if (fromAccountCode == null) {
                 throw new BusinessException("from-account-code-required-non-null");
             }
             //Get List accountIds in range from - to
@@ -201,29 +200,29 @@ public class ReportCashFlowService {
             }
 
             List<OffsettingAccountItem> validOffsettingItem = new ArrayList<>();
-            if(accountCriteriaDTO.getType().equals(Constants.TYPE.debtIncurred.v())) {
+            if (accountCriteriaDTO.getType().equals(Constants.TYPE.debtIncurred.v())) {
                 //debit
-                for(OffsettingAccountItem item : offsettingAccountItems) {
+                for (OffsettingAccountItem item : offsettingAccountItems) {
                     boolean isValid = accountIds.contains(item.getDebitAcct());
                     if (isValid && !ObjectUtils.isEmpty(refAccountIds)) {
                         if (!refAccountIds.contains(item.getCreditAcct())) {
                             isValid = false;
                         }
                     }
-                    if(isValid) {
+                    if (isValid) {
                         validOffsettingItem.add(item);
                     }
                 }
             } else if (accountCriteriaDTO.getType().equals(Constants.TYPE.creIncurred.v())) {
                 //credit
-                for(OffsettingAccountItem item : offsettingAccountItems) {
+                for (OffsettingAccountItem item : offsettingAccountItems) {
                     boolean isValid = accountIds.contains(item.getCreditAcct());
                     if (!ObjectUtils.isEmpty(refAccountIds)) {
                         if (!refAccountIds.contains(item.getDebitAcct())) {
                             isValid = false;
                         }
                     }
-                    if(isValid) {
+                    if (isValid) {
                         validOffsettingItem.add(item);
                     }
                 }
@@ -248,14 +247,14 @@ public class ReportCashFlowService {
                 total = total.add(localAmount);
             } else if (type == Constants.TYPE.creIncurred.v()) {
                 localAmount = localAmount.negate();
-                negateValue(localAmount, item.getPostingType());
+                localAmount = negateValue(localAmount, item.getPostingType());
                 total = total.add(localAmount);
             }
         }
         return total;
     }
 
-    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories, Long periodId){
+    private BigDecimal sumBalanceAccountHistory(int criteriaType, List<AccountHistory> accountHistories, Long periodId) {
         BigDecimal totalBalance = BigDecimal.ZERO;
         for (AccountHistory ah : accountHistories) {
             if (criteriaType == Constants.TYPE.openingBalance.v()) {
@@ -276,8 +275,8 @@ public class ReportCashFlowService {
     }
 
     private BigDecimal calculateTotalAmountForCriteria(Long cid, List<Long> accountIds,
-                                                          Integer type,
-                                                          List<PeriodDTO> listBeforePeriod) {
+                                                       Integer type,
+                                                       List<PeriodDTO> listBeforePeriod) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         //Current period
         PeriodDTO periodDTO = listBeforePeriod.get(0);
@@ -363,7 +362,7 @@ public class ReportCashFlowService {
     }
 
     private BigDecimal negateValue(BigDecimal value, int postingType) {
-        if(postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()) {
+        if (postingType == Constants.TRANSACTION_POSTING_TYPE.negative.v()) {
             return value.negate();
         }
         return value;
