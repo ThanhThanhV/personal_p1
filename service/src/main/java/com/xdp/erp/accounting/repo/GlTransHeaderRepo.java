@@ -235,4 +235,59 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                               @Param("fromDate") Date fromDate,
                                               @Param("toDate") Date toDate);
 
+
+    @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
+            "gth.currency_id AS currency_id, " +
+            "gth.print_format_number AS print_format_number, " +
+            "gth.posting_date AS posting_date, " +
+            "CASE " +
+            "    WHEN gth.module_id = 2 THEN " +
+            "        (SELECT c.customer_name " +
+            "         FROM erp_md_service.customer c " +
+            "         INNER JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
+            "         WHERE gth.func_id = ath.id) " +
+            "    WHEN gth.module_id = 5 THEN " +
+            "        (SELECT v.vendor_name " +
+            "         FROM erp_md_service.vendor v " +
+            "         INNER JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
+            "         WHERE gth.func_id = ap.id) " +
+            "    ELSE NULL " +
+            "END AS payerName, " +
+            "CASE " +
+            "    WHEN gth.module_id = 2 THEN " +
+            "        (SELECT c.address1 " +
+            "         FROM erp_md_service.customer c " +
+            "         INNER JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
+            "         WHERE gth.func_id = ath.id) " +
+            "    WHEN gth.module_id = 5 THEN " +
+            "        (SELECT v.address1 " +
+            "         FROM erp_md_service.vendor v " +
+            "         INNER JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
+            "         WHERE gth.func_id = ap.id) " +
+            "    ELSE NULL " +
+            "END AS payerAddress, " +
+            "(" +
+            "    SELECT MAX(a.account_code) AS account_code " +
+            "    FROM erp_md_service.account a " +
+            "    INNER JOIN erp_accounting_service.gl_trans_details gtd ON gtd.account_id = a.id " +
+            "    WHERE gtd.gl_trans_header_id = gth.id AND a.account_type = 4 AND house_bank_id IS NOT NULL " +
+            ") " +
+            "FROM erp_accounting_service.gl_trans_header gth " +
+            "WHERE gth.id = :id " +
+            "AND gth.company_id = :cid", nativeQuery = true)
+    Map<String,Object> findPrintDebit(@Param("cid") Long cid, @Param("id") Long id);
+
+    @Query(value = "   select hb.bank_account  from erp_md_service.account a " +
+            "left join erp_md_service.house_bank hb on a.house_bank_id = hb.id  " +
+            "where  a.account_code = :accountCode  and hb.company_id=:cid",nativeQuery = true)
+    Long findBankAccountIdByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
+
+    @Query(value =  "  select b.bank_name  from erp_md_service.account a left join" +
+            "  erp_md_service.house_bank hb on a.house_bank_id =hb.id left join" +
+            " erp_md_service.bank b   on b.id  = hb.bank_id  where a.account_code=:accountCode and b.company_id=:cid",nativeQuery = true)
+    String findBankNameByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
+
+    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id  where gth.id =:id and cc.company_id=:cid ",nativeQuery = true)
+    Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
+
 }
