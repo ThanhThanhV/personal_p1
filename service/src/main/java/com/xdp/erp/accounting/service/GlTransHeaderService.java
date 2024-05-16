@@ -1639,5 +1639,100 @@ public class GlTransHeaderService {
             }
         }
     }
+
+    public PrintDebtDTO PrintDebit(Long cid, String uid, Long id) {
+        Map<String, Object> result = repo.findPrintDebit(cid, id);
+        PrintDebtDTO printDebtDTO = mapToPrintDebtDTO(result);
+        Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
+        printDebtDTO.setCurrencyLocalId(localCurrencyId);
+        BigDecimal money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderId(printDebtDTO.getId(), cid);
+        printDebtDTO.setAmountOfMoney1(money);
+        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money));
+        if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
+            Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
+            String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
+            printDebtDTO.setBankAccountId(bankAccountId);
+            printDebtDTO.setBankName(bankName);
+        }
+
+
+        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderId(id, cid);
+        List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
+        for (OffsettingAccountItemPrintDTO dto : list) {
+            if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
+                dto.setAmountOfMoney2(dto.getTransactionAmount());
+                dto.setAmountOfMoney3(dto.getLocalAmount());
+            }
+            if (dto.getPostingType() == 3) {
+                BigDecimal transactionAmount = dto.getTransactionAmount();
+                BigDecimal negativeAmount = transactionAmount.multiply(BigDecimal.valueOf(-1));
+                dto.setAmountOfMoney2(negativeAmount);
+                dto.setAmountOfMoney3(dto.getLocalAmount());
+            }
+        }
+        printDebtDTO.setOffsettingAccountItemPrintDTO(list);
+
+        return printDebtDTO;
+    }
+
+    private PrintDebtDTO mapToPrintDebtDTO(Map<String, Object> map) {
+        PrintDebtDTO printDebtDTO = new PrintDebtDTO();
+        printDebtDTO.setId(((BigInteger) map.get("id")).longValue());
+        printDebtDTO.setDescription((String) map.get("description"));
+        printDebtDTO.setCurrencyId(((BigInteger) map.get("currency_id")).longValue());
+        printDebtDTO.setPrintFormatNumber((String) map.get("print_format_number"));
+        printDebtDTO.setPostingDate((Date) map.get("posting_date"));
+        printDebtDTO.setAccountCode((String) map.get("account_code"));
+        printDebtDTO.setPayerName((String) map.get("payerName"));
+        printDebtDTO.setPayerAddress((String) map.get("payerAddress"));
+        return printDebtDTO;
+    }
+
+
+    public static class NumberToVietnameseWords {
+
+        private static final String[] UNITS = {"", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín"};
+        private static final String[] TEENS = {"Mười", "Mười Một", "Mười Hai", "Mười Ba", "Mười Bốn", "Mười Lăm", "Mười Sáu", "Mười Bảy", "Mười Tám", "Mười Chín"};
+        private static final String[] TENS = {"", "", "Hai Mươi", "Ba Mươi", "Bốn Mươi", "Năm Mươi", "Sáu Mươi", "Bảy Mươi", "Tám Mươi", "Chín Mươi"};
+        private static final String[] BIG_UNITS = {"", "Nghìn", "Triệu", "Tỷ"};
+
+        public static String convert(BigDecimal number) {
+            if (number.compareTo(BigDecimal.ZERO) == 0) return "Không";
+            if (number.compareTo(BigDecimal.ZERO) < 0) return "Âm " + convert(number.abs());
+
+            StringBuilder words = new StringBuilder();
+            int bigUnitIndex = 0;
+
+            BigDecimal thousand = BigDecimal.valueOf(1000);
+            while (number.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal n = number.remainder(thousand);
+                number = number.divideToIntegralValue(thousand);
+
+                if (n.compareTo(BigDecimal.ZERO) != 0) {
+                    StringBuilder part = new StringBuilder();
+                    int nInt = n.intValue();
+                    if (nInt >= 100) {
+                        part.append(UNITS[nInt / 100]).append(" Trăm ");
+                        nInt %= 100;
+                    }
+                    if (nInt >= 20) {
+                        part.append(TENS[nInt / 10]);
+                        if (nInt % 10 != 0) {
+                            part.append(" ").append(UNITS[nInt % 10]);
+                        }
+                    } else if (nInt >= 10) {
+                        part.append(TEENS[nInt - 10]);
+                    } else if (nInt > 0) {
+                        part.append(UNITS[nInt]);
+                    }
+                    words.insert(0, part.append(" ").append(BIG_UNITS[bigUnitIndex]).append(" "));
+                }
+                bigUnitIndex++;
+            }
+
+            return words.toString().trim();
+        }
+
+    }
 }
 
