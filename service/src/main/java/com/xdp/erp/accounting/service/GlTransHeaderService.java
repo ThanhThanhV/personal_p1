@@ -15,7 +15,6 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.DateUtil;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.data.domain.Page;
@@ -24,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.text.ParseException;
 import java.util.*;
 import java.util.function.Function;
@@ -63,9 +63,11 @@ public class GlTransHeaderService {
 
     private final OffsettingAccountService offsettingAccountService;
 
+    private final OffsettingItemRepo offsettingItemRepo;
+
     public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo,
                                 CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService,
-                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService) {
+                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService, OffsettingItemRepo offsettingItemRepo) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -80,6 +82,7 @@ public class GlTransHeaderService {
         this.invoiceService = invoiceService;
         this.invoiceRepo = invoiceRepo;
         this.offsettingAccountService = offsettingAccountService;
+        this.offsettingItemRepo = offsettingItemRepo;
     }
 
     /**
@@ -1640,9 +1643,9 @@ public class GlTransHeaderService {
         }
     }
 
-    public PrintDebtDTO PrintDebit(Long cid, String uid, Long id) {
+    public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
         Map<String, Object> result = repo.findPrintDebit(cid, id);
-        PrintDebtDTO printDebtDTO = mapToPrintDebtDTO(result);
+        PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
         BigDecimal money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderId(printDebtDTO.getId(), cid);
@@ -1675,8 +1678,8 @@ public class GlTransHeaderService {
         return printDebtDTO;
     }
 
-    private PrintDebtDTO mapToPrintDebtDTO(Map<String, Object> map) {
-        PrintDebtDTO printDebtDTO = new PrintDebtDTO();
+    private PrintDebitAndCreditDTO mapToPrintDebtDTO(Map<String, Object> map) {
+        PrintDebitAndCreditDTO printDebtDTO = new PrintDebitAndCreditDTO();
         printDebtDTO.setId(((BigInteger) map.get("id")).longValue());
         printDebtDTO.setDescription((String) map.get("description"));
         printDebtDTO.setCurrencyId(((BigInteger) map.get("currency_id")).longValue());

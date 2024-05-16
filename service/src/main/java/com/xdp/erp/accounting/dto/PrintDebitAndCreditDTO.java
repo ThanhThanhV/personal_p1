@@ -14,7 +14,7 @@ import java.util.List;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
-public class PrintDebtDTO extends XDPBaseDTO {
+public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     private Long id;
     //người nộp tiền
     private String payerName;

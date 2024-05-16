@@ -471,7 +471,7 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
-    @GetMapping("/print-debit/{id}")
+    @GetMapping("/print-debit-credit/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Print-debit"
             , description = "Print-debit"
@@ -485,7 +485,7 @@ public class GlTransHeaderApi {
             , @PathVariable("id") Long id
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.PrintDebit(cid, uid, id));
+            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

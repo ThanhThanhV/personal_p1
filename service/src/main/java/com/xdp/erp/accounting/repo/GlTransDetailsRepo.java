@@ -6,6 +6,7 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -71,4 +72,7 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
     List<GlTransDetails> findAllByCompanyIdAndStatusAndReferenceItemIdIn(Long cid, Integer status, Set<Long> referenceIds);
 
     List<GlTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
+
+    @Query(value = "select sum(gtd.transactionAmount) as sum  from  GlTransDetails  gtd where gtd.glTransHeaderId =:id and gtd.companyId=:cid")
+    BigDecimal findAllTransactionAmountByGlTransHeaderId(@Param("id") Long id, @Param("cid") Long cid);
 }
