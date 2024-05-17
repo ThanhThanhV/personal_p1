@@ -196,6 +196,7 @@ public class ErpMdModuleService {
         Map<String, Object> map = new HashMap<>();
 
         map.put("ids", ids);
+        map.put("status", Constants.ENTITY_ACTIVE);
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
