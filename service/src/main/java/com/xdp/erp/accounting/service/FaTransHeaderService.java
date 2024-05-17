@@ -472,19 +472,19 @@ public class FaTransHeaderService {
 //            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
 //        }
         if (Objects.isNull(request.getAssetId())) {
-            if (request.getFuncType() != Constants.FUNC_TYPE.asset_depreciation.v() && request.getFuncType() != Constants.FUNC_TYPE.tool_allocation.v()) {
+            if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
                 throw new BusinessException(errorMessage("asset_id_is_null"));
             }
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
-            var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> o.getId() != request.getId() && (o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v() || o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v())).collect(Collectors.toList());
-            if (existAssetsWaitingApproveOrDraf.size() > 0 && request.getId() == null) {
+            var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> !Objects.equals(o.getId(), request.getId()) && (Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v()))).collect(Collectors.toList());
+            if (!existAssetsWaitingApproveOrDraf.isEmpty() && request.getId() == null) {
                 var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
                 throw new BusinessException(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
             }
-            if (request.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
-                var exitAssetAcquisition = existAssets.stream().filter(o -> (o.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || o.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) && o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()).collect(Collectors.toList());
-                if (exitAssetAcquisition.size() > 0) {
+            if (Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
+                var exitAssetAcquisition = existAssets.stream().filter(o -> (Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) && Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())).collect(Collectors.toList());
+                if (!exitAssetAcquisition.isEmpty()) {
                     throw new BusinessException(errorMessage("retirement_disposal_another_transaction_asset"));
                 }
             }
@@ -596,12 +596,12 @@ public class FaTransHeaderService {
         for (FaTransDetailsDTO faItem : request.getItems()) {
             //validate credit - debit = 0
             if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (faItem.getLocalAmount() != null) {
-                    debit = debit.add(faItem.getLocalAmount());
+                if (faItem.getTransactionAmount() != null) {
+                    debit = debit.add(faItem.getTransactionAmount());
                 }
             } else {
-                if (faItem.getLocalAmount() != null) {
-                    credit = credit.add(faItem.getLocalAmount());
+                if (faItem.getTransactionAmount() != null) {
+                    credit = credit.add(faItem.getTransactionAmount());
                 }
             }
         }
