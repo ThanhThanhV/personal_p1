@@ -1402,6 +1402,7 @@ public class ErpMdModuleService {
             criteriaDTO.setIsItalic((Boolean) rs.get("isItalic"));
             criteriaDTO.setBsType((Integer) rs.get("bsType"));
             criteriaDTO.setPnlType((Integer) rs.get("pnlType"));
+            criteriaDTO.setCompareWith((Long) rs.get("compareWith"));
             if (rs.get("parentId") != null) {
                 criteriaDTO.setParentId(Long.parseLong(rs.get("parentId").toString()));
             }
@@ -1846,18 +1847,18 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<Map<String,Object>> getParentAndChildAccountReportForTrialBalance(Long cid, String uid, Long reportId) {
+    public List<Map<String, Object>> getParentAndChildAccountReportForTrialBalance(Long cid, String uid, Long reportId) {
         RestTemplate restTemplate = new RestTemplate();
 
-        final HttpHeaders headers  = createHeader(uid,cid);
+        final HttpHeaders headers = createHeader(uid, cid);
 
         headers.setContentType(MediaType.APPLICATION_JSON);
 
         HttpEntity requestEntity = new HttpEntity<>(headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(ErpMDServiceURL + "/report/list-trial-balance/"+reportId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String,Object>>>>() {
+                .fromUriString(ErpMDServiceURL + "/report/list-trial-balance/" + reportId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(),
