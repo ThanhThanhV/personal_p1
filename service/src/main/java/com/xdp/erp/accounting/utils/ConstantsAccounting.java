@@ -55,4 +55,8 @@ public  class ConstantsAccounting {
     public static String getLocalisedText(String code) {
         return MessageContext.getMessage(code);
     }
+
+    public static String getLocalisedText(String code,Object[] args) {
+        return MessageContext.getMessage(code,args);
+    }
 }
