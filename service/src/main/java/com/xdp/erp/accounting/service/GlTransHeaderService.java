@@ -1544,7 +1544,7 @@ public class GlTransHeaderService {
             listReferTransactionItemIdCoElement.add(o.getReferenceCreditId());
             listReferTransactionItemIdCoElement.add(o.getReferenceDebitId());
         }).collect(Collectors.groupingBy(DetailAccountDTO::getTransHeaderId));
-        Map<Long, GlTransDetails> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdIn(cid, glTransHeaderIds).stream().collect(Collectors.toMap(GlTransDetails::getReferenceItemId, Function.identity()));
+        Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds,Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
         List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listReferTransactionItemIdCoElement);
@@ -1579,8 +1579,10 @@ public class GlTransHeaderService {
                     String codeCreditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId()).getAccountCode();
                     //tao ban ghi debit
                     Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
-                    GlTransDetails glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (glTransDetails != null) mapDetailDebit.put("description", glTransDetails.getDescription());
+                    List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
+                    if(!glTransDetails.isEmpty()){
+                        glTransDetails.stream().filter(g -> g.getRecordType().equals(2)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
+                    }
                     mapDetailDebit.put("account", codeDebitAccount);
                     mapDetailDebit.put("offsetAccount", codeCreditAccount);
                     mapDetailDebit.put("amountOwed", detailAccountDTO.getLocalAmount());
@@ -1592,7 +1594,9 @@ public class GlTransHeaderService {
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (glTransDetails != null) mapDetailCredit.put("description", glTransDetails.getDescription());
+                    if(!glTransDetails.isEmpty()){
+                        glTransDetails.stream().filter(g -> g.getRecordType().equals(1)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
+                    }
                     mapDetailCredit.put("account", codeCreditAccount);
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);
                     mapDetailCredit.put("amountOwed", null);
