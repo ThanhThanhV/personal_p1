@@ -36,7 +36,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     @Column
     private Integer recordType;
 
-    @Column
+    @Column(columnDefinition = "NUMERIC(19,3)")
     private BigDecimal transactionAmount;
 
     @Column
