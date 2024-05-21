@@ -17,4 +17,5 @@ public class ToolAllocationReportRequest {
     private Long sobId;
     private Long companyId;
     private Boolean fullyAllocated = Boolean.FALSE;
+    private Integer assetType;
 }
