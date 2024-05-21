@@ -9,8 +9,11 @@ import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
+import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
@@ -19,6 +22,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -33,6 +39,7 @@ public class AssetAccountingService {
     private final AssetDeprDetailRepo assetDeprDetailRepo;
 
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
+
 
     private final ErpMdModuleService erpMdModuleService;
 
@@ -63,7 +70,7 @@ public class AssetAccountingService {
 //            return dto;
             var assetDeprDetails = assetDeprDetailRepo.getAllByCompanyIdInPeriodId(cid, assetId, periodId);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
-            for (AssetDeprDetail dt: assetDeprDetails) {
+            for (AssetDeprDetail dt : assetDeprDetails) {
                 accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
             }
             var dto = asset.get().toDTO();
@@ -79,7 +86,7 @@ public class AssetAccountingService {
         if (asset.isPresent()) {
             var assetDeprDetails = assetDeprDetailRepo.getAllById(cid, assetId);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
-            for (AssetDeprDetail dt: assetDeprDetails) {
+            for (AssetDeprDetail dt : assetDeprDetails) {
                 accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
             }
             var dto = asset.get().toDTO();
@@ -119,8 +126,8 @@ public class AssetAccountingService {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
             var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
             List<Long> headerIds = new ArrayList<>();
-            for(AssetDeprDetail dt: assetDeprDetails) {
-                if (headerIds.contains(dt.getAssetDeprHeaderId()) == false) {
+            for (AssetDeprDetail dt : assetDeprDetails) {
+                if (!headerIds.contains(dt.getAssetDeprHeaderId())) {
                     headerIds.add(dt.getAssetDeprHeaderId());
                 }
             }
@@ -129,8 +136,8 @@ public class AssetAccountingService {
                 assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
             }
             List<Long> periodIds = new ArrayList<>();
-            for (AssetDeprHeader hd: assetDeprHeaders) {
-                if (hd.getPeriodId() != null && periodIds.contains(hd.getPeriodId()) == false) {
+            for (AssetDeprHeader hd : assetDeprHeaders) {
+                if (hd.getPeriodId() != null && !periodIds.contains(hd.getPeriodId())) {
                     periodIds.add(hd.getPeriodId());
                 }
             }
@@ -142,13 +149,13 @@ public class AssetAccountingService {
             if (assetType != null || depSituation != null || sobId != null) {
                 assets = assets.stream().filter(o ->
                         (assetType == null || assetType == o.getAssetType())
-                        && (depSituation == null || depSituation == o.getDeprSituation())
-                        && (sobId == null || sobId.equals(o.getSobId()))
+                                && (depSituation == null || depSituation == o.getDeprSituation())
+                                && (sobId == null || sobId.equals(o.getSobId()))
                 ).collect(Collectors.toList());
             }
             List<Long> unitIds = new ArrayList<>();
-            for (AssetDTO asset: assets) {
-                if (asset.getUnitId() != null && unitIds.contains(asset.getUnitId()) == false) {
+            for (AssetDTO asset : assets) {
+                if (asset.getUnitId() != null && !unitIds.contains(asset.getUnitId())) {
                     unitIds.add(asset.getUnitId());
                 }
             }
@@ -162,7 +169,7 @@ public class AssetAccountingService {
             List<AccountDTO> mapAccounts = new ArrayList<>();
             List<Long> segmentValueIds = new ArrayList<>();
             List<SegmentValueDTO> mapSegmentValues = new ArrayList<>();
-            for (AssetDTO asset: assets) {
+            for (AssetDTO asset : assets) {
                 var assetDeprDetail = assetDeprDetails.stream().filter(o -> o.getAssetId().equals(asset.getId())).collect(Collectors.toList());
                 var item = new AssetDeprDetailDTO();
                 item.setAssetId(asset.getId());
@@ -182,21 +189,21 @@ public class AssetAccountingService {
                 item.setState(asset.getState());
                 item.setStatus(asset.getStatus());
 
-                if (asset.getValueAccount() != null && accountIds.contains(asset.getValueAccount()) == false) {
+                if (asset.getValueAccount() != null) {
                     accountIds.add(asset.getValueAccount());
                 }
-                if (asset.getDeprAccount() != null && accountIds.contains(asset.getDeprAccount()) == false) {
+                if (asset.getDeprAccount() != null) {
                     accountIds.add(asset.getDeprAccount());
                 }
-                if (asset.getExpenseAccount() != null && accountIds.contains(asset.getExpenseAccount()) == false) {
+                if (asset.getExpenseAccount() != null) {
                     accountIds.add(asset.getExpenseAccount());
                 }
-                if (item.getSegmentValueId() != null && segmentValueIds.contains(item.getSegmentValueId()) == false) {
+                if (item.getSegmentValueId() != null && !segmentValueIds.contains(item.getSegmentValueId())) {
                     segmentValueIds.add(item.getSegmentValueId());
                 }
 
                 BigDecimal total = BigDecimal.ZERO;
-                for (AssetDeprDetail dt: assetDeprDetail) {
+                for (AssetDeprDetail dt : assetDeprDetail) {
                     total = total.add(dt.getDeprAmount());
                 }
 
@@ -236,7 +243,7 @@ public class AssetAccountingService {
                 mapSegmentValues = erpMdModuleService.listSegmentValueByIds(cid, uid, segmentValueIds);
             }
             if (mapAccounts.size() > 0) {
-                for (AssetDeprDetailDTO item: list) {
+                for (AssetDeprDetailDTO item : list) {
                     var valueAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getValueAccount())).findFirst().orElse(null);
                     if (valueAccount != null) {
                         item.setValueAccountName(valueAccount.getAccountName());
@@ -274,15 +281,15 @@ public class AssetAccountingService {
                 validDTOList.add(assetAccountingDTO);
             }
         }
-        List<AssetAccounting> assetAccountings=MapperUtils.map(validDTOList,AssetAccounting.class);
-        assetAccountings.forEach(x->{
+        List<AssetAccounting> assetAccountings = MapperUtils.map(validDTOList, AssetAccounting.class);
+        assetAccountings.forEach(x -> {
             x.setCompanyId(cid);
             x.setCreateBy(uid);
             x.setUpdateBy(uid);
         });
 
-        assetAccountings= repo.saveAll(assetAccountings);
-        assetAccountings.forEach(x-> System.out.println(x));
+        assetAccountings = repo.saveAll(assetAccountings);
+        assetAccountings.forEach(x -> System.out.println(x));
         return MapperUtils.map(assetAccountings, AssetAccountingDTO.class);
     }
 
@@ -297,7 +304,7 @@ public class AssetAccountingService {
                 assetAccountingDTO.getAccumulatedDepr() == null ||
                 assetAccountingDTO.getLiquidatedDate() == null ||
                 assetAccountingDTO.getLiquidateValue() == null ||
-                assetAccountingDTO.getLiquidateReason() == null||
+                assetAccountingDTO.getLiquidateReason() == null ||
                 assetAccountingDTO.getLiquidateReason().isEmpty()
         ) {
             isValid = false;
@@ -306,5 +313,86 @@ public class AssetAccountingService {
         return isValid;
     }
 
+    public List<Map<String, Object>> toolAllocationReport(Long cid, String uid, ToolAllocationReportRequest request) {
+        validReportToolAllocation(request);
+        Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
+        Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
+        fromDate = DateTimeUtils.truncMonth(fromDate);
+        toDate = DateTimeUtils.getLastDayOfMonth(toDate);
+        //assetType = 2 la CCDC
+        List<Long> assetIds = new LinkedList<>();
+        Map<Long, AssetDTO> mapAssets = erpMdModuleService.listAssetBySobId(cid, uid, request.getSobId(), 2).stream().peek(a -> assetIds.add(a.getId())).collect(Collectors.toMap(a -> a.getId(), a -> a));
+        List<AssetAccounting> assetAccountings = repo.getAssetAccountingForReportAllocation(cid, fromDate, toDate, assetIds);
+        Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate,assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
+        List<String> listMonths = getMonthsBetweenDates(fromDate, toDate);
+        LocalDate fromDateLocal = DateTimeUtils.convertToLocalDate(fromDate);
+        List<Map<String,Object>> listResult = new ArrayList<>();
+        for (int i = 0; i < assetAccountings.size(); i++) {
+            AssetAccounting a = assetAccountings.get(i);
+            AssetDTO assetDTO = mapAssets.get(a.getAssetId());
+            if (assetDTO != null) {
+                Map<String, AssetDeprDetailDTO> mapDeprDetailDTO = mapAssetDepr.get(a.getAssetId());
+                if (mapDeprDetailDTO == null) mapDeprDetailDTO = new HashMap<>();
+                BigDecimal beginingValue = mapDeprDetailDTO.values().stream().filter(p -> fromDateLocal.isAfter(p.getPostingDateTrunc())).map(AssetDeprDetailDTO::getDeprAmount).reduce(a.getAccumulatedDepr(), BigDecimal::add);
+                if (!request.getFullyAllocated() && a.getCurrentValue().subtract(beginingValue).compareTo(BigDecimal.ZERO) <= 0)
+                    continue;
+                Map<String, Object> map = new LinkedHashMap<>();
+                map.put("groupName", assetDTO.getAssetGroupName());
+                map.put("code", assetDTO.getAssetCode());
+                map.put("name", assetDTO.getAssetName());
+                map.put("organizationName", assetDTO.getOrganizationName());
+                map.put("unitName", assetDTO.getUnitName());
+                map.put("quantity", assetDTO.getQuantity());
+                map.put("currentValue", a.getCurrentValue());
+                map.put("startDeprDate", a.getStartDeprDate());
+                map.put("usefulLife", assetDTO.getUsefulLife());
+                map.put("monthlyAllocationValue", a.getCurrentValue().divide(assetDTO.getQuantity(), 2, RoundingMode.HALF_UP));
+                map.put("beginingValue", beginingValue);
+                List<String> listMonthResult = new LinkedList<>(listMonths);
+                Map<String, AssetDeprDetailDTO> finalMapDeprDetailDTO = mapDeprDetailDTO;
+                BigDecimal totalValueInMonths = BigDecimal.ZERO;
+                List<Map<String,Object>> listMonthsDepr = listMonthResult.stream().map(month -> {
+                    Map<String, Object> mapMonth = new HashMap<>();
+                    mapMonth.put("name", month);
+                    AssetDeprDetailDTO deprDetailDTO = finalMapDeprDetailDTO.get(month);
+                    if (deprDetailDTO != null) {
+                        mapMonth.put("value", deprDetailDTO.getDeprAmount());
+                        totalValueInMonths.add(deprDetailDTO.getDeprAmount());
+                    } else mapMonth.put("value", null);
+                    return mapMonth;
+                }).collect(Collectors.toList());
+                map.put("listMonthsDepr", listMonthsDepr);
+                BigDecimal totalValueEndMonths = beginingValue.add(totalValueInMonths);
+                map.put("totalValueInMonths", totalValueEndMonths);
+                BigDecimal residualValue = a.getCurrentValue().subtract(totalValueEndMonths);
+                map.put("residualValue", residualValue);
+                listResult.add(map);
+            }
+        }
+        return listResult;
+    }
 
+    private void validReportToolAllocation(ToolAllocationReportRequest request) {
+        //if(request.getSobId() == null) throw new BusinessException("sob_id_is_null");
+        //if(request.getFromDate() == null) throw new BusinessException("from_date_is_null");
+        //if(request.getToDate() == null) throw new BusinessException("to_date_is_null");
+    }
+
+    public static List<String> getMonthsBetweenDates(Date startDate, Date endDate) {
+        //List<Map<String, Object>> months = new LinkedList<>();
+        List<String> months = new LinkedList<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/YYYY");
+        LocalDate startDateLocal = DateTimeUtils.convertToLocalDate(startDate);
+        LocalDate endDateLocal = DateTimeUtils.convertToLocalDate(endDate);
+        //LocalDate date = startDate.withDayOfMonth(1); // Bắt đầu từ ngày đầu tiên của tháng
+        while (!startDateLocal.isAfter(endDateLocal)) {
+//            Map<String, Object> map = new HashMap<>();
+//            map.put("date", startDate);
+//            map.put("name", startDateLocal.format(formatter));
+            months.add(startDateLocal.format(formatter));
+            startDateLocal = startDateLocal.plusMonths(1); // Tăng tháng lên 1
+        }
+
+        return months;
+    }
 }

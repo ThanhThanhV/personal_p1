@@ -212,6 +212,22 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AssetDTO> listAssetBySobId(Long cid, String uid, Long sobId,Integer assetType) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = createHeader(uid, cid);
+
+        HttpEntity requestHttp = new HttpEntity<>(headers);
+        String url = ErpMDServiceURL + "/asset/sob-id/" + sobId;
+        if(assetType != null) url += "?assetType=" + assetType;
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(url);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        return response.getBody() != null ? response.getBody().getData() : new ArrayList<>();
+    }
+
     //-------------------------------------------------Account-------------------------------------------------
 
     public List<AccountDTO> getAllAccountByCid(Long cid) {
