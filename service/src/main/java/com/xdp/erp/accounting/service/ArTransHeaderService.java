@@ -592,6 +592,15 @@ public class ArTransHeaderService {
     }
 
     public ArTransHeaderDTO create(Long cid, String uid, CreateArTransHeaderDTO request) {
+
+        List<Long> accountIds = request.getItems().stream()
+                .map(ArTransDetailsDTO::getAccountId)
+                .collect(Collectors.toList());
+        List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
+        if (longList == null || longList.isEmpty()) {
+            throw new BusinessException(errorMessage("There is no accounting account in the tracking account"));
+        }
+
         validateTransactionRequest(cid, uid, request);
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
