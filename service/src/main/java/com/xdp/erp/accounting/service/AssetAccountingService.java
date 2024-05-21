@@ -13,8 +13,6 @@ import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
@@ -27,6 +25,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 
@@ -325,10 +324,10 @@ public class AssetAccountingService {
 
         Map<Long, AssetDTO> mapAssets = erpMdModuleService.listAssetBySobId(cid, uid, request.getSobId(), request.getAssetType()).stream().peek(a -> assetIds.add(a.getId())).collect(Collectors.toMap(a -> a.getId(), a -> a));
         List<AssetAccounting> assetAccountings = repo.getAssetAccountingForReportAllocation(cid, fromDate, toDate, assetIds);
-        Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate,assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
+        Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate, assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
         List<String> listMonths = getMonthsBetweenDates(fromDate, toDate);
         LocalDate fromDateLocal = DateTimeUtils.convertToLocalDate(fromDate);
-        List<Map<String,Object>> listResult = new ArrayList<>();
+        List<Map<String, Object>> listResult = new ArrayList<>();
         for (int i = 0; i < assetAccountings.size(); i++) {
             AssetAccounting a = assetAccountings.get(i);
             AssetDTO assetDTO = mapAssets.get(a.getAssetId());
@@ -352,20 +351,21 @@ public class AssetAccountingService {
                 map.put("beginingValue", beginingValue);
                 List<String> listMonthResult = new LinkedList<>(listMonths);
                 Map<String, AssetDeprDetailDTO> finalMapDeprDetailDTO = mapDeprDetailDTO;
-                BigDecimal totalValueInMonths = BigDecimal.ZERO;
-                List<Map<String,Object>> listMonthsDepr = listMonthResult.stream().map(month -> {
+                AtomicReference<BigDecimal> totalValueInMonths = new AtomicReference<>(BigDecimal.ZERO);
+                List<Map<String, Object>> listMonthsDepr = listMonthResult.stream().map(month -> {
                     Map<String, Object> mapMonth = new HashMap<>();
                     mapMonth.put("name", month);
                     AssetDeprDetailDTO deprDetailDTO = finalMapDeprDetailDTO.get(month);
                     if (deprDetailDTO != null) {
                         mapMonth.put("value", deprDetailDTO.getDeprAmount());
-                        totalValueInMonths.add(deprDetailDTO.getDeprAmount());
+                        totalValueInMonths.set(totalValueInMonths.get().add(deprDetailDTO.getDeprAmount()));
                     } else mapMonth.put("value", null);
                     return mapMonth;
                 }).collect(Collectors.toList());
                 map.put("listMonthsDepr", listMonthsDepr);
-                BigDecimal totalValueEndMonths = beginingValue.add(totalValueInMonths);
-                map.put("totalValueInMonths", totalValueEndMonths);
+                map.put("totalValueInMonths", totalValueInMonths.get());
+                BigDecimal totalValueEndMonths = beginingValue.add(totalValueInMonths.get());
+                map.put("totalValueEndMonths", totalValueEndMonths);
                 BigDecimal residualValue = a.getCurrentValue().subtract(totalValueEndMonths);
                 map.put("residualValue", residualValue);
                 listResult.add(map);
