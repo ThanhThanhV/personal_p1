@@ -101,6 +101,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             "ad.clearingStatus = :clearingStatus and " +
             "ad.accountId in :accountIds and " +
             "ad.arTransHeaderId in :transHeaderIds and " +
+            "ad.customerId = a.customerId and " +
             "a.transStage = 3 and " +
             "a.cancelStatus = 0")
     List<ArTransDetails> getDetailArAgedTrial(
