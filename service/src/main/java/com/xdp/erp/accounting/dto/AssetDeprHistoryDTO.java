@@ -23,4 +23,9 @@ public class AssetDeprHistoryDTO extends XDPBaseDTO {
     private Integer expiredUl;
     private BigDecimal remainAmount;
 
+    public AssetDeprHistoryDTO(Long assetId,Long periodId,BigDecimal accumulatedDepr){
+        this.assetId = assetId;
+        this.periodId = periodId;
+        this.accumulatedDepr = accumulatedDepr;
+    }
 }

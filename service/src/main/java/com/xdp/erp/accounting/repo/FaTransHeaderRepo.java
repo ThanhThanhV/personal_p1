@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.camunda.feel.syntaxtree.In;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -200,4 +201,16 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 
+
+    @Query(value = "select f.id as id, f.printFormatNumber as printFormatNumber, f.docDate as docDate " +
+            "from FaTransHeader f " +
+            "where f.companyId = :cid " +
+            "and f.assetId in :assetIds " +
+            "and f.transactionStage = :transactionStage " +
+            "and f.funcType in :funcType " +
+            "and f.status = 1")
+    List<Map<String,Object>> findByAssetIdsAndTransactionStage(@Param("cid") Long cid,
+                                                               @Param("assetIds") List<Long> assetIds,
+                                                               @Param("funcType") List<Integer> funcType,
+                                                               @Param("transactionStage") Integer transactionStage);
 }
