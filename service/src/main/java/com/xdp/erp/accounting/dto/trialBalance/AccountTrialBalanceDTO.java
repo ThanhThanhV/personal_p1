@@ -31,6 +31,8 @@ public class AccountTrialBalanceDTO {
 
     private BigDecimal endCreditAmount;
 
+    private Long parentId;
+
     public AccountTrialBalanceDTO(Long accountId, BigDecimal debitAmount, BigDecimal creditAmount, BigDecimal ptdDebitAmount, BigDecimal ptdCreditAmount, BigDecimal endPeriod) {
         this.accountId = accountId;
         this.debitAmount = debitAmount;
