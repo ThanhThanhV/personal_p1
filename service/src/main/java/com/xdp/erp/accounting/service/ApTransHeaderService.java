@@ -676,7 +676,7 @@ public class ApTransHeaderService {
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
 
         if (longList == null || longList.isEmpty()) {
-            throw new BusinessException(errorMessage("There is no accounting account in the tracking account"));
+            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-supplier-account-object"));
         }
 
         validateTransactionRequest(cid, uid, request);
