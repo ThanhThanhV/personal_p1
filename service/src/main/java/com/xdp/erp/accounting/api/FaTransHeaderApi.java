@@ -5,10 +5,7 @@ import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.FaTransDetails;
 import com.xdp.erp.accounting.model.FaTransHeader;
-import com.xdp.erp.accounting.request.AssetAccountingReq;
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
-import com.xdp.erp.accounting.request.FaTransDetailsReq;
-import com.xdp.erp.accounting.request.FaTransHeaderReq;
+import com.xdp.erp.accounting.request.*;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
@@ -371,4 +368,16 @@ public class FaTransHeaderApi {
     }
 
 
+    @PostMapping("/asset-tracking-report")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity assetTrackingReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody AssetTrackingReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.assetTrackingReport(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

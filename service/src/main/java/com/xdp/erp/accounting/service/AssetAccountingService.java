@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
@@ -328,6 +329,20 @@ public class AssetAccountingService {
         List<String> listMonths = getMonthsBetweenDates(fromDate, toDate);
         LocalDate fromDateLocal = DateTimeUtils.convertToLocalDate(fromDate);
         List<Map<String, Object>> listResult = new ArrayList<>();
+        Map<String,Object> mapTotal = new LinkedHashMap<>();
+        mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
+        BigDecimal totalCurrentValue = new BigDecimal(0);
+        BigDecimal totalBeginingValue = new BigDecimal(0);
+        BigDecimal totalMonthlyAllocationValue = new BigDecimal(0);
+        BigDecimal totalValueInMonths = new BigDecimal(0);
+        BigDecimal totalEndingValue = new BigDecimal(0);
+        BigDecimal totalResidualValue = new BigDecimal(0);
+        Map<String,Map<String,Object>> mapTotalMonths = listMonths.stream().map(m->{
+            Map<String,Object> map = new HashMap<>();
+            map.put("name",m);
+            map.put("value",BigDecimal.ZERO);
+            return map;
+        }).collect(Collectors.toMap(m->m.get("name").toString(),m->m,(o1,o2)->o1,LinkedHashMap::new));
         for (int i = 0; i < assetAccountings.size(); i++) {
             AssetAccounting a = assetAccountings.get(i);
             AssetDTO assetDTO = mapAssets.get(a.getAssetId());
@@ -345,32 +360,53 @@ public class AssetAccountingService {
                 map.put("unitName", assetDTO.getUnitName());
                 map.put("quantity", assetDTO.getQuantity());
                 map.put("currentValue", a.getCurrentValue());
+                totalCurrentValue = totalCurrentValue.add(a.getCurrentValue());
                 map.put("startDeprDate", a.getStartDeprDate());
                 map.put("usefulLife", assetDTO.getUsefulLife());
-                map.put("monthlyAllocationValue", a.getCurrentValue().divide(assetDTO.getQuantity(), 2, RoundingMode.HALF_UP));
+                BigDecimal monthlyAllocationValue = a.getCurrentValue().divide(assetDTO.getQuantity(), 2, RoundingMode.HALF_UP);
+                map.put("monthlyAllocationValue", monthlyAllocationValue);
+                totalMonthlyAllocationValue = totalMonthlyAllocationValue.add(monthlyAllocationValue);
                 map.put("beginingValue", beginingValue);
-                List<String> listMonthResult = new LinkedList<>(listMonths);
+                totalBeginingValue = totalBeginingValue.add(beginingValue);
                 Map<String, AssetDeprDetailDTO> finalMapDeprDetailDTO = mapDeprDetailDTO;
-                AtomicReference<BigDecimal> totalValueInMonths = new AtomicReference<>(BigDecimal.ZERO);
-                List<Map<String, Object>> listMonthsDepr = listMonthResult.stream().map(month -> {
+                AtomicReference<BigDecimal> valueInMonths = new AtomicReference<>(BigDecimal.ZERO);
+                List<Map<String, Object>> listMonthsDepr = listMonths.stream().map(month -> {
                     Map<String, Object> mapMonth = new HashMap<>();
                     mapMonth.put("name", month);
                     AssetDeprDetailDTO deprDetailDTO = finalMapDeprDetailDTO.get(month);
                     if (deprDetailDTO != null) {
                         mapMonth.put("value", deprDetailDTO.getDeprAmount());
-                        totalValueInMonths.set(totalValueInMonths.get().add(deprDetailDTO.getDeprAmount()));
+                        valueInMonths.set(valueInMonths.get().add(deprDetailDTO.getDeprAmount()));
+                        Map<String,Object> mapTotalMonth = mapTotalMonths.get(month);
+                        if(mapTotalMonth != null) {
+                            BigDecimal total = (BigDecimal) mapTotalMonth.get("value");
+                            total = total.add(deprDetailDTO.getDeprAmount());
+                            mapTotalMonth.put("value", total);
+                            mapTotalMonths.put(month,mapTotalMonth);
+                        }
                     } else mapMonth.put("value", null);
                     return mapMonth;
                 }).collect(Collectors.toList());
                 map.put("listMonthsDepr", listMonthsDepr);
-                map.put("totalValueInMonths", totalValueInMonths.get());
-                BigDecimal totalValueEndMonths = beginingValue.add(totalValueInMonths.get());
-                map.put("totalValueEndMonths", totalValueEndMonths);
-                BigDecimal residualValue = a.getCurrentValue().subtract(totalValueEndMonths);
+                map.put("totalValueInMonths", valueInMonths.get());
+                totalValueInMonths = totalValueInMonths.add(valueInMonths.get());
+                BigDecimal valueEndMonths = beginingValue.add(valueInMonths.get());
+                totalEndingValue = totalEndingValue.add(valueEndMonths);
+                map.put("totalValueEndMonths", valueEndMonths);
+                BigDecimal residualValue = a.getCurrentValue().subtract(valueEndMonths);
+                totalResidualValue = totalResidualValue.add(residualValue);
                 map.put("residualValue", residualValue);
                 listResult.add(map);
             }
         }
+        mapTotal.put("currentValue",totalCurrentValue);
+        mapTotal.put("beginingValue",totalBeginingValue);
+        mapTotal.put("monthlyAllocationValue",totalMonthlyAllocationValue);
+        mapTotal.put("listMonthsDepr",mapTotalMonths.values());
+        mapTotal.put("totalValueInMonths",totalValueInMonths);
+        mapTotal.put("totalValueEndMonths",totalEndingValue);
+        mapTotal.put("residualValue",totalResidualValue);
+        listResult.add(mapTotal);
         return listResult;
     }
 

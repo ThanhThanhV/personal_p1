@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.md.share.dto.*;
@@ -1426,6 +1427,10 @@ public class FaTransHeaderService {
             }
 
         return 0;
+    }
+
+    public List<Map<String,Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request){
+        return null;
     }
 }
 
