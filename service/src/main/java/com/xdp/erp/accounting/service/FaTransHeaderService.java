@@ -1273,160 +1273,172 @@ public class FaTransHeaderService {
 
 
 //        createFaTransHeaders.stream().parallel().forEach(request -> {
-            for (CreateFaTransHeader request: createFaTransHeaders){
-                    validateTransactionRequest(cid, uid, request);
+        for (CreateFaTransHeader request : createFaTransHeaders) {
+            validateTransactionRequest(cid, uid, request);
 
-                    var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-                    if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-                        throw new BusinessException("company-code-is-inactive");
+            var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+                throw new BusinessException("company-code-is-inactive");
+            }
+
+            if (request.getTransactionTypeId() == null) {
+                AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
+                request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
+            }
+
+            FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
+            var result = createSingleFaTransHeader(cid, uid, request, salePersonDTO);
+
+            BigDecimal debit = BigDecimal.ZERO;
+            BigDecimal credit = BigDecimal.ZERO;
+            for (FaTransDetailsDTO faItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (faItem.getTransactionAmount() != null) {
+                        debit = debit.add(faItem.getTransactionAmount());
                     }
-
-                    if (request.getTransactionTypeId() == null) {
-                        AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
-                        request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
+                } else {
+                    if (faItem.getTransactionAmount() != null) {
+                        credit = credit.add(faItem.getTransactionAmount());
                     }
+                }
+            }
+            if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+                throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+            }
+            if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+                throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            }
 
-                    FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
-                    var result = createSingleFaTransHeader(cid, uid, request, salePersonDTO);
+            List<FaTransDetails> listFaDetails = new ArrayList<>();
 
-                    BigDecimal debit = BigDecimal.ZERO;
-                    BigDecimal credit = BigDecimal.ZERO;
-                    for (FaTransDetailsDTO faItem : request.getItems()) {
-                        //validate credit - debit = 0
-                        if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                            if (faItem.getTransactionAmount() != null) {
-                                debit = debit.add(faItem.getTransactionAmount());
-                            }
-                        } else {
-                            if (faItem.getTransactionAmount() != null) {
-                                credit = credit.add(faItem.getTransactionAmount());
-                            }
-                        }
-                    }
-                    if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-                        throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-                    }
-                    if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-                        throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
-                    }
+            for (var item : request.getItems()) {
+                item.setFaTransHeaderId(result.getId());
 
-                    List<FaTransDetails> listFaDetails = new ArrayList<>();
+                FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
+                if (result.getAssetId() != null) {
+                    transDetail.setAssetId(result.getAssetId());
+                }
+                /**
+                 * create items from new transaction
+                 **/
 
-                    for (var item : request.getItems()) {
-                        item.setFaTransHeaderId(result.getId());
+                if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
 
-                        FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
-                        if (result.getAssetId() != null) {
-                            transDetail.setAssetId(result.getAssetId());
-                        }
-                        /**
-                         * create items from new transaction
-                         **/
-
-                        if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-
-                            if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-
-                                if (transDetail.getLocalAmount() != null) {
-                                    if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                    }
-                                }
-
-                                if (transDetail.getTransactionAmount() != null) {
-                                    transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                                }
-                            }
-
-                        }
-
-                        /**
-                         * create items from old transaction
-                         **/
-
-                        else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
-
-                            transDetail.setRecordType(transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-
-                            if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                                transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                            }
-
-                        } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
-
-                            if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                                transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                                transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                            }
-
-                        }
-
-                        transDetail.setCompanyId(cid);
-                        transDetail.setCreateBy(uid);
-                        transDetail.setUpdateBy(uid);
-                        transDetail.setStatus(Constants.ENTITY_ACTIVE);
-
+                    if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
 
                         if (transDetail.getLocalAmount() != null) {
                             if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                                if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                                }
-                                if ((transDetail.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                                }
-                                transDetail = faTransDetailsRepo.save(transDetail);
-
-                                listFaDetails.add(transDetail);
-
+                                transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
+
+                        if (transDetail.getTransactionAmount() != null) {
+                            transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
                     }
 
-                    if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+                }
 
-                        var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
-                        transHeaderDTO.setExchangeRate(result.getExchangeRate());
-                        transHeaderDTO.setFuncId(result.getId());
+                /**
+                 * create items from old transaction
+                 **/
 
-                        List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
 
-                        for (var faToGlItem : listFaDetails) {
-                            var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
-                            itemGL.setReferenceItemId(faToGlItem.getId());
-                            itemGL.setTransactionAmount(itemGL.getTransactionAmount());
-                            itemGL.setLocalAmount(itemGL.getLocalAmount());
-                            listGlDetails.add(itemGL);
+                    transDetail.setRecordType(transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+
+                    if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+
+                } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+
+                    if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+
+                }
+
+                transDetail.setCompanyId(cid);
+                transDetail.setCreateBy(uid);
+                transDetail.setUpdateBy(uid);
+                transDetail.setStatus(Constants.ENTITY_ACTIVE);
+
+
+                if (transDetail.getLocalAmount() != null) {
+                    if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                        if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
                         }
+                        if ((transDetail.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        }
+                        transDetail = faTransDetailsRepo.save(transDetail);
 
-                        transHeaderDTO.setItems(listGlDetails);
+                        listFaDetails.add(transDetail);
 
-                        glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
                     }
                 }
+            }
+
+            if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+
+                var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
+                transHeaderDTO.setExchangeRate(result.getExchangeRate());
+                transHeaderDTO.setFuncId(result.getId());
+
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+
+                for (var faToGlItem : listFaDetails) {
+                    var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(faToGlItem.getId());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount());
+                    listGlDetails.add(itemGL);
+                }
+
+                transHeaderDTO.setItems(listGlDetails);
+
+                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+            }
+        }
 
     }
 
-    public Integer checkPeriod(Long cid, String uid, Map<String, Object> payload) {
+    public Boolean checkPeriod(Long cid, String uid, Map<String, Object> payload) {
         Long assetId = MapUtils.getLong(payload, "assetId", null);
         Long prriodId = MapUtils.getLong(payload, "prriodId", null);
-        if (assetId == null) {
-            throw new BusinessException("assetId-can-not-be-empty");
+        String allocation=MapUtils.getString(payload,"allocation",null);
+        if(assetId==null){
+            throw new BusinessException("assetId cannot be empty");
         }
-        if (prriodId == null) {
-            throw new BusinessException("assetId-can-not-be-empty");
+        if(prriodId==null){
+            throw new BusinessException("prriodId cannot be empty");
+        }
+        if(allocation==null||allocation.isEmpty()){
+            throw new BusinessException("allocation cannot be empty");
         }
 
-            Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
-            Integer integer2 =assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+        Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+        List<Integer> integer2 = assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+        Optional<Integer> maxNumber = integer2.stream().max(Integer::compare);
 
-            if (integer<integer2){
-                return 1;
+        if(allocation.equals("current")) {
+            if (integer2.contains(integer)) {
+                return true;
+            } else {
+                return false;
             }
-            if(integer==integer2){
-                return 2;
+        }
+        if(allocation.equals("later")) {
+            if (integer < maxNumber.get()) {
+                return true;
+            } else {
+                return false;
             }
-
-        return 0;
+        }
+        return false;
     }
 
     public List<Map<String,Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request){
