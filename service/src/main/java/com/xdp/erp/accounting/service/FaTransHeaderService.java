@@ -1400,8 +1400,7 @@ public class FaTransHeaderService {
             throw new BusinessException("allocation cannot be empty");
         }
 
-
-       Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+        Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
         List<Integer> integer2 = assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
         Optional<Integer> maxNumber = integer2.stream().max(Integer::compare);
 

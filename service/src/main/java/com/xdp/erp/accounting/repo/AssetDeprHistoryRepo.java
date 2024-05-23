@@ -44,9 +44,7 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             "FROM erp_accounting_service.asset_depr_history a " +
             "LEFT JOIN erp_md_service.period b ON a.period_id = b.id " +
             "WHERE a.asset_id = :assetId " +
-            "ORDER BY b.period_number DESC " ,   nativeQuery = true
-//            "LIMIT 1",
-         )
+            "ORDER BY b.period_number DESC " ,   nativeQuery = true      )
     List<Integer> findMaxPeriodNumberByAssetId(@Param("assetId") Long assetId);
 
 
