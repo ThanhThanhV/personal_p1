@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.AssetDeprHistoryDTO;
 import com.xdp.erp.accounting.dto.FaDocumentDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
@@ -1452,7 +1451,7 @@ public class FaTransHeaderService {
     }
 
     public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
-        //validAssetTrackingReport(request);
+        validAssetTrackingReport(request);
         Map<String, Object> requestAsset = new HashMap<>();
         requestAsset.put("groupId", request.getAssetGroupId());
         requestAsset.put("sobId", request.getSobId());
@@ -1466,6 +1465,8 @@ public class FaTransHeaderService {
         }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
         Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
         List<Map<String, Object>> listResult = new LinkedList<>();
+        AtomicReference<BigDecimal> totalCurrentValue = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalDeprWhenRecude = new AtomicReference<>(BigDecimal.ZERO);
         mapFaIncrease.forEach((k, listIncrease) -> {
             List<Map<String, Object>> listFaReduce = mapFaReduce.get(k);
             if(listFaReduce == null) listFaReduce = new LinkedList<>();
@@ -1483,7 +1484,8 @@ public class FaTransHeaderService {
                     mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
                     mapResult.put("assetCode", assetDTO.getAssetCode());
                     mapResult.put("currentValue", assetAccounting.getCurrentValue());
-                    BigDecimal annualDepreciationRate = null;
+                    totalCurrentValue.set(totalCurrentValue.get().add(assetAccounting.getCurrentValue()));
+                    BigDecimal annualDepreciationRate;
                     if (assetDTO.getUsefulLife() <= 12) {
                         annualDepreciationRate = new BigDecimal(1);
                     } else
@@ -1500,6 +1502,7 @@ public class FaTransHeaderService {
                     mapResult.put("descriptionReduce", faReduce.get("description"));
                     if(mapAssetHistory.get(k)!= null){
                         mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        totalDeprWhenRecude.set(totalDeprWhenRecude.get().add(mapAssetHistory.get(k)));
                         mapAssetHistory.remove(k);
                     }
                     listFaReduce.remove(0);
@@ -1520,6 +1523,11 @@ public class FaTransHeaderService {
                 }
             }
         });
+        Map<String,Object> mapTotal = new LinkedHashMap<>();
+        mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
+        mapTotal.put("currentValue",totalCurrentValue.get());
+        mapTotal.put("deprWhenRecude",totalDeprWhenRecude.get());
+        listResult.add(mapTotal);
         return listResult;
     }
 

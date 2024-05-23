@@ -805,6 +805,26 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<CurrencyDTO> getListCurrencyDTOByIds(Long cid,String uid, List<Long> ids){
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("ids",ids);
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CurrencyDTO>>>() {
+        };
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        return body.getData();
+    }
+
 
     public List<ExchangeRateDTO> getExchangeRateByDate(Long cid, String uid, Date postingDate, HashSet<Long> currencyIdList, Long exchangeRateTypeId) {
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy/MM/dd");
