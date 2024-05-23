@@ -95,10 +95,10 @@ public class AssetAccountingApi {
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "depSituation", required = false) Boolean depSituation
             , @RequestParam(value = "toStartDeprDate", required = false) Date toStartDeprDate
-
+            , @RequestParam(value = "periodId", required = false) Long periodId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDate));
+            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDate , periodId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

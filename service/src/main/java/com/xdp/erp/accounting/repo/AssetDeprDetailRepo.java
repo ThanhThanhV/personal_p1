@@ -35,6 +35,16 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             @Param("periodId")  Long periodId
     );
 
+    @Query("select ad from AssetDeprDetail ad inner join " +
+            "AssetDeprHeader a on a.id = ad.assetDeprHeaderId and " +
+            "a.status = 1 and a.companyId = :cid and " +
+            "ad.companyId = :cid and " +
+            "a.periodId = :periodId")
+    List<AssetDeprDetail> getByCompanyIdInPeriodId(
+            @Param("cid") Long cid,
+            @Param("periodId")  Long periodId
+    );
+
     @Query("select ad from AssetDeprDetail ad " +
             "where ad.status = 1 " +
             "and ad.companyId = :cid " +
