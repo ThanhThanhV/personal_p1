@@ -10,6 +10,7 @@ import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
@@ -48,7 +49,7 @@ public class TrialBalanceService {
         this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
-    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId) {
+    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId) {
         List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
@@ -111,6 +112,7 @@ public class TrialBalanceService {
 
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
+        Map<Long, Long> mapParentId = erpMdModuleService.getParentAndChildAccountReportForTrialBalance(cid, uid, reportId).stream().collect(Collectors.toMap(o -> MapUtils.getLong(o, "id"), o -> MapUtils.getLong(o, "parentId")));
         for (AccountDTO accountDTO : listAccount) {
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
@@ -121,7 +123,11 @@ public class TrialBalanceService {
             accountTrial.setAccountId(accountDTO.getId());
             accountTrial.setAccountName(accountDTO.getAccountName());
             accountTrial.setAccountCode(accountDTO.getAccountCode());
-
+            if (mapParentId.get(accountDTO.getId()) != null) {
+                accountTrial.setParentId(mapParentId.get(accountDTO.getId()));
+            } else {
+                accountTrial.setParentId(0L);
+            }
             BigDecimal ptdDebitAmount = BigDecimal.ZERO;
             BigDecimal ptdCreditAmount = BigDecimal.ZERO;
 
@@ -264,12 +270,12 @@ public class TrialBalanceService {
             accountTrial.setEndDebitAmount(endDebitAmount);
             accountTrial.setEndCreditAmount(endCreditAmount);
             accountTrialBalanceDTOS.add(accountTrial);
-            totalPtdDebitAmount=totalPtdDebitAmount.add(ptdDebitAmount);
-            totalPtdCreditAmount=totalPtdCreditAmount.add(ptdCreditAmount);
-            totalCreditAmount=totalCreditAmount.add(creditAmount);
-            totalDebitAmount=totalDebitAmount.add(debitAmount);
-            totalEndDebitAmount=totalEndDebitAmount.add(endDebitAmount);
-            totalEndCreditAmount=totalEndCreditAmount.add(endCreditAmount);
+            totalPtdDebitAmount = totalPtdDebitAmount.add(ptdDebitAmount);
+            totalPtdCreditAmount = totalPtdCreditAmount.add(ptdCreditAmount);
+            totalCreditAmount = totalCreditAmount.add(creditAmount);
+            totalDebitAmount = totalDebitAmount.add(debitAmount);
+            totalEndDebitAmount = totalEndDebitAmount.add(endDebitAmount);
+            totalEndCreditAmount = totalEndCreditAmount.add(endCreditAmount);
         }
 
 
@@ -281,6 +287,7 @@ public class TrialBalanceService {
 //            totalEndDebitAmount = totalEndDebitAmount.add(accountTrialDTO.getEndDebitAmount());
 //            totalEndCreditAmount = totalEndCreditAmount.add(accountTrialDTO.getEndCreditAmount());
 //        }
+        calculateParentValues(accountTrialBalanceDTOS);
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
         trialBalanceDTO.setTotalPtdDebitAmount(totalPtdDebitAmount);
@@ -311,5 +318,55 @@ public class TrialBalanceService {
             }
         }
         return accountHistory;
+    }
+
+    private static void calculateParentValues(List<AccountTrialBalanceDTO> nodes) {
+        // Tạo một map để lưu trữ tổng giá trị của các node con cho mỗi node cha
+        Map<Long, BigDecimal> childSumDebitAmount = new HashMap<>();
+        Map<Long, BigDecimal> childSumCreditAmount = new HashMap<>();
+        Map<Long, BigDecimal> childSumEndDebitAmount = new HashMap<>();
+        Map<Long, BigDecimal> childSumEndCreditAmount = new HashMap<>();
+        Map<Long, BigDecimal> childSumPtdDebitAmount = new HashMap<>();
+        Map<Long, BigDecimal> childSumPtdCreditAmount = new HashMap<>();
+        // Tạo một map để tra cứu node theo id
+        Map<Long, AccountTrialBalanceDTO> nodeLookup = nodes.stream().collect(Collectors.toMap(AccountTrialBalanceDTO::getAccountId, Function.identity()));
+
+        // Duyệt qua từng node để tính tổng giá trị cho các node cha
+        for (AccountTrialBalanceDTO node : nodes) {
+//            Integer currentId = (Integer) node.get("id");
+            Long parentId = node.getParentId();
+            while (parentId != 0L) {
+                childSumDebitAmount.merge(parentId, node.getDebitAmount(), BigDecimal::add);
+                childSumCreditAmount.merge(parentId, node.getCreditAmount(), BigDecimal::add);
+                childSumEndDebitAmount.merge(parentId, node.getEndDebitAmount(), BigDecimal::add);
+                childSumEndCreditAmount.merge(parentId, node.getEndCreditAmount(), BigDecimal::add);
+                childSumPtdDebitAmount.merge(parentId, node.getPtdDebitAmount(), BigDecimal::add);
+                childSumPtdCreditAmount.merge(parentId, node.getPtdCreditAmount(), BigDecimal::add);
+                parentId = nodeLookup.get(parentId).getParentId();
+            }
+        }
+
+        // Cập nhật giá trị của các node cha dựa trên tổng giá trị đã tính
+        for (AccountTrialBalanceDTO node : nodes) {
+            Long nodeId = node.getAccountId();
+            if (childSumDebitAmount.containsKey(nodeId)) {
+                node.setDebitAmount(node.getDebitAmount().add(childSumDebitAmount.get(nodeId)));
+            }
+            if (childSumCreditAmount.containsKey(nodeId)) {
+                node.setCreditAmount(node.getCreditAmount().add(childSumCreditAmount.get(nodeId)));
+            }
+            if (childSumEndDebitAmount.containsKey(nodeId)) {
+                node.setEndDebitAmount(node.getEndDebitAmount().add(childSumEndDebitAmount.get(nodeId)));
+            }
+            if (childSumEndCreditAmount.containsKey(nodeId)) {
+                node.setEndCreditAmount(node.getEndCreditAmount().add(childSumEndCreditAmount.get(nodeId)));
+            }
+            if (childSumPtdDebitAmount.containsKey(nodeId)) {
+                node.setPtdDebitAmount(node.getPtdDebitAmount().add(childSumPtdDebitAmount.get(nodeId)));
+            }
+            if (childSumPtdCreditAmount.containsKey(nodeId)) {
+                node.setPtdCreditAmount(node.getPtdCreditAmount().add(childSumPtdCreditAmount.get(nodeId)));
+            }
+        }
     }
 }

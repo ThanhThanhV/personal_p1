@@ -9,6 +9,8 @@ import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
 public class DateTimeUtils extends DateUtil {
@@ -180,5 +182,11 @@ public class DateTimeUtils extends DateUtil {
             e.printStackTrace();
             return null;
         }
+    }
+
+    public static LocalDate convertToLocalDate(Date date) {
+        return date.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
     }
 }

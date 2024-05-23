@@ -669,6 +669,16 @@ public class ApTransHeaderService {
     }
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
+
+        List<Long> accountIds = request.getItems().stream()
+                .map(ApTransDetailDTO::getAccountId)
+                .collect(Collectors.toList());
+        List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
+
+        if (longList == null || longList.isEmpty()) {
+            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-supplier-account-object"));
+        }
+
         validateTransactionRequest(cid, uid, request);
         validateTaxApTransDetailsFromPo(cid, uid, request);
 
