@@ -1405,27 +1405,39 @@ public class FaTransHeaderService {
 
     }
 
-    public Integer checkPeriod(Long cid, String uid, Map<String, Object> payload) {
+    public Boolean checkPeriod(Long cid, String uid, Map<String, Object> payload) {
         Long assetId = MapUtils.getLong(payload, "assetId", null);
         Long prriodId = MapUtils.getLong(payload, "prriodId", null);
-        if (assetId == null) {
-            throw new BusinessException("assetId-can-not-be-empty");
+        String allocation=MapUtils.getString(payload,"allocation",null);
+        if(assetId==null){
+            throw new BusinessException("assetId cannot be empty");
         }
-        if (prriodId == null) {
-            throw new BusinessException("assetId-can-not-be-empty");
+        if(prriodId==null){
+            throw new BusinessException("prriodId cannot be empty");
+        }
+        if(allocation==null||allocation.isEmpty()){
+            throw new BusinessException("allocation cannot be empty");
         }
 
-            Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
-            Integer integer2 =assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+        Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+        List<Integer> integer2 = assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+        Optional<Integer> maxNumber = integer2.stream().max(Integer::compare);
 
-            if (integer<integer2){
-                return 1;
+        if(allocation.equals("current")) {
+            if (integer2.contains(integer)) {
+                return true;
+            } else {
+                return false;
             }
-            if(integer==integer2){
-                return 2;
+        }
+        if(allocation.equals("later")) {
+            if (integer < maxNumber.get()) {
+                return true;
+            } else {
+                return false;
             }
-
-        return 0;
+        }
+        return false;
     }
 }
 
