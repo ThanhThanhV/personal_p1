@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.ViewAllocationPeriodDTO;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.request.prePayment.*;
@@ -24,7 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -38,7 +43,6 @@ public class PrePaymentService {
 
     private final PrePaymentSettingRepo prePaymentSettingRepo;
 
-
     private final PrePaymentHisRepo prePaymentHisRepo;
 
     private final PrePaymentAlloRepo prePaymentAlloRepo;
@@ -49,14 +53,12 @@ public class PrePaymentService {
 
     private final CoElementService coElementService;
 
-    private final ErpMdModuleService erpMdModuleService;
-
     private final PrepaymentSettingHisRepo prepaymentSettingHisRepo;
 
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentHisRepo prePaymentHisRepo,
                              PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService,
-                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, ErpMdModuleService erpMdModuleService, PrepaymentSettingHisRepo prepaymentSettingHisRepo) {
+                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -65,7 +67,6 @@ public class PrePaymentService {
         this.mdModuleService = mdModuleService;
         this.glTransHeaderService = glTransHeaderService;
         this.coElementService = coElementService;
-        this.erpMdModuleService = erpMdModuleService;
         this.prepaymentSettingHisRepo = prepaymentSettingHisRepo;
     }
 
@@ -661,4 +662,116 @@ public class PrePaymentService {
         return prePaymentRepo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
     }
 
+    public Object prepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request) {
+        validReport(request);
+        PeriodDTO fromDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getFromDate());
+        if (fromDatePeriodDTO.getId() == null) throw new BusinessException("from-date-period-id-not-found");
+        PeriodDTO toDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getToDate());
+        if (toDatePeriodDTO.getId() == null) throw new BusinessException("to-date-period-id-not-found");
+        List<PeriodDTO> listPeriod = mdModuleService.getBeforePeriod(cid, uid, toDatePeriodDTO.getId());
+        SimpleDateFormat dateFormat = new SimpleDateFormat("MM/yyyy");
+        Map<String, Long> mapFormatIdPeriod = new HashMap<>();
+        Map<Long, Date> mapIdDatePeriod = new HashMap<>();
+        listPeriod.forEach(p -> {
+            String formatDatePeriod = dateFormat.format(p.getStartDate());
+            mapFormatIdPeriod.put(formatDatePeriod, p.getId());
+            mapIdDatePeriod.put(p.getId(), p.getStartDate());
+        });
+        List<String> listMonths = getMonthsBetweenDates(fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getStartDate());
+        List<PrePayment> prePayments = prePaymentRepo.getPreByStartDateAndEndDateAndSobId(cid, fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getEndDate(), request.getSobId());
+        List<Long> prePaymentIds = prePayments.stream().map(PrePayment::getId).collect(Collectors.toList());
+        Map<Long, Map<Long, BigDecimal>> mapPaymentHis = prePaymentHisRepo.findByPrepaymentIdInAndStatus(prePaymentIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(PrePaymentHis::getPrepaymentId, Collectors.toMap(PrePaymentHis::getPeriodId, PrePaymentHis::getAllowcationAmt)));
+        Map<Long, String> mapUnitName = mdModuleService.getListCurrencyDTOByIds(cid, uid, new ArrayList<>(prePayments.stream().filter(p -> p.getCurrencyId() != null).map(PrePayment::getCurrencyId).collect(Collectors.toSet()))).stream().collect(Collectors.toMap(CurrencyDTO::getId, CurrencyDTO::getCurrencyName));
+        AtomicReference<BigDecimal> totalPrepaymentSum = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalPreValue = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalValueEachMonth = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalValueTotalMonth = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalValueEndMonth = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalResidualValue = new AtomicReference<>(BigDecimal.ZERO);
+        Map<String, Map<String, Object>> mapMonthTotal = listMonths.stream().map(m -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("name", m);
+            map.put("value", BigDecimal.ZERO);
+            return map;
+        }).collect(Collectors.toMap(m -> m.get("name").toString(), m -> m, (m1, m2) -> m1, LinkedHashMap::new));
+        List<Map<String, Object>> listResult = prePayments.stream().map(p -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("code", p.getPrepaymentCode());
+            map.put("name", p.getPrepaymentName());
+            map.put("unitName", mapUnitName.get(p.getCurrencyId() != null ? p.getCurrencyId() : 0L));
+            map.put("prepaymentSum", p.getPrepaymentSum());
+            totalPrepaymentSum.set(totalPrepaymentSum.get().add(p.getPrepaymentSum()));
+            map.put("startDate", p.getStartDate());
+            map.put("endDate", p.getEndDate());
+            map.put("numPeriod", p.getNumPeriodAllo());
+            Map<Long, BigDecimal> paymentHis = mapPaymentHis.get(p.getId());
+            if (paymentHis == null) paymentHis = new HashMap<>();
+            AtomicReference<BigDecimal> preValue = new AtomicReference<>(BigDecimal.ZERO);
+            paymentHis.forEach((periodId, v) -> {
+                Date date = mapIdDatePeriod.get(periodId);
+                if (date != null && date.before(fromDatePeriodDTO.getStartDate())) preValue.set(preValue.get().add(v));
+            });
+            map.put("preValue", preValue.get());
+            totalPreValue.set(totalPreValue.get().add(preValue.get()));
+            BigDecimal valueEachMonth = p.getPrepaymentSum().divide(new BigDecimal(p.getNumPeriodAllo()), 2, RoundingMode.HALF_UP);
+            map.put("valueEachMonth", valueEachMonth);
+            totalValueEachMonth.set(totalValueEachMonth.get().add(valueEachMonth));
+            Map<Long, BigDecimal> finalPaymentHis = paymentHis;
+            AtomicReference<BigDecimal> valueTotalMonths = new AtomicReference<>(BigDecimal.ZERO);
+            List<Map<String, Object>> listMonthPayment = listMonths.stream().map(m -> {
+                Map<String, Object> mapMonth = new HashMap<>();
+                mapMonth.put("name", m);
+                Long periodId = mapFormatIdPeriod.get(m);
+                if (periodId != null && finalPaymentHis.get(periodId) != null) {
+                    BigDecimal value = finalPaymentHis.get(periodId);
+                    valueTotalMonths.set(valueTotalMonths.get().add(value));
+                    mapMonth.put("value", value);
+                    Map<String, Object> monthTotal = mapMonthTotal.get(m);
+                    monthTotal.put("value", value.add((BigDecimal) monthTotal.get("value")));
+                    mapMonthTotal.put(m, monthTotal);
+                }
+                return mapMonth;
+            }).collect(Collectors.toList());
+            map.put("months", listMonthPayment);
+            map.put("totalValueMonths", valueTotalMonths.get());
+            totalValueTotalMonth.set(totalValueTotalMonth.get().add(valueTotalMonths.get()));
+            BigDecimal valueEndMonth = preValue.get().add(valueTotalMonths.get());
+            map.put("endValue", valueEndMonth);
+            totalValueEndMonth.set(totalValueEndMonth.get().add(valueEndMonth));
+            BigDecimal residualValue = p.getPrepaymentSum().subtract(valueEndMonth);
+            map.put("residualValue", residualValue);
+            totalResidualValue.set(totalResidualValue.get().add(residualValue));
+            return map;
+        }).collect(Collectors.toList());
+        Map<String, Object> mapTotal = new LinkedHashMap<>();
+        mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
+        mapTotal.put("prepaymentSum", totalPrepaymentSum.get());
+        mapTotal.put("preValue", totalPreValue);
+        mapTotal.put("valueEachMonth", totalValueEachMonth.get());
+        mapTotal.put("months", mapMonthTotal.values());
+        mapTotal.put("totalValueMonths", totalValueTotalMonth.get());
+        mapTotal.put("endValue", totalValueEndMonth.get());
+        mapTotal.put("residualValue", totalResidualValue.get());
+        listResult.add(mapTotal);
+        return listResult;
+    }
+
+    private void validReport(PrepaidExpenseAllocationReportRequest request) {
+        if (request.getFromDate() == null) throw new BusinessException("from-date-is-null");
+        if (request.getToDate() == null) throw new BusinessException("to-date-is-null");
+        if (request.getSobId() == null) throw new BusinessException("sob_id_is_null");
+
+    }
+
+    public static List<String> getMonthsBetweenDates(Date startDate, Date endDate) {
+        List<String> months = new LinkedList<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/YYYY");
+        LocalDate startDateLocal = DateTimeUtils.convertToLocalDate(startDate);
+        LocalDate endDateLocal = DateTimeUtils.convertToLocalDate(endDate);
+        while (!startDateLocal.isAfter(endDateLocal)) {
+            months.add(startDateLocal.format(formatter));
+            startDateLocal = startDateLocal.plusMonths(1); // Tăng tháng lên 1
+        }
+        return months;
+    }
 }

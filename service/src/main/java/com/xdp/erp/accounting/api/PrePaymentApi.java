@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
@@ -201,4 +202,18 @@ public class PrePaymentApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/prepaid-allocation-report")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity prepaidExpenseAllocationReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody PrepaidExpenseAllocationReportRequest request){
+        try {
+            return ResponseUtils.handlerSuccess(service.prepaidExpenseAllocationReport(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

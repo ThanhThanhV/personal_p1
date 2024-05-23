@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface PrePaymentHisRepo extends JpaRepository<PrePaymentHis, Long> {
 
+    List<PrePaymentHis> findByPrepaymentIdInAndStatus(List<Long> prepaymentHisIds, Integer status);
+
     @Query(value = "select ph from PrePaymentHis ph where ph.prepaymentId = :id " +
             "and ph.status = 1")
     List<PrePaymentHis> findByPrePaymentId(
