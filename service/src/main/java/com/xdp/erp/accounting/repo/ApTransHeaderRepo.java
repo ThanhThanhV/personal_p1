@@ -341,4 +341,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
+
+    @Query(value = "SELECT a.id FROM erp_md_service.account a" +
+            " WHERE a.recon_account_type = 3 AND a.id IN :accountIds", nativeQuery = true)
+    List<Long> checkCreateAPByAccountId(@Param("accountIds") List<Long> accountIds);
+
 }
