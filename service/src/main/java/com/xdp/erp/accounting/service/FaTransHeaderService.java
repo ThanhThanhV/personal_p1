@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.AssetDeprHistoryDTO;
 import com.xdp.erp.accounting.dto.FaDocumentDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
@@ -9,6 +10,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -26,8 +28,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -58,14 +63,17 @@ public class FaTransHeaderService {
 
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
 
+    private final AssetDeprDetailRepo assetDeprDetailRepo;
+
     private final AccountHistoryService accountHistoryService;
 
     private final ImportTransactionAPService importTransactionAPService;
 
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
+    private final FaTransHeaderRepo faTransHeaderRepo;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -79,6 +87,8 @@ public class FaTransHeaderService {
         this.accountHistoryService = accountHistoryService;
         this.importTransactionAPService = importTransactionAPService;
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
+        this.assetDeprDetailRepo = assetDeprDetailRepo;
+        this.faTransHeaderRepo = faTransHeaderRepo;
     }
 
 
@@ -189,7 +199,7 @@ public class FaTransHeaderService {
         var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndStatus(cid, activeList.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
         List<Long> assetIds = new ArrayList<>();
         for (FaTransDetails item : details) {
-            if (item.getAssetId() != null && assetIds.contains(item.getAssetId()) == false) {
+            if (item.getAssetId() != null && !assetIds.contains(item.getAssetId())) {
                 assetIds.add(item.getAssetId());
             }
         }
@@ -1441,8 +1451,82 @@ public class FaTransHeaderService {
         return false;
     }
 
-    public List<Map<String,Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request){
-        return null;
+    public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
+        //validAssetTrackingReport(request);
+        Map<String, Object> requestAsset = new HashMap<>();
+        requestAsset.put("groupId", request.getAssetGroupId());
+        requestAsset.put("sobId", request.getSobId());
+        List<Long> assetIds = new ArrayList<>();
+        Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        List<Long> listAssetStatus3 = new ArrayList<>();
+        Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
+            if (a.getAssetStatus().equals(3)) listAssetStatus3.add(a.getAssetId());
+        }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
+        Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
+        List<Map<String, Object>> listResult = new LinkedList<>();
+        mapFaIncrease.forEach((k, listIncrease) -> {
+            List<Map<String, Object>> listFaReduce = mapFaReduce.get(k);
+            if(listFaReduce == null) listFaReduce = new LinkedList<>();
+            for (int i = 0; i < listIncrease.size(); i++) {
+                Map<String, Object> faIncrease = listIncrease.get(i);
+                Long assetId = (Long) faIncrease.get("assetId");
+                AssetDTO assetDTO = mapAssetDto.get(assetId);
+                AssetAccounting assetAccounting = mapAccounting.get(assetId);
+                Map<String, Object> mapResult = new LinkedHashMap<>();
+                if (assetDTO != null && assetAccounting != null) {
+                    mapResult.put("printFormatNumber", faIncrease.get("printFormatNumber"));
+                    mapResult.put("docDate", faIncrease.get("docDate"));
+                    mapResult.put("assetName", assetDTO.getAssetName());
+                    mapResult.put("countryName", assetDTO.getCountryName());
+                    mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
+                    mapResult.put("assetCode", assetDTO.getAssetCode());
+                    mapResult.put("currentValue", assetAccounting.getCurrentValue());
+                    BigDecimal annualDepreciationRate = null;
+                    if (assetDTO.getUsefulLife() <= 12) {
+                        annualDepreciationRate = new BigDecimal(1);
+                    } else
+                        annualDepreciationRate = new BigDecimal(12).divide(new BigDecimal(assetDTO.getUsefulLife()),4, RoundingMode.HALF_UP);
+                    NumberFormat percentFormat = NumberFormat.getPercentInstance();
+                    percentFormat.setMinimumFractionDigits(2);
+                    mapResult.put("annualDepreciationRate", percentFormat.format(annualDepreciationRate));
+                    mapResult.put("depreciationLevel", annualDepreciationRate.multiply(assetAccounting.getCurrentValue()));
+                }
+                if(!listFaReduce.isEmpty()){
+                    Map<String,Object> faReduce = listFaReduce.get(0);
+                    mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
+                    mapResult.put("docDateReduce", faReduce.get("docDate"));
+                    mapResult.put("descriptionReduce", faReduce.get("description"));
+                    if(mapAssetHistory.get(k)!= null){
+                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        mapAssetHistory.remove(k);
+                    }
+                    listFaReduce.remove(0);
+                }
+                listResult.add(mapResult);
+            }
+            if(!listFaReduce.isEmpty()){
+                for(Map<String, Object> faReduce : listFaReduce){
+                    Map<String,Object> mapResult = new LinkedHashMap<>();
+                    mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
+                    mapResult.put("docDateReduce", faReduce.get("docDate"));
+                    mapResult.put("descriptionReduce", faReduce.get("description"));
+                    if(mapAssetHistory.get(k)!= null){
+                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        mapAssetHistory.remove(k);
+                    }
+                    listResult.add(mapResult);
+                }
+            }
+        });
+        return listResult;
+    }
+
+    private void validAssetTrackingReport(AssetTrackingReportRequest request) {
+        if (request.getSobId() == null) throw new BusinessException("sob_id_is_null");
+        if (request.getFiscalYear() == null) throw new BusinessException("fiscal_year_is_null");
+        if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
     }
 }
 

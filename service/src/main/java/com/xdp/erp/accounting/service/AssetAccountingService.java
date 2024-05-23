@@ -329,8 +329,10 @@ public class AssetAccountingService {
         toDate = DateTimeUtils.getLastDayOfMonth(toDate);
         //assetType = 2 la CCDC
         List<Long> assetIds = new LinkedList<>();
-
-        Map<Long, AssetDTO> mapAssets = erpMdModuleService.listAssetBySobId(cid, uid, request.getSobId(), request.getAssetType()).stream().peek(a -> assetIds.add(a.getId())).collect(Collectors.toMap(a -> a.getId(), a -> a));
+        Map<String,Object> requestAsset = new HashMap<>();
+        requestAsset.put("sobId",request.getSobId());
+        requestAsset.put("assetType",request.getAssetType());
+        Map<Long, AssetDTO> mapAssets = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(a -> assetIds.add(a.getId())).collect(Collectors.toMap(a -> a.getId(), a -> a));
         List<AssetAccounting> assetAccountings = repo.getAssetAccountingForReportAllocation(cid, fromDate, toDate, assetIds);
         Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate, assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
         List<String> listMonths = getMonthsBetweenDates(fromDate, toDate);

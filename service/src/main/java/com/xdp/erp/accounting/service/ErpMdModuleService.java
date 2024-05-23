@@ -212,19 +212,18 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AssetDTO> listAssetBySobId(Long cid, String uid, Long sobId,Integer assetType) {
+    public List<AssetDTO> listAssetForReport(Long cid, String uid, Map<String,Object> request) {
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = createHeader(uid, cid);
 
-        HttpEntity requestHttp = new HttpEntity<>(headers);
-        String url = ErpMDServiceURL + "/asset/sob-id/" + sobId;
-        if(assetType != null) url += "?assetType=" + assetType;
+        HttpEntity requestHttp = new HttpEntity<>(request,headers);
+        String url = ErpMDServiceURL + "/asset/accounting";
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(url);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
         };
 
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
         return response.getBody() != null ? response.getBody().getData() : new ArrayList<>();
     }
 

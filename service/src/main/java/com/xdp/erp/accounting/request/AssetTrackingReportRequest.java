@@ -5,11 +5,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.util.Date;
+
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
 public class AssetTrackingReportRequest {
+    private Long fiscalYear;// năm
+    private Long assetGroupId;// id nhóm tài sản
+    private Date datePicker;// ngày lập
+    private Long sobId;// id sổ kế ton
+    private Long companyId; // Đơn vị hạch toán
 
-    private Long id;
 }

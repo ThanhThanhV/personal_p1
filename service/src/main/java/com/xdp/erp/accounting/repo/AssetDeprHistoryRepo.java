@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.AssetDeprHistoryDTO;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -52,4 +53,11 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             "FROM erp_md_service.period a \n" +
             "WHERE a.id =:prriodId ", nativeQuery = true)
     Integer findPeriodNumberById(@Param("prriodId") Long prriodId);
+
+    @Query(value = "select new com.xdp.erp.accounting.dto.AssetDeprHistoryDTO(a.assetId,sum(a.deprAmount)) " +
+            "from AssetDeprHistory a " +
+            "where a.companyId = :cid " +
+            "and a.assetId in :assetIds " +
+            "group by a.assetId")
+    List<AssetDeprHistoryDTO> getAssetDeprByListAssets(@Param("cid")Long cid, @Param("assetIds")List<Long> assetIds);
 }
