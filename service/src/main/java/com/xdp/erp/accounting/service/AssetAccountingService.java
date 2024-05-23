@@ -130,7 +130,6 @@ public class AssetAccountingService {
                 var listIdAssets = assetDeprDetailRepo.getByCompanyIdInPeriodId(cid, periodId);
                 Set<Long> assetIds = listIdAssets.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
                 assets = assets.stream().filter(o -> !assetIds.contains(o.getId())).collect(Collectors.toList());
-                var a =3 ;
             }
 
             var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
