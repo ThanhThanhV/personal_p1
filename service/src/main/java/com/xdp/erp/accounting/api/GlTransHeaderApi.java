@@ -471,5 +471,24 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+    @GetMapping("/print-debit-credit/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print-debit"
+            , description = "Print-debit"
+            , tags = {"Print-debit"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity PrintDebit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 }
