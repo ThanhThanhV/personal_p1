@@ -28,9 +28,11 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
             Long cid, Long assetId, Integer funcType, Integer transactionStage, Integer status
     );
+
     List<FaTransHeader> findByCompanyIdAndAssetIdAndStatus(
             Long cid, Long assetId, Integer status
     );
+
     List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndStatus(
             Long cid, Long assetId, Integer functype, Integer status
     );
@@ -185,7 +187,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
             " and (lower(concat(coalesce(ath.documentNumber,''),coalesce(ath.printFormatNumber,'') , coalesce(ath.description,'')))" +
-            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"+
+            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
             " order by ath.createDate desc"
     )
     List<FaTransHeader> listByCompanyId(
@@ -202,15 +204,16 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 
 
-    @Query(value = "select f.id as id, f.printFormatNumber as printFormatNumber, f.docDate as docDate " +
+    @Query(value = "select f.id as id,f.assetId as assetId, f.printFormatNumber as printFormatNumber, f.docDate as docDate, f.funcType as funcType,f.description as description " +
             "from FaTransHeader f " +
             "where f.companyId = :cid " +
             "and f.assetId in :assetIds " +
             "and f.transactionStage = :transactionStage " +
             "and f.funcType in :funcType " +
-            "and f.status = 1")
-    List<Map<String,Object>> findByAssetIdsAndTransactionStage(@Param("cid") Long cid,
-                                                               @Param("assetIds") List<Long> assetIds,
-                                                               @Param("funcType") List<Integer> funcType,
-                                                               @Param("transactionStage") Integer transactionStage);
+            "and f.status = 1 " +
+            "order by f.funcType asc,f.docDate asc")
+    List<Map<String, Object>> findByAssetIdsAndTransactionStage(@Param("cid") Long cid,
+                                                                @Param("assetIds") List<Long> assetIds,
+                                                                @Param("funcType") List<Integer> funcType,
+                                                                @Param("transactionStage") Integer transactionStage);
 }

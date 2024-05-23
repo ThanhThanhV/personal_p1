@@ -56,9 +56,10 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             "WHERE a.id =:prriodId ", nativeQuery = true)
     Integer findPeriodNumberById(@Param("prriodId") Long prriodId);
 
-    @Query(value = "select new com.xdp.erp.accounting.dto.AssetDeprHistoryDTO(a.assetId,a.periodId,a.accumulatedDepr) " +
+    @Query(value = "select new com.xdp.erp.accounting.dto.AssetDeprHistoryDTO(a.assetId,sum(a.deprAmount)) " +
             "from AssetDeprHistory a " +
             "where a.companyId = :cid " +
-            "and a.assetId in :assetIds ")
+            "and a.assetId in :assetIds " +
+            "group by a.assetId")
     List<AssetDeprHistoryDTO> getAssetDeprByListAssets(@Param("cid")Long cid, @Param("assetIds")List<Long> assetIds);
 }

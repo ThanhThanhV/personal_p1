@@ -28,6 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -1442,17 +1444,71 @@ public class FaTransHeaderService {
         Map<String, Object> requestAsset = new HashMap<>();
         requestAsset.put("groupId", request.getAssetGroupId());
         requestAsset.put("sobId", request.getSobId());
-        List<AssetDTO> listAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset);
-        List<Long> assetIds = listAssetDto.stream().map(AssetDTO::getId).collect(Collectors.toList());
-        List<Map<String, Object>> listFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14), 3);
-        List<Map<String, Object>> listFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3);
+        List<Long> assetIds = new ArrayList<>();
+        Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         List<Long> listAssetStatus3 = new ArrayList<>();
         Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
             if (a.getAssetStatus().equals(3)) listAssetStatus3.add(a.getAssetId());
         }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
-        Map<Long,List<AssetDeprHistoryDTO>> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid,listAssetStatus3).stream().collect(Collectors.groupingBy(AssetDeprHistoryDTO::getAssetId));
-
-        return null;
+        Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
+        List<Map<String, Object>> listResult = new LinkedList<>();
+        mapFaIncrease.forEach((k, listIncrease) -> {
+            List<Map<String, Object>> listFaReduce = mapFaReduce.get(k);
+            if(listFaReduce == null) listFaReduce = new LinkedList<>();
+            for (int i = 0; i < listIncrease.size(); i++) {
+                Map<String, Object> faIncrease = listIncrease.get(i);
+                Long assetId = (Long) faIncrease.get("assetId");
+                AssetDTO assetDTO = mapAssetDto.get(assetId);
+                AssetAccounting assetAccounting = mapAccounting.get(assetId);
+                Map<String, Object> mapResult = new LinkedHashMap<>();
+                if (assetDTO != null && assetAccounting != null) {
+                    mapResult.put("printFormatNumber", faIncrease.get("printFormatNumber"));
+                    mapResult.put("docDate", faIncrease.get("docDate"));
+                    mapResult.put("assetName", assetDTO.getAssetName());
+                    mapResult.put("countryName", assetDTO.getCountryName());
+                    mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
+                    mapResult.put("assetCode", assetDTO.getAssetCode());
+                    mapResult.put("currentValue", assetAccounting.getCurrentValue());
+                    BigDecimal annualDepreciationRate = null;
+                    if (assetDTO.getUsefulLife() <= 12) {
+                        annualDepreciationRate = new BigDecimal(1);
+                    } else
+                        annualDepreciationRate = new BigDecimal(12).divide(new BigDecimal(assetDTO.getUsefulLife()),4, RoundingMode.HALF_UP);
+                    NumberFormat percentFormat = NumberFormat.getPercentInstance();
+                    percentFormat.setMinimumFractionDigits(2);
+                    mapResult.put("annualDepreciationRate", percentFormat.format(annualDepreciationRate));
+                    mapResult.put("depreciationLevel", annualDepreciationRate.multiply(assetAccounting.getCurrentValue()));
+                }
+                if(!listFaReduce.isEmpty()){
+                    Map<String,Object> faReduce = listFaReduce.get(0);
+                    mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
+                    mapResult.put("docDateReduce", faReduce.get("docDate"));
+                    mapResult.put("descriptionReduce", faReduce.get("description"));
+                    if(mapAssetHistory.get(k)!= null){
+                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        mapAssetHistory.remove(k);
+                    }
+                    listFaReduce.remove(0);
+                }
+                listResult.add(mapResult);
+            }
+            if(!listFaReduce.isEmpty()){
+                for(Map<String, Object> faReduce : listFaReduce){
+                    Map<String,Object> mapResult = new LinkedHashMap<>();
+                    mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
+                    mapResult.put("docDateReduce", faReduce.get("docDate"));
+                    mapResult.put("descriptionReduce", faReduce.get("description"));
+                    if(mapAssetHistory.get(k)!= null){
+                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        mapAssetHistory.remove(k);
+                    }
+                    listResult.add(mapResult);
+                }
+            }
+        });
+        return listResult;
     }
 
     private void validAssetTrackingReport(AssetTrackingReportRequest request) {
