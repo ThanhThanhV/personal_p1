@@ -1588,12 +1588,15 @@ public class GlTransHeaderService {
                     }
                     mapDetailDebit.put("account", codeDebitAccount);
                     mapDetailDebit.put("offsetAccount", codeCreditAccount);
-                    mapDetailDebit.put("amountOwed", detailAccountDTO.getLocalAmount());
+                    BigDecimal amount;
+                    if(detailAccountDTO.getPostingType().equals(3)) amount = detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1));
+                    else amount = detailAccountDTO.getLocalAmount();
+                    mapDetailDebit.put("amountOwed", amount);
                     mapDetailDebit.put("amountOwned", null);
                     CoElement coElement = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     mapDetailDebit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
                     listResult.add(mapDetailDebit);
-                    totalDebit = totalDebit.add(detailAccountDTO.getLocalAmount());
+                    totalDebit = totalDebit.add(amount);
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
@@ -1603,11 +1606,11 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("account", codeCreditAccount);
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);
                     mapDetailCredit.put("amountOwed", null);
-                    mapDetailCredit.put("amountOwned", detailAccountDTO.getLocalAmount());
+                    mapDetailCredit.put("amountOwned", amount);
                     coElement = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
                     mapDetailCredit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
                     listResult.add(mapDetailCredit);
-                    totalCredit = totalCredit.add(detailAccountDTO.getLocalAmount());
+                    totalCredit = totalCredit.add(amount);
                 }
             }
         }

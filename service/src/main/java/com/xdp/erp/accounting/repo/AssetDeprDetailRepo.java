@@ -60,7 +60,7 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             "where a.companyId = :cid and ah.companyId = :cid " +
             "and a.status = 1 and ah.status = 1 " +
             "and a.assetId in :assetIds " +
-            "and ah.postingDate < :toDate " +
+            "and ah.postingDate <= :toDate " +
             "group by a.assetId,postingDateFormat,postingDateTrunc ")
     List<AssetDeprDetailDTO> getAssetToDate(@Param("cid") Long cid
             ,@Param("toDate") Date toDate

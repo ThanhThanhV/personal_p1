@@ -228,7 +228,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (2,5)) " +
             "and g.sobId = :sobId " +
             "and g.postingDate >= :fromDate " +
-            "and g.postingDate <= :toDate ")
+            "and g.postingDate <= :toDate " +
+            "order by g.postingDate asc ")
     List<GlTransHeader> getForGLGeneralLedger(@Param("cid") Long cid,
                                               @Param("listCancelStatus") List<Integer> listCancelStatus,
                                               @Param("sobId") Long sobId,
