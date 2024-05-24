@@ -15,7 +15,6 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.DateUtil;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.data.domain.Page;
@@ -24,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.text.ParseException;
 import java.util.*;
 import java.util.function.Function;
@@ -63,9 +63,11 @@ public class GlTransHeaderService {
 
     private final OffsettingAccountService offsettingAccountService;
 
+    private final OffsettingItemRepo offsettingItemRepo;
+
     public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo,
                                 CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService,
-                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService) {
+                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService, OffsettingItemRepo offsettingItemRepo) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -80,6 +82,7 @@ public class GlTransHeaderService {
         this.invoiceService = invoiceService;
         this.invoiceRepo = invoiceRepo;
         this.offsettingAccountService = offsettingAccountService;
+        this.offsettingItemRepo = offsettingItemRepo;
     }
 
     /**
@@ -1585,12 +1588,15 @@ public class GlTransHeaderService {
                     }
                     mapDetailDebit.put("account", codeDebitAccount);
                     mapDetailDebit.put("offsetAccount", codeCreditAccount);
-                    mapDetailDebit.put("amountOwed", detailAccountDTO.getLocalAmount());
+                    BigDecimal amount;
+                    if(detailAccountDTO.getPostingType().equals(3)) amount = detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1));
+                    else amount = detailAccountDTO.getLocalAmount();
+                    mapDetailDebit.put("amountOwed", amount);
                     mapDetailDebit.put("amountOwned", null);
                     CoElement coElement = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     mapDetailDebit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
                     listResult.add(mapDetailDebit);
-                    totalDebit = totalDebit.add(detailAccountDTO.getLocalAmount());
+                    totalDebit = totalDebit.add(amount);
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
@@ -1600,11 +1606,11 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("account", codeCreditAccount);
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);
                     mapDetailCredit.put("amountOwed", null);
-                    mapDetailCredit.put("amountOwned", detailAccountDTO.getLocalAmount());
+                    mapDetailCredit.put("amountOwned", amount);
                     coElement = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
                     mapDetailCredit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
                     listResult.add(mapDetailCredit);
-                    totalCredit = totalCredit.add(detailAccountDTO.getLocalAmount());
+                    totalCredit = totalCredit.add(amount);
                 }
             }
         }
@@ -1642,6 +1648,101 @@ public class GlTransHeaderService {
                 name.append(", ").append(coName);
             }
         }
+    }
+
+    public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
+        Map<String, Object> result = repo.findPrintDebit(cid, id);
+        PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
+        Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
+        printDebtDTO.setCurrencyLocalId(localCurrencyId);
+        BigDecimal money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderId(printDebtDTO.getId(), cid);
+        printDebtDTO.setAmountOfMoney1(money);
+        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money));
+        if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
+            Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
+            String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
+            printDebtDTO.setBankAccountId(bankAccountId);
+            printDebtDTO.setBankName(bankName);
+        }
+
+
+        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderId(id, cid);
+        List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
+        for (OffsettingAccountItemPrintDTO dto : list) {
+            if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
+                dto.setAmountOfMoney2(dto.getTransactionAmount());
+                dto.setAmountOfMoney3(dto.getLocalAmount());
+            }
+            if (dto.getPostingType() == 3) {
+                BigDecimal transactionAmount = dto.getTransactionAmount();
+                BigDecimal negativeAmount = transactionAmount.multiply(BigDecimal.valueOf(-1));
+                dto.setAmountOfMoney2(negativeAmount);
+                dto.setAmountOfMoney3(dto.getLocalAmount());
+            }
+        }
+        printDebtDTO.setOffsettingAccountItemPrintDTO(list);
+
+        return printDebtDTO;
+    }
+
+    private PrintDebitAndCreditDTO mapToPrintDebtDTO(Map<String, Object> map) {
+        PrintDebitAndCreditDTO printDebtDTO = new PrintDebitAndCreditDTO();
+        printDebtDTO.setId(((BigInteger) map.get("id")).longValue());
+        printDebtDTO.setDescription((String) map.get("description"));
+        printDebtDTO.setCurrencyId(((BigInteger) map.get("currency_id")).longValue());
+        printDebtDTO.setPrintFormatNumber((String) map.get("print_format_number"));
+        printDebtDTO.setPostingDate((Date) map.get("posting_date"));
+        printDebtDTO.setAccountCode((String) map.get("account_code"));
+        printDebtDTO.setPayerName((String) map.get("payerName"));
+        printDebtDTO.setPayerAddress((String) map.get("payerAddress"));
+        return printDebtDTO;
+    }
+
+
+    public static class NumberToVietnameseWords {
+
+        private static final String[] UNITS = {"", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín"};
+        private static final String[] TEENS = {"Mười", "Mười Một", "Mười Hai", "Mười Ba", "Mười Bốn", "Mười Lăm", "Mười Sáu", "Mười Bảy", "Mười Tám", "Mười Chín"};
+        private static final String[] TENS = {"", "", "Hai Mươi", "Ba Mươi", "Bốn Mươi", "Năm Mươi", "Sáu Mươi", "Bảy Mươi", "Tám Mươi", "Chín Mươi"};
+        private static final String[] BIG_UNITS = {"", "Nghìn", "Triệu", "Tỷ"};
+
+        public static String convert(BigDecimal number) {
+            if (number.compareTo(BigDecimal.ZERO) == 0) return "Không";
+            if (number.compareTo(BigDecimal.ZERO) < 0) return "Âm " + convert(number.abs());
+
+            StringBuilder words = new StringBuilder();
+            int bigUnitIndex = 0;
+
+            BigDecimal thousand = BigDecimal.valueOf(1000);
+            while (number.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal n = number.remainder(thousand);
+                number = number.divideToIntegralValue(thousand);
+
+                if (n.compareTo(BigDecimal.ZERO) != 0) {
+                    StringBuilder part = new StringBuilder();
+                    int nInt = n.intValue();
+                    if (nInt >= 100) {
+                        part.append(UNITS[nInt / 100]).append(" Trăm ");
+                        nInt %= 100;
+                    }
+                    if (nInt >= 20) {
+                        part.append(TENS[nInt / 10]);
+                        if (nInt % 10 != 0) {
+                            part.append(" ").append(UNITS[nInt % 10]);
+                        }
+                    } else if (nInt >= 10) {
+                        part.append(TEENS[nInt - 10]);
+                    } else if (nInt > 0) {
+                        part.append(UNITS[nInt]);
+                    }
+                    words.insert(0, part.append(" ").append(BIG_UNITS[bigUnitIndex]).append(" "));
+                }
+                bigUnitIndex++;
+            }
+
+            return words.toString().trim();
+        }
+
     }
 }
 

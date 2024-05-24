@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.request.ApTransDetailsReq;
 import com.xdp.erp.accounting.request.ApTransHeaderReq;
 import com.xdp.erp.accounting.request.AssetAccountingReq;
+import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.service.AssetAccountingService;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
@@ -127,8 +128,18 @@ public class AssetAccountingApi {
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }
-
-
     }
 
+    @PostMapping(value = "/report-allocation")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity toolAllocationReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody ToolAllocationReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.toolAllocationReport(cid, uid, request));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
 }

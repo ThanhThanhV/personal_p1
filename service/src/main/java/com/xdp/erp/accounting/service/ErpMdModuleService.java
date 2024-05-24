@@ -212,6 +212,21 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AssetDTO> listAssetForReport(Long cid, String uid, Map<String,Object> request) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = createHeader(uid, cid);
+
+        HttpEntity requestHttp = new HttpEntity<>(request,headers);
+        String url = ErpMDServiceURL + "/asset/accounting";
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(url);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        return response.getBody() != null ? response.getBody().getData() : new ArrayList<>();
+    }
+
     //-------------------------------------------------Account-------------------------------------------------
 
     public List<AccountDTO> getAllAccountByCid(Long cid) {
@@ -788,6 +803,26 @@ public class ErpMdModuleService {
         result = body.getData();
 
         return result;
+    }
+
+    public List<CurrencyDTO> getListCurrencyDTOByIds(Long cid,String uid, List<Long> ids){
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("ids",ids);
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CurrencyDTO>>>() {
+        };
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        return body.getData();
     }
 
 
