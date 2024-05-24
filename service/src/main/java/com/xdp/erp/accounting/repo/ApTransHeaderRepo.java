@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.repo;
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ApTransHeader;
+import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -346,4 +347,29 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " WHERE a.recon_account_type = 3 AND a.id IN :accountIds", nativeQuery = true)
     List<Long> checkCreateAPByAccountId(@Param("accountIds") List<Long> accountIds);
 
-}
+    
+    
+    @Query(value = "select sob.id from erp_md_service.set_of_book sob where sob.is_default = 1 and sob.company_id = :cid",nativeQuery = true)
+    Long findSobIdByCid(@Param("cid") Long cid);
+
+    @Query(value = "select er.from_currency as fromCurrency ,er.exchange_rate as exchangeRate " +
+            "from erp_md_service.exchange_rate er " +
+            "left join erp_md_service.currency c on er.from_currency =c.id " +
+            "left join  erp_md_service.company_code cc  on c.id =cc.local_currency_id " +
+            "where cc.company_id  =:cid and er.status=:entityActive",nativeQuery = true)
+    Map<String,Object> findByCompanyIdAndStatus(@Param("cid") Long cid,@Param("entityActive") int entityActive);
+
+    @Query(value = "SELECT atd.account_id " +
+            "FROM erp_accounting_service.ap_trans_details atd  " +
+            "LEFT JOIN erp_accounting_service.ap_trans_header ath ON atd.ap_trans_header_id = ath.id  " +
+            "LEFT JOIN erp_md_service.transaction_type tt ON ath.transaction_type_id = tt.id " +
+            "LEFT JOIN erp_md_service.account a ON a.id = atd.account_id " +
+            "WHERE tt.id = :transactionTypeId " +
+            "  AND a.recon_account_type = 3 and atd.company_id=:cid and atd.status=1",nativeQuery = true)
+    List<Long> findAccountIdByTransIdAndCid(@Param("cid") Long cid,@Param("transactionTypeId") Long transactionTypeId);
+
+    @Query(value = "select p.id from erp_md_service.period p where :postingDate between p.start_date and p.end_date and p.company_id = :cid and p.status = :status",nativeQuery = true)
+    Long getPeriodByPostingDate(@Param("postingDate") Date postingDate, @Param("cid") Long cid, @Param("status") int entityActive);
+
+    @Query(value = "select d.invoice_format_id from erp_md_service.document_type d where d.id=:id",nativeQuery = true)
+    Long findInvoiceFormatIdById(@Param("id") Long documentTypeId);}
