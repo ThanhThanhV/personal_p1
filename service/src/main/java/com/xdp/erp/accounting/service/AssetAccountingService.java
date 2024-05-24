@@ -90,7 +90,7 @@ public class AssetAccountingService {
         return null;
     }
 
-    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate) {
+    public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate , Long periodId) {
         List<Integer> _assetStatus = new ArrayList<>();
         var _assetStatusArray = assetStatus.split(",");
         if (assetStatus != null) {
@@ -117,6 +117,14 @@ public class AssetAccountingService {
 
         if (ids.size() > 0) {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
+
+            if(periodId != null){
+                var listIdAssets = assetDeprDetailRepo.getByCompanyIdInPeriodId(cid, periodId);
+                Set<Long> assetIds = listIdAssets.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
+                assets = assets.stream().filter(o -> !assetIds.contains(o.getId())).collect(Collectors.toList());
+                var a =3 ;
+            }
+
             var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
             List<Long> headerIds = new ArrayList<>();
             for(AssetDeprDetail dt: assetDeprDetails) {
@@ -162,6 +170,9 @@ public class AssetAccountingService {
             List<AccountDTO> mapAccounts = new ArrayList<>();
             List<Long> segmentValueIds = new ArrayList<>();
             List<SegmentValueDTO> mapSegmentValues = new ArrayList<>();
+
+
+
             for (AssetDTO asset: assets) {
                 var assetDeprDetail = assetDeprDetails.stream().filter(o -> o.getAssetId().equals(asset.getId())).collect(Collectors.toList());
                 var item = new AssetDeprDetailDTO();
