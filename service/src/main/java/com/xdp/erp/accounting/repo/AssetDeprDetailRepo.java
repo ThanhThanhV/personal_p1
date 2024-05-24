@@ -67,4 +67,11 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             ,@Param("assetIds")List<Long> assetIds
     );
 
+    @Query(value = "select sum(add.deprAmount) as total, to_char(adh.postingDate,'YYYY') as year " +
+            "from AssetDeprDetail add " +
+            "inner join AssetDeprHeader adh on adh.id = add.assetDeprHeaderId " +
+            "where add.assetId = :assetId and add.companyId = :cid and adh.companyId = :cid " +
+            "group by year " +
+            "order by year ")
+    List<Map<String,Object>> getSumDeprForYearByAssetId(@Param("cid")Long cid,@Param("assetId")Long assetId);
 }
