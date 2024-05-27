@@ -209,6 +209,7 @@ public class GlTransHeaderService {
         cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         cloneGlTransHeader.setCancelStatus(CANCEL);
         cloneGlTransHeader.setPostingType(postingType);
+        cloneGlTransHeader.setCancelFromId(obj.getId());
 
         var glth = repo.save(cloneGlTransHeader);
 

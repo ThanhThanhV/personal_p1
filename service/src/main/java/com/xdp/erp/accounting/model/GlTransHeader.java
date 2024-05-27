@@ -121,6 +121,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer cancelStatus;
 
+    @Column
+    private Long cancelFromId;
+
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
@@ -156,6 +159,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 
@@ -193,6 +197,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 
@@ -237,6 +242,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 

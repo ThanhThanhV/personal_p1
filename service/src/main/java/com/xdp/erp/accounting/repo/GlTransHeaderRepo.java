@@ -77,11 +77,13 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.namePartner as namePartner " +
             ", th.address as address " +
             ", th.cancelStatus as cancelStatus" +
+            ", thc.transactionTypeId as transactionTypeCancelId" +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
             " left join Invoice i on i.transHeaderId = th.id and i.status = 1 " +
             " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
+            " left join GlTransHeader thc on thc.id = th.cancelFromId and thc.status = 1" +
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
