@@ -352,12 +352,10 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     @Query(value = "select sob.id from erp_md_service.set_of_book sob where sob.is_default = 1 and sob.company_id = :cid",nativeQuery = true)
     Long findSobIdByCid(@Param("cid") Long cid);
 
-    @Query(value = "select er.from_currency as fromCurrency ,er.exchange_rate as exchangeRate " +
-            "from erp_md_service.exchange_rate er " +
+    @Query(value = "select er.exchange_rate as exchangerate from erp_md_service.exchange_rate er " +
             "left join erp_md_service.currency c on er.from_currency =c.id " +
-            "left join  erp_md_service.company_code cc  on c.id =cc.local_currency_id " +
-            "where cc.company_id  =:cid and er.status=:entityActive",nativeQuery = true)
-    Map<String,Object> findByCompanyIdAndStatus(@Param("cid") Long cid,@Param("entityActive") int entityActive);
+            "where  er.company_id  =:cid and er.status=:entityActive and er.from_currency =:fromCurrency",nativeQuery = true)
+    Map<String,Object>  findExchangeRateByFromCurrency(@Param("fromCurrency") Long fromCurrency, @Param("cid") Long cid,@Param("entityActive") int entityActive);
 
     @Query(value = "SELECT atd.account_id " +
             "FROM erp_accounting_service.ap_trans_details atd  " +
@@ -372,4 +370,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Long getPeriodByPostingDate(@Param("postingDate") Date postingDate, @Param("cid") Long cid, @Param("status") int entityActive);
 
     @Query(value = "select d.invoice_format_id from erp_md_service.document_type d where d.id=:id",nativeQuery = true)
-    Long findInvoiceFormatIdById(@Param("id") Long documentTypeId);}
+    Long findInvoiceFormatIdById(@Param("id") Long documentTypeId);
+
+    @Query(value = "select c.id as id from erp_md_service.currency c where c.currency_code=:currencyCode and c.company_id = :cid  and c.status=:status",nativeQuery = true)
+    Map<String,Object> getCurrencyIdByCode(@Param("currencyCode") String currencyCode, @Param("cid") Long cid,@Param("status") int entityActive);
+}
