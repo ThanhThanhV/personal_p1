@@ -175,15 +175,17 @@ public class ExRateEvaluateService {
 
         Long exchangeRateEvaluateId = EREHeader.getId();
 
-        var accountsId = new HashSet<Long>();
-        for (var account : ListEREAccount) {
-            List<Map<String, Object>> checkAccountIsUsing = repo.accountIsUsing(cid, EREHeader.getSobId(), account.getAccountId(),EREHeader.getPeriodId(),exchangeRateEvaluateId);
-            if (checkAccountIsUsing.isEmpty()) {
-                accountsId.add(account.getAccountId());
-            }
-        }
+//        var accountsId = new HashSet<Long>();
+//        for (var account : ListEREAccount) {
+//            List<Map<String, Object>> checkAccountIsUsing = repo.accountIsUsing(cid, EREHeader.getSobId(), account.getAccountId(),EREHeader.getPeriodId(),exchangeRateEvaluateId);
+//            if (checkAccountIsUsing.isEmpty()) {
+//                accountsId.add(account.getAccountId());
+//            }
+//        }
+        List<Long> listTransactionItemIsUsed = ereItemRepo.getTransactionItemIdIsUser(cid,EREHeader.getAccountingDeclarationId());
+        var accountsId = ListEREAccount.stream().map(EREAccount::getAccountId).collect(Collectors.toSet());
         //Get transaction to evaluate
-        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), currencyIds, accountsId, periodIdsQuery, EREHeader.getPeriodId());
+        List<Map<String, Object>> itemsData = repo.getEREItems(cid, EREHeader.getSobId(), currencyIds, accountsId, periodIdsQuery, EREHeader.getPeriodId(),listTransactionItemIsUsed);
         List<Map<String, Object>> _items = new ArrayList<>(itemsData);
 
         Set<Long> referenceItemIds = itemsData.stream().map(x -> Long.parseLong(x.get("referenceItemId").toString())).collect(Collectors.toSet());
