@@ -106,7 +106,7 @@ public class ExRateEvaluateService {
         //check ERE existed
         if (obj.getExRateEvaluateStage() == Constants.EX_RATE_EVALUATE_STAGE.draft.v()) {
             var validERECreate = repo.validERECreate(cid, obj.getFiscalYearId(), obj.getAccountingDeclarationId(), obj.getPeriodId());
-            if(validERECreate.size() > 0){
+            if(!validERECreate.isEmpty()){
                 throw new BusinessException(errorMessage("ERE_existed"));
             }
         }
@@ -126,9 +126,7 @@ public class ExRateEvaluateService {
         Optional<EREAccountingDeclaration> EREAccountingDeclaration  = ereAccountingDeclarationRepo.findByCompanyIdAndIdAndStatus(cid, request.getAccountingDeclarationId(), Constants.ENTITY_ACTIVE);
 
         var currencyIdList = new HashSet<Long>();
-        for (var currencyId : request.getExRateDTOList()) {
-            currencyIdList.add(currencyId.getCurrencyId());
-        }
+        currencyIdList.addAll(request.getExRateDTOList().stream().map(ERERateDTO::getCurrencyId).collect(Collectors.toSet()));
 
         List<ExchangeRateDTO> exchangeRateByDate = erpMdModuleService.getExchangeRateByDate(cid, uid, request.getPostingDate(), currencyIdList, EREAccountingDeclaration.get().getExchangeRateTypeId());
 
@@ -151,7 +149,7 @@ public class ExRateEvaluateService {
 
         var listEREAccount = ereAccountRepo.getListEREAccount(cid, request.getAccountingDeclarationId());
 
-        if (listEREAccount.size() > 0){
+        if (!listEREAccount.isEmpty()){
             var EREItems = createItem(cid, uid, result, listERERate, listEREAccount);
 
             if (EREItems != null) {
@@ -166,9 +164,9 @@ public class ExRateEvaluateService {
 
     public List<EREItemDTO> createItem(Long cid, String uid, CreateExRateEvaluate EREHeader, List<ERERateDTO> listERERate, @NotNull List<EREAccount> ListEREAccount) {
 
-        var result = new ArrayList<EREItemDTO>();
+        List<EREItemDTO> result = new ArrayList<>();
 
-        var currencyIds = listERERate.stream().map(ERERateDTO::getCurrencyId).collect(Collectors.toSet());
+        Set<Long> currencyIds = listERERate.stream().map(ERERateDTO::getCurrencyId).collect(Collectors.toSet());
 
         //Period
         var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, EREHeader.getPostingDate());
@@ -180,7 +178,7 @@ public class ExRateEvaluateService {
         var accountsId = new HashSet<Long>();
         for (var account : ListEREAccount) {
             List<Map<String, Object>> checkAccountIsUsing = repo.accountIsUsing(cid, EREHeader.getSobId(), account.getAccountId(),EREHeader.getPeriodId(),exchangeRateEvaluateId);
-            if (!checkAccountIsUsing.isEmpty()) {
+            if (checkAccountIsUsing.isEmpty()) {
                 accountsId.add(account.getAccountId());
             }
         }

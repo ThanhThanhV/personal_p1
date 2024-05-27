@@ -95,7 +95,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("periodId") Long periodId
     );
 
-    @Query(value = " select t3 " +
+    @Query(value = " select t3.id as id, t3.exRateEvaluateStage as exRateEvaluateStage " +
             "from ExRateEvaluate t3 " +
             "inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId  " +
             "where t3.companyId = :companyId " +
@@ -103,7 +103,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             "and t3.sobId =:sobId " +
             "and t3.status = 1 " +
             "and t4.status = 1 " +
-            "and t3.exRateEvaluateStage in (1,2,3) " +
+            "and t3.exRateEvaluateStage in (1,2) " +
             "and t4.accountId = :accountId " +
             "and (:exchangeRateEvaluateId is null or t3.id <> :exchangeRateEvaluateId)")
     List<Map<String, Object>> accountIsUsing(
