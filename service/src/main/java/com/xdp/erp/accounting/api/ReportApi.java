@@ -49,7 +49,7 @@ public class ReportApi {
                                              @RequestParam(value = "fromPeriod") Long fromPeriod,
                                              @RequestParam(value = "toPeriod") Long toPeriod,
                                              @RequestParam(value = "sobId") Long sobId,
-                                             @RequestParam(value = "reportId") Long reportId
+                                             @RequestParam(value = "reportId",defaultValue = "0") Long reportId
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId));
