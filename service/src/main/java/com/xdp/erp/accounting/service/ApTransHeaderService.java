@@ -672,12 +672,6 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
 
 
-        for (ApTransDetailDTO dto: request.getItems()) {
-            System.out.println(dto);
-        }
-
-
-
         List<Long> accountIds = request.getItems().stream()
                 .map(ApTransDetailDTO::getAccountId)
                 .collect(Collectors.toList());
