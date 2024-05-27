@@ -8,15 +8,19 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
     Optional<AssetAccounting> findByCompanyIdAndAssetId(Long cid, Long assetId);
+
     List<AssetAccounting> findByCompanyIdAndAssetIdInAndStatus(Long cid, List<Long> assetIds, Integer status);
 
     List<AssetAccounting> findByCompanyIdAndAssetStatusInAndStatus(Long cid, List<Integer> assetStatus, Integer status);
+
+    List<AssetAccounting> findByAssetIdInAndStatus(List<Long> assetIds, Integer status);
 
     @Query(value = " select " +
             " a.id as id," +
@@ -55,4 +59,17 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             @Param("assetStatus") List<Integer> assetStatus,
             @Param("assetTypes") List<Integer> assetTypes,
             Pageable pageable);
+
+    @Query(value = "select a " +
+            "from AssetAccounting a " +
+            "where a.companyId = :cid " +
+            "and a.startDeprDate < :toDate " +
+            "and (a.liquidatedDate is null or a.liquidatedDate > :fromDate) " +
+            "and a.assetId in :assetIds " +
+            "and a.status = 1 ")
+    List<AssetAccounting> getAssetAccountingForReportAllocation(@Param("cid") Long cid,
+                                                                @Param("fromDate") Date fromDate,
+                                                                @Param("toDate") Date toDate,
+                                                                @Param("assetIds") List<Long> assetIds
+    );
 }

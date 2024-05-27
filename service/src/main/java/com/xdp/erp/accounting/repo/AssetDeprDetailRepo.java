@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.lib.repo.BaseRepo;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +35,16 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             @Param("periodId")  Long periodId
     );
 
+    @Query("select ad from AssetDeprDetail ad inner join " +
+            "AssetDeprHeader a on a.id = ad.assetDeprHeaderId and " +
+            "a.status = 1 and a.companyId = :cid and " +
+            "ad.companyId = :cid and " +
+            "a.periodId = :periodId")
+    List<AssetDeprDetail> getByCompanyIdInPeriodId(
+            @Param("cid") Long cid,
+            @Param("periodId")  Long periodId
+    );
+
     @Query("select ad from AssetDeprDetail ad " +
             "where ad.status = 1 " +
             "and ad.companyId = :cid " +
@@ -40,6 +52,19 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
     List<AssetDeprDetail> getAllById(
             @Param("cid") Long cid,
             @Param("id") Long id
+    );
+
+    @Query("select new com.xdp.erp.accounting.dto.AssetDeprDetailDTO(a.assetId,sum(a.deprAmount),to_char(ah.postingDate,'MM/YYYY') as postingDateFormat,date_trunc('month',ah.postingDate) as postingDateTrunc ) " +
+            "from AssetDeprDetail a " +
+            "inner join AssetDeprHeader ah on ah.id = a.assetDeprHeaderId " +
+            "where a.companyId = :cid and ah.companyId = :cid " +
+            "and a.status = 1 and ah.status = 1 " +
+            "and a.assetId in :assetIds " +
+            "and ah.postingDate <= :toDate " +
+            "group by a.assetId,postingDateFormat,postingDateTrunc ")
+    List<AssetDeprDetailDTO> getAssetToDate(@Param("cid") Long cid
+            ,@Param("toDate") Date toDate
+            ,@Param("assetIds")List<Long> assetIds
     );
 
 }

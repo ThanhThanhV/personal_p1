@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.request.ApTransDetailsReq;
 import com.xdp.erp.accounting.request.ApTransHeaderReq;
 import com.xdp.erp.accounting.request.AssetAccountingReq;
+import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.service.AssetAccountingService;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
@@ -94,10 +95,10 @@ public class AssetAccountingApi {
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "depSituation", required = false) Boolean depSituation
             , @RequestParam(value = "toStartDeprDate", required = false) Date toStartDeprDate
-
+            , @RequestParam(value = "periodId", required = false) Long periodId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDate));
+            return ResponseUtils.handlerSuccess(service.getAssetByStatus(cid, uid, assetStatus, assetType, sobId, depSituation, toStartDeprDate , periodId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -127,8 +128,18 @@ public class AssetAccountingApi {
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }
-
-
     }
 
+    @PostMapping(value = "/report-allocation")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity toolAllocationReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody ToolAllocationReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.toolAllocationReport(cid, uid, request));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
 }
