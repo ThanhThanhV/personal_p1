@@ -93,5 +93,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private String address;
 
     private Integer cancelStatus;
+
+    private Long cancelFromId;
 }
 
