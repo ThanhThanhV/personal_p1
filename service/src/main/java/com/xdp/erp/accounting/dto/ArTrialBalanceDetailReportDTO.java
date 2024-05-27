@@ -33,4 +33,6 @@ public class ArTrialBalanceDetailReportDTO {
 
     private Long accountId;
 
+    private String invoiceNumber;
+
 }
