@@ -15,6 +15,7 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.EntityCloneUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.data.domain.Page;
@@ -35,6 +36,11 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 @Transactional
 @Log4j2
 public class GlTransHeaderService {
+
+    public static final Integer CANCELED = 2;
+    public static final Integer CANCEL = 1;
+    public static final Integer NORMAL = 0;
+
     private final GlTransHeaderRepo repo;
 
     private final GlTransDetailsRepo glTransDetailsRepo;
@@ -187,6 +193,68 @@ public class GlTransHeaderService {
      * uid: id of user update
      * request: payload update
      **/
+
+    public String cancel(Long cid, String uid, Long id, Integer postingType) {
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        obj.setCancelStatus(CANCELED);
+        obj.setUpdateBy(uid);
+        obj = repo.save(obj);
+
+        var cloneGlTransHeader = new GlTransHeader();
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id" , "postingType");
+        cloneGlTransHeader.setCreateBy(uid);
+        cloneGlTransHeader.setUpdateBy(uid);
+        cloneGlTransHeader.setCompanyId(cid);
+        cloneGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        cloneGlTransHeader.setCancelStatus(CANCEL);
+        cloneGlTransHeader.setPostingType(postingType);
+
+        var glth = repo.save(cloneGlTransHeader);
+
+        var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+            for (var item : listItem) {
+                var cloneItem = new GlTransDetails();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                if (cloneItem.getLocalAmount() != null) {
+                    cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+                if (cloneItem.getTransactionAmount() != null) {
+                    cloneItem.setTransactionAmount(cloneItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                }
+                cloneItem.setCompanyId(cid);
+                cloneItem.setUpdateBy(uid);
+                cloneItem.setCreateBy(uid);
+                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+                cloneItem.setGlTransHeaderId(glth.getId());
+                glTransDetailsRepo.save(cloneItem);
+            }
+        } else if(postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+            for (var item : listItem) {
+                var cloneItem = new GlTransDetails();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                } else if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                }
+                cloneItem.setCompanyId(cid);
+                cloneItem.setUpdateBy(uid);
+                cloneItem.setCreateBy(uid);
+                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+                cloneItem.setGlTransHeaderId(glth.getId());
+                glTransDetailsRepo.save(cloneItem);
+            }
+        }
+        return "cancel-success";
+    }
+
+    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
+        request.setFuncType(Constants.FUNC_TYPE.gl.v());
+        var result = createGeneralLedger(cid, uid, request);
+        return result;
+    }
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
         validateCreateGlTransRequest(cid, uid, request);
@@ -832,11 +900,6 @@ public class GlTransHeaderService {
         }
     }
 
-    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-        request.setFuncType(Constants.FUNC_TYPE.gl.v());
-        var result = createGeneralLedger(cid, uid, request);
-        return result;
-    }
 
     private void validateCreateGlTransRequest(Long cid, String uid, CreateGlTransHeader request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
@@ -1525,12 +1588,12 @@ public class GlTransHeaderService {
     }
 
     public Object GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
-        if(req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
-        if(req.getToDate() == null) throw new BusinessException("to-date-is-empty");
-        if(req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
-        Date fromDate = DateTimeUtils.convertStringToDate(req.getFromDate(),"yyyy/MM/dd");
+        if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
+        if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
+        if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
+        Date fromDate = DateTimeUtils.convertStringToDate(req.getFromDate(), "yyyy/MM/dd");
         fromDate = DateTimeUtils.truncMonth(fromDate);
-        Date toDate = DateTimeUtils.convertStringToDate(req.getToDate(),"yyyy/MM/dd");
+        Date toDate = DateTimeUtils.convertStringToDate(req.getToDate(), "yyyy/MM/dd");
         toDate = DateTimeUtils.getLastDayOfMonth(toDate);
         List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
@@ -1540,19 +1603,19 @@ public class GlTransHeaderService {
             listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
         }
 
-        List<GlTransHeader> listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus,req.getSobId(),fromDate,toDate);
+        List<GlTransHeader> listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate);
         List<Long> glTransHeaderIds = listGlTransHeader.stream().map(GlTransHeader::getId).collect(Collectors.toList());
         List<Long> listReferTransactionItemIdCoElement = new ArrayList<>();
         Map<Long, List<DetailAccountDTO>> mapOffSetting = offsettingAccountService.getListByListTransHeaderId(cid, glTransHeaderIds).stream().peek(o -> {
             listReferTransactionItemIdCoElement.add(o.getReferenceCreditId());
             listReferTransactionItemIdCoElement.add(o.getReferenceDebitId());
         }).collect(Collectors.groupingBy(DetailAccountDTO::getTransHeaderId));
-        Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds,Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
+        Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
         List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listReferTransactionItemIdCoElement);
         Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
-        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid,uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
+        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
         BigDecimal totalCredit = BigDecimal.ZERO;
@@ -1583,13 +1646,14 @@ public class GlTransHeaderService {
                     //tao ban ghi debit
                     Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
                     List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if(!glTransDetails.isEmpty()){
+                    if (!glTransDetails.isEmpty()) {
                         glTransDetails.stream().filter(g -> g.getRecordType().equals(2)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
                     }
                     mapDetailDebit.put("account", codeDebitAccount);
                     mapDetailDebit.put("offsetAccount", codeCreditAccount);
                     BigDecimal amount;
-                    if(detailAccountDTO.getPostingType().equals(3)) amount = detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1));
+                    if (detailAccountDTO.getPostingType().equals(3))
+                        amount = detailAccountDTO.getLocalAmount().multiply(new BigDecimal(-1));
                     else amount = detailAccountDTO.getLocalAmount();
                     mapDetailDebit.put("amountOwed", amount);
                     mapDetailDebit.put("amountOwned", null);
@@ -1600,7 +1664,7 @@ public class GlTransHeaderService {
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if(!glTransDetails.isEmpty()){
+                    if (!glTransDetails.isEmpty()) {
                         glTransDetails.stream().filter(g -> g.getRecordType().equals(1)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
                     }
                     mapDetailCredit.put("account", codeCreditAccount);

@@ -76,6 +76,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", i.partnerIssueId as partnerIssueId " +
             ", th.namePartner as namePartner " +
             ", th.address as address " +
+            ", th.cancelStatus as cancelStatus" +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +

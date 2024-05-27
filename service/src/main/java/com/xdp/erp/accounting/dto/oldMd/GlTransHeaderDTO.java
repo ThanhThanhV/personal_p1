@@ -91,5 +91,7 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private String namePartner;
 
     private String address;
+
+    private Integer cancelStatus;
 }
 
