@@ -4317,12 +4317,25 @@ public class ApTransHeaderService {
                 }
             }
         }
-          Map<String,Object> objectMap= repo.getCurrencyIdByCode(request.getCurrency(),cid,Constants.ENTITY_ACTIVE);
+        Map<String,Object> objectMap= repo.getCurrencyIdByCode(request.getCurrency(),cid,Constants.ENTITY_ACTIVE);
         Long currencyid =  Long.parseLong(objectMap.get("id").toString()) ;
-        System.out.println(currencyid);
         Long sobId = repo.findSobIdByCid(cid);
         Map<String, Object> optionalExchangeRate = repo.findExchangeRateByFromCurrency(currencyid,cid, Constants.ENTITY_ACTIVE);
-        List<Long> idsAPDetail = repo.findAccountIdByTransIdAndCid(cid, request.getTransactionTypeId());
+//        List<Long> idsAPDetail = repo.findAccountIdByTransIdAndCid(cid, request.getTransactionTypeId());
+        List<Map<String,Object>> idsAPDetail = repo.findAccountIdByTransIdAndCid(cid, request.getTransactionTypeId());
+        Long accountId= null;
+        Long debt =null;
+        Long credit =null;
+
+
+        if(idsAPDetail.get(0).get("get_all").equals(0)){
+             accountId = Long.parseLong(String.valueOf((BigInteger) idsAPDetail.get(0).get("id")));
+        }
+        if(idsAPDetail.get(0).get("get_all").equals(1)){
+          debt = repo.findAccountIdByTransIdAndCidAndAccRefDebt(cid, request.getTransactionTypeId());
+          credit = repo.findAccountIdByTransIdAndCidAndAccRefCredit(cid, request.getTransactionTypeId());
+
+        }
         Long priodId = repo.getPeriodByPostingDate(request.getPostingDate(), cid, Constants.ENTITY_ACTIVE);
         Long invoiceFormatId = repo.findInvoiceFormatIdById(request.getDocumentTypeId());
 
@@ -4332,10 +4345,19 @@ public class ApTransHeaderService {
         for (int i = 0; i < 2; i++) {
             ApTransDetailDTO apTransDetailDTO = new ApTransDetailDTO();
             apTransDetailDTO.setRecordType(i == 0 ? 1 : 2);
-            apTransDetailDTO.setAccountId(idsAPDetail.get(0));
+            if(idsAPDetail.get(0).get("get_all").equals(0)) {
+                apTransDetailDTO.setAccountId(accountId);
+            }
+            if(i==0 && idsAPDetail.get(0).get("get_all").equals(1)) {
+                apTransDetailDTO.setAccountId(debt);
+            }
+            if(i==1 && idsAPDetail.get(0).get("get_all").equals(1)) {
+                apTransDetailDTO.setAccountId(credit);
+            }
             apTransDetailDTO.setBaseAmount(request.getBaseAmount());
             apTransDetailDTO.setClearingStatus(1);
             apTransDetailDTO.setBlockStatus(1);
+            apTransDetailDTO.setDescription(request.getDescription());
 
             apTransDetailDTO.setLocalAmount(
                     new BigDecimal( optionalExchangeRate.get("exchangerate").toString())
@@ -4348,6 +4370,7 @@ public class ApTransHeaderService {
                 apTransDetailDTO.setVendorId(request.getVendorDTO().getId());
             }
             createApTransHeaderDTO.getItems().add(apTransDetailDTO);
+
         }
 
         createApTransHeaderDTO.setFromCurrencyId(currencyid);
@@ -4367,6 +4390,7 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setIsClearing(false);
         createApTransHeaderDTO.setCancelStatus(0);
+        createApTransHeaderDTO.setTransStage(1);
         if (request.getFuncType() == 7) {
             createApTransHeaderDTO.setApDocType(2);
         } else if (request.getFuncType() == 9) {
