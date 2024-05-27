@@ -372,7 +372,7 @@ public class AssetAccountingService {
                 totalCurrentValue = totalCurrentValue.add(a.getCurrentValue());
                 map.put("startDeprDate", a.getStartDeprDate());
                 map.put("usefulLife", assetDTO.getUsefulLife());
-                BigDecimal monthlyAllocationValue = a.getCurrentValue().divide(new BigDecimal(assetDTO.getUsefulLife()), 2, RoundingMode.HALF_UP);
+                BigDecimal monthlyAllocationValue = a.getCurrentValue().divide(new BigDecimal(assetDTO.getUsefulLife()), 0, RoundingMode.HALF_UP);
                 map.put("monthlyAllocationValue", monthlyAllocationValue);
                 totalMonthlyAllocationValue = totalMonthlyAllocationValue.add(monthlyAllocationValue);
                 map.put("beginingValue", beginingValue);

@@ -33,4 +33,6 @@ public class ApTrialBalanceDetailReportDTO {
 
     private Long vendorId;
 
+    private String invoiceNumber;
+
 }
