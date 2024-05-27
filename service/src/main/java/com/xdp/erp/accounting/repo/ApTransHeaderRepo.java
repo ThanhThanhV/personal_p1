@@ -357,14 +357,46 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             "where  er.company_id  =:cid and er.status=:entityActive and er.from_currency =:fromCurrency",nativeQuery = true)
     Map<String,Object>  findExchangeRateByFromCurrency(@Param("fromCurrency") Long fromCurrency, @Param("cid") Long cid,@Param("entityActive") int entityActive);
 
-    @Query(value = "SELECT atd.account_id " +
-            "FROM erp_accounting_service.ap_trans_details atd  " +
-            "LEFT JOIN erp_accounting_service.ap_trans_header ath ON atd.ap_trans_header_id = ath.id  " +
+//    @Query(value = "SELECT atd.account_id " +
+//            "FROM erp_accounting_service.ap_trans_details atd  " +
+//            "LEFT JOIN erp_accounting_service.ap_trans_header ath ON atd.ap_trans_header_id = ath.id  " +
+//            "LEFT JOIN erp_md_service.transaction_type tt ON ath.transaction_type_id = tt.id " +
+//            "LEFT JOIN erp_md_service.account a ON a.id = atd.account_id " +
+//            "WHERE tt.id = :transactionTypeId " +
+//            "  AND a.recon_account_type = 3 and atd.company_id=:cid and atd.status=1",nativeQuery = true)
+//    List<Long> findAccountIdByTransIdAndCid(@Param("cid") Long cid,@Param("transactionTypeId") Long transactionTypeId);
+
+    @Query(value = "SELECT a.id, tc.get_all_account as get_all " +
+            "FROM erp_md_service.account a " +
+            "LEFT JOIN erp_accounting_service.ap_trans_details atd on a.id = atd.account_id " +
+            "LEFT JOIN erp_accounting_service.ap_trans_header ath ON atd.ap_trans_header_id = ath.id " +
             "LEFT JOIN erp_md_service.transaction_type tt ON ath.transaction_type_id = tt.id " +
-            "LEFT JOIN erp_md_service.account a ON a.id = atd.account_id " +
-            "WHERE tt.id = :transactionTypeId " +
-            "  AND a.recon_account_type = 3 and atd.company_id=:cid and atd.status=1",nativeQuery = true)
-    List<Long> findAccountIdByTransIdAndCid(@Param("cid") Long cid,@Param("transactionTypeId") Long transactionTypeId);
+            "LEFT JOIN erp_md_service.trans_coa tc ON ath.transaction_type_id = tc.transaction_type_id " +
+            "WHERE tt.id = :transactionTypeId AND a.company_id = :cid AND a.status = 1 AND a.recon_account_type = 3",
+            nativeQuery = true)
+    List<Map<String, Object>> findAccountIdByTransIdAndCid(@Param("cid") Long cid, @Param("transactionTypeId") Long transactionTypeId);
+
+
+        @Query(value = "    select  ar.ref_account_id  from  erp_md_service.transaction_type tt" +
+                "left join erp_md_service.trans_coa tc on tt.id =tc.transaction_type_id " +
+                "left join erp_md_service.account_ref ar on tc.id =ar.trans_coa_id " +
+                "WHERE tt.id =:transactionTypeId " +
+                "  and tc.get_all_account =0" +
+                "  and ar.account_ref_type =2" +
+                " and atd.company_id=:cid and " +
+                "atd.status=1 limit 1" ,nativeQuery = true)
+    Long findAccountIdByTransIdAndCidAndAccRefDebt(@Param("cid") Long cid,@Param("transactionTypeId") Long transactionTypeId);
+
+    @Query(value = "    select  ar.ref_account_id  from  erp_md_service.transaction_type tt" +
+            "left join erp_md_service.trans_coa tc on tt.id =tc.transaction_type_id " +
+            "left join erp_md_service.account_ref ar on tc.id =ar.trans_coa_id " +
+            "WHERE tt.id =:transactionTypeId " +
+            "  and tc.get_all_account =0" +
+            "  and ar.account_ref_type =1" +
+            " and atd.company_id=:cid and " +
+            "atd.status=1 limit 1" ,nativeQuery = true)
+    Long findAccountIdByTransIdAndCidAndAccRefCredit(@Param("cid") Long cid,@Param("transactionTypeId") Long transactionTypeId);
+
 
     @Query(value = "select p.id from erp_md_service.period p where :postingDate between p.start_date and p.end_date and p.company_id = :cid and p.status = :status",nativeQuery = true)
     Long getPeriodByPostingDate(@Param("postingDate") Date postingDate, @Param("cid") Long cid, @Param("status") int entityActive);
@@ -374,4 +406,5 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query(value = "select c.id as id from erp_md_service.currency c where c.currency_code=:currencyCode and c.company_id = :cid  and c.status=:status",nativeQuery = true)
     Map<String,Object> getCurrencyIdByCode(@Param("currencyCode") String currencyCode, @Param("cid") Long cid,@Param("status") int entityActive);
+
 }
