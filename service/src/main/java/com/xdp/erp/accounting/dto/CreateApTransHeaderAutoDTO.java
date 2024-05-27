@@ -14,7 +14,6 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateApTransHeaderAutoDTO extends ApTransHeaderDTO{
-    private Long id;
     private Boolean isEmployee;
     private VendorDTO vendorDTO;
     private Long vendorGroupId;
@@ -26,6 +25,7 @@ public class CreateApTransHeaderAutoDTO extends ApTransHeaderDTO{
     private String description;
     private Long documentTypeId;
     private Long transactionTypeId;
+    private String currency;
     private Long moduleId;
     private Long funcType;
 }

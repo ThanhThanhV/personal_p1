@@ -486,7 +486,7 @@ public class ApTransHeaderApi {
         }
     }
 
-    @PostMapping("create-auto")
+    @PostMapping("create-ap-trans-header")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
