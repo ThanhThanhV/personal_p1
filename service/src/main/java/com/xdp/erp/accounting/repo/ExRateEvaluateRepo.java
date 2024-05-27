@@ -89,9 +89,9 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
             @Param("sobId") Long sobId,
-            @Param("currencyIds") HashSet<Long> currencyIds,
-            @Param("accountsId") HashSet<Long> accountsId,
-            @Param("periodIds") HashSet<Long> periodIds,
+            @Param("currencyIds") Set<Long> currencyIds,
+            @Param("accountsId") Set<Long> accountsId,
+            @Param("periodIds") Set<Long> periodIds,
             @Param("periodId") Long periodId
     );
 
