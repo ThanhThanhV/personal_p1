@@ -476,12 +476,6 @@ public class AssetDeprHeaderService {
                 totalRemainAmount  = totalRemainAmount.add(item.getRemainAmount());
             }
 
-            System.out.println(totalDeprAmount);
-            System.out.println(totalQuantity);
-            System.out.println(totalCurrentValue);
-            System.out.println(totalAccumulatedDepr);
-            System.out.println(totalRemainAmount);
-
              Map<String,Object> total = new HashMap<>();
             total.put("totalDeprAmount",totalDeprAmount);
             total.put("totalQuantity",totalQuantity);
