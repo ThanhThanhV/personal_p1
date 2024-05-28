@@ -187,6 +187,19 @@ public class GlTransHeaderService {
         return result;
     }
 
+    public String checkCancel(Long cid, Long id) {
+        GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
+        if (canceled != null) {
+            throw new BusinessException(errorMessage("cannot_cancel"));
+        }
+
+        if (!listAdjustment.isEmpty()) {
+            throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
+        }
+        return "success";
+    }
+
     /**
      * update Account
      * cid : id of company update
@@ -201,7 +214,7 @@ public class GlTransHeaderService {
         obj = repo.save(obj);
 
         var cloneGlTransHeader = new GlTransHeader();
-        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id" , "postingType");
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType");
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
         cloneGlTransHeader.setCompanyId(cid);
@@ -231,7 +244,7 @@ public class GlTransHeaderService {
                 cloneItem.setGlTransHeaderId(glth.getId());
                 glTransDetailsRepo.save(cloneItem);
             }
-        } else if(postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
             for (var item : listItem) {
                 var cloneItem = new GlTransDetails();
                 MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");

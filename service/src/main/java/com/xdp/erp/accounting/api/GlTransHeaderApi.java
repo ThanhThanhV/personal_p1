@@ -458,6 +458,26 @@ public class GlTransHeaderApi {
         }
     }
 
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "exists by Sob"
+            , description = "exists by Sob"
+            , tags = {"TransactionItem"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/check-account-transaction")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "check account transaction"
