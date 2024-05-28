@@ -76,6 +76,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", i.partnerIssueId as partnerIssueId " +
             ", th.namePartner as namePartner " +
             ", th.address as address " +
+            ", th.cancelStatus as cancelStatus" +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
@@ -290,5 +291,17 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
     @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id  where gth.id =:id and cc.company_id=:cid ",nativeQuery = true)
     Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
+
+    GlTransHeader findByCompanyIdAndStatusAndCancelFromIdAndTransactionStageEquals(Long cid, Integer status, Long cancelFromId , Integer transactionStage);
+
+    @Query(value = "select g " +
+            "from GlTransHeader g " +
+            "where g.companyId = :cid and g.transactionStage != :transactionStage and g.status = :status and g.cancelFromId = :cancelFromId"
+            )
+    GlTransHeader getByCancelFromIdAndTransactionStage(@Param("cid") Long cid,
+                                              @Param("status") Integer status,
+                                              @Param("cancelFromId") Long cancelFromId,
+                                              @Param("transactionStage") Integer transactionStage);
+    List<GlTransHeader> findAllByCompanyIdAndStatusAndEditFromId(Long cid, Integer status, Long editFromId);
 
 }
