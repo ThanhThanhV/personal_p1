@@ -191,11 +191,15 @@ public class GlTransHeaderService {
         GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
         var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
         if (canceled != null) {
-            throw new BusinessException(errorMessage("cannot_cancel"));
+            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
         }
 
         if (!listAdjustment.isEmpty()) {
-            throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
+            for(var item : listAdjustment) {
+                if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                    throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
+                }
+            }
         }
         return "success";
     }
