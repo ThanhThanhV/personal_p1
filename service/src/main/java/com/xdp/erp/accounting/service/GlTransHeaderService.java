@@ -211,25 +211,41 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId) {
+    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
-//        obj.setCancelStatus(CANCELED);
-//        obj.setUpdateBy(uid);
-//        obj = repo.save(obj);
 
         var cloneGlTransHeader = new GlTransHeader();
-        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage");
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber");
+
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
         cloneGlTransHeader.setCompanyId(cid);
         cloneGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+//        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         cloneGlTransHeader.setCancelStatus(CANCEL);
         cloneGlTransHeader.setPostingType(postingType);
         cloneGlTransHeader.setCancelFromId(obj.getId());
         cloneGlTransHeader.setTransactionStage(stageId);
 
         var glth = repo.save(cloneGlTransHeader);
+
+        // create invoiceFormatLog and create printFormatLog
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
+        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(glth.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(glth.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        glth.setPrintFormatNumber(printFormatLog.getFormat());
+
+        repo.save(glth);
+
+        // end create invoiceFormatLog and create printFormatLog
 
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
         if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
@@ -1146,11 +1162,13 @@ public class GlTransHeaderService {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
                 if(transactionHeader.getCancelStatus().equals(CANCEL)){
-                    var th = repo.findByCompanyIdAndId(cid , transactionHeader.getEditFromId()).orElse(null);
+                    var th = repo.findByCompanyIdAndId(cid , transactionHeader.getCancelFromId()).orElse(null);
                     if(th != null){
                         th.setCancelStatus(CANCELED);
                         th.setUpdateBy(uid);
                         repo.save(th);
+                    } else {
+                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
                     }
                 }
 
