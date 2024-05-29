@@ -581,7 +581,7 @@ public class ApTransHeaderService {
                              * Update GlItem description
                              */
                             glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
-                                    cid, arTransDetails.getId(), Constants.ENTITY_ACTIVE
+                                    cid, apTransDetailsOther.getId(), Constants.ENTITY_ACTIVE
                             ).orElse(null);
                             if (glTransDetails != null) {
                                 glTransDetails.setDescription(item.getDescription());
