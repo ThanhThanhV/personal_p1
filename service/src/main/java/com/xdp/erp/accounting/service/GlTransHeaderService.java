@@ -217,8 +217,28 @@ public class GlTransHeaderService {
 //        obj.setUpdateBy(uid);
 //        obj = repo.save(obj);
 
+        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            glTransHeader = repo.save(glTransHeader);
+        }
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+        }
+
         var cloneGlTransHeader = new GlTransHeader();
-        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage");
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber");
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, cloneGlTransHeader.getId(), cloneGlTransHeader.getInvoiceFormatId());
+
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
         cloneGlTransHeader.setCompanyId(cid);
