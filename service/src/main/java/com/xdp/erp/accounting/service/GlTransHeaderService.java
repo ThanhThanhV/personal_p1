@@ -539,19 +539,12 @@ public class GlTransHeaderService {
         var result = obj.toExtendGlTransHeaderDTO();
 
 
+        if (obj.getCancelFromId() != null) {
+            repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).ifPresent(cancelFrom -> result.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber()));
+        }
+
         if (obj.getEditFromId() != null) {
-
-            GlTransHeader editFrom = repo.findByCompanyIdAndId(cid, obj.getEditFromId()).orElse(null);
-
-            GlTransHeader cancelFrom = repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).orElse(null);
-
-            if (editFrom != null) {
-                result.setEditFromDocumentNumber(editFrom.getDocumentNumber());
-            }
-
-            if(cancelFrom != null) {
-                result.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber());
-            }
+            repo.findByCompanyIdAndId(cid, obj.getEditFromId()).ifPresent(editFrom -> result.setEditFromDocumentNumber(editFrom.getDocumentNumber()));
         }
 
         var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElse(new Invoice());
