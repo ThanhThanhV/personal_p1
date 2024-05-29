@@ -543,8 +543,14 @@ public class GlTransHeaderService {
 
             GlTransHeader editFrom = repo.findByCompanyIdAndId(cid, obj.getEditFromId()).orElse(null);
 
+            GlTransHeader cancelFrom = repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).orElse(null);
+
             if (editFrom != null) {
                 result.setEditFromDocumentNumber(editFrom.getDocumentNumber());
+            }
+
+            if(cancelFrom != null) {
+                result.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber());
             }
         }
 

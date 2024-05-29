@@ -14,5 +14,7 @@ public class ExtendGlTransHeaderDTO extends GlTransHeaderDTO {
 
     private String editFromDocumentNumber;
 
+    private String cancelFromDocumentNumber;
+
 }
 
