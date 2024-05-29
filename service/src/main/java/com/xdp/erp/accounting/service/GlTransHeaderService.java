@@ -242,6 +242,7 @@ public class GlTransHeaderService {
         var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
 
         glth.setPrintFormatNumber(printFormatLog.getFormat());
+        glth.setFuncId(glth.getId());
 
         repo.save(glth);
 
@@ -282,7 +283,10 @@ public class GlTransHeaderService {
         cloneItem.setCreateBy(uid);
         cloneItem.setStatus(Constants.ENTITY_ACTIVE);
         cloneItem.setGlTransHeaderId(glth.getId());
-        glTransDetailsRepo.save(cloneItem);
+
+        var item = glTransDetailsRepo.save(cloneItem);
+        item.setReferenceItemId(item.getId());
+        glTransDetailsRepo.save(item);
     }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
