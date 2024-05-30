@@ -242,6 +242,26 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/cancel")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Update TransactionHeader by Id "
+            , description = "Update single Transaction, path param is TransactionId"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity cancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id
+            , @RequestParam(value = "postingTypeId") Integer postingTypeId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Transaction by Id "
@@ -433,6 +453,26 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "sobId") Long sobId) {
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "exists by Sob"
+            , description = "exists by Sob"
+            , tags = {"TransactionItem"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
