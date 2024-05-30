@@ -237,7 +237,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("companyId") Long cid
             , @Param("documentNumber") String documentNumber
             , @Param("vendorId") Long vendorId
-            , @Param("periodId ") Long periodId
+            , @Param("periodId") Long periodId
     );
 
     @Query(value = "select ath " +
