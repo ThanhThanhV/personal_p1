@@ -149,7 +149,5 @@ public class AssetTransferService {
         return repo.list(cid);
     }
 
-    public Object changeStage(Long cid, String uid, ApproveRequest request) {
-        return null;
-    }
+
 }

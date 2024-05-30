@@ -154,24 +154,7 @@ public class AssetTransferApi {
         }
     }
 
-    @PostMapping("{/change-stage}")
-    @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "Change Stage "
-            , description = "Change Stage"
-            , tags = { "Change Stage" }
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity approve(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody ApproveRequest request) {
-        try {
-            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+
 
 
 }
