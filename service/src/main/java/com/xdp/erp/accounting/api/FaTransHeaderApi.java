@@ -70,27 +70,46 @@ public class FaTransHeaderApi {
         }
     }
 
-//    @PostMapping("/cancel")
-//    @ActionMapping(action = Permission.CANCEL)
-//    @Operation(summary = "Cancel FaTransHeader by Id"
-//            , description = "Cancel FaTransHeader by Id"
-//            , tags = {"GlTransHeader"}
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity cancel(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestParam(value = "id") Long id
-//            , @RequestParam(value = "postingTypeId") Integer postingTypeId
-//            , @RequestParam(value = "stageId") Integer stageId
-//            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("/cancel")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Cancel FaTransHeader by Id"
+            , description = "Cancel FaTransHeader by Id"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity cancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id
+            , @RequestParam(value = "postingTypeId") Integer postingTypeId
+            , @RequestParam(value = "stageId") Integer stageId
+            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check cancel"
+            , description = "check cancel"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
     @GetMapping("/list")
     @ActionMapping(action = Permission.VIEW)

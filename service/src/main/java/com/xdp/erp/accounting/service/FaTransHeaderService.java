@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ExtendFaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaDocumentDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
@@ -41,6 +42,10 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 @Transactional
 @Log4j2
 public class FaTransHeaderService {
+
+    public static final Integer CANCELED = 2;
+    public static final Integer CANCEL = 1;
+
 
     private final FaTransHeaderRepo repo;
 
@@ -467,9 +472,17 @@ public class FaTransHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public FaTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+    public ExtendFaTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new FaTransHeader());
-        return obj.toDTO();
+        var extendFaTransHeaderDTO = new ExtendFaTransHeaderDTO();
+        MapperUtils.copyWithoutAudit(obj.toDTO(), extendFaTransHeaderDTO);
+
+        if (obj.getCancelFromId() != null) {
+            repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).ifPresent(cancelFrom -> extendFaTransHeaderDTO.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber()));
+        }
+
+        return extendFaTransHeaderDTO;
     }
 
     public List<Map<String, Object>> list(Long cid, String uid) {
@@ -1001,10 +1014,38 @@ public class FaTransHeaderService {
 
             // xử lý duyệt
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                // ----------- duyệt chứng từ hủy
+                if(faTransHeader.getCancelStatus() != null && faTransHeader.getCancelStatus().equals(CANCEL)){
+                    var faTransHeaderFrom = repo.findByCompanyIdAndId(cid, faTransHeader.getCancelFromId()).orElse(null);
+
+                    if(faTransHeaderFrom != null){
+                        var items = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeaderFrom.getId(), Constants.ENTITY_ACTIVE);
+                        var sum = BigDecimal.ZERO;
+                        for(var item : items){
+                            if(item.getIsAuto()){
+                                sum = sum.add(item.getLocalAmount());
+                            }
+                        }
+                        var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
+                        if(assetAccounting != null){
+                            assetAccounting.setCurrentValue(assetAccounting.getCurrentValue().add(sum));
+                            assetAccountingRepo.save(assetAccounting);
+                        }
+                        faTransHeaderFrom.setCancelStatus(CANCELED);
+                        faTransHeaderFrom.setUpdateBy(uid);
+                        repo.save(faTransHeaderFrom);
+                    } else {
+                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                    }
+
+
+                }
+
+                // ----------- end
 
                 AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
                 if (!assetAccounting.isNew()) {
-                    if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
+                    if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v()) && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
                         throw new BusinessException("trans-header-start-depr-date-is-not-match");
                     }
                 }
@@ -1536,6 +1577,112 @@ public class FaTransHeaderService {
         if (request.getFiscalYear() == null) throw new BusinessException("fiscal_year_is_null");
         if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
     }
+
+    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
+        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+
+        var cloneFaTransHeader = new FaTransHeader();
+        MapperUtils.copy(obj, cloneFaTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber");
+
+        cloneFaTransHeader.setCreateBy(uid);
+        cloneFaTransHeader.setUpdateBy(uid);
+        cloneFaTransHeader.setCompanyId(cid);
+        cloneFaTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+//        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        cloneFaTransHeader.setCancelStatus(CANCEL);
+        cloneFaTransHeader.setPostingType(postingType);
+        cloneFaTransHeader.setCancelFromId(obj.getId());
+        cloneFaTransHeader.setTransactionStage(stageId);
+
+        var fath = repo.save(cloneFaTransHeader);
+
+        // create invoiceFormatLog and create printFormatLog
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, fath.getDocumentTypeId());
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(fath.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(fath.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        fath.setPrintFormatNumber(printFormatLog.getFormat());
+//        fath.setFuncId(fath.getId());
+
+        repo.save(fath);
+
+        // end create invoiceFormatLog and create printFormatLog
+
+        var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+            for (var item : listItem) {
+                var cloneItem = new FaTransDetails();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                moneyIsland(cid, uid, fath, cloneItem);
+            }
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+            for (var item : listItem) {
+                var cloneItem = new FaTransDetails();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                } else if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                }
+
+                moneyIsland(cid, uid, fath, cloneItem);
+            }
+        }
+        return "cancel-success";
+    }
+
+    private void moneyIsland(Long cid, String uid, FaTransHeader glth, FaTransDetails cloneItem) {
+        if (cloneItem.getLocalAmount() != null) {
+            cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+        }
+        if (cloneItem.getTransactionAmount() != null) {
+            cloneItem.setTransactionAmount(cloneItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+        }
+        cloneItem.setCompanyId(cid);
+        cloneItem.setUpdateBy(uid);
+        cloneItem.setCreateBy(uid);
+        cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+        cloneItem.setFaTransHeaderId(glth.getId());
+
+        faTransDetailsRepo.save(cloneItem);
+//        item.setReferenceItemId(item.getId());
+//        faTransDetailsRepo.save(item);
+    }
+
+    public String checkCancel(Long cid, Long id) {
+        FaTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+        } else {
+            FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+
+            List<FaTransHeader> list = repo.findByCompanyIdAndAssetIdAndStatus(cid, obj.getAssetId(), Constants.ENTITY_ACTIVE);
+            if(!list.isEmpty()){
+                for(var fa : list){
+                    if(Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())){
+                        throw new BusinessException(errorMessage("Đã có bản ghi của assetId đang chờ duyệt hoặc nháp"));
+                    }
+                }
+            }
+
+            if(obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())){
+                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new EntityNotFoundException(AssetAccounting.class, obj.getAssetId()));
+                if(assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())){
+                    throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
+                }
+            }
+        }
+
+        return "success";
+    }
+
 }
 
 
