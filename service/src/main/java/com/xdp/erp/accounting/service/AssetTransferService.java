@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.model.AssetTransfer;
 import com.xdp.erp.accounting.repo.AssetTransferRepo;
 //import com.xdp.erp.md.share.dto.AssetMassChangeDTO;
 //import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
+import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.md.share.dto.InvoiceFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -67,6 +68,7 @@ public class AssetTransferService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
+
         var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
         if (document != null) {
             var invoiceFormatLog = new InvoiceFormatLogDTO();
@@ -147,4 +149,7 @@ public class AssetTransferService {
         return repo.list(cid);
     }
 
+    public Object changeStage(Long cid, String uid, ApproveRequest request) {
+        return null;
+    }
 }
