@@ -1148,9 +1148,6 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) throws ParseException {
 
-        if (request.getTransactionHeaderStage() == null) {
-            throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
-        }
         try {
             erpMdModuleService.getSalePersonByUid(cid, uid);
         } catch (Exception e) {
@@ -1164,7 +1161,7 @@ public class GlTransHeaderService {
         if (!request.getTransactionHeaderStage().equals(transactionHeader.getTransactionStage())) {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-                if(transactionHeader.getCancelStatus().equals(CANCEL)){
+                if(transactionHeader.getCancelStatus() != null && transactionHeader.getCancelStatus().equals(CANCEL)){
                     var th = repo.findByCompanyIdAndId(cid , transactionHeader.getCancelFromId()).orElse(null);
                     if(th != null){
                         th.setCancelStatus(CANCELED);
