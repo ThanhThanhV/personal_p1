@@ -1498,16 +1498,17 @@ public class FaTransHeaderService {
         requestAsset.put("sobId", request.getSobId());
         List<Long> assetIds = new ArrayList<>();
         Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
-        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14,16), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         List<Long> listAssetStatus3 = new ArrayList<>();
         Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
             if (a.getAssetStatus().equals(3)) listAssetStatus3.add(a.getAssetId());
         }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
         Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
-        List<Map<String, Object>> listResult = new LinkedList<>();
+        List<Map<String, Object>> listResult = new ArrayList<>();
         AtomicReference<BigDecimal> totalCurrentValue = new AtomicReference<>(BigDecimal.ZERO);
         AtomicReference<BigDecimal> totalDeprWhenRecude = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalDepreciationLevel = new AtomicReference<>(BigDecimal.ZERO);
         mapFaIncrease.forEach((k, listIncrease) -> {
             List<Map<String, Object>> listFaReduce = mapFaReduce.get(k);
             if(listFaReduce == null) listFaReduce = new LinkedList<>();
@@ -1517,9 +1518,9 @@ public class FaTransHeaderService {
                 AssetDTO assetDTO = mapAssetDto.get(assetId);
                 AssetAccounting assetAccounting = mapAccounting.get(assetId);
                 Map<String, Object> mapResult = new LinkedHashMap<>();
+                mapResult.put("printFormatNumber", faIncrease.get("printFormatNumber"));
+                mapResult.put("docDate", faIncrease.get("docDate"));
                 if (assetDTO != null && assetAccounting != null) {
-                    mapResult.put("printFormatNumber", faIncrease.get("printFormatNumber"));
-                    mapResult.put("docDate", faIncrease.get("docDate"));
                     mapResult.put("assetName", assetDTO.getAssetName());
                     mapResult.put("countryName", assetDTO.getCountryName());
                     mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
@@ -1535,6 +1536,7 @@ public class FaTransHeaderService {
                     percentFormat.setMinimumFractionDigits(2);
                     mapResult.put("annualDepreciationRate", percentFormat.format(annualDepreciationRate));
                     mapResult.put("depreciationLevel", annualDepreciationRate.multiply(assetAccounting.getCurrentValue()));
+                    totalDepreciationLevel.set(totalDepreciationLevel.get().add(annualDepreciationRate.multiply(assetAccounting.getCurrentValue())));
                 }
                 if(!listFaReduce.isEmpty()){
                     Map<String,Object> faReduce = listFaReduce.get(0);
@@ -1568,6 +1570,8 @@ public class FaTransHeaderService {
         mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
         mapTotal.put("currentValue",totalCurrentValue.get());
         mapTotal.put("deprWhenRecude",totalDeprWhenRecude.get());
+        mapTotal.put("depreciationLevel",totalDepreciationLevel.get());
+
         listResult.add(mapTotal);
         return listResult;
     }

@@ -64,6 +64,7 @@ subprojects {
             dependency "com.xdp.erp:gl-share:${erpGlShareVersion}"
             dependency "com.xdp.erp:inv-share:${erpInvShareVersion}"
             dependency "com.esotericsoftware:kryo:${kryoVersion}"
+            dependency "com.xdp:ns-document:${docVersion}"
 
             dependency "commons-lang:commons-lang:${commonsLangVersion}"
             dependency "commons-validator:commons-validator:${commonsValidatorVersion}"
