@@ -516,7 +516,7 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
-    @GetMapping("/print-debit/{id}")
+//    @GetMapping("/print-debit/{id}")
 
     @PostMapping("/gl-general-ledger/export-pdf")
     @ActionMapping(action = Permission.VIEW)
@@ -534,7 +534,7 @@ public class GlTransHeaderApi {
         }
     }
 
-    @GetMapping("/print-debit-credit/{id}")
+    @GetMapping("/print-credit/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Print-debit"
             , description = "Print-debit"
@@ -542,7 +542,7 @@ public class GlTransHeaderApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity PrintDebit(
+    protected ResponseEntity PrintCredit(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @PathVariable("id") Long id
@@ -554,7 +554,7 @@ public class GlTransHeaderApi {
         }
     }
 
-    @GetMapping("/print-credit/{id}")
+    @GetMapping("/print-debit/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Print-debit"
             , description = "Print-debit"
@@ -562,7 +562,7 @@ public class GlTransHeaderApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity PrintCredit(
+    protected ResponseEntity PrintDebit(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @PathVariable("id") Long id

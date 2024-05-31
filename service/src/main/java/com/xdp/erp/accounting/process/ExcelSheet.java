@@ -20,6 +20,6 @@ public class ExcelSheet {
     private List<ExcelHeader> headers;
     private List<ExcelRow> body;
     private Map<String, Object> props = new ConcurrentHashMap<>();
-    private Boolean autoGenerate = true;
+    //private Boolean autoGenerate = true;
     private Map<String,Object> style;
 }
