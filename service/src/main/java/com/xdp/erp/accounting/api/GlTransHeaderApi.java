@@ -254,9 +254,11 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "id") Long id
-            , @RequestParam(value = "postingTypeId") Integer postingTypeId) {
+            , @RequestParam(value = "postingTypeId") Integer postingTypeId
+            , @RequestParam(value = "stageId") Integer stageId
+            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
         try {
-            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId));
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

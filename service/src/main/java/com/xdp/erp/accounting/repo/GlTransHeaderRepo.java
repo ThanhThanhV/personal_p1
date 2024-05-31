@@ -53,6 +53,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.salePersonId as salePersonId " +
             ", th.editFromId as editFromId " +
             ", thp.documentNumber as editfromDocNumber " +
+            ", thc.documentNumber as cancelFromDocNumber" +
             ", th.sobId as sobId " +
             ", th.documentTypeId as documentTypeId " +
             ", th.referenceDocument as referenceDocument " +
@@ -82,6 +83,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " from GlTransHeader th " +
             " left join Invoice i on i.transHeaderId = th.id and i.status = 1 " +
             " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
+            " left join GlTransHeader thc on thc.id = th.cancelFromId and thc.status = 1" +
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
@@ -94,7 +96,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
-            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId "
+            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber "
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long cid

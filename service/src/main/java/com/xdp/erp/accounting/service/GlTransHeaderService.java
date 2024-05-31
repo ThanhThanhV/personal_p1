@@ -191,11 +191,15 @@ public class GlTransHeaderService {
         GlTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
         var listAdjustment = repo.findAllByCompanyIdAndStatusAndEditFromId(cid, Constants.ENTITY_ACTIVE, id);
         if (canceled != null) {
-            throw new BusinessException(errorMessage("cannot_cancel"));
+            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
         }
 
         if (!listAdjustment.isEmpty()) {
-            throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
+            for(var item : listAdjustment) {
+                if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                    throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
+                }
+            }
         }
         return "success";
     }
@@ -207,42 +211,49 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public String cancel(Long cid, String uid, Long id, Integer postingType) {
+    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
-        obj.setCancelStatus(CANCELED);
-        obj.setUpdateBy(uid);
-        obj = repo.save(obj);
 
         var cloneGlTransHeader = new GlTransHeader();
-        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType");
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber");
+
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
         cloneGlTransHeader.setCompanyId(cid);
         cloneGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+//        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         cloneGlTransHeader.setCancelStatus(CANCEL);
         cloneGlTransHeader.setPostingType(postingType);
         cloneGlTransHeader.setCancelFromId(obj.getId());
+        cloneGlTransHeader.setTransactionStage(stageId);
 
         var glth = repo.save(cloneGlTransHeader);
+
+        // create invoiceFormatLog and create printFormatLog
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
+        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(glth.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(glth.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        glth.setPrintFormatNumber(printFormatLog.getFormat());
+        glth.setFuncId(glth.getId());
+
+        repo.save(glth);
+
+        // end create invoiceFormatLog and create printFormatLog
 
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
         if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
             for (var item : listItem) {
                 var cloneItem = new GlTransDetails();
                 MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
-                if (cloneItem.getLocalAmount() != null) {
-                    cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-                if (cloneItem.getTransactionAmount() != null) {
-                    cloneItem.setTransactionAmount(cloneItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-                }
-                cloneItem.setCompanyId(cid);
-                cloneItem.setUpdateBy(uid);
-                cloneItem.setCreateBy(uid);
-                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
-                cloneItem.setGlTransHeaderId(glth.getId());
-                glTransDetailsRepo.save(cloneItem);
+                moneyIsland(cid, uid, glth, cloneItem);
             }
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
             for (var item : listItem) {
@@ -253,15 +264,29 @@ public class GlTransHeaderService {
                 } else if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                     cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                 }
-                cloneItem.setCompanyId(cid);
-                cloneItem.setUpdateBy(uid);
-                cloneItem.setCreateBy(uid);
-                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
-                cloneItem.setGlTransHeaderId(glth.getId());
-                glTransDetailsRepo.save(cloneItem);
+
+                moneyIsland(cid, uid, glth, cloneItem);
             }
         }
         return "cancel-success";
+    }
+
+    private void moneyIsland(Long cid, String uid, GlTransHeader glth, GlTransDetails cloneItem) {
+        if (cloneItem.getLocalAmount() != null) {
+            cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+        }
+        if (cloneItem.getTransactionAmount() != null) {
+            cloneItem.setTransactionAmount(cloneItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+        }
+        cloneItem.setCompanyId(cid);
+        cloneItem.setUpdateBy(uid);
+        cloneItem.setCreateBy(uid);
+        cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+        cloneItem.setGlTransHeaderId(glth.getId());
+
+        var item = glTransDetailsRepo.save(cloneItem);
+        item.setReferenceItemId(item.getId());
+        glTransDetailsRepo.save(item);
     }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
@@ -514,13 +539,12 @@ public class GlTransHeaderService {
         var result = obj.toExtendGlTransHeaderDTO();
 
 
+        if (obj.getCancelFromId() != null) {
+            repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).ifPresent(cancelFrom -> result.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber()));
+        }
+
         if (obj.getEditFromId() != null) {
-
-            GlTransHeader editFrom = repo.findByCompanyIdAndId(cid, obj.getEditFromId()).orElse(null);
-
-            if (editFrom != null) {
-                result.setEditFromDocumentNumber(editFrom.getDocumentNumber());
-            }
+            repo.findByCompanyIdAndId(cid, obj.getEditFromId()).ifPresent(editFrom -> result.setEditFromDocumentNumber(editFrom.getDocumentNumber()));
         }
 
         var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElse(new Invoice());
@@ -1124,9 +1148,6 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) throws ParseException {
 
-        if (request.getTransactionHeaderStage() == null) {
-            throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
-        }
         try {
             erpMdModuleService.getSalePersonByUid(cid, uid);
         } catch (Exception e) {
@@ -1137,9 +1158,19 @@ public class GlTransHeaderService {
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new GlTransHeader());
 
-        if (request.getTransactionHeaderStage() != transactionHeader.getTransactionStage()) {
+        if (!request.getTransactionHeaderStage().equals(transactionHeader.getTransactionStage())) {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                if(transactionHeader.getCancelStatus() != null && transactionHeader.getCancelStatus().equals(CANCEL)){
+                    var th = repo.findByCompanyIdAndId(cid , transactionHeader.getCancelFromId()).orElse(null);
+                    if(th != null){
+                        th.setCancelStatus(CANCELED);
+                        th.setUpdateBy(uid);
+                        repo.save(th);
+                    } else {
+                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                    }
+                }
 
                 transactionHeader.setApprovedBy(uid);
                 transactionHeader.setApprovedDate(new Date());

@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
@@ -79,6 +80,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Integer cancelStatus;
     @Column
+    private Long cancelFromId;
+    @Column
     private Date startDeprDate;
     @Column
     private Boolean positive;
@@ -113,6 +116,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .startDeprDate(request.getStartDeprDate())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
                 .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
                 .build();
 
     }
@@ -154,6 +158,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .startDeprDate(request.getStartDeprDate())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
                 .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 
@@ -196,8 +201,10 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
                 .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
+
 }
 
 

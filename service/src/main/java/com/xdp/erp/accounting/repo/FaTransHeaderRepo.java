@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.camunda.feel.syntaxtree.In;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -92,6 +93,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.description as description  " +
             ", ath.documentNumber as documentNumber  " +
             ", ath.referenceDocument as referenceDocument  " +
+            ", athc.documentNumber as cancelFromDocNumber" +
             ", ath.postingType as postingType  " +
             ", ath.editFromId as editFromId  " +
             ", ath.docDate as docDate  " +
@@ -112,6 +114,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", adh.id as assetDeprHeaderId  " +
             " from FaTransHeader ath " +
             " left join AssetDeprHeader adh on ath.documentNumber = adh.documentNumber and ath.funcType = :toolAllocationFuncType " +
+            " left join FaTransHeader athc on athc.id = ath.cancelFromId and athc.status = 1" +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
@@ -217,4 +220,13 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                                                                 @Param("assetIds") List<Long> assetIds,
                                                                 @Param("funcType") List<Integer> funcType,
                                                                 @Param("transactionStage") Integer transactionStage);
+
+    @Query(value = "select f " +
+            "from FaTransHeader f " +
+            "where f.companyId = :cid and f.transactionStage != :transactionStage and f.status = :status and f.cancelFromId = :cancelFromId"
+    )
+    FaTransHeader getByCancelFromIdAndTransactionStage(@Param("cid") Long cid,
+                                                       @Param("status") Integer status,
+                                                       @Param("cancelFromId") Long cancelFromId,
+                                                       @Param("transactionStage") Integer transactionStage);
 }
