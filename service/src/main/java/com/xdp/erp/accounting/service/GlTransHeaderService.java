@@ -1,28 +1,41 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.ExcelCommon;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.EntityCloneUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.text.ParseException;
@@ -1601,7 +1614,7 @@ public class GlTransHeaderService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    public Object GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
+    public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
         if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
         if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
         if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
@@ -1627,12 +1640,13 @@ public class GlTransHeaderService {
         Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
-        List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listReferTransactionItemIdCoElement);
+        List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
         Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
         BigDecimal totalCredit = BigDecimal.ZERO;
+        Integer count = 1;
         for (GlTransHeader glTransHeader : listGlTransHeader) {
             List<DetailAccountDTO> listDetailAccountDTO = mapOffSetting.get(glTransHeader.getId());
             if (listDetailAccountDTO != null) {
@@ -1649,6 +1663,7 @@ public class GlTransHeaderService {
                         }
                     }
                     Map<String, Object> mapDetail = new LinkedHashMap<>();
+                    mapDetail.put("ledgerRecorded", "x");
                     mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
                     mapDetail.put("documentDate", detailAccountDTO.getDocDate());
                     if (detailAccountDTO.getDocTypeId() != null)
@@ -1673,6 +1688,7 @@ public class GlTransHeaderService {
                     mapDetailDebit.put("amountOwned", null);
                     CoElement coElement = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     mapDetailDebit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
+                    mapDetailDebit.put("count", count++);
                     listResult.add(mapDetailDebit);
                     totalDebit = totalDebit.add(amount);
                     //tao ban ghi credit
@@ -1685,6 +1701,7 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);
                     mapDetailCredit.put("amountOwed", null);
                     mapDetailCredit.put("amountOwned", amount);
+                    mapDetailCredit.put("count", count++);
                     coElement = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
                     mapDetailCredit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
                     listResult.add(mapDetailCredit);
@@ -1696,9 +1713,74 @@ public class GlTransHeaderService {
         mapTotal.put("documentType", ConstantsAccounting.getLocalisedText("total"));
         mapTotal.put("amountOwed", totalDebit);
         mapTotal.put("amountOwned", totalCredit);
+        mapTotal.put("description", ConstantsAccounting.getLocalisedText("total"));
         listResult.add(mapTotal);
         return listResult;
     }
+
+    public ResponseEntity GLGeneralLedgerExportPdf(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
+        ExcelHeader cellDocument = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
+        cellDocument.setChildren(List.of(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft),
+                new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft)));
+        listHeader.add(cellDocument);
+        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("ledgerRecorded", ConstantsAccounting.getLocalisedText("ledger-recorded"),styleAlignCenter));
+        listHeader.add(new ExcelHeader("count", ConstantsAccounting.getLocalisedText("count-row"),styleAlignCenter));
+        listHeader.add(new ExcelHeader("account", ConstantsAccounting.getLocalisedText("account"),styleAlignLeft));
+        ExcelHeader cellAmount = new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount"));
+        cellAmount.setChildren(List.of(new ExcelHeader("amountOwed", ConstantsAccounting.getLocalisedText("amount-owed"), "number"),
+                new ExcelHeader("amountOwned", ConstantsAccounting.getLocalisedText("amount-owned"), "number")));
+        listHeader.add(cellAmount);
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        //processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", "example.pdf");
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
 
     private String getNameManagementEntity(CoElement coElement, Map<Long, String> mapIdName) {
         if (coElement == null) return "";

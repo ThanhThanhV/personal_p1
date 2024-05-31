@@ -17,7 +17,7 @@ public class ExcelSheet {
 
     private String code;
     private String name;
-    private List<ExcelCell> headers;
+    private List<ExcelHeader> headers;
     private List<ExcelRow> body;
     private Map<String, Object> props = new ConcurrentHashMap<>();
     private Boolean autoGenerate = true;
