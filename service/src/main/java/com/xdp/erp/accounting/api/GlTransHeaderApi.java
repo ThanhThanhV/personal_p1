@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
@@ -259,6 +261,7 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
         try {
             return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
+            //return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id, postingTypeId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -506,28 +509,26 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody GLGeneralLedgerReq req
-            ) {
+    ) {
         try {
             return ResponseUtils.handlerSuccess(service.GLGeneralLedger(cid, uid, req));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
-    @GetMapping("/print-debit/{id}")
+//    @GetMapping("/print-debit/{id}")
+
+    @PostMapping("/gl-general-ledger/export-pdf")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "Print-debit"
-            , description = "Print-debit"
-            , tags = {"Print-debit"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity PrintDebit(
+    protected ResponseEntity GLGeneralLedgerExportPdf(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @PathVariable("id") Long id
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "acttachment") String acttachment
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
+            GLGeneralLedgerReq req = MapUtils.convertMapToClass(acttachment, GLGeneralLedgerReq.class);
+            return service.GLGeneralLedgerExportPdf(cid, uid, req,file);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -542,6 +543,26 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity PrintCredit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/print-debit/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print-debit"
+            , description = "Print-debit"
+            , tags = {"Print-debit"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity PrintDebit(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @PathVariable("id") Long id

@@ -7,28 +7,42 @@ import com.xdp.lib.utils.MapUtils;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class ExcelProcessor {
+public class ExcelAccountingProcessor {
     public final static Integer DEFAULT_ROOT_COLUMN = 0;
 
     public final static String DECIMAL_WITH_GROUP_SEPARATOR = "#,##0.00";
     public final static String DECIMAL_WITH_GROUP_SEPARATOR_2 = "_-* #,##0.00_-;-* #,##0.00_-;_-* \"-\"??_-;_-@_-";
+    private final static String DATE_FORMAT = "dd/MM/yyyy";
     public final static String ROWCOUNT = "rowCount";
 
-    public void createTemplate(InputStream tempFile, List<ExcelSheet> excelSheets, OutputStream outputStream) throws Exception {
-        createTemplate(tempFile, outputStream, excelSheets, null);
+    public void createTemplateToPdf(InputStream tempFile, List<ExcelSheet> excelSheets, OutputStream outputStream) throws Exception {
+        Workbook workbook = createWorkbook(tempFile, excelSheets, null);
+        if (workbook != null) {
+            PdfSaveOptions saveOptions = new PdfSaveOptions();
+            saveOptions.setAllColumnsInOnePagePerSheet(true);
+            workbook.save(outputStream, saveOptions);
+            workbook.dispose();
+        }
+
     }
 
-    public void createTemplate(List<ExcelSheet> excelSheets, OutputStream outputStream) throws Exception {
-        createTemplate(null, outputStream, excelSheets, null);
+    public void createTemplate(InputStream tempFile, List<ExcelSheet> excelSheets, OutputStream outputStream, Integer saveFormat) throws Exception {
+        Workbook workbook = createWorkbook(tempFile, excelSheets, null);
+        if (workbook != null) {
+            workbook.save(outputStream, saveFormat != null ? saveFormat : SaveFormat.XLSX);
+            workbook.dispose();
+        }
     }
 
-    public void createTemplate(InputStream tempFile, OutputStream outputStream, List<ExcelSheet> excelSheets, Style defaultCellStyle) throws Exception {
+    protected Workbook createWorkbook(InputStream tempFile, List<ExcelSheet> excelSheets, Style defaultCellStyle) throws Exception {
+        Workbook wb;
         try {
-            Workbook wb = null;
             if (tempFile != null) {
                 wb = new Workbook(tempFile);
             } else {
@@ -45,7 +59,6 @@ public class ExcelProcessor {
             wb.getSettings().setAutoCompressPictures(true);
             wb.getSettings().setNumberDecimalSeparator(',');
             wb.getSettings().setNumberGroupSeparator('.');
-            Map<String, String> sheets = new ConcurrentHashMap<>();
             for (ExcelSheet excelSheet : excelSheets) {
                 Worksheet sheet = wb.getWorksheets().get(excelSheet.getName());
                 if (sheet == null) {
@@ -58,10 +71,15 @@ public class ExcelProcessor {
                 }
                 processTable(excelSheet, sheet, defaultCellStyle);
                 sheet.autoFitRows();
+                sheet.autoFitColumns();
             }
+            wb.calculateFormula();
+            wb.getWorksheets().setActiveSheetIndex(0);
+            wb.getWorksheets().get(0).setActiveCell("A1");
         } catch (Exception ex) {
             throw new BusinessException("create-excel-error", ex);
         }
+        return wb;
     }
 
     protected void processTable(ExcelSheet excelSheet, Worksheet sheet, Style defaultCellStyle) {
@@ -97,13 +115,16 @@ public class ExcelProcessor {
             sheet.getCells().applyStyle(unlockStyle, unlockFlag);
             root = cells.get(root.getRow(), root.getColumn());
             Integer headerDepth = maxDeep(excelSheet.getHeaders());
-            List<ExcelCell> excelHeaders = new LinkedList<>();
+            List<ExcelHeader> excelHeaders = new LinkedList<>();
+            cells.insertRows(root.getRow() + 1, headerDepth - 1);
+            //root = cells.get(root.getRow()-headerDepth+1, root.getColumn());
             Cell header = createColumns(root, root, excelSheet.getHeaders(), cells, root.getStyle(), headerDepth, excelHeaders);
             //List<ExcelCell> excelHeaders = maxCols(excelSheet.getHeaders(), new ArrayList<>());
             if (excelHeaders != null && !excelHeaders.isEmpty()) {
                 Range headerRange = cells.createRange(root.getRow(), root.getColumn(), headerDepth, excelHeaders.size());
                 headerRange.setName(Constants.HEADER_KEY + "_" + sheet.getIndex());
-                Style style = defaultCellStyle;
+                Style style = new Style();
+                style.copy(defaultCellStyle);
                 StyleFlag styleFlag = new StyleFlag();
                 styleFlag.setBorders(true);
                 styleFlag.setFontBold(true);
@@ -116,15 +137,18 @@ public class ExcelProcessor {
             }
 
             Cell rootContent = cells.get(header.getRow() + headerDepth, rootColumnIndex);
-            Map<String, Object> result = createRows(rootContent, excelHeaders,excelSheet.getBody(), cells);
-            if (result != null && result.get(ROWCOUNT)!= null) {
+            List<ExcelRow> excelRows = excelSheet.getBody();
+            cells.insertRows(rootContent.getRow() + 1, excelRows.size());
+            //rootContent = cells.get(rootContent.getRow()-excelRows.size(), rootContent.getColumn());
+            Map<String, Object> result = createRows(rootContent, excelHeaders, excelSheet.getBody(), cells, defaultCellStyle);
+            if (result != null && result.get(ROWCOUNT) != null) {
                 Integer rowCount = (Integer) result.get(ROWCOUNT);
-                Range contentRange = cells.createRange(rootContent.getRow(),rootContent.getColumn(), rowCount,excelHeaders.size());
+                Range contentRange = cells.createRange(rootContent.getRow(), rootContent.getColumn(), rowCount, excelHeaders.size());
                 contentRange.setName(Constants.CONTENT_KEY + "_" + sheet.getIndex());
                 StyleFlag styleFlag = new StyleFlag();
                 styleFlag.setBorders(true);
-//                    styleFlag.setFont(true);
-//                    styleFlag.setFontSize(true);
+                styleFlag.setFont(true);
+                styleFlag.setFontSize(true);
                 contentRange.applyStyle(defaultCellStyle, styleFlag);
 //                if (excelSheet.getProps().containsKey(Constants.FREEZE_KEY)) {
 //                    String freeze = excelSheet.getProps().get(Constants.FREEZE_KEY).toString();
@@ -136,6 +160,18 @@ public class ExcelProcessor {
 //                        sheet.freezePanes(rootContent.getRow(), rootContent.getColumn() + 1, sheet.getCells().getMaxRow(), 0);
 //                    }
 //                }
+            }
+            if (excelSheet.getStyle() != null) {
+                Map<String, Object> styles = excelSheet.getStyle();
+                if (styles.get("paperSetup") != null && styles.get("paperSetup") instanceof Map) {
+                    Map<String, Object> paperSetup = (Map<String, Object>) styles.get("paperSetup");
+                    if (paperSetup.get("orientation") != null && paperSetup.get("orientation") instanceof Integer) {
+                        sheet.getPageSetup().setOrientation((Integer) paperSetup.get("orientation"));
+                    }
+                    if (paperSetup.get("paperSize") != null && paperSetup.get("paperSize") instanceof Integer) {
+                        sheet.getPageSetup().setPaperSize((int) paperSetup.get("paperSize"));
+                    }
+                }
             }
 //            if (excelSheet.getPassword() != null && !excelSheet.getPassword().isBlank()) {
 //                Protection protection = sheet.getProtection();
@@ -189,14 +225,15 @@ public class ExcelProcessor {
             do {
                 found = cells.find(regex, found, findOptions);
                 if (found != null) {
-//                    Matcher matcher = pattern.matcher(found.getValue().toString());
-//                    while (matcher.find()) {
-//                        String name = matcher.group(NAME_KEY);
-//                        if (!name.equalsIgnoreCase(Constants.DATA_KEY)) {
-//                            mergeData.put(found.getName(), name);
-//                        }
-//                    }
-                    found.setValue(null);
+                    Matcher matcher = pattern.matcher(found.getValue().toString());
+                    while (matcher.find()) {
+                        String name = matcher.group(NAME_KEY);
+                        if (!name.equalsIgnoreCase(Constants.DATA_KEY)) {
+                            String value = found.getValue().toString();
+                            value = value.replace("${" + name + "}", "");
+                            found.setValue(value);
+                        }
+                    }
                 }
             } while (found != null);
         } catch (Exception e) {
@@ -204,9 +241,9 @@ public class ExcelProcessor {
         }
     }
 
-    public int maxDeep(List<ExcelCell> cols) {
+    protected int maxDeep(List<ExcelHeader> cols) {
         Integer maxDepth = 0;
-        for (ExcelCell col : cols) {
+        for (ExcelHeader col : cols) {
             Integer depth = computeHeight(col);
             if (maxDepth < depth) {
                 maxDepth = depth;
@@ -215,10 +252,10 @@ public class ExcelProcessor {
         return maxDepth;
     }
 
-    public Integer computeHeight(ExcelCell header) {
+    protected Integer computeHeight(ExcelHeader header) {
         int levels = 0;
         if (header.getChildren() != null) {
-            for (ExcelCell child : header.getChildren()) {
+            for (ExcelHeader child : header.getChildren()) {
                 int childHeight = computeHeight(child);
                 if (child.getChildren() == null || child.getChildren().isEmpty()) {
                     childHeight = childHeight + 1;
@@ -232,7 +269,7 @@ public class ExcelProcessor {
     }
 
 
-    public Style getDefaultCellStyle() {
+    protected Style getDefaultCellStyle() {
         Style style = new Style();
         style.setHorizontalAlignment(TextAlignmentType.CENTER);
         style.setVerticalAlignment(TextAlignmentType.CENTER);
@@ -248,8 +285,8 @@ public class ExcelProcessor {
         return style;
     }
 
-    public Cell createColumns(Cell root, Cell currentCell, List<ExcelCell> cols, Cells cells, Style style, Integer max, List<ExcelCell> headerData) throws Exception {
-        for (ExcelCell col : cols) {
+    protected Cell createColumns(Cell root, Cell currentCell, List<ExcelHeader> cols, Cells cells, Style style, Integer max, List<ExcelHeader> headerData) throws Exception {
+        for (ExcelHeader col : cols) {
             Cell result = createColumn(root, currentCell, col, cells, style, max, headerData);
             if (result != null) {
                 currentCell = result;
@@ -258,19 +295,19 @@ public class ExcelProcessor {
         return currentCell;
     }
 
-    public Cell createColumn(Cell root, Cell currentCell, ExcelCell header, Cells cells, Style style, Integer max, List<ExcelCell> headerData) throws Exception {
+    protected Cell createColumn(Cell root, Cell currentCell, ExcelHeader header, Cells cells, Style style, Integer max, List<ExcelHeader> headerData) throws Exception {
         if (header.getName() != null && header.getCode() != null) {
             currentCell.setValue(header.getName());
+            StyleFlag styleColumnFlag = getStyleFlag();
+            Style styleColumn = null;
             if (header.getStyle() != null) {
-                Style customStyle = getCustomStyle(header.getStyle());
-                currentCell.setStyle(customStyle, getStyleFlag());
+                styleColumn = getCustomStyle(header.getStyle());
             } else {
-                StyleFlag styleColumnNameFlag = getStyleFlag();
-                styleColumnNameFlag.setWrapText(true);
-                style.setTextWrapped(true);
-                currentCell.setStyle(style, styleColumnNameFlag);
+                styleColumnFlag.setWrapText(true);
+                styleColumn = style;
+                styleColumn.setTextWrapped(true);
             }
-            currentCell.setStyle(style);
+            currentCell.setStyle(styleColumn, styleColumnFlag);
             if (header.getChildren() != null && !header.getChildren().isEmpty()) {
                 int childRowIndex = currentCell.getRow() + 1;
                 int childColIndex = currentCell.getColumn();
@@ -372,7 +409,7 @@ public class ExcelProcessor {
     }
 
 
-    public Map<String, Object> createRows(Cell root, List<ExcelCell> headers, List<ExcelRow> rows, Cells cells) throws Exception {
+    protected Map<String, Object> createRows(Cell root, List<ExcelHeader> headers, List<ExcelRow> rows, Cells cells, Style defaultStyle) throws Exception {
         Map<String, Object> mapData = new ConcurrentHashMap<>();
         Cell currentCell;
         Integer indexRow = 0;
@@ -385,13 +422,13 @@ public class ExcelProcessor {
             if (dataRow == null) dataRow = new ConcurrentHashMap<>();
             if (styleRow == null) styleRow = new ConcurrentHashMap<>();
             for (int columnIndex = 0; columnIndex < headers.size(); columnIndex++) {
-                ExcelCell header = headers.get(columnIndex);
+                ExcelHeader header = headers.get(columnIndex);
                 Object valueCell = dataRow.get(header.getCode());
                 Map<String, Object> styleCell = MapUtils.getMap(styleRow, header.getCode());
                 currentCell = cells.get(root.getRow() + indexRow, root.getColumn() + columnIndex);
-                mapData = createRow(currentCell, mapData, header, valueCell, styleCell, cells);
-                Integer mergeColumn = MapUtils.getInteger(mapData, "mergeColumn", 1);
-                columnIndex += mergeColumn - 1;
+                mapData = createRow(currentCell, mapData, header, valueCell, styleCell, cells, defaultStyle);
+//                Integer mergeColumn = MapUtils.getInteger(mapData, "mergeColumn", 1);
+//                columnIndex += mergeColumn - 1;
             }
             indexRow++;
         }
@@ -399,44 +436,54 @@ public class ExcelProcessor {
         return mapData;
     }
 
-    public Map<String, Object> createRow(Cell currentCell, Map<String, Object> mapData,
-                                         ExcelCell header, Object dataCell, Map<String, Object> mapStyle, Cells cells) throws Exception {
+    protected Map<String, Object> createRow(Cell currentCell, Map<String, Object> mapData,
+                                            ExcelHeader header, Object dataCell, Map<String, Object> mapStyle, Cells cells, Style defaultStyle) throws Exception {
         Map<String, Object> styleConfig = new ConcurrentHashMap<>();
+        Style styleCell = defaultStyle;
+        StyleFlag styleCellFlag = new StyleFlag();
         if (header.getStyle() != null && !header.getStyle().isEmpty()) {
             styleConfig = header.getStyle();
+            getStyle(styleConfig, styleCell, styleCellFlag);
         }
         mapData.put(Constants.ROW_KEY, currentCell.getName());
-        Style styleCell = currentCell.getStyle();
-        StyleFlag styleCellFlag = new StyleFlag();
+
         if (mapStyle != null && !mapStyle.isEmpty()) {
             getStyle(mapStyle, styleCell, styleCellFlag);
         }
         if (dataCell != null) {
-            try {
-                Double value = Double.valueOf(dataCell.toString());
-                currentCell.putValue(value);
-                styleCellFlag.setNumberFormat(true);
-            } catch (Exception ex) {
+            if (header.getTypeValue() != null && header.getTypeValue().equals("number")) {
+                try {
+                    BigDecimal value = new BigDecimal(dataCell.toString());
+                    currentCell.putValue(value);
+                    styleCell.setCustom(DECIMAL_WITH_GROUP_SEPARATOR_2);
+                    styleCellFlag.setNumberFormat(true);
+                } catch (Exception ex) {
+                    currentCell.putValue(dataCell);
+                }
+            } else {
+                if (dataCell instanceof Date) {
+                    styleCell.setCustom(DATE_FORMAT);
+                    styleCellFlag.setNumberFormat(true);
+                }
                 currentCell.putValue(dataCell);
             }
             styleCellFlag.setWrapText(true);
-            styleCellFlag.setHorizontalAlignment(true);
             styleCell.setTextWrapped(true);
-            styleCell.setHorizontalAlignment(TextAlignmentType.RIGHT);
 
             currentCell.setStyle(styleCell, styleCellFlag);
             Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
             cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
         }
         Integer mergeRow = MapUtils.getInteger(mapStyle, "mergeRow", 1);
-        Integer mergeColumn = MapUtils.getInteger(mapStyle, "mergeRow", 1);
+        Integer mergeColumn = MapUtils.getInteger(mapStyle, "mergeColumn", 1);
         if (mergeRow != 1 || mergeColumn != 1) {
             Range rangeMerge = cells.createRange(currentCell.getRow(), currentCell.getColumn(), mergeRow, mergeColumn);
             rangeMerge.merge();
             rangeMerge.setName("group_" + currentCell.getName());
+            styleCellFlag.setBorders(true);
             rangeMerge.applyStyle(styleCell, styleCellFlag);
         }
-        mapData.put("mergeColumn", mergeColumn);
+        //mapData.put("mergeColumn", mergeColumn);
         return mapData;
     }
 
@@ -464,6 +511,9 @@ public class ExcelProcessor {
                 }
                 styleFlag.setHorizontalAlignment(true);
                 style.setHorizontalAlignment(textAlignmentType);
+            } else {
+                styleFlag.setHorizontalAlignment(true);
+                style.setHorizontalAlignment(TextAlignmentType.RIGHT);
             }
             if (mapStyle.get(Constants.FONT_STYLE_KEY) != null) {
                 List<String> fontStyles = (List<String>) mapStyle.get(Constants.FONT_STYLE_KEY);
