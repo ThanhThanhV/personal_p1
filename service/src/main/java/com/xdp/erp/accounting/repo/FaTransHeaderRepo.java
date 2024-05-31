@@ -52,11 +52,12 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("status") Integer status
     );
 
-    @Query(value = "SELECT * FROM erp_accounting_service.fa_trans_header " +
-            "WHERE company_id = :companyId " +
-            "AND asset_id = :assetId " +
-            "AND func_type IN (:funcTypes) " +
-            "AND status = :status", nativeQuery = true)
+    @Query(value = "SELECT f FROM FaTransHeader f " +
+            "WHERE f.companyId = :companyId " +
+            "AND f.assetId = :assetId " +
+            "AND (f.funcType IN (:funcTypes) or -1 in (:funcTypes) )" +
+            "AND f.status = :status and f.transactionStage = 3 " +
+            "order by f.postingDate asc")
     List<FaTransHeader> findByCompanyIdAndAssetIdAndInFuncTypesAndStatus(
             @Param("companyId") Long companyId,
             @Param("assetId") Long assetId,

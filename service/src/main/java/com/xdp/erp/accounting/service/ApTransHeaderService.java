@@ -581,7 +581,7 @@ public class ApTransHeaderService {
                              * Update GlItem description
                              */
                             glTransDetails = glTransDetailsRepo.findByCompanyIdAndReferenceItemIdAndStatus(
-                                    cid, arTransDetails.getId(), Constants.ENTITY_ACTIVE
+                                    cid, apTransDetailsOther.getId(), Constants.ENTITY_ACTIVE
                             ).orElse(null);
                             if (glTransDetails != null) {
                                 glTransDetails.setDescription(item.getDescription());
@@ -2424,7 +2424,7 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
 
 
         Set<Long> referenceItemIds = new HashSet<>();
@@ -2541,6 +2541,7 @@ public class ApTransHeaderService {
                         resultLine.setVendorId(offSettingItemReportAp.getVendorId());
                         resultLine.setPostingDate(offSettingItemReportAp.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAp.getPrintFormatNumber());
+                        resultLine.setInvoiceNumber(offSettingItemReportAp.getInvoiceNumber());
 
                         Long debitAcct = offSettingItemReportAp.getDebitAcct();
                         Long creditAcct = offSettingItemReportAp.getCreditAcct();
@@ -3422,7 +3423,7 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
 
         Set<Long> referenceItemIds = new HashSet<>();
 

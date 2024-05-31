@@ -95,7 +95,7 @@ public class ExRateEvaluateService {
 
     public CreateExRateEvaluate create(Long cid, String uid, CreateExRateEvaluate request) throws ParseException {
 
-        var exRateEvaluateDTO = ExRateEvaluate.toDTOFromCreateExRateEvaluate(request);
+        ExRateEvaluateDTO exRateEvaluateDTO = ExRateEvaluate.toDTOFromCreateExRateEvaluate(request);
 
         if (exRateEvaluateDTO.getExRateEvaluateStage() == null) {
             exRateEvaluateDTO.setExRateEvaluateStage(Constants.EX_RATE_EVALUATE_STAGE.draft.v());
@@ -168,26 +168,19 @@ public class ExRateEvaluateService {
 
         var result = new ArrayList<EREItemDTO>();
 
-        var currencyIds = new HashSet<Long>();
-        for (var currencyId : listERERate){
-            currencyIds.add(currencyId.getCurrencyId());
-        }
+        var currencyIds = listERERate.stream().map(ERERateDTO::getCurrencyId).collect(Collectors.toSet());
 
         //Period
         var listBeforeFromPeriod = erpMdModuleService.getBeforePeriodByDate(cid, uid, EREHeader.getPostingDate());
-        listBeforeFromPeriod.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
-        var periodIdsQuery = new HashSet<Long>();
-        for (var period : listBeforeFromPeriod){
-            periodIdsQuery.add(period.getId());
-        }
+        var periodIdsQuery = listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toSet());
 
         Long exchangeRateEvaluateId = EREHeader.getId();
 
         var accountsId = new HashSet<Long>();
         for (var account : ListEREAccount) {
             List<Map<String, Object>> checkAccountIsUsing = repo.accountIsUsing(cid, EREHeader.getSobId(), account.getAccountId(),EREHeader.getPeriodId(),exchangeRateEvaluateId);
-            if (checkAccountIsUsing.isEmpty()) {
+            if (!checkAccountIsUsing.isEmpty()) {
                 accountsId.add(account.getAccountId());
             }
         }

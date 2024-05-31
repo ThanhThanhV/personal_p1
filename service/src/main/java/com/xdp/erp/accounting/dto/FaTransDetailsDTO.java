@@ -132,5 +132,10 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .segment10(asset.getSegment10())
                 .build();
     }
+
+    public FaTransDetailsDTO(Long faTransHeaderId,BigDecimal localAmount){
+        this.faTransHeaderId = faTransHeaderId;
+        this.localAmount = localAmount;
+    }
 }
 

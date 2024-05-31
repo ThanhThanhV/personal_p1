@@ -2795,6 +2795,7 @@ public class ArTransHeaderService {
                         resultLine.setCustomerId(offSettingItemReportAr.getCustomerId());
                         resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAr.getPrintFormatNumber());
+                        resultLine.setInvoiceNumber(offSettingItemReportAr.getInvoiceNumber());
 
                         Long debitAcct = offSettingItemReportAr.getDebitAcct();
                         Long creditAcct = offSettingItemReportAr.getCreditAcct();
