@@ -19,8 +19,6 @@ public class ExcelCell {
     private String name;
     private String value;
     private Map<String, Object> style;
-    private Integer mergeRow = 1;
-    private Integer mergeColumn = 1;
     private String type;
     private Map<String, Object> props = new ConcurrentHashMap<>();
     @JsonIgnore

@@ -11,22 +11,22 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-public class ExcelProcessor {
+public class ExcelAccountingProcessor {
     public final static Integer DEFAULT_ROOT_COLUMN = 0;
 
     public final static String DECIMAL_WITH_GROUP_SEPARATOR = "#,##0.00";
     public final static String DECIMAL_WITH_GROUP_SEPARATOR_2 = "_-* #,##0.00_-;-* #,##0.00_-;_-* \"-\"??_-;_-@_-";
     public final static String ROWCOUNT = "rowCount";
 
-    public void createTemplate(InputStream tempFile, List<ExcelSheet> excelSheets, OutputStream outputStream) throws Exception {
-        createTemplate(tempFile, outputStream, excelSheets, null);
+    public void createTemplate(InputStream tempFile, List<ExcelSheet> excelSheets, OutputStream outputStream,Integer saveFormat) throws Exception {
+        createTemplate(tempFile, outputStream, excelSheets, null,saveFormat);
     }
 
-    public void createTemplate(List<ExcelSheet> excelSheets, OutputStream outputStream) throws Exception {
-        createTemplate(null, outputStream, excelSheets, null);
+    public void createTemplate(List<ExcelSheet> excelSheets, OutputStream outputStream,Integer saveFormat) throws Exception {
+        createTemplate(null, outputStream, excelSheets, null,saveFormat);
     }
 
-    public void createTemplate(InputStream tempFile, OutputStream outputStream, List<ExcelSheet> excelSheets, Style defaultCellStyle) throws Exception {
+    public void createTemplate(InputStream tempFile, OutputStream outputStream, List<ExcelSheet> excelSheets, Style defaultCellStyle,Integer saveFormat) throws Exception {
         try {
             Workbook wb = null;
             if (tempFile != null) {
@@ -45,7 +45,6 @@ public class ExcelProcessor {
             wb.getSettings().setAutoCompressPictures(true);
             wb.getSettings().setNumberDecimalSeparator(',');
             wb.getSettings().setNumberGroupSeparator('.');
-            Map<String, String> sheets = new ConcurrentHashMap<>();
             for (ExcelSheet excelSheet : excelSheets) {
                 Worksheet sheet = wb.getWorksheets().get(excelSheet.getName());
                 if (sheet == null) {
@@ -58,7 +57,24 @@ public class ExcelProcessor {
                 }
                 processTable(excelSheet, sheet, defaultCellStyle);
                 sheet.autoFitRows();
+                if(excelSheet.getStyle()!= null){
+                    Map<String,Object> styles = excelSheet.getStyle();
+                    if(styles.get("paperSetup")!= null && styles.get("paperSetup") instanceof Map){
+                        Map<String,Object> paperSetup = (Map<String, Object>) styles.get("paperSetup");
+                        if(paperSetup.get("orientation")!= null && paperSetup.get("orientation") instanceof Integer){
+                            sheet.getPageSetup().setOrientation((Integer) paperSetup.get("orientation"));
+                        }
+                        if(paperSetup.get("paperSize")!= null && paperSetup.get("paperSize") instanceof Integer){
+                            sheet.getPageSetup().setPaperSize((int) paperSetup.get("paperSize"));
+                        }
+                    }
+                }
             }
+            wb.calculateFormula();
+            wb.getWorksheets().setActiveSheetIndex(0);
+            wb.getWorksheets().get(0).setActiveCell("A1");
+            wb.save(outputStream, saveFormat != null ? saveFormat : SaveFormat.XLSX);
+            wb.dispose();
         } catch (Exception ex) {
             throw new BusinessException("create-excel-error", ex);
         }
@@ -204,7 +220,7 @@ public class ExcelProcessor {
         }
     }
 
-    public int maxDeep(List<ExcelCell> cols) {
+    protected int maxDeep(List<ExcelCell> cols) {
         Integer maxDepth = 0;
         for (ExcelCell col : cols) {
             Integer depth = computeHeight(col);
@@ -215,7 +231,7 @@ public class ExcelProcessor {
         return maxDepth;
     }
 
-    public Integer computeHeight(ExcelCell header) {
+    protected Integer computeHeight(ExcelCell header) {
         int levels = 0;
         if (header.getChildren() != null) {
             for (ExcelCell child : header.getChildren()) {
@@ -232,7 +248,7 @@ public class ExcelProcessor {
     }
 
 
-    public Style getDefaultCellStyle() {
+    protected Style getDefaultCellStyle() {
         Style style = new Style();
         style.setHorizontalAlignment(TextAlignmentType.CENTER);
         style.setVerticalAlignment(TextAlignmentType.CENTER);
@@ -248,7 +264,7 @@ public class ExcelProcessor {
         return style;
     }
 
-    public Cell createColumns(Cell root, Cell currentCell, List<ExcelCell> cols, Cells cells, Style style, Integer max, List<ExcelCell> headerData) throws Exception {
+    protected Cell createColumns(Cell root, Cell currentCell, List<ExcelCell> cols, Cells cells, Style style, Integer max, List<ExcelCell> headerData) throws Exception {
         for (ExcelCell col : cols) {
             Cell result = createColumn(root, currentCell, col, cells, style, max, headerData);
             if (result != null) {
@@ -258,7 +274,7 @@ public class ExcelProcessor {
         return currentCell;
     }
 
-    public Cell createColumn(Cell root, Cell currentCell, ExcelCell header, Cells cells, Style style, Integer max, List<ExcelCell> headerData) throws Exception {
+    protected Cell createColumn(Cell root, Cell currentCell, ExcelCell header, Cells cells, Style style, Integer max, List<ExcelCell> headerData) throws Exception {
         if (header.getName() != null && header.getCode() != null) {
             currentCell.setValue(header.getName());
             if (header.getStyle() != null) {
@@ -372,7 +388,7 @@ public class ExcelProcessor {
     }
 
 
-    public Map<String, Object> createRows(Cell root, List<ExcelCell> headers, List<ExcelRow> rows, Cells cells) throws Exception {
+    protected Map<String, Object> createRows(Cell root, List<ExcelCell> headers, List<ExcelRow> rows, Cells cells) throws Exception {
         Map<String, Object> mapData = new ConcurrentHashMap<>();
         Cell currentCell;
         Integer indexRow = 0;
@@ -399,7 +415,7 @@ public class ExcelProcessor {
         return mapData;
     }
 
-    public Map<String, Object> createRow(Cell currentCell, Map<String, Object> mapData,
+    protected Map<String, Object> createRow(Cell currentCell, Map<String, Object> mapData,
                                          ExcelCell header, Object dataCell, Map<String, Object> mapStyle, Cells cells) throws Exception {
         Map<String, Object> styleConfig = new ConcurrentHashMap<>();
         if (header.getStyle() != null && !header.getStyle().isEmpty()) {
