@@ -256,8 +256,11 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "id") Long id
-            , @RequestParam(value = "postingTypeId") Integer postingTypeId) {
+            , @RequestParam(value = "postingTypeId") Integer postingTypeId
+            , @RequestParam(value = "stageId") Integer stageId
+            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
         try {
+            //return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
             return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id, postingTypeId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -513,6 +516,7 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+    @GetMapping("/print-debit/{id}")
 
     @PostMapping("/gl-general-ledger/export-pdf")
     @ActionMapping(action = Permission.VIEW)
@@ -539,6 +543,26 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity PrintDebit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/print-credit/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print-debit"
+            , description = "Print-debit"
+            , tags = {"Print-debit"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity PrintCredit(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @PathVariable("id") Long id

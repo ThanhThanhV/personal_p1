@@ -42,6 +42,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Long fiscalYearId;
     private Long invoiceFormatId;
     private Integer cancelStatus;
+    private Long cancelFromId;
     private Date startDeprDate;
     private Boolean positive;
     private BigDecimal debitAmount;
