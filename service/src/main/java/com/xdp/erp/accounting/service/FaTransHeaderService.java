@@ -1469,26 +1469,47 @@ public class FaTransHeaderService {
         if(allocation==null||allocation.isEmpty()){
             throw new BusinessException("allocation cannot be empty");
         }
+        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId,cid,Constants.ENTITY_ACTIVE);
+        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetIdAndCompanyIdAndStatus(assetId,cid,Constants.ENTITY_ACTIVE);
 
-        Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
-        List<Integer> integer2 = assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
-        Optional<Integer> maxNumber = integer2.stream().max(Integer::compare);
+        Integer fiscalYear = Integer.parseInt(String.valueOf(periodNumberMap.get("fiscal_year")));
+        Integer periodNumber = Integer.parseInt(String.valueOf(periodNumberMap.get("period_number")));
 
-        if(allocation.equals("current")) {
-            if (integer2.contains(integer)) {
-                return true;
-            } else {
-                return false;
+
+        Optional<Integer> maxNumber = periodNumberMapsByAssetId.stream()
+                .filter(map -> Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear)
+                .map(map -> Integer.parseInt(String.valueOf(map.get("period_number"))))
+                .max(Integer::compareTo);
+
+
+
+        if (allocation.equals("current")) {
+            for (Map<String, Integer> map : periodNumberMapsByAssetId) {
+                if (Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear) {
+                    if (Integer.parseInt(String.valueOf(map.get("period_number"))) == periodNumber) {
+
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+
+        if (allocation.equals("later")) {
+            for (Map<String, Integer> map : periodNumberMapsByAssetId) {
+                if (Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear) {
+                    if (maxNumber.isPresent() && Integer.parseInt(String.valueOf(periodNumberMap.get("period_number"))) < maxNumber.get()) {
+                        return true;
+                    } else {
+                        return false;
+                    }
+                }
             }
         }
-        if(allocation.equals("later")) {
-            if (integer < maxNumber.get()) {
-                return true;
-            } else {
-                return false;
-            }
-        }
+
         return false;
+
     }
 
     public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
