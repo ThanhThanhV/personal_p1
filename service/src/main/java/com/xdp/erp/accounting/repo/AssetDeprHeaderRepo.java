@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
+import com.xdp.erp.accounting.model.AssetDeprHistory;
+import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,7 +32,7 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
             " and (0L = :fiscalYearId or ath.fiscalYearId = :fiscalYearId)" +
             " and (0L = :periodId or ath.periodId = :periodId)" +
             " and (0 = :deprType or ath.deprType = :deprType)" +
-            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''),coalesce(ath.printFormatNumber,'') , coalesce(ath.description,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<AssetDeprHeader> search(

@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
@@ -75,7 +76,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long fiscalYearId;
     @Column
+    private String printFormatNumber;
+    @Column
     private Integer cancelStatus;
+    @Column
+    private Long cancelFromId;
     @Column
     private Date startDeprDate;
     @Column
@@ -110,6 +115,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .startDeprDate(request.getStartDeprDate())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
+                .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
                 .build();
 
     }
@@ -150,6 +157,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelStatus(request.getCancelStatus())
                 .startDeprDate(request.getStartDeprDate())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
+                .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 
@@ -191,8 +200,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .fiscalYearId(request.getFiscalYearId())
                 .cancelStatus(request.getCancelStatus())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
+                .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
+
 }
 
 

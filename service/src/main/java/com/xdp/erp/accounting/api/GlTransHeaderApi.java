@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
@@ -241,6 +242,28 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/cancel")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Update TransactionHeader by Id "
+            , description = "Update single Transaction, path param is TransactionId"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity cancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id
+            , @RequestParam(value = "postingTypeId") Integer postingTypeId
+            , @RequestParam(value = "stageId") Integer stageId
+            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Transaction by Id "
@@ -437,6 +460,26 @@ public class GlTransHeaderApi {
         }
     }
 
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "exists by Sob"
+            , description = "exists by Sob"
+            , tags = {"TransactionItem"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/check-account-transaction")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "check account transaction"
@@ -452,6 +495,59 @@ public class GlTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/gl-general-ledger")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity GLGeneralLedger(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody GLGeneralLedgerReq req
+            ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.GLGeneralLedger(cid, uid, req));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+    @GetMapping("/print-debit/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print-debit"
+            , description = "Print-debit"
+            , tags = {"Print-debit"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity PrintDebit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/print-credit/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print-debit"
+            , description = "Print-debit"
+            , tags = {"Print-debit"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity PrintCredit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable("id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

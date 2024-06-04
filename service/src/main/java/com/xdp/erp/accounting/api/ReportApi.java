@@ -39,19 +39,20 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View trial balance "
             , description = "View report trial-balance "
-            , tags = { "TransactionItem" }
+            , tags = {"TransactionItem"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getTrialBalance(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                    @Parameter(description = "Id of User") @RequestHeader String uid,
-                                    @RequestParam Long fiscalYearId,
-                                    @RequestParam(value = "fromPeriod") Long fromPeriod,
-                                    @RequestParam(value = "toPeriod") Long toPeriod,
-                                    @RequestParam(value = "sobId") Long sobId
+                                             @Parameter(description = "Id of User") @RequestHeader String uid,
+                                             @RequestParam Long fiscalYearId,
+                                             @RequestParam(value = "fromPeriod") Long fromPeriod,
+                                             @RequestParam(value = "toPeriod") Long toPeriod,
+                                             @RequestParam(value = "sobId") Long sobId,
+                                             @RequestParam(value = "reportId",defaultValue = "0") Long reportId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId));
+            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -61,16 +62,16 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View balance sheet"
             , description = "View report balance sheet"
-            , tags = { "TransactionItem" }
+            , tags = {"TransactionItem"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                             @Parameter(description = "Id of User") @RequestHeader String uid,
-                                             @RequestParam Long fiscalYearId,
-                                             @RequestParam(value = "fromPeriod") Long fromPeriod,
-                                             @RequestParam(value = "toPeriod") Long toPeriod,
-                                             @RequestParam(value = "reportId") Long reportId
+                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                   @RequestParam Long fiscalYearId,
+                                                   @RequestParam(value = "fromPeriod") Long fromPeriod,
+                                                   @RequestParam(value = "toPeriod") Long toPeriod,
+                                                   @RequestParam(value = "reportId") Long reportId
     ) {
         try {
             return ResponseUtils.handlerSuccess(balanceSheetService.reportBalanceSheet(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId));
@@ -83,7 +84,7 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View statement income "
             , description = "View report View statement income "
-            , tags = { "TransactionItem" }
+            , tags = {"TransactionItem"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -110,15 +111,15 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
             , description = "View report detail account"
-            , tags = { "Report detail account" }
+            , tags = {"Report detail account"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getDetailReportAccount(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                   @RequestParam(value = "fromDate") Date fromDate,
-                                                   @RequestParam(value = "toDate") Date toDate,
-                                                   @RequestParam(value = "accountId") Long accountId
+                                                    @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                    @RequestParam(value = "fromDate") Date fromDate,
+                                                    @RequestParam(value = "toDate") Date toDate,
+                                                    @RequestParam(value = "accountId") Long accountId
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
@@ -163,14 +164,14 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                         @Parameter(description = "Id of User") @RequestHeader String uid,
-                                         @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                         @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                         @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                         @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
-                                         @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
-                                         @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
-                                         @RequestParam(value = "reportId") Long reportId
+                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                 @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                                 @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                                 @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                                 @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
+                                                 @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
+                                                 @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                                 @RequestParam(value = "reportId") Long reportId
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportCashFlowService.reportCashFlowService(cid, uid, reportId,
@@ -185,7 +186,7 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
             , description = "View report detail account"
-            , tags = { "Report detail account" }
+            , tags = {"Report detail account"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -197,7 +198,7 @@ public class ReportApi {
                                                 @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
                                                 @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
                                                 @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
-            Pageable pageable
+                                                Pageable pageable
     ) {
         try {
             return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, pageable));
@@ -210,7 +211,7 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
             , description = "View report detail account"
-            , tags = { "Report detail account" }
+            , tags = {"Report detail account"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -230,7 +231,7 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
             , description = "View report detail account"
-            , tags = { "Report detail account" }
+            , tags = {"Report detail account"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -250,14 +251,14 @@ public class ReportApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
             , description = "View report detail account"
-            , tags = { "Report detail account" }
+            , tags = {"Report detail account"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
                                                 @RequestBody ReportAssetDeprReq req
-                                                ) {
+    ) {
         try {
             return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportFaTransByAssetIdAndCreateDate(cid, uid, req));
         } catch (Exception ex) {

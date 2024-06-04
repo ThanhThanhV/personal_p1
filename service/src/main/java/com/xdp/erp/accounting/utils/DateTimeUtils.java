@@ -9,14 +9,14 @@ import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.time.DateTimeException;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.List;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.*;
 
 public class DateTimeUtils extends DateUtil {
     public static final String FORMAT = "yyyy-MM-dd'T'HH:mm:ssZ";
     public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
+    public static final String FORMAT_3 = "yyyy/MM/dd";
 
     public static Date minDate() {
         try {
@@ -145,5 +145,48 @@ public class DateTimeUtils extends DateUtil {
             fromDate = addMonth(fromDate, 1);
         }
         return result;
+    }
+
+    public static Date truncMonth(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.setTimeZone(TimeZone.getTimeZone(DEFAULT_ZONE));
+        cal.set(Calendar.DATE, 01);
+        cal.set(Calendar.MILLISECOND, 000);
+        cal.set(Calendar.SECOND, 00);
+        cal.set(Calendar.MINUTE, 00);
+        cal.set(Calendar.HOUR_OF_DAY, 00);
+        return cal.getTime();
+    }
+
+    public static Date getLastDayOfMonth(Date date) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(date);
+        cal.setTimeZone(TimeZone.getTimeZone(DEFAULT_ZONE));
+        cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH));
+        cal.set(Calendar.MILLISECOND, 999);
+        cal.set(Calendar.SECOND, 59);
+        cal.set(Calendar.MINUTE, 59);
+        cal.set(Calendar.HOUR_OF_DAY, 23);
+        return cal.getTime();
+    }
+
+    public static Date convertStringToDate(String dateStr,String DATE_FORMAT) {
+        // Khởi tạo SimpleDateFormat với định dạng đã cho
+        SimpleDateFormat sdf = new SimpleDateFormat(DATE_FORMAT);
+        try {
+            // Chuyển đổi chuỗi sang Date
+            return sdf.parse(dateStr);
+        } catch (ParseException e) {
+            // Xử lý ngoại lệ nếu chuỗi không đúng định dạng
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public static LocalDate convertToLocalDate(Date date) {
+        return date.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
     }
 }

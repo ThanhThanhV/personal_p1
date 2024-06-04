@@ -43,7 +43,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long exchangeRateId;
 
-    @Column
+    @Column(columnDefinition = "NUMERIC(19,3)")
     private BigDecimal exchangeRate;
 
     @Column
@@ -118,6 +118,12 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private String address;
 
+    @Column
+    private Integer cancelStatus;
+
+    @Column
+    private Long cancelFromId;
+
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
@@ -152,6 +158,8 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
+                .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 
@@ -188,6 +196,8 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
+                .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 
@@ -231,6 +241,8 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
+                .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 

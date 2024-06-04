@@ -5,8 +5,10 @@ import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -20,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -85,7 +88,6 @@ public class ImportTransactionAPService {
             List<ApTransDetailDTO> items = apTransDetailsDTOS.stream().filter(dt -> dt.getApTransHeaderId().equals(createApTransHeaderDTO.getId()))
                     .collect(Collectors.toList());
             createApTransHeaderDTO.setItems(items);
-
             DocumentTypeDTO documentTypeDTO = documentTypeDTOS.stream().filter(dt -> dt.getId().equals(createApTransHeaderDTO.getDocumentTypeId()))
                     .findFirst().orElse(new DocumentTypeDTO());
             createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
@@ -112,8 +114,7 @@ public class ImportTransactionAPService {
             message = validateAPRequest(cid, uid, createApTransHeaderDTO,
                     fromCurrency, extendPeriodDTOS, transCoaDTOS, extendAccountDTOS);
             if (ObjectUtils.isEmpty(message)) {
-                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO,
-                        salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor);
+                ApTransHeaderDTO apTransHeader = apTransHeaderService.createForImport(cid, uid, createApTransHeaderDTO, salePersonDTO, accountRevenueCost, accountExpense, listAccountCustomer, listAccountVendor);
                 message = "success";
                 apTransId = apTransHeader.getId();
                 apTransHeaderService.createGlForImport(cid, uid, apTransHeader, salePersonDTO, accountRevenueCost, accountExpense);
@@ -184,7 +185,7 @@ public class ImportTransactionAPService {
         ExtendTransCoaDTO transCoaDTO = transCoaDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).findFirst().orElse(null);
         if (transCoaDTO == null) {
-            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");
+            message.append(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId")).append(";");////
         }
         List<ExtendAccountDTO> accountDTOs = extendAccountDTOS.stream().filter(p -> p.getSobId().equals(request.getSobId())
                 && p.getTransactionTypeId().equals(request.getTransactionTypeId())).collect(Collectors.toList());
@@ -251,7 +252,7 @@ public class ImportTransactionAPService {
 //            message.append(errorMessage("debit_or_credit_is_zero")).append(";");
 //        }
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
-            message.append(errorMessage("debit_and_credit_not_equal")).append(";");
+            message.append(errorMessage("debit_and_credit_not_equal")).append(";");///
         }
         return message.toString();
     }
@@ -565,4 +566,73 @@ public class ImportTransactionAPService {
         }
         return accountIds;
     }
+
+
+    public List<Object> importData(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap, int sheetIndex) throws IOException {
+        if (file.isEmpty()) {
+            throw new BusinessException("File cannot be empty");
+        }
+
+        Map.Entry<Object, Object> firstEntry = objectMap.entrySet().iterator().next();
+        Object key = firstEntry.getKey();
+        Object valueKey = firstEntry.getValue();
+        Class<?> modelClass = (Class<?>) key;
+        Class<?> dtoClass = (Class<?>) valueKey;
+        List<Object> dtoList = new ArrayList<>();
+
+        try (InputStream excelFile = file.getInputStream()) {
+            Workbook workbook = new XSSFWorkbook(excelFile);
+            Sheet datatypeSheet = workbook.getSheetAt(sheetIndex);
+
+            if (datatypeSheet == null) {
+                throw new BusinessException("Sheet not found");
+            }
+
+            int totalRows = datatypeSheet.getPhysicalNumberOfRows();
+
+            if (totalRows <= 1) {
+                throw new BusinessException("Sheet has no data or only  row");
+            }
+
+            DataFormatter formatter = new DataFormatter();
+            // Duyệt qua từng hàng, bắt đầu từ hàng thứ hai
+            for (int i = 1; i <= datatypeSheet.getLastRowNum(); i++) {
+                Row currentRow = datatypeSheet.getRow(i);
+                Object dtoInstance = dtoClass.getDeclaredConstructor().newInstance();
+                Iterator<Cell> cellIterator = currentRow.cellIterator();
+
+                    while (cellIterator.hasNext()) {
+                        Cell currentCell = cellIterator.next();
+                        int columnIndex = currentCell.getColumnIndex();
+                        String header = formatter.formatCellValue(datatypeSheet.getRow(0).getCell(columnIndex));
+                        String value = formatter.formatCellValue(currentCell);
+
+                        // Gọi phương thức Field của DTO với tên tiêu đề và giá trị
+                        Method setFieldMethod = dtoClass.getMethod("Field", String.class, String.class);
+                        setFieldMethod.invoke(dtoInstance, header, value);
+                    }
+
+                    dtoList.add(dtoInstance);
+
+            }
+
+            workbook.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new BusinessException("Error occurred while importing data: " + e.getMessage());
+        }
+        return dtoList;
+    }
+
+    public List<Object> importDataHeader(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        return importData(cid, uid, file, objectMap, 0);
+    }
+
+    public List<Object> importDataDeails(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMap) throws IOException {
+        return importData(cid, uid, file, objectMap, 1);
+    }
+
+
 }
+
+

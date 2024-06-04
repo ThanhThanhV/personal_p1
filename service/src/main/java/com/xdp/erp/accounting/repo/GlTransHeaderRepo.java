@@ -26,6 +26,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     Long countByCompanyIdAndIdLessThanEqual(long cid, Long id);
 
     Long countByCompanyIdAndSalePersonIdInAndStatus(Long cid, List<Long> salePersonIds, Integer status);
+
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
 
     @Query(value = "select th " +
@@ -35,7 +36,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     )
     List<GlTransHeader> getAll(
             @Param("companyId") Long cid
-            ,@Param("status") Integer status);
+            , @Param("status") Integer status);
 
 
     @Query(value = " select th.id as id " +
@@ -52,6 +53,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.salePersonId as salePersonId " +
             ", th.editFromId as editFromId " +
             ", thp.documentNumber as editfromDocNumber " +
+            ", thc.documentNumber as cancelFromDocNumber" +
             ", th.sobId as sobId " +
             ", th.documentTypeId as documentTypeId " +
             ", th.referenceDocument as referenceDocument " +
@@ -75,11 +77,13 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", i.partnerIssueId as partnerIssueId " +
             ", th.namePartner as namePartner " +
             ", th.address as address " +
+            ", th.cancelStatus as cancelStatus" +
             ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
             ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
             " from GlTransHeader th " +
             " left join Invoice i on i.transHeaderId = th.id and i.status = 1 " +
             " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
+            " left join GlTransHeader thc on thc.id = th.cancelFromId and thc.status = 1" +
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
             " and th.companyId = :companyId" +
@@ -88,20 +92,20 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
-            " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(thp.documentNumber, '')))" +
-            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )"
-            + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
+            " and (lower(concat(coalesce(th.documentNumber, ''),coalesce(th.printFormatNumber,'') , coalesce(th.description, '')))" +
+            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
+            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
-            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId "
+            " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber "
     )
     Page<Map<String, Object>> search(
-            @Param("companyId" ) Long cid
-            , @Param("search" ) String search
-            , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
-            , @Param("currencyIdsToQuery" ) List<Long> currencyIdsToQuery
-            , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("currencyIdsToQuery") List<Long> currencyIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
             , Pageable pageable
     );
 
@@ -146,14 +150,14 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             + " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
     )
     Page<Map<String, Object>> searchByType(
-            @Param("companyId" ) Long cid
-            , @Param("search" ) String search
-            , @Param("transactionTypeIdsToQuery" ) List<Long> transactionTypeIdsToQuery
-            , @Param("exchangeRateIdsToQuery" ) List<Long> exchangeRateIdsToQuery
-            , @Param("transactionStagesToQuery" ) List<Integer> transactionStagesToQuery
-            , @Param("fromDate" ) Date fromDate
-            , @Param("toDate" ) Date toDate
-            , @Param("funcType" ) Integer funcType
+            @Param("companyId") Long cid
+            , @Param("search") String search
+            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
+            , @Param("exchangeRateIdsToQuery") List<Long> exchangeRateIdsToQuery
+            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("fromDate") Date fromDate
+            , @Param("toDate") Date toDate
+            , @Param("funcType") Integer funcType
             , Pageable pageable
     );
 
@@ -187,7 +191,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "and th.transactionStage = :transactionStage")
     List<GlTransHeader> getForPrepayment(
             @Param("cid") Long cid,
-            @Param("transactionStage")int transactionStage,
+            @Param("transactionStage") int transactionStage,
             @Param("status") int status);
 
     @Query(value = "select th from GlTransHeader th where th.status = 1 and th.id in :createdGlIds")
@@ -216,4 +220,90 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
+
+
+    @Query(value = "select g " +
+            "from GlTransHeader g " +
+            "left join ApTransHeader aph on aph.id = g.funcId and g.moduleId = 5 " +
+            "left join ArTransHeader arh on arh.id = g.funcId and g.moduleId = 2 " +
+            "where g.companyId = :cid and g.transactionStage = 3 and g.status = 1 " +
+            "and (aph.cancelStatus in :listCancelStatus " +
+            "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (2,5)) " +
+            "and g.sobId = :sobId " +
+            "and g.postingDate >= :fromDate " +
+            "and g.postingDate <= :toDate " +
+            "order by g.postingDate asc ")
+    List<GlTransHeader> getForGLGeneralLedger(@Param("cid") Long cid,
+                                              @Param("listCancelStatus") List<Integer> listCancelStatus,
+                                              @Param("sobId") Long sobId,
+                                              @Param("fromDate") Date fromDate,
+                                              @Param("toDate") Date toDate);
+
+
+    @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
+            "gth.currency_id AS currency_id, " +
+            "gth.print_format_number AS print_format_number, " +
+            "gth.posting_date AS posting_date, " +
+            "CASE " +
+            "    WHEN gth.module_id = 2 THEN " +
+            "        (SELECT c.customer_name " +
+            "         FROM erp_md_service.customer c " +
+            "         INNER JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
+            "         WHERE gth.func_id = ath.id) " +
+            "    WHEN gth.module_id = 5 THEN " +
+            "        (SELECT v.vendor_name " +
+            "         FROM erp_md_service.vendor v " +
+            "         INNER JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
+            "         WHERE gth.func_id = ap.id) " +
+            "    ELSE NULL " +
+            "END AS payerName, " +
+            "CASE " +
+            "    WHEN gth.module_id = 2 THEN " +
+            "        (SELECT c.address1 " +
+            "         FROM erp_md_service.customer c " +
+            "         INNER JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
+            "         WHERE gth.func_id = ath.id) " +
+            "    WHEN gth.module_id = 5 THEN " +
+            "        (SELECT v.address1 " +
+            "         FROM erp_md_service.vendor v " +
+            "         INNER JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
+            "         WHERE gth.func_id = ap.id) " +
+            "    ELSE NULL " +
+            "END AS payerAddress, " +
+            "(" +
+            "    SELECT MAX(a.account_code) AS account_code " +
+            "    FROM erp_md_service.account a " +
+            "    INNER JOIN erp_accounting_service.gl_trans_details gtd ON gtd.account_id = a.id " +
+            "    WHERE gtd.gl_trans_header_id = gth.id AND a.account_type = 4 AND house_bank_id IS NOT NULL " +
+            ") " +
+            "FROM erp_accounting_service.gl_trans_header gth " +
+            "WHERE gth.id = :id " +
+            "AND gth.company_id = :cid", nativeQuery = true)
+    Map<String,Object> findPrintDebit(@Param("cid") Long cid, @Param("id") Long id);
+
+    @Query(value = "   select hb.bank_account  from erp_md_service.account a " +
+            "left join erp_md_service.house_bank hb on a.house_bank_id = hb.id  " +
+            "where  a.account_code = :accountCode  and hb.company_id=:cid",nativeQuery = true)
+    Long findBankAccountIdByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
+
+    @Query(value =  "  select b.bank_name  from erp_md_service.account a left join" +
+            "  erp_md_service.house_bank hb on a.house_bank_id =hb.id left join" +
+            " erp_md_service.bank b   on b.id  = hb.bank_id  where a.account_code=:accountCode and b.company_id=:cid",nativeQuery = true)
+    String findBankNameByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
+
+    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id  where gth.id =:id and cc.company_id=:cid ",nativeQuery = true)
+    Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
+
+    GlTransHeader findByCompanyIdAndStatusAndCancelFromIdAndTransactionStageEquals(Long cid, Integer status, Long cancelFromId , Integer transactionStage);
+
+    @Query(value = "select g " +
+            "from GlTransHeader g " +
+            "where g.companyId = :cid and g.transactionStage != :transactionStage and g.status = :status and g.cancelFromId = :cancelFromId"
+            )
+    GlTransHeader getByCancelFromIdAndTransactionStage(@Param("cid") Long cid,
+                                              @Param("status") Integer status,
+                                              @Param("cancelFromId") Long cancelFromId,
+                                              @Param("transactionStage") Integer transactionStage);
+    List<GlTransHeader> findAllByCompanyIdAndStatusAndEditFromId(Long cid, Integer status, Long editFromId);
+
 }

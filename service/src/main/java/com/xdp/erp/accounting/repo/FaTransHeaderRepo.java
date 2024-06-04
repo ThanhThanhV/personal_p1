@@ -2,8 +2,10 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.camunda.feel.syntaxtree.In;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -27,9 +29,11 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
             Long cid, Long assetId, Integer funcType, Integer transactionStage, Integer status
     );
+
     List<FaTransHeader> findByCompanyIdAndAssetIdAndStatus(
             Long cid, Long assetId, Integer status
     );
+
     List<FaTransHeader> findByCompanyIdAndAssetIdAndFuncTypeAndStatus(
             Long cid, Long assetId, Integer functype, Integer status
     );
@@ -48,11 +52,12 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("status") Integer status
     );
 
-    @Query(value = "SELECT * FROM erp_accounting_service.fa_trans_header " +
-            "WHERE company_id = :companyId " +
-            "AND asset_id = :assetId " +
-            "AND func_type IN (:funcTypes) " +
-            "AND status = :status", nativeQuery = true)
+    @Query(value = "SELECT f FROM FaTransHeader f " +
+            "WHERE f.companyId = :companyId " +
+            "AND f.assetId = :assetId " +
+            "AND (f.funcType IN (:funcTypes) or -1 in (:funcTypes) )" +
+            "AND f.status = :status and f.transactionStage = 3 " +
+            "order by f.postingDate asc")
     List<FaTransHeader> findByCompanyIdAndAssetIdAndInFuncTypesAndStatus(
             @Param("companyId") Long companyId,
             @Param("assetId") Long assetId,
@@ -88,6 +93,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", ath.description as description  " +
             ", ath.documentNumber as documentNumber  " +
             ", ath.referenceDocument as referenceDocument  " +
+            ", athc.documentNumber as cancelFromDocNumber" +
             ", ath.postingType as postingType  " +
             ", ath.editFromId as editFromId  " +
             ", ath.docDate as docDate  " +
@@ -108,6 +114,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ", adh.id as assetDeprHeaderId  " +
             " from FaTransHeader ath " +
             " left join AssetDeprHeader adh on ath.documentNumber = adh.documentNumber and ath.funcType = :toolAllocationFuncType " +
+            " left join FaTransHeader athc on athc.id = ath.cancelFromId and athc.status = 1" +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
@@ -116,7 +123,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
-            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.printFormatNumber,'') , coalesce(ath.description,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
             " order by ath.documentNumber desc"
     )
@@ -183,7 +190,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
             " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
             " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
-            " and (lower(concat(coalesce(ath.documentNumber,''), coalesce(ath.description,'')))" +
+            " and (lower(concat(coalesce(ath.documentNumber,''),coalesce(ath.printFormatNumber,'') , coalesce(ath.description,'')))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
             " order by ath.createDate desc"
     )
@@ -199,4 +206,27 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     );
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
+
+
+    @Query(value = "select f.id as id,f.assetId as assetId, f.printFormatNumber as printFormatNumber, f.docDate as docDate, f.funcType as funcType,f.description as description " +
+            "from FaTransHeader f " +
+            "where f.companyId = :cid " +
+            "and f.assetId in :assetIds " +
+            "and f.transactionStage = :transactionStage " +
+            "and f.funcType in :funcType " +
+            "and f.status = 1 " +
+            "order by f.funcType asc,f.docDate asc")
+    List<Map<String, Object>> findByAssetIdsAndTransactionStage(@Param("cid") Long cid,
+                                                                @Param("assetIds") List<Long> assetIds,
+                                                                @Param("funcType") List<Integer> funcType,
+                                                                @Param("transactionStage") Integer transactionStage);
+
+    @Query(value = "select f " +
+            "from FaTransHeader f " +
+            "where f.companyId = :cid and f.transactionStage != :transactionStage and f.status = :status and f.cancelFromId = :cancelFromId"
+    )
+    FaTransHeader getByCancelFromIdAndTransactionStage(@Param("cid") Long cid,
+                                                       @Param("status") Integer status,
+                                                       @Param("cancelFromId") Long cancelFromId,
+                                                       @Param("transactionStage") Integer transactionStage);
 }

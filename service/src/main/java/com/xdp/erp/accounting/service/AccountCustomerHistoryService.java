@@ -1,24 +1,26 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountCustomerHistoryDTO;
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.AccountCustomerHistory;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
@@ -41,7 +43,8 @@ public class AccountCustomerHistoryService {
 
     private final GlTransDetailsRepo glTransDetailsRepo;
 
-    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo) {
+
+    public AccountCustomerHistoryService(AccountCustomerHistoryRepo repo, ErpMdModuleService erpMdModuleService, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, OffsettingItemRepo offsettingItemRepo, GlTransDetailsRepo glTransDetailsRepo, ImportTransactionGLService importTransactionGLService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -447,16 +450,16 @@ public class AccountCustomerHistoryService {
 
         var listArItems = arTransHeaderRepo.listByArUpdateHistory(listCustomerIds, listPeriodIds, listAccountIds);
         listArItems.sort(Comparator.comparing(ArUpdateAccountHistoryDTO::getCustomerItemId)
-            .thenComparing(ArUpdateAccountHistoryDTO::getAccountId)
+                .thenComparing(ArUpdateAccountHistoryDTO::getAccountId)
                 .thenComparing(ArUpdateAccountHistoryDTO::getPeriodId).reversed());
 
         //remove duplicate accountId, customerId, periodId in listArItems
         var listArItemsDistinct = listArItems.stream().collect(
-            Collectors.collectingAndThen(
-                Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(ArUpdateAccountHistoryDTO::getAccountId)
-                    .thenComparing(ArUpdateAccountHistoryDTO::getCustomerHeaderId)
-                        .thenComparing(ArUpdateAccountHistoryDTO::getPeriodId)
-                            .thenComparing(ArUpdateAccountHistoryDTO::getCompanyId))), ArrayList::new)
+                Collectors.collectingAndThen(
+                        Collectors.toCollection(() -> new TreeSet<>(Comparator.comparing(ArUpdateAccountHistoryDTO::getAccountId)
+                                .thenComparing(ArUpdateAccountHistoryDTO::getCustomerHeaderId)
+                                .thenComparing(ArUpdateAccountHistoryDTO::getPeriodId)
+                                .thenComparing(ArUpdateAccountHistoryDTO::getCompanyId))), ArrayList::new)
         );
         listArItemsDistinct.sort(Comparator.comparing(ArUpdateAccountHistoryDTO::getPostingDate));
 
@@ -469,9 +472,9 @@ public class AccountCustomerHistoryService {
             //Loop listArItems with condition
             for (ArUpdateAccountHistoryDTO arItem : listArItems) {
                 if (arItem.getCustomerItemId().equals(arItemDistinct.getCustomerItemId())
-                    && arItem.getAccountId().equals(arItemDistinct.getAccountId())
+                        && arItem.getAccountId().equals(arItemDistinct.getAccountId())
                         && arItem.getPeriodId().equals(arItemDistinct.getPeriodId())
-                            && arItem.getCompanyId().equals(arItemDistinct.getCompanyId())) {
+                        && arItem.getCompanyId().equals(arItemDistinct.getCompanyId())) {
                     if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         sumLocalDebitAmount = sumLocalDebitAmount.add(arItem.getLocalAmount());
                     } else {
@@ -492,11 +495,11 @@ public class AccountCustomerHistoryService {
         for (ArUpdateAccountHistoryDTO arItem : listArItemsGroup) {
 
             AccountCustomerHistory exists = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(
-                arItem.getCompanyId(),
-                arItem.getAccountId(),
-                arItem.getPeriodId(),
-                arItem.getCustomerItemId(),
-                Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                    arItem.getCompanyId(),
+                    arItem.getAccountId(),
+                    arItem.getPeriodId(),
+                    arItem.getCustomerItemId(),
+                    Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
 
             if (exists.isNew()) {
 
@@ -520,11 +523,11 @@ public class AccountCustomerHistoryService {
                 for (var beforePeriod : listBeforePeriod) {
                     if (beforePeriod.getId().compareTo(periodDTO.getId()) != 0) {
                         var lineAccountCustomerHistory = repo.findByCompanyIdAndAccountIdAndPeriodIdAndCustomerIdAndStatus(
-                            arItem.getCompanyId(),
-                            arItem.getAccountId(),
-                            beforePeriod.getId(),
-                            arItem.getCustomerItemId(),
-                            Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
+                                arItem.getCompanyId(),
+                                arItem.getAccountId(),
+                                beforePeriod.getId(),
+                                arItem.getCustomerItemId(),
+                                Constants.ENTITY_ACTIVE).orElse(new AccountCustomerHistory());
                         if (lineAccountCustomerHistory.isNew() == false) {
                             lastAccountCustomerHistory = lineAccountCustomerHistory;
                             break;
@@ -763,14 +766,13 @@ public class AccountCustomerHistoryService {
 
         Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
-        var listFromAccountCustomerHistory = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(
-                cid,
-                listAccountIds.stream().collect(Collectors.toList()),
-                fromPeriodDTO.getId(),
-                listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
-
-        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = listFromAccountCustomerHistory
+        // Lấy trong kỳ dau
+        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = repo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(
+                        cid,
+                        listAccountIds.stream().collect(Collectors.toList()),
+                        fromPeriodDTO.getId(),
+                        listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.toMap(item -> genKeyAccount(item.getAccountId(), item.getCustomerId()),
@@ -778,14 +780,12 @@ public class AccountCustomerHistoryService {
                 );
 
         // lấy các kỳ khác
-        var  lineFromAccountCustomerOthers = repo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(
-                cid,
-                listAccountIds,
-                listPeriodIds,
-                listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
-
-        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = lineFromAccountCustomerOthers
+        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = repo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(
+                        cid,
+                        listAccountIds,
+                        listBeforeFromPeriod.stream().map(p->p.getId()).collect(Collectors.toList()),
+                        listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.groupingBy(item -> genKeyAccount(item.getAccountId(), item.getCustomerId()))
@@ -815,11 +815,11 @@ public class AccountCustomerHistoryService {
 
                 var sumAmount = BigDecimal.ZERO;
 
-                if(!lineFromAccountCustomerMap.containsKey(key)) {
-                    if(lineFromAccountCustomerOthersMap.containsKey(key)) {
+                if (!lineFromAccountCustomerMap.containsKey(key)) {
+                    if (lineFromAccountCustomerOthersMap.containsKey(key)) {
                         List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(key);
 
-                        if(accountHistories != null && !accountHistories.isEmpty()) {
+                        if (accountHistories != null && !accountHistories.isEmpty()) {
                             Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
                                 PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
                                 PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
@@ -835,8 +835,7 @@ public class AccountCustomerHistoryService {
                             }
                         }
                     }
-                }
-                else {
+                } else {
                     lineFromAccountCustomerHistory = lineFromAccountCustomerMap.get(key);
                     if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
                         sumAmount = lineFromAccountCustomerHistory.getOpenDebitBalance().add(lineFromAccountCustomerHistory.getOpenCreditBalance());
@@ -853,11 +852,11 @@ public class AccountCustomerHistoryService {
 
 //                BigDecimal closeAmount = openCreditAmount.abs().subtract(openDebitAmount);
 
-                if(offSettingItemReportArs != null) {
+                if (offSettingItemReportArs != null) {
 //                    boolean checkExistCustomer = false;
 
                     for (OffSettingItemReportAr offSettingItemReportAr : offSettingItemReportArs) {
-                        if(offSettingItemReportAr.getCustomerId().equals(customerLine)) {
+                        if (offSettingItemReportAr.getCustomerId().equals(customerLine)) {
 
                             Long idTransArDebit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceDebitId()).getReferenceItemId() : null;
                             Long customerDebit = idTransArDebit != null && arTransDetailsMap.containsKey(idTransArDebit) ? arTransDetailsMap.get(idTransArDebit).getCustomerId() : null;
@@ -942,7 +941,7 @@ public class AccountCustomerHistoryService {
 //                        closeCreditAmount = totalClose;
 //                    }
 
-                    if(debitAmount.compareTo(BigDecimal.ZERO) != 0
+                    if (debitAmount.compareTo(BigDecimal.ZERO) != 0
                             || creditAmount.compareTo(BigDecimal.ZERO) != 0
                             || openDebitAmount.compareTo(BigDecimal.ZERO) != 0 || openCreditAmount.compareTo(BigDecimal.ZERO) != 0
                     ) {

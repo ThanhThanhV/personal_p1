@@ -1,6 +1,11 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.dto.AssetAccountingDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.erp.accounting.model.AssetAccounting;
+import com.xdp.erp.accounting.model.FaTransDetails;
+import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.request.*;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.FaTransHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
@@ -15,10 +20,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -61,6 +70,47 @@ public class FaTransHeaderApi {
         }
     }
 
+    @PostMapping("/cancel")
+    @ActionMapping(action = Permission.CANCEL)
+    @Operation(summary = "Cancel FaTransHeader by Id"
+            , description = "Cancel FaTransHeader by Id"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity cancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id
+            , @RequestParam(value = "postingTypeId") Integer postingTypeId
+            , @RequestParam(value = "stageId") Integer stageId
+            , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check cancel"
+            , description = "check cancel"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkCancel(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @GetMapping("/list")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List all Transaction with type"
@@ -98,6 +148,7 @@ public class FaTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
 
     @PostMapping("/create-multi")
     @ActionMapping(action = Permission.CREATE)
@@ -303,4 +354,71 @@ public class FaTransHeaderApi {
         }
     }
 
+
+
+    @PostMapping(value = "/import"
+            , consumes = {MediaType.APPLICATION_JSON_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
+            produces = {"application/json"})
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Import FaTrans from excel",
+            description = "Import FaTrans from excel")
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity importFaTrans(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "file") MultipartFile file) throws IOException {
+        try {
+            Class<FaTransHeader> model = FaTransHeader.class;
+            Class<FaTransHeaderReq> dtoClass = FaTransHeaderReq.class;
+
+            Class<FaTransDetails> modelDetail = FaTransDetails.class;
+            Class<FaTransDetailsReq> dtoDetailClas = FaTransDetailsReq.class;
+
+            Map<Object, Object> objectMapHeader = new HashMap<>();
+            objectMapHeader.put(model, dtoClass);
+
+            Map<Object, Object> objectMapDetail = new HashMap<>();
+            objectMapDetail.put(modelDetail,dtoDetailClas);
+            service.importFaTrans(cid, uid, file, objectMapHeader,objectMapDetail);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping("/check-period")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check Period"
+            , description = "check Period"
+            , tags = {"Period"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkPeriod(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            ,@RequestBody Map<String, Object> payload
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkPeriod(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("/asset-tracking-report")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity assetTrackingReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody AssetTrackingReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.assetTrackingReport(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

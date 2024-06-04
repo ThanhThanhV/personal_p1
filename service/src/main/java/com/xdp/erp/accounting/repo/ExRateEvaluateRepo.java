@@ -45,7 +45,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             , @Param("search") String search
             , @Param("exRateEvaluateStage") List<Integer> exRateEvaluateStage
             , @Param("fromDate") Date fromDate
-            , @Param("toDate")Date toDate
+            , @Param("toDate") Date toDate
             , Pageable pageable
     );
 
@@ -60,9 +60,9 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     )
     List<ExRateEvaluate> validERECreate(
             @Param("companyId") Long companyId
-            ,@Param("fiscalYearId") Long fiscalYearId
-            ,@Param("accountingDeclarationId") Long accountingDeclarationId
-            ,@Param("periodId") Long periodId
+            , @Param("fiscalYearId") Long fiscalYearId
+            , @Param("accountingDeclarationId") Long accountingDeclarationId
+            , @Param("periodId") Long periodId
     );
 
     @Query(value = " select t1.id as transactionItemId" +
@@ -84,18 +84,21 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t2.periodId in :periodIds"
             + " and t2.currencyId in :currencyIds"
             + " and t2.funcType not in (2)"
+            + " and t2.transactionStage = 3"
             + " and t1.status = 1 "
-            + " and t2.status = 1 ")
+            + " and t2.status = 1 "
+            + " and t1.id not in :listTransactionItemIsUsed")
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
             @Param("sobId") Long sobId,
-            @Param("currencyIds") HashSet<Long> currencyIds,
-            @Param("accountsId") HashSet<Long> accountsId,
-            @Param("periodIds") HashSet<Long> periodIds,
-            @Param("periodId") Long periodId
+            @Param("currencyIds") Set<Long> currencyIds,
+            @Param("accountsId") Set<Long> accountsId,
+            @Param("periodIds") Set<Long> periodIds,
+            @Param("periodId") Long periodId,
+            @Param("listTransactionItemIsUsed") List<Long> listTransactionItemIsUsed
     );
 
-    @Query(value = " select t3 " +
+    @Query(value = " select t3.id as id, t3.exRateEvaluateStage as exRateEvaluateStage " +
             "from ExRateEvaluate t3 " +
             "inner join EREItem t4 on t3.id = t4.exchangeRateEvaluateId  " +
             "where t3.companyId = :companyId " +
@@ -103,7 +106,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             "and t3.sobId =:sobId " +
             "and t3.status = 1 " +
             "and t4.status = 1 " +
-            "and t3.exRateEvaluateStage in (1,2,3) " +
+            "and t3.exRateEvaluateStage in (1,2) " +
             "and t4.accountId = :accountId " +
             "and (:exchangeRateEvaluateId is null or t3.id <> :exchangeRateEvaluateId)")
     List<Map<String, Object>> accountIsUsing(

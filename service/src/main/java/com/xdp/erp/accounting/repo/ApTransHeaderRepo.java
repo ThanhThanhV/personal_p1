@@ -38,27 +38,28 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
 
     @Query(
-            value = "select ap" +
-                    " from ApTransHeader ap" +
-                    " where (ap.companyId = :companyId) " +
-                    " and (ap.vendorId = :vendorId ) " +
-                    " and (ap.transStage in :transStage or 0 in :transStage) " +
-                    " and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate))" +
-                    " and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate))" +
-                    " and (lower(coalesce(ap.documentNumber, ''))" +
-                    " like lower((concat('%',:search,'%'))) " +
-                    " or coalesce(:search, '#') = '#') " +
-                    " and ap.status = 1 " +
-                    " order by ap.createDate desc "
+            value = "select ap " +
+                    "from ApTransHeader ap " +
+                    "where (ap.companyId = :companyId) " +
+                    "and (ap.vendorId = :vendorId) " +
+                    "and (ap.transStage in :transStage or 0 in :transStage) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) " +
+                    "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
+                    "like lower(concat('%', :search, '%')) " +
+                    "or COALESCE(:search, '#') = '#') " +
+                    "and ap.status = 1 " +
+                    "order by ap.createDate desc"
     )
     List<ApTransHeader> listByCompanyIdAndVendorId(
-            @Param("companyId") Long cid
-            , @Param("vendorId") Long vendorId
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("search") String search
-            , @Param("transStage") List<Integer> transStage
+            @Param("companyId") Long cid,
+            @Param("vendorId") Long vendorId,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("search") String search,
+            @Param("transStage") List<Integer> transStage
     );
+
 
     @Query(value = "select a " +
             " from ApTransHeader a " +
@@ -138,7 +139,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (a.vendorId = :vendorId or 0 = :vendorId) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))" +
-            " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.documentNumber,'')))" +
+            " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.printFormatNumber,''),coalesce(a.description,'') ))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
@@ -229,12 +230,14 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " where ath.documentNumber = :documentNumber " +
             " and ath.companyId = :companyId " +
             " and ath.vendorId = :vendorId " +
+            " and ath.periodId = :periodId " +
             " and ath.status = 1"
     )
     Optional<Map<String, Object>> findDoctypeFromItem(
             @Param("companyId") Long cid
             , @Param("documentNumber") String documentNumber
             , @Param("vendorId") Long vendorId
+            , @Param("periodId") Long periodId
     );
 
     @Query(value = "select ath " +
@@ -340,4 +343,9 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
+
+    @Query(value = "SELECT a.id FROM erp_md_service.account a" +
+            " WHERE a.recon_account_type = 3 AND a.id IN :accountIds", nativeQuery = true)
+    List<Long> checkCreateAPByAccountId(@Param("accountIds") List<Long> accountIds);
+
 }

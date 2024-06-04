@@ -30,6 +30,9 @@ public class DetailAccountDTO {
     private Long referenceCreditId;
     private Long referenceDebitId;
     private Long funcId;
+    private Boolean apTransVendorEqual = Boolean.FALSE;
+    private Boolean arTransCustomerEqual = Boolean.FALSE;
+    private Long offSettingAccountItemId;
 
     public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
                             Long docTypeId, String documentNumber, String description,
@@ -48,5 +51,28 @@ public class DetailAccountDTO {
         this.referenceCreditId = referenceCreditId;
         this.referenceDebitId = referenceDebitId;
         this.funcId = funcId;
+    }
+
+    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+                            Long docTypeId, String documentNumber, String description,
+                            BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
+                            Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId,Boolean apTransVendorEqual,
+                            Boolean arTransCustomerEqual,Long offSettingAccountItemId) {
+        this.transHeaderId = transHeaderId;
+        this.postingDate = postingDate;
+        this.docDate = docDate;
+        this.docTypeId = docTypeId;
+        this.documentNumber = documentNumber;
+        this.description = description;
+        this.localAmount = localAmount;
+        this.creditAccountId = creditAccountId;
+        this.debitAccountId = debitAccountId;
+        this.postingType = postingType;
+        this.referenceCreditId = referenceCreditId;
+        this.referenceDebitId = referenceDebitId;
+        this.funcId = funcId;
+        this.apTransVendorEqual = apTransVendorEqual;
+        this.arTransCustomerEqual = arTransCustomerEqual;
+        this.offSettingAccountItemId = offSettingAccountItemId;
     }
 }

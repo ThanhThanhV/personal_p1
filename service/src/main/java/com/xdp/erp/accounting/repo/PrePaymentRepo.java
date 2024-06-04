@@ -51,4 +51,22 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             @Param("cid") Long cid,
             @Param("coaId") Long coaId,
             @Param("status") Integer status);
+
+    @Query("select p from PrePayment p where p.companyId = :cid " +
+            "and p.id in (:prepaymentIds) and p.allowStatus = 1 and p.status = 1 " +
+            "and p.startDate <= :endDate and p.endDate >= :startDate ")
+    List<PrePayment> viewAllocationByStartDateAndCreateDate(
+            @Param("cid")Long cid,
+            @Param("prepaymentIds") Set<Long> prepaymentIds,
+            @Param("startDate") Date startDate,
+            @Param("endDate") Date endDate
+    );
+
+    @Query("select p from PrePayment p " +
+            "where p.companyId = :cid " +
+            "and p.allowStatus = 1 " +
+            "and p.status = 1 " +
+            "and p.sobId = :sobId " +
+            "and p.startDate <= :endDate and p.endDate >= :startDate ")
+    List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Date startDate,@Param("endDate")Date endDate,@Param("sobId")Long sobId);
 }

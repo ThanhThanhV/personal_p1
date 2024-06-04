@@ -238,7 +238,7 @@ public class ApTransHeaderService {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
                             (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                                     && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing() == true)) {
-                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId() , apTransHeader.getPeriodId());
                         if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -669,6 +669,16 @@ public class ApTransHeaderService {
     }
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
+
+        List<Long> accountIds = request.getItems().stream()
+                .map(ApTransDetailDTO::getAccountId)
+                .collect(Collectors.toList());
+        List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
+
+        if (longList == null || longList.isEmpty()) {
+            throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-supplier-account-object"));
+        }
+
         validateTransactionRequest(cid, uid, request);
         validateTaxApTransDetailsFromPo(cid, uid, request);
 
@@ -1161,7 +1171,7 @@ public class ApTransHeaderService {
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
-                erpInvService.poPosting(cid, uid, poPostingDTOS);
+//                erpInvService.poPosting(cid, uid, poPostingDTOS); //temporarily disable, open after deploy erp-inv
 
                 for (var apDetails : listApDetails) {
 
@@ -1589,14 +1599,14 @@ public class ApTransHeaderService {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
                             (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                                     && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing() == true)) {
-                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId());
+                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId() , apTransHeader.getPeriodId());
                         if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     } else {
-                        if (apTransHeader.getApDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                        if (apTransHeader.getApDocType().equals(Constants.AR_DOC_TYPE.downPayment.v()))
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         else
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
@@ -1622,7 +1632,7 @@ public class ApTransHeaderService {
                 }
 
                 if (apTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
-                    if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                    if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                         apVendorDTO.setDownPayment(apVendorDTO.getDownPayment().add(amountPrepaid));
                         apVendorDTO.setDept(apVendorDTO.getDept().add(amountTotalPayment.add(amount)));
                     }
@@ -2414,7 +2424,7 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
 
 
         Set<Long> referenceItemIds = new HashSet<>();
@@ -2433,14 +2443,11 @@ public class ApTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
-        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                fromPeriodDTO.getId(),
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-
-
-        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        fromPeriodDTO.getId(),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
@@ -2448,14 +2455,12 @@ public class ApTransHeaderService {
                 );
 
         // lấy các kỳ khác
-        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                listPeriodIds,
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
-
-        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        listBeforeFromPeriod.stream().map(p->p.getId()).collect(Collectors.toList()),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
@@ -2536,6 +2541,7 @@ public class ApTransHeaderService {
                         resultLine.setVendorId(offSettingItemReportAp.getVendorId());
                         resultLine.setPostingDate(offSettingItemReportAp.getPostingDate());
                         resultLine.setDocumentNumber(offSettingItemReportAp.getPrintFormatNumber());
+                        resultLine.setInvoiceNumber(offSettingItemReportAp.getInvoiceNumber());
 
                         Long debitAcct = offSettingItemReportAp.getDebitAcct();
                         Long creditAcct = offSettingItemReportAp.getCreditAcct();
@@ -3417,7 +3423,7 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
 
-        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, listBetweenFiscalYearIds, fromDate, toDateFilter);
+        var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
 
         Set<Long> referenceItemIds = new HashSet<>();
 
@@ -3435,14 +3441,11 @@ public class ApTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAp>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAp::getAccountId));
 
-        var listFromAccountVendorHistory = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                fromPeriodDTO.getId(),
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-
-
-        Map<String, AccountVendorHistory> lineFromAccountVendorMap = listFromAccountVendorHistory
+        Map<String, AccountVendorHistory> lineFromAccountVendorMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        fromPeriodDTO.getId(),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()),
@@ -3450,14 +3453,13 @@ public class ApTransHeaderService {
                 );
 
         // lấy các kỳ khác
-        var lineFromAccountVendorOthers = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
-                cid,
-                listAccountIdsTemp.stream().collect(Collectors.toList()),
-                listPeriodIds,
-                listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
 
 
-        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = lineFromAccountVendorOthers
+        Map<String, List<AccountVendorHistory>> lineFromAccountVendorOthersMap = accountVendorHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndVendorIdInAndStatus(
+                        cid,
+                        listAccountIdsTemp.stream().collect(Collectors.toList()),
+                        listBeforeFromPeriod.stream().map(p->p.getId()).collect(Collectors.toList()),
+                        listVendorIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
                 .stream()
                 .collect(
                         Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getVendorId()))
@@ -3973,9 +3975,9 @@ public class ApTransHeaderService {
                                             Set<Long> accountExpense,
                                             List<AccountDTO> accountCustomerList,
                                             List<AccountDTO> accountVendorList) {
+        System.out.println("bbbbbbbbbb");
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, salePersonDTO);
-
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
@@ -4110,6 +4112,7 @@ public class ApTransHeaderService {
                 }
             }
         }
+        System.out.println("Result before returning: " + result);
         return result;
     }
 

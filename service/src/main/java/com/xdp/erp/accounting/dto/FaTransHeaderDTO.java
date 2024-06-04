@@ -42,9 +42,11 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private Long fiscalYearId;
     private Long invoiceFormatId;
     private Integer cancelStatus;
+    private Long cancelFromId;
     private Date startDeprDate;
     private Boolean positive;
     private BigDecimal debitAmount;
+    private String printFormatNumber;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
@@ -68,6 +70,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
                 .moduleId(request.getModuleId())
                 .fiscalYearId(request.getFiscalYearId())
                 .funcType(request.getFuncType())
+                .printFormatNumber(request.getPrintFormatNumber())
                 .build();
     }
 }

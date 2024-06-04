@@ -1,15 +1,21 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.ExtendFaTransHeaderDTO;
+import com.xdp.erp.accounting.dto.FaDocumentDTO;
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
@@ -18,10 +24,15 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -31,6 +42,10 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 @Transactional
 @Log4j2
 public class FaTransHeaderService {
+
+    public static final Integer CANCELED = 2;
+    public static final Integer CANCEL = 1;
+
 
     private final FaTransHeaderRepo repo;
 
@@ -52,9 +67,17 @@ public class FaTransHeaderService {
 
     private final AssetDeprHeaderRepo assetDeprHeaderRepo;
 
+    private final AssetDeprDetailRepo assetDeprDetailRepo;
+
     private final AccountHistoryService accountHistoryService;
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService) {
+    private final ImportTransactionAPService importTransactionAPService;
+
+    private final AssetDeprHistoryRepo assetDeprHistoryRepo;
+    private final FaTransHeaderRepo faTransHeaderRepo;
+
+
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -66,6 +89,10 @@ public class FaTransHeaderService {
         this.assetAccountingRepo = assetAccountingRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
         this.accountHistoryService = accountHistoryService;
+        this.importTransactionAPService = importTransactionAPService;
+        this.assetDeprHistoryRepo = assetDeprHistoryRepo;
+        this.assetDeprDetailRepo = assetDeprDetailRepo;
+        this.faTransHeaderRepo = faTransHeaderRepo;
     }
 
 
@@ -156,7 +183,7 @@ public class FaTransHeaderService {
 
         var activeList = listFaDocument.subList(start, end);
         List<String> docNumbers = new ArrayList<>();
-        for (FaDocumentDTO item: activeList) {
+        for (FaDocumentDTO item : activeList) {
             if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
                 docNumbers.add(item.getDocumentNumber());
             }
@@ -165,7 +192,7 @@ public class FaTransHeaderService {
         if (docNumbers.size() > 0) {
             assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, docNumbers);
         }
-        for (FaDocumentDTO item: activeList) {
+        for (FaDocumentDTO item : activeList) {
             if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
                 var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getDocumentNumber().equals(item.getDocumentNumber())).findFirst().orElse(null);
                 if (assetDeprHeader != null) {
@@ -175,8 +202,8 @@ public class FaTransHeaderService {
         }
         var details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdInAndStatus(cid, activeList.stream().map(o -> o.getId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
         List<Long> assetIds = new ArrayList<>();
-        for (FaTransDetails item: details) {
-            if (item.getAssetId() != null && assetIds.contains(item.getAssetId()) == false) {
+        for (FaTransDetails item : details) {
+            if (item.getAssetId() != null && !assetIds.contains(item.getAssetId())) {
                 assetIds.add(item.getAssetId());
             }
         }
@@ -184,7 +211,7 @@ public class FaTransHeaderService {
         if (assetIds.size() > 0) {
             assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
         }
-        for (FaDocumentDTO item: activeList) {
+        for (FaDocumentDTO item : activeList) {
             var _details = details.stream().filter(o -> o.getFaTransHeaderId().equals(item.getId())).collect(Collectors.toList());
             var _assets = assets.stream().filter(o -> _details.stream().anyMatch(x -> o.getId().equals(x.getAssetId()))).collect(Collectors.toList());
             item.setAssets(_assets);
@@ -445,9 +472,17 @@ public class FaTransHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public FaTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+    public ExtendFaTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
+
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new FaTransHeader());
-        return obj.toDTO();
+        var extendFaTransHeaderDTO = new ExtendFaTransHeaderDTO();
+        MapperUtils.copyWithoutAudit(obj.toDTO(), extendFaTransHeaderDTO);
+
+        if (obj.getCancelFromId() != null) {
+            repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).ifPresent(cancelFrom -> extendFaTransHeaderDTO.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber()));
+        }
+
+        return extendFaTransHeaderDTO;
     }
 
     public List<Map<String, Object>> list(Long cid, String uid) {
@@ -460,19 +495,19 @@ public class FaTransHeaderService {
 //            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
 //        }
         if (Objects.isNull(request.getAssetId())) {
-            if (request.getFuncType() != Constants.FUNC_TYPE.asset_depreciation.v() && request.getFuncType() != Constants.FUNC_TYPE.tool_allocation.v()) {
+            if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
                 throw new BusinessException(errorMessage("asset_id_is_null"));
             }
         } else {
             List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
-            var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> o.getId() != request.getId() && (o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v() || o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.draft.v())).collect(Collectors.toList());
-            if (existAssetsWaitingApproveOrDraf.size() > 0 && request.getId() == null) {
+            var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> !Objects.equals(o.getId(), request.getId()) && (Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v()))).collect(Collectors.toList());
+            if (!existAssetsWaitingApproveOrDraf.isEmpty() && request.getId() == null) {
                 var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
                 throw new BusinessException(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
             }
-            if (request.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
-                var exitAssetAcquisition = existAssets.stream().filter(o -> (o.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v() || o.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) && o.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()).collect(Collectors.toList());
-                if (exitAssetAcquisition.size() > 0) {
+            if (Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
+                var exitAssetAcquisition = existAssets.stream().filter(o -> (Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) && Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())).collect(Collectors.toList());
+                if (!exitAssetAcquisition.isEmpty()) {
                     throw new BusinessException(errorMessage("retirement_disposal_another_transaction_asset"));
                 }
             }
@@ -584,12 +619,12 @@ public class FaTransHeaderService {
         for (FaTransDetailsDTO faItem : request.getItems()) {
             //validate credit - debit = 0
             if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                if (faItem.getLocalAmount() != null) {
-                    debit = debit.add(faItem.getLocalAmount());
+                if (faItem.getTransactionAmount() != null) {
+                    debit = debit.add(faItem.getTransactionAmount());
                 }
             } else {
-                if (faItem.getLocalAmount() != null) {
-                    credit = credit.add(faItem.getLocalAmount());
+                if (faItem.getTransactionAmount() != null) {
+                    credit = credit.add(faItem.getTransactionAmount());
                 }
             }
         }
@@ -638,6 +673,7 @@ public class FaTransHeaderService {
         return segment != null && segment != 0;
     }
 
+
     public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
 
@@ -646,7 +682,7 @@ public class FaTransHeaderService {
             throw new BusinessException("company-code-is-inactive");
         }
 
-        if(request.getTransactionTypeId() == null) {
+        if (request.getTransactionTypeId() == null) {
             AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
             request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
         }
@@ -783,6 +819,23 @@ public class FaTransHeaderService {
             }
         }
 
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(result.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(request.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        Optional<FaTransHeader>optionalFaTransHeader = repo.findById(result.getId());
+        if(optionalFaTransHeader.isPresent()){
+            optionalFaTransHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
+        }
+
+        repo.save(optionalFaTransHeader.get());
+        result.setPrintFormatNumber(printFormatLog.getFormat());
+
+
         if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
 
             var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
@@ -801,8 +854,9 @@ public class FaTransHeaderService {
 
             transHeaderDTO.setItems(listGlDetails);
 
-            glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+            glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
         }
+
 
         return result;
     }
@@ -810,7 +864,7 @@ public class FaTransHeaderService {
     private AutoFieldDetailDTO getAutoFieldDetail(Long cid, String uid, Integer functionType) {
         List<AutoFieldDTO> autoFieldDTOs = erpMdModuleService.getAutoFieldByModuleIdAndFuncType(cid, uid,
                 com.xdp.erp.md.share.utils.Constants.MODULE_ID.FA.v(), functionType);
-        if((autoFieldDTOs == null || autoFieldDTOs.isEmpty())) {
+        if ((autoFieldDTOs == null || autoFieldDTOs.isEmpty())) {
             throw new BusinessException("auto-field-not-found");
         }
 
@@ -960,10 +1014,38 @@ public class FaTransHeaderService {
 
             // xử lý duyệt
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                // ----------- duyệt chứng từ hủy
+                if(faTransHeader.getCancelStatus() != null && faTransHeader.getCancelStatus().equals(CANCEL)){
+                    var faTransHeaderFrom = repo.findByCompanyIdAndId(cid, faTransHeader.getCancelFromId()).orElse(null);
+
+                    if(faTransHeaderFrom != null){
+                        var items = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeaderFrom.getId(), Constants.ENTITY_ACTIVE);
+                        var sum = BigDecimal.ZERO;
+                        for(var item : items){
+                            if(item.getIsAuto()){
+                                sum = sum.add(item.getLocalAmount());
+                            }
+                        }
+                        var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
+                        if(assetAccounting != null){
+                            assetAccounting.setCurrentValue(assetAccounting.getCurrentValue().add(sum));
+                            assetAccountingRepo.save(assetAccounting);
+                        }
+                        faTransHeaderFrom.setCancelStatus(CANCELED);
+                        faTransHeaderFrom.setUpdateBy(uid);
+                        repo.save(faTransHeaderFrom);
+                    } else {
+                        throw new BusinessException("Không tìm thấy bản ghi bị hủy");
+                    }
+
+
+                }
+
+                // ----------- end
 
                 AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
-                if(!assetAccounting.isNew()) {
-                    if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v() && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
+                if (!assetAccounting.isNew()) {
+                    if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v()) && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
                         throw new BusinessException("trans-header-start-depr-date-is-not-match");
                     }
                 }
@@ -1016,7 +1098,7 @@ public class FaTransHeaderService {
 //                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
 
-                if(faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
+                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_retirement.v()) {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                 }
 
@@ -1025,7 +1107,6 @@ public class FaTransHeaderService {
                     assetAccounting.setLiquidatedDate(faTransHeader.getDocDate());
                 }
                 assetAccountingRepo.save(assetAccounting);
-
 
 
 //                AssetMassChangeDTO assetMassChangeDTO = new AssetMassChangeDTO();
@@ -1044,7 +1125,7 @@ public class FaTransHeaderService {
 //                assetMassChangeDTO.setUpdateBy(faTransHeader.getUpdateBy());
 //                erpMdModuleService.massChangeAsset(cid, uid, assetMassChangeDTO, faTransHeader.getAssetId());
 
-                if(faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
+                if (faTransHeader.getFuncType().equals(Constants.FUNC_TYPE.asset_group_transfer.v())) {
                     erpMdModuleService.updateAssetGroup(cid, uid, faTransHeader.getAssetId(), faTransHeader.getNewAssetGroupId());
                 }
 
@@ -1079,7 +1160,7 @@ public class FaTransHeaderService {
 
                 transHeaderDTO.setItems(listGlDetails);
 
-                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
 
                 // Tạo liên kết CO
                 List<CoElement> coe = new ArrayList<>();
@@ -1107,7 +1188,7 @@ public class FaTransHeaderService {
                 List<Long> assetIds = new ArrayList<>();
                 assetIds.add(faTransHeader.getAssetId());
                 var asset = erpMdModuleService.getAssetById(cid, uid, faTransHeader.getAssetId());
-                for (FaTransDetails item: details) {
+                for (FaTransDetails item : details) {
                     CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, item.toDTO());
                     CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
@@ -1199,7 +1280,7 @@ public class FaTransHeaderService {
                     .map(FaTransDetails::getLocalAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            if(accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
+            if (accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
                 response.add(accountDTOMap.get(accountId).getAccountCode());
             }
         });
@@ -1208,4 +1289,405 @@ public class FaTransHeaderService {
     }
 
 
+    public void importFaTrans(Long cid, String uid, MultipartFile file, Map<Object, Object> objectMapHeader, Map<Object, Object> objectMapDetail) throws IOException {
+        List<FaTransHeaderDTO> faTransHeaderDTOS = MapperUtils.map(importTransactionAPService.importDataHeader(cid, uid, file, objectMapHeader), FaTransHeaderDTO.class);
+        List<FaTransDetailsDTO> faTransDetailsDTOS = MapperUtils.map(importTransactionAPService.importDataDeails(cid, uid, file, objectMapDetail), FaTransDetailsDTO.class);
+//      faTransHeaderDTOS.forEach(y -> System.out.println(y));
+//       faTransDetailsDTOS.forEach(x -> System.out.println(x));
+
+        List<FaTransHeader> faTransHeaders = MapperUtils.map(faTransHeaderDTOS, FaTransHeader.class);
+        faTransHeaders.forEach(x -> {
+            x.setCompanyId(cid);
+            x.setCreateBy(uid);
+            x.setUpdateBy(uid);
+        });
+
+        List<CreateFaTransHeader> createFaTransHeaders = new ArrayList<>();
+
+        for (int i = 0; i < faTransHeaderDTOS.size(); i++) {
+            CreateFaTransHeader createFaTransHeader = new CreateFaTransHeader();
+            List<FaTransDetailsDTO> transDetailsDTOS = new ArrayList<>();
+            FaTransHeaderDTO faTransHeaderDTO = new FaTransHeaderDTO();
+            for (FaTransDetailsDTO faTransDetailsDTO : faTransDetailsDTOS) {
+                if (faTransHeaderDTOS.get(i).getId().equals(faTransDetailsDTO.getFaTransHeaderId())) {
+                    FaTransDetailsDTO detailDTO = faTransDetailsDTO;
+                    transDetailsDTOS.add(detailDTO);
+                }
+            }
+
+            faTransHeaderDTO = faTransHeaderDTOS.get(i);
+            createFaTransHeader = MapperUtils.map(faTransHeaderDTO, CreateFaTransHeader.class);
+            createFaTransHeader.setItems(transDetailsDTOS);
+            createFaTransHeaders.add(createFaTransHeader);
+        }
+
+
+//        createFaTransHeaders.stream().parallel().forEach(request -> {
+        for (CreateFaTransHeader request : createFaTransHeaders) {
+            validateTransactionRequest(cid, uid, request);
+
+            var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+                throw new BusinessException("company-code-is-inactive");
+            }
+
+            if (request.getTransactionTypeId() == null) {
+                AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
+                request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
+            }
+
+            FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
+            var result = createSingleFaTransHeader(cid, uid, request, salePersonDTO);
+
+            BigDecimal debit = BigDecimal.ZERO;
+            BigDecimal credit = BigDecimal.ZERO;
+            for (FaTransDetailsDTO faItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (faItem.getTransactionAmount() != null) {
+                        debit = debit.add(faItem.getTransactionAmount());
+                    }
+                } else {
+                    if (faItem.getTransactionAmount() != null) {
+                        credit = credit.add(faItem.getTransactionAmount());
+                    }
+                }
+            }
+            if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+                throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+            }
+            if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+                throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+            }
+
+            List<FaTransDetails> listFaDetails = new ArrayList<>();
+
+            for (var item : request.getItems()) {
+                item.setFaTransHeaderId(result.getId());
+
+                FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
+                if (result.getAssetId() != null) {
+                    transDetail.setAssetId(result.getAssetId());
+                }
+                /**
+                 * create items from new transaction
+                 **/
+
+                if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+
+                    if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+
+                        if (transDetail.getLocalAmount() != null) {
+                            if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                                transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                            }
+                        }
+
+                        if (transDetail.getTransactionAmount() != null) {
+                            transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
+                }
+
+                /**
+                 * create items from old transaction
+                 **/
+
+                else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
+
+                    transDetail.setRecordType(transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+
+                    if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+
+                } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
+
+                    if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+
+                }
+
+                transDetail.setCompanyId(cid);
+                transDetail.setCreateBy(uid);
+                transDetail.setUpdateBy(uid);
+                transDetail.setStatus(Constants.ENTITY_ACTIVE);
+
+
+                if (transDetail.getLocalAmount() != null) {
+                    if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                        if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        }
+                        if ((transDetail.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                        }
+                        transDetail = faTransDetailsRepo.save(transDetail);
+
+                        listFaDetails.add(transDetail);
+
+                    }
+                }
+            }
+
+            if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
+
+                var transHeaderDTO = FaTransHeaderDTO.toGlTransHeaderDTO(result);
+                transHeaderDTO.setExchangeRate(result.getExchangeRate());
+                transHeaderDTO.setFuncId(result.getId());
+
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+
+                for (var faToGlItem : listFaDetails) {
+                    var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(faToGlItem.getId());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount());
+                    listGlDetails.add(itemGL);
+                }
+
+                transHeaderDTO.setItems(listGlDetails);
+
+                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+            }
+        }
+
+    }
+
+    public Boolean checkPeriod(Long cid, String uid, Map<String, Object> payload) {
+        Long assetId = MapUtils.getLong(payload, "assetId", null);
+        Long prriodId = MapUtils.getLong(payload, "prriodId", null);
+        String allocation=MapUtils.getString(payload,"allocation",null);
+        if(assetId==null){
+            throw new BusinessException("assetId cannot be empty");
+        }
+        if(prriodId==null){
+            throw new BusinessException("prriodId cannot be empty");
+        }
+        if(allocation==null||allocation.isEmpty()){
+            throw new BusinessException("allocation cannot be empty");
+        }
+
+        Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+        List<Integer> integer2 = assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
+        Optional<Integer> maxNumber = integer2.stream().max(Integer::compare);
+
+        if(allocation.equals("current")) {
+            if (integer2.contains(integer)) {
+                return true;
+            } else {
+                return false;
+            }
+        }
+        if(allocation.equals("later")) {
+            if (integer < maxNumber.get()) {
+                return true;
+            } else {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
+        validAssetTrackingReport(request);
+        Map<String, Object> requestAsset = new HashMap<>();
+        requestAsset.put("groupId", request.getAssetGroupId());
+        requestAsset.put("sobId", request.getSobId());
+        List<Long> assetIds = new ArrayList<>();
+        Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14,16), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        List<Long> listAssetStatus3 = new ArrayList<>();
+        Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
+            if (a.getAssetStatus().equals(3)) listAssetStatus3.add(a.getAssetId());
+        }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
+        Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
+        List<Map<String, Object>> listResult = new ArrayList<>();
+        AtomicReference<BigDecimal> totalCurrentValue = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalDeprWhenRecude = new AtomicReference<>(BigDecimal.ZERO);
+        AtomicReference<BigDecimal> totalDepreciationLevel = new AtomicReference<>(BigDecimal.ZERO);
+        mapFaIncrease.forEach((k, listIncrease) -> {
+            List<Map<String, Object>> listFaReduce = mapFaReduce.get(k);
+            if(listFaReduce == null) listFaReduce = new LinkedList<>();
+            for (int i = 0; i < listIncrease.size(); i++) {
+                Map<String, Object> faIncrease = listIncrease.get(i);
+                Long assetId = (Long) faIncrease.get("assetId");
+                AssetDTO assetDTO = mapAssetDto.get(assetId);
+                AssetAccounting assetAccounting = mapAccounting.get(assetId);
+                Map<String, Object> mapResult = new LinkedHashMap<>();
+                mapResult.put("printFormatNumber", faIncrease.get("printFormatNumber"));
+                mapResult.put("docDate", faIncrease.get("docDate"));
+                if (assetDTO != null && assetAccounting != null) {
+                    mapResult.put("assetName", assetDTO.getAssetName());
+                    mapResult.put("countryName", assetDTO.getCountryName());
+                    mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
+                    mapResult.put("assetCode", assetDTO.getAssetCode());
+                    mapResult.put("currentValue", assetAccounting.getCurrentValue());
+                    totalCurrentValue.set(totalCurrentValue.get().add(assetAccounting.getCurrentValue()));
+                    BigDecimal annualDepreciationRate;
+                    if (assetDTO.getUsefulLife() <= 12) {
+                        annualDepreciationRate = new BigDecimal(1);
+                    } else
+                        annualDepreciationRate = new BigDecimal(12).divide(new BigDecimal(assetDTO.getUsefulLife()),4, RoundingMode.HALF_UP);
+                    NumberFormat percentFormat = NumberFormat.getPercentInstance();
+                    percentFormat.setMinimumFractionDigits(2);
+                    mapResult.put("annualDepreciationRate", percentFormat.format(annualDepreciationRate));
+                    mapResult.put("depreciationLevel", annualDepreciationRate.multiply(assetAccounting.getCurrentValue()));
+                    totalDepreciationLevel.set(totalDepreciationLevel.get().add(annualDepreciationRate.multiply(assetAccounting.getCurrentValue())));
+                }
+                if(!listFaReduce.isEmpty()){
+                    Map<String,Object> faReduce = listFaReduce.get(0);
+                    mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
+                    mapResult.put("docDateReduce", faReduce.get("docDate"));
+                    mapResult.put("descriptionReduce", faReduce.get("description"));
+                    if(mapAssetHistory.get(k)!= null){
+                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        totalDeprWhenRecude.set(totalDeprWhenRecude.get().add(mapAssetHistory.get(k)));
+                        mapAssetHistory.remove(k);
+                    }
+                    listFaReduce.remove(0);
+                }
+                listResult.add(mapResult);
+            }
+            if(!listFaReduce.isEmpty()){
+                for(Map<String, Object> faReduce : listFaReduce){
+                    Map<String,Object> mapResult = new LinkedHashMap<>();
+                    mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
+                    mapResult.put("docDateReduce", faReduce.get("docDate"));
+                    mapResult.put("descriptionReduce", faReduce.get("description"));
+                    if(mapAssetHistory.get(k)!= null){
+                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
+                        mapAssetHistory.remove(k);
+                    }
+                    listResult.add(mapResult);
+                }
+            }
+        });
+        Map<String,Object> mapTotal = new LinkedHashMap<>();
+        mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
+        mapTotal.put("currentValue",totalCurrentValue.get());
+        mapTotal.put("deprWhenRecude",totalDeprWhenRecude.get());
+        mapTotal.put("depreciationLevel",totalDepreciationLevel.get());
+
+        listResult.add(mapTotal);
+        return listResult;
+    }
+
+    private void validAssetTrackingReport(AssetTrackingReportRequest request) {
+        if (request.getSobId() == null) throw new BusinessException("sob_id_is_null");
+        if (request.getFiscalYear() == null) throw new BusinessException("fiscal_year_is_null");
+        if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
+    }
+
+    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
+        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+
+        var cloneFaTransHeader = new FaTransHeader();
+        MapperUtils.copy(obj, cloneFaTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber");
+
+        cloneFaTransHeader.setCreateBy(uid);
+        cloneFaTransHeader.setUpdateBy(uid);
+        cloneFaTransHeader.setCompanyId(cid);
+        cloneFaTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+//        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        cloneFaTransHeader.setCancelStatus(CANCEL);
+        cloneFaTransHeader.setPostingType(postingType);
+        cloneFaTransHeader.setCancelFromId(obj.getId());
+        cloneFaTransHeader.setTransactionStage(stageId);
+
+        var fath = repo.save(cloneFaTransHeader);
+
+        // create invoiceFormatLog and create printFormatLog
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, fath.getDocumentTypeId());
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(fath.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(fath.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        fath.setPrintFormatNumber(printFormatLog.getFormat());
+//        fath.setFuncId(fath.getId());
+
+        repo.save(fath);
+
+        // end create invoiceFormatLog and create printFormatLog
+
+        var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
+            for (var item : listItem) {
+                var cloneItem = new FaTransDetails();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                moneyIsland(cid, uid, fath, cloneItem);
+            }
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
+            for (var item : listItem) {
+                var cloneItem = new FaTransDetails();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
+                } else if (cloneItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                    cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
+                }
+
+                moneyIsland(cid, uid, fath, cloneItem);
+            }
+        }
+        return "cancel-success";
+    }
+
+    private void moneyIsland(Long cid, String uid, FaTransHeader glth, FaTransDetails cloneItem) {
+        if (cloneItem.getLocalAmount() != null) {
+            cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+        }
+        if (cloneItem.getTransactionAmount() != null) {
+            cloneItem.setTransactionAmount(cloneItem.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+        }
+        cloneItem.setCompanyId(cid);
+        cloneItem.setUpdateBy(uid);
+        cloneItem.setCreateBy(uid);
+        cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+        cloneItem.setFaTransHeaderId(glth.getId());
+
+        faTransDetailsRepo.save(cloneItem);
+//        item.setReferenceItemId(item.getId());
+//        faTransDetailsRepo.save(item);
+    }
+
+    public String checkCancel(Long cid, Long id) {
+        FaTransHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id, Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        if (canceled != null) {
+            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+        } else {
+            FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+
+            List<FaTransHeader> list = repo.findByCompanyIdAndAssetIdAndStatus(cid, obj.getAssetId(), Constants.ENTITY_ACTIVE);
+            if(!list.isEmpty()){
+                for(var fa : list){
+                    if(Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())){
+                        throw new BusinessException(errorMessage("Đã có bản ghi của assetId đang chờ duyệt hoặc nháp"));
+                    }
+                }
+            }
+
+            if(obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())){
+                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new EntityNotFoundException(AssetAccounting.class, obj.getAssetId()));
+                if(assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())){
+                    throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
+                }
+            }
+        }
+
+        return "success";
+    }
+
 }
+
+
+

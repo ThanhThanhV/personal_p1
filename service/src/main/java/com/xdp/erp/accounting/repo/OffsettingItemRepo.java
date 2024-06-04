@@ -8,9 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 
 public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem, Long> {
 
@@ -73,28 +71,28 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ad.vendorId," +
             "ap.description," +
             "ap.postingDate," +
-            "ap.docDate) " +
-            "from ApTransHeader ap inner join ApTransDetails ad on " +
-            "ap.id = ad.apTransHeaderId inner join GlTransHeader gl on " +
-            "gl.documentNumber = ap.documentNumber inner join OffsettingAccountHeader oh on " +
-            "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
-            "oh.id = oi.offsetHeaderId where " +
-            "ap.status = 1 and " +
+            "ap.docDate," +
+            "i.invoiceNumber) " +
+            "from ApTransHeader ap " +
+            "inner join ApTransDetails ad on ap.id = ad.apTransHeaderId " +
+            "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber " +
+            "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
+            "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
+            "left join Invoice i on i.transHeaderId = ap.id " +
+            "where ap.status = 1 and oh.offsetStatus = 1 and " +
             "ap.companyId = :cid and " +
             "(ad.vendorId in :vendorIds or 0 in :vendorIds) and " +
-            "(ap.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
             "ap.transStage = 3 and " +
             "ap.cancelStatus = 0 and " +
             "((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) and " +
-            "((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) and " +
+            "((COALESCE(:toDate, '#') = '#') or (ap.postingDate <= :toDate)) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
-            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.printFormatNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ap.printFormatNumber, ad.accountId, ad.vendorId  ,ap.description, ap.postingDate, ap.docDate,i.invoiceNumber " +
             "order by ap.postingDate, ap.printFormatNumber ")
     List<OffSettingItemReportAp> getListReport(
             @Param("cid") Long cid,
-            @Param("vendorIds") HashSet<Long> vendorIds,
-            @Param("accountIds") HashSet<Long> accountIds,
-            @Param("fiscalYearIds") List<Long> fiscalYearIds,
+            @Param("vendorIds") Set<Long> vendorIds,
+            @Param("accountIds") Set<Long> accountIds,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate
     );
@@ -115,13 +113,16 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "ad.customerId," +
             "ar.description," +
             "ar.postingDate," +
-            "ar.docDate) " +
-            "from ArTransHeader ar inner join ArTransDetails ad on " +
-            "ar.id = ad.arTransHeaderId inner join GlTransHeader gl on " +
-            "gl.documentNumber = ar.documentNumber inner join OffsettingAccountHeader oh on " +
-            "oh.transHeaderId = gl.id inner join OffsettingAccountItem oi on " +
-            "oh.id = oi.offsetHeaderId where " +
-            "ar.status = 1 and " +
+            "ar.docDate," +
+            "i.invoiceNumber) " +
+            "from ArTransHeader ar " +
+            "inner join ArTransDetails ad on ar.id = ad.arTransHeaderId " +
+            "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber " +
+            "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
+            "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
+            "left join Invoice i on i.transHeaderId = ar.id " +
+            "where " +
+            "ar.status = 1 and oh.offsetStatus = 1 and " +
             "ar.companyId = :cid and " +
             "(ad.customerId in :customerIds or 0 in :customerIds) and " +
             "(ar.fiscalYearId in :fiscalYearIds or 0 in :fiscalYearIds) and " +
@@ -130,7 +131,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "((COALESCE(:fromDate, '#') = '#') or (ar.postingDate >= :fromDate)) and " +
             "((COALESCE(:toDate, '#') = '#') or (ar.postingDate < :toDate)) and " +
             "(ad.accountId in :accountIds or 0 in :accountIds) " +
-            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.printFormatNumber, ad.accountId, ad.customerId  ,ar.description, ar.postingDate, ar.docDate " +
+            "group by oi.id, oi.offsetHeaderId, oi.debitAcct, oi.creditAcct, oi.localAmount, oi.transactionAmount, oi.postingType, oi.referenceDebitId, oi.referenceCreditId, ar.printFormatNumber, ad.accountId, ad.customerId  ,ar.description, ar.postingDate, ar.docDate,i.invoiceNumber " +
             "order by ar.postingDate, ar.printFormatNumber ")
     List<OffSettingItemReportAr> getListReportAr(
             @Param("cid") Long cid,
@@ -159,5 +160,40 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("accountId") List<Long> accountId
     );
 
+    @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
+            "th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, oai.localAmount," +
+            "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, oai.referenceDebitId, th.funcId, " +
+            "case " +
+            " when aptd.vendorId = aptd2.vendorId then true " +
+            " when aptd.vendorId != aptd2.vendorId then false " +
+            " else false " +
+            "end," +
+            "case " +
+            "   when artd.customerId = artd2.customerId then true " +
+            "   when artd.customerId != artd2.customerId then false " +
+            "   else false " +
+            "end,oai.id)" +
+            "from OffsettingAccountItem oai " +
+            "inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
+            "inner join GlTransHeader th on oah.transHeaderId = th.id " +
+            "left join ApTransDetails aptd on aptd.id = oai.referenceCreditId " +
+            "left join ApTransDetails aptd2 on aptd2.id = oai.referenceDebitId " +
+            "left join ArTransDetails artd on artd.id = oai.referenceCreditId " +
+            "left join ArTransDetails artd2 on artd2.id = oai.referenceDebitId " +
+            "where th.companyId = :cid and oah.offsetStatus = 1 " +
+            "and th.transactionStage = 3 " +
+            "and th.id in :listTransHeaderId ")
+    List<DetailAccountDTO> getListForGLGeneralLedger(@Param("cid") Long cid, @Param("listTransHeaderId") List<Long> listTransHeaderId);
+//
+//    @Query(value = "select o " +
+//            "from OffsettingAccountItem o " +
+//            "inner join OffsettingAccountHeader oh on oh.id = o.offsetHeaderId " +
+//            "inner join ArTransDetails atd on atd.id = o.referenceCreditId " +
+//            "inner join ArTransDetails atd1 on atd1.id = o.referenceDebitId " +
+//            "where oh.transHeaderId in :transHeaderIds", nativeQuery = true)
+//    List<Map<String, Object>> getListIdOffItemWhenCheckEqual(List<Long> transHeaderIds);
 
+    @Query(value = " select  * from  erp_accounting_service.offsetting_account_item oai left join " +
+            "  erp_accounting_service.offsetting_account_header oah on  oai.offset_header_id = oah.id  where oah.trans_header_id =:id and oah.company_id =:cid ",nativeQuery = true)
+    List<OffsettingAccountItem> findAllByTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
 }

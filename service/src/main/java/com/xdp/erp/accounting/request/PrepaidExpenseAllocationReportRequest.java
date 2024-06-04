@@ -1,0 +1,19 @@
+package com.xdp.erp.accounting.request;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.util.Date;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class PrepaidExpenseAllocationReportRequest {
+    private Date fromDate; // fromDate
+    private Date toDate; // toDate
+    private Long sobId; // id sổ kế toán
+    private Long companyId; // Công Ty
+}
