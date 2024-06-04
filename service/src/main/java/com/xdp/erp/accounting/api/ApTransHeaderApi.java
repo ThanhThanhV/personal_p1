@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
@@ -82,6 +83,27 @@ public class ApTransHeaderApi {
         try{
 
             return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, vendorId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/filterDocument")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all ApTrans with vendorId"
+            , description = "Search all ApTrans with vendorId "
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity filterDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ApTransHeaderFilterReq request
+            , Pageable pageable) {
+        try{
+
+            return ResponseUtils.handlerSuccess(service.filterDocument(cid, uid, request, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
