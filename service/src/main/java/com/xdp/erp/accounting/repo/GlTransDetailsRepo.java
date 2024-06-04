@@ -73,6 +73,12 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     List<GlTransDetails> findAllByCompanyIdAndIdInAndStatus(Long cid, List<Long> ids, Integer status);
 
-    @Query(value = "select sum(gtd.transactionAmount) as sum  from  GlTransDetails  gtd where gtd.glTransHeaderId =:id and gtd.companyId=:cid")
-    BigDecimal findAllTransactionAmountByGlTransHeaderId(@Param("id") Long id, @Param("cid") Long cid);
+    @Query(value = "SELECT SUM(gtd.transaction_amount) FROM erp_accounting_service.gl_trans_details gtd " +
+            "LEFT JOIN erp_md_service.account a ON gtd.account_id = a.id " +
+            "WHERE a.account_code = :accountCode AND gtd.gl_trans_header_id = :id AND gtd.company_id = :cid AND gtd.status = :status", nativeQuery = true)
+    BigDecimal findAllTransactionAmountByGlTransHeaderIdAndStatus(
+            @Param("id") Long id,
+            @Param("accountCode") String accountCode,
+            @Param("cid") Long cid,
+            @Param("status") int entityActive);
 }
