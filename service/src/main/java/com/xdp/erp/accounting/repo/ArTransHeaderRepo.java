@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -49,29 +48,6 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     List<ArTransHeader> listByCompanyIdAndCustomerId(
             @Param("companyId") Long cid
             , @Param("customerId") Long customerId
-            , @Param("fromDate") Date fromDate
-            , @Param("toDate") Date toDate
-            , @Param("search") String search
-            , @Param("transStage") List<Integer> transStage
-    );
-
-    @Query(
-            value = "select ap" +
-                    " from ArTransHeader ap" +
-                    " where (ap.companyId = :companyId) " +
-                    " and (ap.customerId in (:customerIds) or (COALESCE(:customerIds, '1') = '1') ) " +
-                    " and (ap.transStage in (:transStage) or (COALESCE(:transStage, '1') = '1')) " +
-                    " and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate))" +
-                    " and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate))" +
-                    " and (lower(coalesce(ap.documentNumber, ''))" +
-                    " like lower((concat('%',:search,'%'))) " +
-                    " or coalesce(:search, '#') = '#') " +
-                    " and ap.status = 1 " +
-                    " order by ap.createDate desc "
-    )
-    List<ArTransHeader> listByCompanyIdAndCustomerIds(
-            @Param("companyId") Long cid
-            , @Param("customerIds") List<Long> customerIds
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
             , @Param("search") String search
