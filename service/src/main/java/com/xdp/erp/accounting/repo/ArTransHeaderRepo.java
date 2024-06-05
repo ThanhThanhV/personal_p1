@@ -17,6 +17,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     List<ArTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
+    List<ArTransHeader> findByCompanyIdAndDocumentNumberAndPeriodId(Long cid, String documentNumber, Long periodId);
+
     Optional<ArTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     Optional<ArTransHeader> findByCompanyIdAndClearingHeaderId(Long cid, Long id);
