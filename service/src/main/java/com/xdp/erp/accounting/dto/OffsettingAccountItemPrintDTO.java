@@ -14,8 +14,6 @@ public class OffsettingAccountItemPrintDTO {
     private Long offsetHeaderId;
     private Long debitAcct;
     private Long creditAcct;
-    private String debitAcctCode;
-    private String creditAcctCode;
     private BigDecimal localAmount;
     private BigDecimal transactionAmount;
     private Integer postingType;
