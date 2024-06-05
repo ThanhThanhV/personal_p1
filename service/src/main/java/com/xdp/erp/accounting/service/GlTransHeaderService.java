@@ -1849,7 +1849,13 @@ public class GlTransHeaderService {
 
       String  accountCode=  ((String) result.get("account_code"));
 
-        BigDecimal money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(),accountCode, cid,Constants.ENTITY_ACTIVE);
+        BigDecimal money;
+      if(accountCode==null){
+          money=BigDecimal.valueOf(0);
+      }
+       else{
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(),accountCode, cid,Constants.ENTITY_ACTIVE);
+      }
         printDebtDTO.setAmountOfMoney1(money);
         printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money));
         if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
@@ -1860,7 +1866,7 @@ public class GlTransHeaderService {
         }
 
 
-        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderId(id, cid);
+        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid,Constants.ENTITY_ACTIVE);
         List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : list) {
             if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
