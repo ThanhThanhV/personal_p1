@@ -291,7 +291,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " erp_md_service.bank b   on b.id  = hb.bank_id  where a.account_code=:accountCode and b.company_id=:cid",nativeQuery = true)
     String findBankNameByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
 
-    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id  where gth.id =:id and cc.company_id=:cid ",nativeQuery = true)
+    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc " +
+            "left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id " +
+            " where gth.id =:id and cc.company_id=:cid and cc.status=1",nativeQuery = true)
     Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
 
     GlTransHeader findByCompanyIdAndStatusAndCancelFromIdAndTransactionStageEquals(Long cid, Integer status, Long cancelFromId , Integer transactionStage);
