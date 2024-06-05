@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
+import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.dto.CreateApTransHeaderAutoDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -83,6 +84,28 @@ public class ApTransHeaderApi {
         try{
 
             return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, vendorId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/filter-document")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Search all ApTrans with vendorId"
+            , description = "Search all ApTrans with vendorId "
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity filterDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+
+            , @RequestBody ApTransHeaderFilterReq request
+            , Pageable pageable) {
+        try{
+
+            return ResponseUtils.handlerSuccess(service.filterDocument(cid, uid, request, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -481,25 +504,6 @@ public class ApTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.accountInTransaction(cid, uid, ids));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @PostMapping("create-ap-trans-header")
-    @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Create ArTransHeader with mutil Items"
-            , description = "Create single Transaction"
-            , tags = { "ApTransHeader" }
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity createAuto(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody CreateApTransHeaderAutoDTO request) {
-        try {
-            return ResponseUtils.handlerSuccess(service.createAuto(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
