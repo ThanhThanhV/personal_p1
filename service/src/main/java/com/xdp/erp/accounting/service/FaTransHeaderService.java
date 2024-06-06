@@ -1595,9 +1595,20 @@ public class FaTransHeaderService {
 
         listResult.add(mapTotal);
 
-        listResult.sort(Comparator
-                .comparing((Map<String, Object> map) -> (Date) map.get("docDate"), Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(map -> (String) map.get("printFormatNumber"), Comparator.nullsLast(Comparator.naturalOrder())));
+        listResult.sort(
+                Comparator.comparing(
+                        (Map<String, Object> map) -> (Date) map.get("startDeprDate"),
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                )
+                        .thenComparing(
+                                (Map<String, Object> map) -> (Date) map.get("docDate"),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+                        .thenComparing(
+                                map -> (String) map.get("printFormatNumber"),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+        );
 
 
         String prevAssetCode = null;
@@ -1613,8 +1624,7 @@ public class FaTransHeaderService {
                 map.remove("assetCode");
                 map.remove("currentValue");
                 map.remove("annualDepreciationRate");
-                map.remove("annualDepreciationRate");
-                map.remove("depreciationLevel");
+
 
             }
         }
