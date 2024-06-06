@@ -17,6 +17,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
+    List<ApTransHeader> findByCompanyIdAndDocumentNumberAndPeriodId(Long cid, String documentNumber, Long periodId);
+
     Optional<ApTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(Long cid, Long id);
@@ -58,6 +60,29 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("toDate") Date toDate,
             @Param("search") String search,
             @Param("transStage") List<Integer> transStage
+    );
+
+    @Query(
+            value = "select ap " +
+                    "from ApTransHeader ap " +
+                    "where (ap.companyId = :companyId) " +
+                    "and (ap.vendorId in :vendorIds or (COALESCE(:vendorIds, '1') = '1') ) " +
+                    "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) " +
+                    "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
+                    "like lower(concat('%', :search, '%')) " +
+                    "or COALESCE(:search, '#') = '#') " +
+                    "and ap.status = 1 " +
+                    "order by ap.createDate desc"
+    )
+    List<ApTransHeader> listByCompanyIdAndVendorIds(
+            @Param("companyId") Long cid,
+            @Param("vendorIds") List<Long> vendorIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("transStage") List<Integer> transStage,
+            @Param("search") String search
     );
 
 
