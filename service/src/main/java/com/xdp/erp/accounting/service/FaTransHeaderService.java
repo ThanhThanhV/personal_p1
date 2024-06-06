@@ -1573,6 +1573,31 @@ public class FaTransHeaderService {
         mapTotal.put("depreciationLevel",totalDepreciationLevel.get());
 
         listResult.add(mapTotal);
+
+        listResult.sort(Comparator
+                .comparing((Map<String, Object> map) -> (Date) map.get("docDate"), Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(map -> (String) map.get("printFormatNumber"), Comparator.nullsLast(Comparator.naturalOrder())));
+
+
+        String prevAssetCode = null;
+
+        for (Map<String, Object> map : listResult) {
+            String currentAssetCode = (String) map.get("assetCode");
+            if (!Objects.equals(currentAssetCode, prevAssetCode)) {
+                prevAssetCode = currentAssetCode;
+            } else {
+                map.remove("assetName");
+                map.remove("countryName");
+                map.remove("startDeprDate");
+                map.remove("assetCode");
+                map.remove("currentValue");
+                map.remove("annualDepreciationRate");
+                map.remove("annualDepreciationRate");
+                map.remove("depreciationLevel");
+
+            }
+        }
+
         return listResult;
     }
 
