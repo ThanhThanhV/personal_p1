@@ -1848,16 +1848,19 @@ public class GlTransHeaderService {
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
 
       String  accountCode=  ((String) result.get("account_code"));
-
+      String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(),cid);
         BigDecimal money;
       if(accountCode==null){
           money=BigDecimal.valueOf(0);
       }
        else{
             money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(),accountCode, cid,Constants.ENTITY_ACTIVE);
+          if (money.compareTo(BigDecimal.ZERO) < 0) {
+                money=money.multiply(BigDecimal.valueOf(-1));
+            }
       }
         printDebtDTO.setAmountOfMoney1(money);
-        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money));
+        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money)+ " "+currencyName);
         if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
             Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
             String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
