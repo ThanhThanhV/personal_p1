@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.AssetTransfer;
 import com.xdp.lib.repo.BaseRepo;
+import lombok.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -76,4 +77,5 @@ public interface AssetTransferRepo extends BaseRepo<AssetTransfer, Long> {
             @Param("companyId") Long cid
     );
 
+    Optional<AssetTransfer> findByIdAndCompanyIdAndStatus(@NonNull Long headerId, Long transactionHeaderId, int entityActive);
 }

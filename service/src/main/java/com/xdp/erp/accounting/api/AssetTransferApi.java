@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.AssetTransferDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.service.AssetTransferService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -148,6 +149,25 @@ public class AssetTransferApi {
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/change-stage")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Change Stage TransactionHeader "
+            , description = "Change Stage TransactionHeader"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity approve(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ApproveTransactionRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStage(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
