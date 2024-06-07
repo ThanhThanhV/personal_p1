@@ -469,11 +469,21 @@ public class AssetDeprHeaderService {
             BigDecimal totalAccumulatedDepr = BigDecimal.valueOf(0);
             BigDecimal totalRemainAmount = BigDecimal.valueOf(0);
             for (AssetDeprDetailDTO item: list) {
-                 totalDeprAmount= totalDeprAmount.add(item.getDeprAmount());
-                totalQuantity = totalQuantity.add(item.getQuantity());
-                totalCurrentValue=totalCurrentValue.add(item.getCurrentValue());
-                totalAccumulatedDepr = totalAccumulatedDepr.add(item.getAccumulatedDepr());
-                totalRemainAmount  = totalRemainAmount.add(item.getRemainAmount());
+                if (item.getDeprAmount() != null) {
+                    totalDeprAmount = totalDeprAmount.add(item.getDeprAmount());
+                }
+                if (item.getQuantity() != null) {
+                    totalQuantity = totalQuantity.add(item.getQuantity());
+                }
+                if (item.getCurrentValue() != null) {
+                    totalCurrentValue = totalCurrentValue.add(item.getCurrentValue());
+                }
+                if (item.getAccumulatedDepr() != null) {
+                    totalAccumulatedDepr = totalAccumulatedDepr.add(item.getAccumulatedDepr());
+                }
+                if (item.getRemainAmount() != null) {
+                    totalRemainAmount = totalRemainAmount.add(item.getRemainAmount());
+                }
             }
 
              Map<String,Object> total = new HashMap<>();
