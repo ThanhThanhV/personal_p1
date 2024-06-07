@@ -178,12 +178,7 @@ public class FaTransHeaderService {
             }
         }
         int start = (int) pageable.getOffset();
-        int size = listFaDocument.size();
-        if (start >= size) {
-            return new PageImpl<>(Collections.emptyList(), pageable, size);
-        }
-
-        final int end = Math.min((start + pageable.getPageSize()), size);
+        final int end = Math.min((start + pageable.getPageSize()), listFaDocument.size());
         var activeList = listFaDocument.subList(start, end);
 
         List<String> docNumbers = new ArrayList<>();
