@@ -31,18 +31,5 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     private Long currencyLocalId;
     List<OffsettingAccountItemPrintDTO> offsettingAccountItemPrintDTO;
 
-//    @Data
-//    @AllArgsConstructor
-//    @NoArgsConstructor
-//    public class OffsettingAccountItemPrintDTO{
-//        private Long id;
-//        private Integer postingType;
-//        private Long debitAcct;
-//        private Long creditAcct;
-//        private BigDecimal localAmount;
-//        private BigDecimal transactionAmount;
-//    }
-//    private BigDecimal amountOfMoney17;
-//    private BigDecimal amountOfMoney18;
-//    private BigDecimal debit;  //ghi nowj
+
 }
