@@ -290,4 +290,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id  where gth.id =:id and cc.company_id=:cid ",nativeQuery = true)
     Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
 
+    @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
+    String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
+
 }
