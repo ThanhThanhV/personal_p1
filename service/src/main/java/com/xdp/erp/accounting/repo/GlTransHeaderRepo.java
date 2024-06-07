@@ -248,26 +248,34 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "    WHEN gth.module_id = 2 THEN " +
             "        (SELECT c.customer_name " +
             "         FROM erp_md_service.customer c " +
-            "         INNER JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
+            "         LEFT JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
             "         WHERE gth.func_id = ath.id) " +
             "    WHEN gth.module_id = 5 THEN " +
             "        (SELECT v.vendor_name " +
             "         FROM erp_md_service.vendor v " +
-            "         INNER JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
+            "         LEFT JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
             "         WHERE gth.func_id = ap.id) " +
+            "    WHEN gth.module_id = 1 THEN " +
+            "         (SELECT gth2.name_partner " +
+            "         FROM erp_accounting_service.gl_trans_header gth2   " +
+            "         WHERE gth2.id = :id) " +
             "    ELSE NULL " +
             "END AS payerName, " +
             "CASE " +
             "    WHEN gth.module_id = 2 THEN " +
             "        (SELECT c.address1 " +
             "         FROM erp_md_service.customer c " +
-            "         INNER JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
+            "         LEFT JOIN erp_accounting_service.ar_trans_header ath ON c.id = ath.customer_id " +
             "         WHERE gth.func_id = ath.id) " +
             "    WHEN gth.module_id = 5 THEN " +
             "        (SELECT v.address1 " +
             "         FROM erp_md_service.vendor v " +
-            "         INNER JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
+            "         LEFT JOIN erp_accounting_service.ap_trans_header ap ON v.id = ap.vendor_id " +
             "         WHERE gth.func_id = ap.id) " +
+            "    WHEN gth.module_id = 1 THEN " +
+            "         (SELECT gth2.address " +
+            "         FROM erp_accounting_service.gl_trans_header gth2   " +
+            "         WHERE gth2.id = :id) " +
             "    ELSE NULL " +
             "END AS payerAddress, " +
             "(" +
