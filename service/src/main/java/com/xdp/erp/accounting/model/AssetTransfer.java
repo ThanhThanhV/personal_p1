@@ -53,8 +53,13 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
 
     @Column
     private String reason;
+
     @Column
     private Long documentTypeId;
+
+    @Column
+    private Integer transactionStage;
+
 
     public static AssetTransfer of(Long cid, String uid, AssetTransferDTO request){
         return AssetTransfer.builder()
@@ -69,6 +74,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .destOrgId(request.getDestOrgId())
                 .reason(request.getReason())
                 .documentTypeId(request.getDocumentTypeId())
+                .transactionStage(request.getTransactionStage())
                 .build();
 
     }
@@ -93,6 +99,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .destOrgId(request.getDestOrgId())
                 .reason(request.getReason())
                 .documentTypeId(request.getDocumentTypeId())
+                .transactionStage(request.getTransactionStage())
                 .build();
     }
 
