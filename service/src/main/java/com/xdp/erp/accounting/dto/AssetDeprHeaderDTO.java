@@ -11,9 +11,7 @@ import lombok.experimental.SuperBuilder;
 
 import javax.persistence.Column;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Data
@@ -35,6 +33,8 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
     private String printFormatNumber;
 
     private List<AssetDeprDetailDTO> items;
+
+    private Map<String,Object> total = new HashMap<>();
 
     public AssetDeprHeaderDTO(XDPBaseDTOBuilder<?, ?> b, Long id, Date docDate, Date postingDate, String documentNumber, Long periodId, Long fiscalYearId, String description, Integer deprType, Integer method, Long sobId, Long documentTypeId) {
         super(b);
