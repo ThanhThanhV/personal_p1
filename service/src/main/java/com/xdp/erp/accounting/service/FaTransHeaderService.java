@@ -178,10 +178,14 @@ public class FaTransHeaderService {
             }
         }
         int start = (int) pageable.getOffset();
+        int size = listFaDocument.size();
+        if (start >= size) {
+            return new PageImpl<>(Collections.emptyList(), pageable, size);
+        }
 
-        final int end = Math.min((start + pageable.getPageSize()), listFaDocument.size());
-
+        final int end = Math.min((start + pageable.getPageSize()), size);
         var activeList = listFaDocument.subList(start, end);
+
         List<String> docNumbers = new ArrayList<>();
         for (FaDocumentDTO item : activeList) {
             if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
