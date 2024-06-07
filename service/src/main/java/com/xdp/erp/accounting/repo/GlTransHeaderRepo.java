@@ -308,4 +308,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                               @Param("transactionStage") Integer transactionStage);
     List<GlTransHeader> findAllByCompanyIdAndStatusAndEditFromId(Long cid, Integer status, Long editFromId);
 
+    @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
+    String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
+
 }
