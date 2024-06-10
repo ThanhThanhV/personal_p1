@@ -1626,7 +1626,6 @@ public class FaTransHeaderService {
         BigDecimal totalDepreciationLevel = BigDecimal.ZERO;
 
         for (Map<String, Object> map : listResult) {
-            String currentAssetCode = (String) map.get("assetCode");
             BigDecimal currentValue = (BigDecimal) map.get("currentValue");
             BigDecimal deprWhenReduce = (BigDecimal) map.get("deprWhenRecude");
             BigDecimal depreciationLevel = (BigDecimal) map.get("depreciationLevel");
