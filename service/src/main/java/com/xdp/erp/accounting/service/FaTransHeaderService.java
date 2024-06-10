@@ -1626,13 +1626,10 @@ public class FaTransHeaderService {
         BigDecimal totalDepreciationLevel = BigDecimal.ZERO;
 
         for (Map<String, Object> map : listResult) {
-            String currentAssetCode = (String) map.get("assetCode");
             BigDecimal currentValue = (BigDecimal) map.get("currentValue");
             BigDecimal deprWhenReduce = (BigDecimal) map.get("deprWhenRecude");
             BigDecimal depreciationLevel = (BigDecimal) map.get("depreciationLevel");
 
-            if (!Objects.equals(currentAssetCode, prevAssetCode)) {
-                prevAssetCode = currentAssetCode;
                 if (currentValue != null) {
                     totalCurrentValue = totalCurrentValue.add(currentValue);
                 }
@@ -1643,7 +1640,7 @@ public class FaTransHeaderService {
                     totalDepreciationLevel = totalDepreciationLevel.add(depreciationLevel);
                 }
             }
-        }
+
 
         Map<String,Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
