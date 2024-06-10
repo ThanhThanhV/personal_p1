@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.camunda.feel.syntaxtree.In;
 import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.Column;
@@ -58,12 +59,10 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
     private Long documentTypeId;
 
     @Column
-    private Integer transactionStage;
-
+    private Integer transactionHeaderStage;
 
     public static AssetTransfer of(Long cid, String uid, AssetTransferDTO request){
         return AssetTransfer.builder()
-
                 .documentNumber(request.getDocumentNumber())
                 .transferDate(request.getTransferDate())
                 .assetId(request.getAssetId())
@@ -74,9 +73,8 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .destOrgId(request.getDestOrgId())
                 .reason(request.getReason())
                 .documentTypeId(request.getDocumentTypeId())
-                .transactionStage(request.getTransactionStage())
+                .transactionHeaderStage(request.getTransactionHeaderStage())
                 .build();
-
     }
 
     public static AssetTransferDTO toDTO(AssetTransfer request){
@@ -99,7 +97,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .destOrgId(request.getDestOrgId())
                 .reason(request.getReason())
                 .documentTypeId(request.getDocumentTypeId())
-                .transactionStage(request.getTransactionStage())
+                .transactionHeaderStage(request.getTransactionHeaderStage())
                 .build();
     }
 
