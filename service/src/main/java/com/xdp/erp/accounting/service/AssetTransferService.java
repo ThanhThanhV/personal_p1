@@ -71,7 +71,7 @@ public class AssetTransferService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj = repo.save(obj);
 
         var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
