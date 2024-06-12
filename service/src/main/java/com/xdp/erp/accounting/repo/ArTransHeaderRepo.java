@@ -233,12 +233,14 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " where ath.documentNumber = :documentNumber " +
             " and ath.companyId = :companyId " +
             " and ath.customerId = :customerId " +
+            " and ath.periodId = :periodId " +
             " and ath.status = 1"
     )
     Optional<Map<String, Object>> findDoctypeFromItem(
             @Param("companyId") Long cid
             , @Param("documentNumber") String documentNumber
             , @Param("customerId") Long customerId
+            , @Param("periodId") Long periodId
     );
 
     @Query(value = "select ath " +
