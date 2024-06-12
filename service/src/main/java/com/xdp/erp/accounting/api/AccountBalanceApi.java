@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
@@ -37,7 +38,8 @@ public class AccountBalanceApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "from Date") @RequestParam Date fromDate
             , @Parameter(description = "to Date") @RequestParam Date toDate
-            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId) {
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
+    ) {
         try {
             List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId);
             return ResponseUtils.handlerSuccess(results);
@@ -46,4 +48,26 @@ public class AccountBalanceApi {
         }
     }
 
+    @PostMapping("to-pdf")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Respon data AccountBalance"
+            , description = "Respon data AccountBalance"
+            , tags = { "AccountBalance" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity AccountBalanceToPDF(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "from Date") @RequestParam Date fromDate
+            , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
+            , @RequestParam(value = "file", required = false) MultipartFile file
+    ) {
+        try {
+            return (ResponseEntity) service.AccountBalanceToPDF(cid, uid, fromDate,toDate, sobId,file);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
