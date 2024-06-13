@@ -55,7 +55,7 @@ public class AccountBalanceApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity AccountBalanceToPDF(
+    protected ResponseEntity ExportAccountBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "from Date") @RequestParam Date fromDate

@@ -334,13 +334,13 @@ public class AccountBalanceService {
         listDataFieldsTemplate.put("toDate",toDate);
 
 
-        return   AccountBalanceExportPdf(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
 
     }
 
 
 
-    public ResponseEntity AccountBalanceExportPdf(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate,String type) throws Exception {
+    public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate,String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
