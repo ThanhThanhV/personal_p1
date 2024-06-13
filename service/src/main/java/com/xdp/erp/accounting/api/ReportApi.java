@@ -268,7 +268,7 @@ public class ReportApi {
     }
 
 
-    @GetMapping("/trial-balance/export")
+    @PostMapping ("/trial-balance/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View trial balance "
             , description = "View report trial-balance "
@@ -289,7 +289,8 @@ public class ReportApi {
 
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId,file,type));
+
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

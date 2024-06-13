@@ -398,23 +398,34 @@ public class TrialBalanceService {
                     map.put("accountName", dto.getAccountName());
                     map.put("debitAmount",dto.getDebitAmount());
                     map.put("creditAmount",dto.getCreditAmount());
+                    map.put("ptdDebitAmount",dto.getPtdDebitAmount());
+                    map.put("ptdCreditAmount",dto.getPtdCreditAmount());
                     map.put("endPeriod",dto.getEndPeriod());
-                    map.put("ennDebitAmonut",dto.getEndDebitAmount());
+                    map.put("endDebitAmount",dto.getEndDebitAmount());
                     map.put("endCreditAmount",dto.getEndCreditAmount());
-                    map.put("endPeriod",dto.getEndPeriod());
                     return map;
                 })
                 .collect(Collectors.toList());
 
+        Map<String,Object> mapTotal = new HashMap<>();
+        mapTotal.put("totalDebitAmount",result.getTotalDebitAmount());
+        mapTotal.put("totalCreditAmount",result.getTotalCreditAmount());
+        mapTotal.put("totalPtdDebitAmount",result.getTotalPtdDebitAmount());
+        mapTotal.put("totalPtdCreditAmount",result.getTotalPtdCreditAmount());
+        mapTotal.put("totalEndDebitAmount",result.getTotalEndDebitAmount());
+        mapTotal.put("totalEndCreditAmount",result.getTotalEndCreditAmount());
+
+
+
 //        listDataFieldsTemplate.put("fromDate",fromDate);
 //        listDataFieldsTemplate.put("toDate",toDate);
 
-        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type,mapTotal);
     }
 
 
 
-    public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
+    public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type, Map<String, Object> mapTotal) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -477,16 +488,47 @@ public class TrialBalanceService {
 
         listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
         listHeader.add(new ExcelHeader("accountName", ConstantsAccounting.getLocalisedText("account-name")));
-        listHeader.add(new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance")));
-        listHeader.add(new ExcelHeader("transactionDrAmount", ConstantsAccounting.getLocalisedText("transaction-dr-amount")));
-        listHeader.add(new ExcelHeader("transactionCrAmount", ConstantsAccounting.getLocalisedText("transaction-cr-amount")));
+        listHeader.add(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debit-amount")));
+        listHeader.add(new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit-amount")));
+        listHeader.add(new ExcelHeader("ptdDebitAmount", ConstantsAccounting.getLocalisedText("ptd-debit-amount")));
+        listHeader.add(new ExcelHeader("ptdCreditAmount", ConstantsAccounting.getLocalisedText("ptd-credit-amount")));
+        listHeader.add(new ExcelHeader("endPeriod", ConstantsAccounting.getLocalisedText("end-period")));
+        listHeader.add(new ExcelHeader("endDebitAmount", ConstantsAccounting.getLocalisedText("end-debit-amount")));
+        listHeader.add(new ExcelHeader("endCreditAmount", ConstantsAccounting.getLocalisedText("end-credit-amount")));
+
+//
+        listHeader.add(new ExcelHeader("totalDebitAmount", ConstantsAccounting.getLocalisedText("totalDebitAmount")));
+        listHeader.add(new ExcelHeader("totalCreditAmount", ConstantsAccounting.getLocalisedText("totalCreditAmount")));
+        listHeader.add(new ExcelHeader("totalPtdDebitAmount", ConstantsAccounting.getLocalisedText("totalPtdDebitAmount")));
+        listHeader.add(new ExcelHeader("totalPtdCreditAmount", ConstantsAccounting.getLocalisedText("totalPtdCreditAmount")));
+        listHeader.add(new ExcelHeader("totalEndDebitAmount", ConstantsAccounting.getLocalisedText("totalEndDebitAmount")));
+        listHeader.add(new ExcelHeader("totalPtdCreditAmount", ConstantsAccounting.getLocalisedText("totalPtdCreditAmount")));
 
         excelSheet.setHeaders(listHeader);
-        excelSheet.setBody(listResult.stream().map(r -> {
+//        excelSheet.setBody(listResult.stream().map(r -> {
+//            ExcelRow row = new ExcelRow();
+//            row.setData(r);
+//            return row;
+//        }).collect(Collectors.toList()));
+//
+//
+
+        // Map listResult to ExcelRow objects
+        List<ExcelRow> rows = listResult.stream().map(r -> {
             ExcelRow row = new ExcelRow();
             row.setData(r);
             return row;
-        }).collect(Collectors.toList()));
+        }).collect(Collectors.toList());
+
+        // Add mapTotal as the last row
+        ExcelRow totalRow = new ExcelRow();
+        totalRow.setData(mapTotal);
+        rows.add(totalRow);
+
+        // Set body for the Excel sheet
+        excelSheet.setBody(rows);
+
+
         List<ExcelSheet> excelSheets = List.of(excelSheet);
         //goi ham xu ly export
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
