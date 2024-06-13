@@ -1,27 +1,20 @@
 package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.*;
-import com.xdp.document.converter.ExcelProcessor;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
-import com.xdp.erp.accounting.process.ExcelCell;
+import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StreamUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.*;
-import java.net.http.HttpResponse;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -45,21 +38,21 @@ public class FileService {
         mapNameHeader.put("cha", "cha");
 
         excelSheet.setHeaders(mapNameHeader.keySet().stream().map(k -> {
-            ExcelCell excelCell = new ExcelCell();
-            excelCell.setCode(k);
+            ExcelHeader excelHeader = new ExcelHeader();
+            excelHeader.setCode(k);
             if(k.equals("cha")){
                 Map<String,Object> mapChild = new HashMap<>();
                 mapChild.put("class", "Lớp Class");
                 mapChild.put("status", "Trạng thái Status");
-                excelCell.setChildren(mapChild.keySet().stream().map(c -> {
-                    ExcelCell excelCellChild = new ExcelCell();
-                    excelCellChild.setCode(c);
-                    excelCellChild.setName(mapChild.get(c).toString());
-                    return excelCellChild;
+                excelHeader.setChildren(mapChild.keySet().stream().map(c -> {
+                    ExcelHeader excelHeaderChild = new ExcelHeader();
+                    excelHeaderChild.setCode(c);
+                    excelHeaderChild.setName(mapChild.get(c).toString());
+                    return excelHeaderChild;
                 }).collect(Collectors.toList()));
             }
-            excelCell.setName(mapNameHeader.get(k).toString());
-            return excelCell;
+            excelHeader.setName(mapNameHeader.get(k).toString());
+            return excelHeader;
         }).collect(Collectors.toList()));
 
         // Tạo List Data
@@ -80,33 +73,49 @@ public class FileService {
 
         Map<String, Object> data3 = new HashMap<>();
         data3.put("code", "003");
-        data3.put("name", "Le Van C");
         data3.put("class", "10C3");
         data3.put("status", "Active");
-
+        Map<String,Object> style = new HashMap<>();
+        Map<String,Object> styleCode = new HashMap<>();
+        styleCode.put("mergeColumn","2");
+//        styleCode.put("mergeRow","2");
+        style.put("code",styleCode);
+        ExcelRow excelRow3 = new ExcelRow();
+        excelRow3.setData(data3);
+        excelRow3.setStyle(style);
         // Thêm dữ liệu vào List
         listData.add(data1);
         listData.add(data2);
-        listData.add(data3);
+//        listData.add(data3);
         excelSheet.setBody(listData.stream().map(d -> {
             ExcelRow excelRow = new ExcelRow();
             excelRow.setData(d);
             return excelRow;
         }).collect(Collectors.toList()));
+        excelSheet.getBody().add(excelRow3);
         Map<String,Object> styleExcelSheet = new HashMap<>();
         Map<String,Object> paperSetup = new HashMap<>();
         paperSetup.put("orientation",PageOrientationType.LANDSCAPE);
         styleExcelSheet.put("paperSetup",paperSetup);
         excelSheet.setStyle(styleExcelSheet);
-        processor.createTemplate(multipartFile.getInputStream(), List.of(excelSheet), byteArrayOutputStream,SaveFormat.PDF);
 
-        Workbook workbook = new Workbook(multipartFile.getInputStream());
-        PageSetup pageSetup = workbook.getWorksheets().get(0).getPageSetup();
-        pageSetup.setOrientation(PageOrientationType.LANDSCAPE);// Thiết lập in ngang cho trang PDF
-        pageSetup.setPaperSize(PaperSizeType.PAPER_A_4);
-        PageSetup pageSetup1 = workbook.getWorksheets().get(1).getPageSetup();
-        pageSetup1.setOrientation(PageOrientationType.LANDSCAPE);// Thiết lập in ngang cho trang PDF
-        pageSetup1.setPaperSize(PaperSizeType.PAPER_A_4);
+        Map<String,Object> propsSheet = new HashMap<>();
+        Map<String,Object> props = new HashMap<>();
+        props.put("nguoi_lap_bieu","Nguyễn Văn A");
+        props.put("ke_toan_truong","Nguyên Văn B");
+        props.put("giam_doc","Nguyễn Văn C");
+        propsSheet.put("props",props);
+        excelSheet.setProps(propsSheet);
+        processor.createTemplateToPdf(multipartFile.getInputStream(), List.of(excelSheet), byteArrayOutputStream);
+//
+//        Workbook workbook = new Workbook(multipartFile.getInputStream());
+//        PageSetup pageSetup = workbook.getWorksheets().get(0).getPageSetup();
+//        pageSetup.setOrientation(PageOrientationType.LANDSCAPE);// Thiết lập in ngang cho trang PDF
+//        pageSetup.setPaperSize(PaperSizeType.PAPER_A_4);
+//        PageSetup pageSetup1 = workbook.getWorksheets().get(1).getPageSetup();
+//        pageSetup1.setOrientation(PageOrientationType.LANDSCAPE);// Thiết lập in ngang cho trang PDF
+//        pageSetup1.setPaperSize(PaperSizeType.PAPER_A_4);
+
 //        // Đường dẫn để lưu tệp PDF
 //        //String pdfFilePath = "C:\\Users\\hieut\\OneDrive\\Máy tính\\example.pdf";
 //
