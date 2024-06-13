@@ -1631,8 +1631,6 @@ public class FaTransHeaderService {
 
             BigDecimal depreciationLevel = (BigDecimal) map.get("depreciationLevel");
 
-            if (!Objects.equals(currentAssetCode, prevAssetCode)) {
-                prevAssetCode = currentAssetCode;
                 if (currentValue != null) {
                     totalCurrentValue = totalCurrentValue.add(currentValue);
                 }
@@ -1643,7 +1641,7 @@ public class FaTransHeaderService {
                     totalDepreciationLevel = totalDepreciationLevel.add(depreciationLevel);
                 }
             }
-        }
+
 
         Map<String,Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
