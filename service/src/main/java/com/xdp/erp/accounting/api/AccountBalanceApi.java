@@ -47,7 +47,7 @@ public class AccountBalanceApi {
         }
     }
 
-    @PostMapping("to-pdf")
+    @PostMapping("export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Respon data AccountBalance"
             , description = "Respon data AccountBalance"
@@ -62,9 +62,10 @@ public class AccountBalanceApi {
             , @Parameter(description = "to Date") @RequestParam Date toDate
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.AccountBalanceToPDF(cid, uid, fromDate,toDate, sobId,file);
+            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDate,toDate, sobId,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

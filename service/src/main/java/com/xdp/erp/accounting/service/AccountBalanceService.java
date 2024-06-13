@@ -1,11 +1,13 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -307,7 +309,7 @@ public class AccountBalanceService {
     }
 
 
-    public Object AccountBalanceToPDF(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file) throws Exception {
+    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
         var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
@@ -332,13 +334,13 @@ public class AccountBalanceService {
         listDataFieldsTemplate.put("toDate",toDate);
 
 
-        return   AccountBalanceExportPdf(cid,uid,file,resultMapList,listDataFieldsTemplate);
+        return   AccountBalanceExportPdf(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
 
     }
 
 
 
-    public ResponseEntity AccountBalanceExportPdf(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate) throws Exception {
+    public ResponseEntity AccountBalanceExportPdf(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate,String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -415,11 +417,24 @@ public class AccountBalanceService {
         //goi ham xu ly export
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        //processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", "example.pdf");
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
