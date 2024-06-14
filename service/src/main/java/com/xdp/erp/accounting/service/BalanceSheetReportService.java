@@ -9,6 +9,7 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.text.Collator;
@@ -288,4 +289,95 @@ public class BalanceSheetReportService {
         }
         return balanceSheetDTO;
     }
+
+
+
+
+    public Object exportBalanceSheetReport(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long reportId, MultipartFile file, String type) {
+        Map<String, Object> result = reportBalanceSheet(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId);
+
+        List<Map<String, Object>> flattenedList = convert(result);
+
+        flattenedList.stream()
+                .flatMap(item -> flattenWithChildren(item).stream());
+
+        if(flattenedList.size()>0){
+            flattenedList.forEach(item -> System.out.println(item));
+        }
+        return null;
+    }
+
+    private static List<Map<String, Object>> flattenWithChildren(Map<String, Object> map) {
+        List<Map<String, Object>> flattenedList = new ArrayList<>();
+        Map<String, Object> newItem = new LinkedHashMap<>();
+
+        newItem.put("criteriaId", map.get("criteriaId"));
+        newItem.put("criteriaName", map.get("criteriaName"));
+        newItem.put("criteriaCode", map.get("criteriaCode"));
+        newItem.put("criteriaDisclosure", map.get("criteriaDisclosure"));
+        newItem.put("openBalance", map.get("openBalance"));
+        newItem.put("endBalance", map.get("endBalance"));
+        newItem.put("bsType", map.get("bsType"));
+        newItem.put("pnlType", map.get("pnlType"));
+        newItem.put("isBold", map.get("isBold"));
+        newItem.put("isItalic", map.get("isItalic"));
+
+        flattenedList.add(newItem);
+
+        List<Map<String, Object>> children = (List<Map<String, Object>>) map.get("children");
+        if (children != null && !children.isEmpty()) {
+            for (Map<String, Object> child : children) {
+                flattenedList.addAll(flattenWithChildren(child));
+            }
+        }
+
+        return flattenedList;
+    }
+
+    private static Map<String, Object> convertBalanceSheetDTOToMap(BalanceSheetDTO dto) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("criteriaId", dto.getCriteriaId());
+        map.put("criteriaName", dto.getCriteriaName());
+        map.put("criteriaCode", dto.getCriteriaCode());
+        map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
+        map.put("openBalance", dto.getOpenBalance());
+        map.put("endBalance", dto.getEndBalance());
+        map.put("bsType", dto.getBsType());
+        map.put("pnlType", dto.getPnlType());
+        map.put("isBold", dto.getIsBold());
+        map.put("isItalic", dto.getIsItalic());
+
+        List<BalanceSheetDTO> childDTOs = dto.getChildBalanceSheetDTO();
+        if (childDTOs != null && !childDTOs.isEmpty()) {
+            List<Map<String, Object>> childList = new ArrayList<>();
+            for (BalanceSheetDTO childDto : childDTOs) {
+                childList.add(convertBalanceSheetDTOToMap(childDto));
+            }
+            map.put("children", childList); // Use "children" key for nested items
+        }
+
+        return map;
+    }
+
+    public static List<Map<String, Object>> convert(Map<String, Object> inputMap) {
+        List<Map<String, Object>> resultList = new ArrayList<>();
+
+        if (inputMap == null || inputMap.isEmpty()) {
+            return resultList;
+        }
+
+        List<BalanceSheetDTO> list = (List<BalanceSheetDTO>) inputMap.get("list");
+        if (list == null || list.isEmpty()) {
+            return resultList;
+        }
+
+        for (BalanceSheetDTO dto : list) {
+            Map<String, Object> newItem = convertBalanceSheetDTOToMap(dto);
+            resultList.add(newItem);
+        }
+
+        return resultList;
+    }
+
+
 }

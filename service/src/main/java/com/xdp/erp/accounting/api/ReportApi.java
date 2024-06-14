@@ -285,12 +285,35 @@ public class ReportApi {
                                              @RequestParam(value = "reportId",defaultValue = "0") Long reportId,
                                              @RequestParam(value = "file", required = false) MultipartFile file,
                                              @RequestParam(value = "type") String type
-
-
     ) {
         try {
 
             return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/balance-sheet/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View balance sheet"
+            , description = "View report balance sheet"
+            , tags = {"TransactionItem"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                   @RequestParam Long fiscalYearId,
+                                                   @RequestParam(value = "fromPeriod") Long fromPeriod,
+                                                   @RequestParam(value = "toPeriod") Long toPeriod,
+                                                   @RequestParam(value = "reportId") Long reportId,
+                                                   @RequestParam(value = "file", required = false) MultipartFile file,
+                                                   @RequestParam(value = "type") String type
+
+    ) {
+        try {
+            return  (ResponseEntity) balanceSheetService.exportBalanceSheetReport(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

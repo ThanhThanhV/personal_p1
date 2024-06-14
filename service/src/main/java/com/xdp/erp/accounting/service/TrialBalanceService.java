@@ -396,12 +396,12 @@ public class TrialBalanceService {
                     map.put("accountId", dto.getAccountId().toString());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("debitAmount",dto.getDebitAmount().toString());
-                    map.put("creditAmount",dto.getCreditAmount().toString());
-                    map.put("ptdDebitAmount",dto.getPtdDebitAmount().toString());
-                    map.put("ptdCreditAmount",dto.getPtdCreditAmount().toString());
-                    map.put("endDebitAmount",dto.getEndDebitAmount().toString());
-                    map.put("endCreditAmount",dto.getEndCreditAmount().toString());
+                    map.put("debitAmount", String.format("%.0f", dto.getDebitAmount()));
+                    map.put("creditAmount", String.format("%.0f", dto.getCreditAmount()));
+                    map.put("ptdDebitAmount", String.format("%.0f", dto.getPtdDebitAmount()));
+                    map.put("ptdCreditAmount", String.format("%.0f", dto.getPtdCreditAmount()));
+                    map.put("endDebitAmount", String.format("%.0f", dto.getEndDebitAmount()));
+                    map.put("endCreditAmount", String.format("%.0f", dto.getEndCreditAmount()));
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -412,12 +412,12 @@ public class TrialBalanceService {
         newMap.put("accountId", null);
         newMap.put("accountCode","Tổng cộng");
         newMap.put("accountName",null);
-        newMap.put("debitAmount",result.getTotalDebitAmount().toString());
-        newMap.put("creditAmount",result.getTotalCreditAmount().toString());
-        newMap.put("ptdDebitAmount",result.getTotalPtdDebitAmount().toString());
-        newMap.put("ptdCreditAmount",result.getTotalPtdCreditAmount().toString());
-        newMap.put("endDebitAmount",result.getTotalEndDebitAmount().toString());
-        newMap.put("endCreditAmount",result.getTotalEndCreditAmount().toString());
+        newMap.put("debitAmount", String.format("%.0f", result.getTotalDebitAmount()));
+        newMap.put("creditAmount", String.format("%.0f",result.getTotalCreditAmount()));
+        newMap.put("ptdDebitAmount", String.format("%.0f",result.getTotalPtdDebitAmount()));
+        newMap.put("ptdCreditAmount", String.format("%.0f",result.getTotalPtdCreditAmount()));
+        newMap.put("endDebitAmount", String.format("%.0f",result.getTotalEndDebitAmount()));
+        newMap.put("endCreditAmount", String.format("%.0f", result.getTotalEndCreditAmount()));
         resultMapList.add(newMap);
 
 
