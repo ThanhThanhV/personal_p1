@@ -1606,7 +1606,7 @@ public class ArTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listArTrans = repo.getPageByCompanyIdAndCustomerIds(cid, req.getCustomerIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search, pageable);
+        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, req.getCustomerIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search);
 
         var listArTransIds = new ArrayList<Long>();
 
@@ -1740,7 +1740,7 @@ public class ArTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listArDocument.size());
 
-        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.size() > 1 ? listArDocument.subList(start, end) : listArDocument, pageable, listArTrans.getTotalElements());
+        final Page<ArDocumentDTO> result = new PageImpl<>(listArDocument.size() > 1 ? listArDocument.subList(start, end) : listArDocument, pageable, listArTrans.size());
 
         return result;
     }
