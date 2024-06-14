@@ -324,16 +324,12 @@ public class BalanceSheetReportService {
         List<Map<String, Object>> resultMapList = flatList.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("criteriaId", dto.getCriteriaId().toString());
-                    map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaCode", dto.getCriteriaCode());
+                    map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
                     map.put("openBalance", String.format("%.0f", dto.getOpenBalance()));
                     map.put("endBalance", String.format("%.0f", dto.getEndBalance()));
-                    map.put("bsType",dto.getBsType());
-                    map.put("pnlType",dto.getPnlType());
-                    map.put("isBold", dto.getIsBold());
-                    map.put("isItalic", dto.getIsBold());
+
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -417,16 +413,12 @@ public class BalanceSheetReportService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("account-code") ));
-        listHeader.add(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("account-name")));
-        listHeader.add(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("debit-amount")));
-        listHeader.add(new ExcelHeader("openBalance", ConstantsAccounting.getLocalisedText("credit-amount")));
-        listHeader.add(new ExcelHeader("endBalance", ConstantsAccounting.getLocalisedText("ptd-debit-amount")));
-        listHeader.add(new ExcelHeader("bsType", ConstantsAccounting.getLocalisedText("ptd-credit-amount")));
-        listHeader.add(new ExcelHeader("pnlType", ConstantsAccounting.getLocalisedText("end-debit-amount")));
-        listHeader.add(new ExcelHeader("isBold", ConstantsAccounting.getLocalisedText("end-credit-amount")));
-        listHeader.add(new ExcelHeader("isBold", ConstantsAccounting.getLocalisedText("end-credit-amount")));
-        listHeader.add(new ExcelHeader("isItalic", ConstantsAccounting.getLocalisedText("end-credit-amount")));
+        listHeader.add(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("account-name") ));
+        listHeader.add(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("account-code")));
+        listHeader.add(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure")));
+        listHeader.add(new ExcelHeader("openBalance", ConstantsAccounting.getLocalisedText("open-balance")));
+        listHeader.add(new ExcelHeader("endBalance", ConstantsAccounting.getLocalisedText("end-balance")));
+
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
