@@ -1469,23 +1469,42 @@ public class FaTransHeaderService {
         if(allocation==null||allocation.isEmpty()){
             throw new BusinessException("allocation cannot be empty");
         }
+        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
+        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetId(assetId);
 
-        Integer integer = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
-        List<Integer> integer2 = assetDeprHistoryRepo.findMaxPeriodNumberByAssetId(assetId);
-        Optional<Integer> maxNumber = integer2.stream().max(Integer::compare);
+        Integer fiscalYear = Integer.parseInt(String.valueOf(periodNumberMap.get("fiscal_year")));
+        Integer periodNumber = Integer.parseInt(String.valueOf(periodNumberMap.get("period_number")));
 
-        if(allocation.equals("current")) {
-            if (integer2.contains(integer)) {
-                return true;
-            } else {
-                return false;
+
+        Optional<Integer> maxNumber = periodNumberMapsByAssetId.stream()
+                .filter(map -> Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear)
+                .map(map -> Integer.parseInt(String.valueOf(map.get("period_number"))))
+                .max(Integer::compareTo);
+
+
+
+        if (allocation.equals("current")) {
+            for (Map<String, Integer> map : periodNumberMapsByAssetId) {
+                if (Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear) {
+                    if (Integer.parseInt(String.valueOf(map.get("period_number"))) == periodNumber) {
+
+                        return true;
+                    }
+                }
             }
+            return false;
         }
-        if(allocation.equals("later")) {
-            if (integer < maxNumber.get()) {
-                return true;
-            } else {
-                return false;
+
+
+        if (allocation.equals("later")) {
+            for (Map<String, Integer> map : periodNumberMapsByAssetId) {
+                if (Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear) {
+                    if (maxNumber.isPresent() && Integer.parseInt(String.valueOf(periodNumberMap.get("period_number"))) < maxNumber.get()) {
+                        return true;
+                    } else {
+                        return false;
+                    }
+                }
             }
         }
         return false;
@@ -1506,9 +1525,9 @@ public class FaTransHeaderService {
         }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
         Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
         List<Map<String, Object>> listResult = new ArrayList<>();
-        AtomicReference<BigDecimal> totalCurrentValue = new AtomicReference<>(BigDecimal.ZERO);
-        AtomicReference<BigDecimal> totalDeprWhenRecude = new AtomicReference<>(BigDecimal.ZERO);
-        AtomicReference<BigDecimal> totalDepreciationLevel = new AtomicReference<>(BigDecimal.ZERO);
+//        AtomicReference<BigDecimal> totalCurrentValue = new AtomicReference<>(BigDecimal.ZERO);
+//        AtomicReference<BigDecimal> totalDeprWhenRecude = new AtomicReference<>(BigDecimal.ZERO);
+//        AtomicReference<BigDecimal> totalDepreciationLevel = new AtomicReference<>(BigDecimal.ZERO);
         mapFaIncrease.forEach((k, listIncrease) -> {
             List<Map<String, Object>> listFaReduce = mapFaReduce.get(k);
             if(listFaReduce == null) listFaReduce = new LinkedList<>();
@@ -1526,7 +1545,7 @@ public class FaTransHeaderService {
                     mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
                     mapResult.put("assetCode", assetDTO.getAssetCode());
                     mapResult.put("currentValue", assetAccounting.getCurrentValue());
-                    totalCurrentValue.set(totalCurrentValue.get().add(assetAccounting.getCurrentValue()));
+//                    totalCurrentValue.set(totalCurrentValue.get().add(assetAccounting.getCurrentValue()));
                     BigDecimal annualDepreciationRate;
                     if (assetDTO.getUsefulLife() <= 12) {
                         annualDepreciationRate = new BigDecimal(1);
@@ -1536,7 +1555,7 @@ public class FaTransHeaderService {
                     percentFormat.setMinimumFractionDigits(2);
                     mapResult.put("annualDepreciationRate", percentFormat.format(annualDepreciationRate));
                     mapResult.put("depreciationLevel", annualDepreciationRate.multiply(assetAccounting.getCurrentValue()));
-                    totalDepreciationLevel.set(totalDepreciationLevel.get().add(annualDepreciationRate.multiply(assetAccounting.getCurrentValue())));
+//                    totalDepreciationLevel.set(totalDepreciationLevel.get().add(annualDepreciationRate.multiply(assetAccounting.getCurrentValue())));
                 }
                 if(!listFaReduce.isEmpty()){
                     Map<String,Object> faReduce = listFaReduce.get(0);
@@ -1545,7 +1564,7 @@ public class FaTransHeaderService {
                     mapResult.put("descriptionReduce", faReduce.get("description"));
                     if(mapAssetHistory.get(k)!= null){
                         mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
-                        totalDeprWhenRecude.set(totalDeprWhenRecude.get().add(mapAssetHistory.get(k)));
+  //                      totalDeprWhenRecude.set(totalDeprWhenRecude.get().add(mapAssetHistory.get(k)));
                         mapAssetHistory.remove(k);
                     }
                     listFaReduce.remove(0);
@@ -1566,13 +1585,72 @@ public class FaTransHeaderService {
                 }
             }
         });
+
+
+        listResult.sort(
+                Comparator.comparing(
+                        (Map<String, Object> map) -> (Date) map.get("startDeprDate"),
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                )
+                        .thenComparing(
+                                (Map<String, Object> map) -> (Date) map.get("docDate"),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+                        .thenComparing(
+                                map -> (String) map.get("printFormatNumber"),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
+        );
+
+
+        String prevAssetCode = null;
+
+        for (Map<String, Object> map : listResult) {
+            String currentAssetCode = (String) map.get("assetCode");
+            if (!Objects.equals(currentAssetCode, prevAssetCode)) {
+                prevAssetCode = currentAssetCode;
+            } else {
+                map.remove("assetName");
+                map.remove("countryName");
+                map.remove("startDeprDate");
+                map.remove("assetCode");
+                map.remove("currentValue");
+                map.remove("annualDepreciationRate");
+                map.remove("depreciationLevel");
+            }
+        }
+
+        BigDecimal totalCurrentValue = BigDecimal.ZERO;
+        BigDecimal totalDeprWhenReduce = BigDecimal.ZERO;
+        BigDecimal totalDepreciationLevel = BigDecimal.ZERO;
+
+        for (Map<String, Object> map : listResult) {
+            String currentAssetCode = (String) map.get("assetCode");
+            BigDecimal currentValue = (BigDecimal) map.get("currentValue");
+            BigDecimal deprWhenReduce = (BigDecimal) map.get("deprWhenRecude");
+
+            BigDecimal depreciationLevel = (BigDecimal) map.get("depreciationLevel");
+
+                if (currentValue != null) {
+                    totalCurrentValue = totalCurrentValue.add(currentValue);
+                }
+                if (deprWhenReduce != null) {
+                    totalDeprWhenReduce = totalDeprWhenReduce.add(deprWhenReduce);
+                }
+                if (depreciationLevel != null) {
+                    totalDepreciationLevel = totalDepreciationLevel.add(depreciationLevel);
+                }
+            }
+
+
         Map<String,Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
-        mapTotal.put("currentValue",totalCurrentValue.get());
-        mapTotal.put("deprWhenRecude",totalDeprWhenRecude.get());
-        mapTotal.put("depreciationLevel",totalDepreciationLevel.get());
+        mapTotal.put("currentValue",totalCurrentValue);
+        mapTotal.put("deprWhenRecude",totalDeprWhenReduce);
+        mapTotal.put("depreciationLevel",totalDepreciationLevel);
 
         listResult.add(mapTotal);
+
         return listResult;
     }
 
