@@ -1606,7 +1606,7 @@ public class ArTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, req.getCustomerIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds() ,search);
+        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, req.getCustomerIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search);
 
         var listArTransIds = new ArrayList<Long>();
 
@@ -1616,57 +1616,120 @@ public class ArTransHeaderService {
 
         var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
 
-        if (!listArTrans.isEmpty()) {
-            for (ArTransHeader arTransHeader : listArTrans) {
+        List<ArTransDetails> listApTransDetails = new ArrayList<>();
+        Map<Long, List<ArTransDetails>> mapDetails = new HashMap<>();
+        if(!listArTrans.isEmpty()) {
+            listApTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE);
+            mapDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(cid, listArTransIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(ArTransDetails::getArTransHeaderId));
+        }
+        List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid,
+                listArTrans.stream().map(ArTransHeader::getDocumentNumber).collect(Collectors.toList()),
+                listArTrans.stream().map(ArTransHeader::getCustomerId).collect(Collectors.toList()),
+                listArTrans.stream().map(ArTransHeader::getPeriodId).collect(Collectors.toList()));
 
-                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+        for (ArTransHeader arTransHeader : listArTrans) {
 
-                var arDocument = new ArDocumentDTO();
+            var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
 
-                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+            var arDocument = new ArDocumentDTO();
 
-                var amount = BigDecimal.ZERO;
-                var amountPrepaid = BigDecimal.ZERO;
-                var amountTotalPayment = BigDecimal.ZERO;
+            var amount = BigDecimal.ZERO;
+            var amountPrepaid = BigDecimal.ZERO;
+            var amountTotalPayment = BigDecimal.ZERO;
 
-                for (var paymentDetails : listDetails) {
-//                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
-                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+            if(mapDetails.containsKey(arTransHeader.getId())) {
+                List<ArTransDetails> details = mapDetails.get(arTransHeader.getId());
+                for (var paymentDetails : details) {
+
+                    if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
+                            (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
+                                    && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
+                        var arTransHeaderRef = arTransHeaderRefs.stream().filter(x ->
+                                x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader())
+                                        && x.get("periodId").equals(arTransHeader.getPeriodId())
+                                        && x.get("customerId").equals(arTransHeader.getCustomerId())
+                        ).findFirst().orElse(null);
+                        if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                        } else if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     } else {
-                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                        if (arTransHeader.getArDocType() == Constants.AP_DOC_TYPE.downPayment.v())
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                        else
+                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
                 }
+            }
 
-                arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
-                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-                    arDocument.setPrepaidAmount(amountPrepaid);
-                    arDocument.setTotalPaymentAmount(amountTotalPayment.add(amount));
-                }
-//                else {
-//                    if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
-//                        arDocument.setPrepaidAmount(amount);
+            arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
+            if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                arDocument.setPrepaidAmount(amountPrepaid);
+                arDocument.setTotalPaymentAmount(amountTotalPayment);
+            }
+
+            if (!invoice.isNew()) {
+                arDocument.setInvoiceId(invoice.getId());
+                arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
+            }
+
+            listArDocument.add(arDocument);
+
+        }
+
+
+//        if (!listArTrans.isEmpty()) {
+//            for (ArTransHeader arTransHeader : listArTrans) {
+//
+//                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
+//
+//                var arDocument = new ArDocumentDTO();
+//
+//                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
+//
+//                var amount = BigDecimal.ZERO;
+//                var amountPrepaid = BigDecimal.ZERO;
+//                var amountTotalPayment = BigDecimal.ZERO;
+//
+//                for (var paymentDetails : listDetails) {
+////                    if (paymentDetails.getDocumentNumberHeader() != null) {
+//                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
+//                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
+//                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+//                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+//                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+//                        }
 //                    } else {
-//                        arDocument.setTotalPaymentAmount(amount);
+//                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
+//                        else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
 //                    }
 //                }
-
-                if (!invoice.isNew()) {
-                    arDocument.setInvoiceId(invoice.getId());
-                    arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
-                }
-
-                listArDocument.add(arDocument);
-
-            }
-        }
+//
+//                arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
+//                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+//                    arDocument.setPrepaidAmount(amountPrepaid);
+//                    arDocument.setTotalPaymentAmount(amountTotalPayment.add(amount));
+//                }
+////                else {
+////                    if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
+////                        arDocument.setPrepaidAmount(amount);
+////                    } else {
+////                        arDocument.setTotalPaymentAmount(amount);
+////                    }
+////                }
+//
+//                if (!invoice.isNew()) {
+//                    arDocument.setInvoiceId(invoice.getId());
+//                    arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
+//                }
+//
+//                listArDocument.add(arDocument);
+//
+//            }
+//        }
 
         int start = (int) pageable.getOffset();
 
