@@ -291,7 +291,10 @@ public class ReportCashFlowService {
                                                        List<PeriodDTO> listBeforePeriod) {
         BigDecimal totalAmount = BigDecimal.ZERO;
         //Current period
-        PeriodDTO periodDTO = listBeforePeriod.get(0);
+        Long periodDTOId =null;
+        if(!listBeforePeriod.isEmpty()){
+            periodDTOId=listBeforePeriod.get(0).getId();
+        }
 
         //get account code from list all account
         List<AccountHistory> accountHistories = new ArrayList<>();
@@ -301,7 +304,7 @@ public class ReportCashFlowService {
                 accountHistories.add(accountHistoryFromPeriod);
             }
         }
-        BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories, periodDTO.getId());
+        BigDecimal totalPerCriteria = sumBalanceAccountHistory(type, accountHistories, periodDTOId);
         totalAmount = totalAmount.add(totalPerCriteria);
         return totalAmount;
     }
