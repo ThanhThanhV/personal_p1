@@ -62,26 +62,34 @@ public class ReportCashFlowService {
             periodsThisYear = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, thisFiscalYearId);
         }
         List<ExtendPeriodDTO> periodsPrevYear = new ArrayList<>();
-        if (Objects.nonNull(thisFiscalYearId)) {
+        if (Objects.nonNull(prevFiscalYearId)) {
             periodsPrevYear = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, prevFiscalYearId);
         }
 
         ExtendPeriodDTO fromPeriodDTOThisYear = periodsThisYear.stream().filter(p -> p.getId().equals(fromPeriodThisYear)).findFirst().orElse(null);
         ExtendPeriodDTO toPeriodDTOThisYear = periodsThisYear.stream().filter(p -> p.getId().equals(toPeriodThisYear)).findFirst().orElse(null);
 
-        ExtendPeriodDTO fromPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(fromPeriodPrevYear)).findFirst().orElse(null);
-        ExtendPeriodDTO toPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(toPeriodPrevYear)).findFirst().orElse(null);
+        ExtendPeriodDTO fromPeriodDTOPrevYear = new ExtendPeriodDTO();
+        ExtendPeriodDTO toPeriodDTOPrevYear = new ExtendPeriodDTO();
+        if(fromPeriodPrevYear!= null){
+            fromPeriodDTOPrevYear  = periodsPrevYear.stream().filter(p -> p.getId().equals(fromPeriodPrevYear)).findFirst().orElse(null);
+        }
+        if(toPeriodPrevYear!= null){
+            toPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(toPeriodPrevYear)).findFirst().orElse(null);
+        }
 
-        if (Objects.isNull(fromPeriodDTOThisYear) || Objects.isNull(toPeriodDTOThisYear)
-                || Objects.isNull(fromPeriodDTOPrevYear) || Objects.isNull(toPeriodDTOPrevYear)) {
+        if (Objects.isNull(fromPeriodDTOThisYear) || Objects.isNull(toPeriodDTOThisYear)){
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
 
         List<OffsettingAccountItem> offsettingAccountItemsThisYear = offsettingItemRepo
                 .findOffsettingAccountInRange(cid, fromPeriodDTOThisYear.getStartDate(), toPeriodDTOThisYear.getEndDate());
 
-        List<OffsettingAccountItem> offsettingAccountItemsPrevYear = offsettingItemRepo
-                .findOffsettingAccountInRange(cid, fromPeriodDTOPrevYear.getStartDate(), toPeriodDTOPrevYear.getEndDate());
+        List<OffsettingAccountItem> offsettingAccountItemsPrevYear = new ArrayList<>();
+        if(fromPeriodPrevYear!= null && toPeriodPrevYear!= null){
+            offsettingAccountItemsPrevYear = offsettingItemRepo
+                    .findOffsettingAccountInRange(cid, fromPeriodDTOPrevYear.getStartDate(), toPeriodDTOPrevYear.getEndDate());
+        }
 
         List<PeriodDTO> listBeforeToPeriodThisYear = erpMdModuleService.getBeforePeriod(cid, uid, toPeriodDTOThisYear.getId());
         //sort Date desc in array
@@ -96,8 +104,9 @@ public class ReportCashFlowService {
         //sort Date desc in array
         listBeforeToPeriodThisYear.sort(Comparator.comparing(PeriodDTO::getStartDate).reversed());
 
+        ExtendPeriodDTO finalFromPeriodDTOPrevYear = fromPeriodDTOPrevYear;
         List<PeriodDTO> listBeforeFromPeriodPrevYear = listBeforeToPeriodPrevYear.stream()
-                .filter(p -> p.getStartDate().compareTo(fromPeriodDTOPrevYear.getStartDate()) <= 0)
+                .filter(p -> p.getStartDate().compareTo(finalFromPeriodDTOPrevYear.getStartDate()) <= 0)
                 .sorted(Comparator.comparing(PeriodDTO::getStartDate).reversed()).collect(Collectors.toList());
 
         //Calculate criteria
@@ -132,10 +141,13 @@ public class ReportCashFlowService {
                 reportCashFlowDTO.setTotalThisYear(totalThisYear);
 
                 //calculate totalPrevYear
-                BigDecimal totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS,
-                        listBeforeFromPeriodPrevYear,
-                        listBeforeToPeriodPrevYear, accountCriteria, offsettingAccountItemsPrevYear);
-                reportCashFlowDTO.setTotalPreviousYear(totalPrevYear);
+                BigDecimal totalPrevYear = BigDecimal.ZERO;
+                if(fromPeriodPrevYear!= null && toPeriodPrevYear!= null){
+                    totalPrevYear = calculateTotalAmountForCriteria(cid, accountDTOS,
+                            listBeforeFromPeriodPrevYear,
+                            listBeforeToPeriodPrevYear, accountCriteria, offsettingAccountItemsPrevYear);
+                    reportCashFlowDTO.setTotalPreviousYear(totalPrevYear);
+                }
 
             } else {
                 //have children -> calculate by child account criteria
