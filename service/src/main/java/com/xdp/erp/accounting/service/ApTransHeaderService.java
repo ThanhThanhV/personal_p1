@@ -432,7 +432,7 @@ public class ApTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listApDocument.size());
 
-        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.size() > 1 ? listApDocument.subList(start, end) : listApDocument, pageable, listApDocument.size());
+        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.size() > 1 ? listApDocument.subList(start, end) : listApDocument, pageable, listApTrans.getTotalElements());
 
         return result;
     }

@@ -89,7 +89,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "or COALESCE(:search, '#') = '#') " +
             "and ath.status = 1 " +
             "order by ath.createDate desc")
-    Page<ArTransHeader> listByCompanyIdAndCustomerIds(
+    Page<ArTransHeader> getPageByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
             @Param("customerIds") List<Long> customerIds,
             @Param("fromDate") Date fromDate,
