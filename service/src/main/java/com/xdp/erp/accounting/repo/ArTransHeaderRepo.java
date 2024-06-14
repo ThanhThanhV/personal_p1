@@ -77,6 +77,28 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("search") String search
     );
 
+    @Query(value = "select ath " +
+            "from ArTransHeader ath " +
+            "where ath.companyId = :companyId " +
+            "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
+            "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
+            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+            "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
+            "like lower(concat('%', :search, '%')) " +
+            "or COALESCE(:search, '#') = '#') " +
+            "and ath.status = 1 " +
+            "order by ath.createDate desc")
+    Page<ArTransHeader> listByCompanyIdAndCustomerIds(
+            @Param("companyId") Long cid,
+            @Param("customerIds") List<Long> customerIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("transStage") List<Integer> transStage,
+            @Param("search") String search
+            , Pageable pageable
+    );
+
 
     @Query(value = "select ath " +
             " from ArTransHeader ath " +
@@ -241,6 +263,25 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             , @Param("documentNumber") String documentNumber
             , @Param("customerId") Long customerId
             , @Param("periodId") Long periodId
+    );
+
+    @Query(value = "select ath.id as id " +
+            ", ath.arDocType as arDocType " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.customerId as customerId " +
+            ", ath.periodId as periodId " +
+            " from ArTransHeader ath " +
+            " where ath.documentNumber in :documentNumbers " +
+            " and ath.companyId = :companyId " +
+            " and ath.customerId in :customerIds " +
+            " and ath.periodId in :periodIds " +
+            " and ath.status = 1"
+    )
+    List<Map<String, Object>> listDoctypeFromItem(
+            @Param("companyId") Long cid
+            , @Param("documentNumbers") List<String> documentNumbers
+            , @Param("customerIds") List<Long> customerIds
+            , @Param("periodIds") List<Long> periodIds
     );
 
     @Query(value = "select ath " +
