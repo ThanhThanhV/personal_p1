@@ -40,7 +40,6 @@ public class AssetTransferDTO extends XDPBaseDTO {
 
     private Long documentTypeId;
 
-    private Integer transactionStage;
-
+    private Integer transactionHeaderStage;
 
 }
