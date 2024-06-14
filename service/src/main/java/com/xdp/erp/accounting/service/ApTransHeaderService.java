@@ -300,7 +300,7 @@ public class ApTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listApTrans = repo.getPageByCompanyIdAndVendorIds(cid, req.getVendorIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search, pageable);
+        var listApTrans = repo.listByCompanyIdAndVendorIds(cid, req.getVendorIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search);
 
         var listApTransIds = new ArrayList<Long>();
 
@@ -432,7 +432,7 @@ public class ApTransHeaderService {
 
         final int end = Math.min((start + pageable.getPageSize()), listApDocument.size());
 
-        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.size() > 1 ? listApDocument.subList(start, end) : listApDocument, pageable, listApTrans.getTotalElements());
+        final Page<ApDocumentDTO> result = new PageImpl<>(listApDocument.size() > 1 ? listApDocument.subList(start, end) : listApDocument, pageable, listApTrans.size());
 
         return result;
     }
