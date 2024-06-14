@@ -321,12 +321,12 @@ public class BalanceSheetReportService {
             flattenBalanceSheetDTO(dto, flatList);
         }
 
-        List<Map<String, Object>> resultMapList = data.stream()
+        List<Map<String, Object>> resultMapList = flatList.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
                     map.put("criteriaId", dto.getCriteriaId().toString());
                     map.put("criteriaName", dto.getCriteriaName());
-                    map.put("criteriaCode", dto.getCriteriaDisclosure());
+                    map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
                     map.put("openBalance", String.format("%.0f", dto.getOpenBalance()));
                     map.put("endBalance", String.format("%.0f", dto.getEndBalance()));
