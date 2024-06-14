@@ -393,31 +393,32 @@ public class TrialBalanceService {
         List<Map<String, Object>> resultMapList = result.getAccountTrialBalanceDTO().stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("accountId", dto.getAccountId());
+                    map.put("accountId", dto.getAccountId().toString());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("debitAmount",dto.getDebitAmount());
-                    map.put("creditAmount",dto.getCreditAmount());
-                    map.put("ptdDebitAmount",dto.getPtdDebitAmount());
-                    map.put("ptdCreditAmount",dto.getPtdCreditAmount());
-                    map.put("endPeriod",dto.getEndPeriod());
-                    map.put("endDebitAmount",dto.getEndDebitAmount());
-                    map.put("endCreditAmount",dto.getEndCreditAmount());
+                    map.put("debitAmount",dto.getDebitAmount().toString());
+                    map.put("creditAmount",dto.getCreditAmount().toString());
+                    map.put("ptdDebitAmount",dto.getPtdDebitAmount().toString());
+                    map.put("ptdCreditAmount",dto.getPtdCreditAmount().toString());
+                    map.put("endDebitAmount",dto.getEndDebitAmount().toString());
+                    map.put("endCreditAmount",dto.getEndCreditAmount().toString());
                     return map;
                 })
                 .collect(Collectors.toList());
 
-        resultMapList.forEach(x->{
-            x.put("accountId", null);
-            x.put("accountCode",null);
-            x.put("accountName",null);
-            x.put("debitAmount",result.getTotalDebitAmount());
-            x.put("creditAmount",result.getTotalCreditAmount());
-            x.put("ptdDebitAmount",result.getTotalPtdDebitAmount());
-            x.put("ptdCreditAmount",result.getTotalPtdCreditAmount());
-            x.put("endDebitAmount",result.getTotalEndDebitAmount());
-            x.put("endCreditAmount",result.getTotalEndCreditAmount());
-        });
+
+        Map<String, Object> newMap = new HashMap<>();
+
+        newMap.put("accountId", null);
+        newMap.put("accountCode","Tổng cộng");
+        newMap.put("accountName",null);
+        newMap.put("debitAmount",result.getTotalDebitAmount().toString());
+        newMap.put("creditAmount",result.getTotalCreditAmount().toString());
+        newMap.put("ptdDebitAmount",result.getTotalPtdDebitAmount().toString());
+        newMap.put("ptdCreditAmount",result.getTotalPtdCreditAmount().toString());
+        newMap.put("endDebitAmount",result.getTotalEndDebitAmount().toString());
+        newMap.put("endCreditAmount",result.getTotalEndCreditAmount().toString());
+        resultMapList.add(newMap);
 
 
 
@@ -497,7 +498,6 @@ public class TrialBalanceService {
         listHeader.add(new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit-amount")));
         listHeader.add(new ExcelHeader("ptdDebitAmount", ConstantsAccounting.getLocalisedText("ptd-debit-amount")));
         listHeader.add(new ExcelHeader("ptdCreditAmount", ConstantsAccounting.getLocalisedText("ptd-credit-amount")));
-        listHeader.add(new ExcelHeader("endPeriod", ConstantsAccounting.getLocalisedText("end-period")));
         listHeader.add(new ExcelHeader("endDebitAmount", ConstantsAccounting.getLocalisedText("end-debit-amount")));
         listHeader.add(new ExcelHeader("endCreditAmount", ConstantsAccounting.getLocalisedText("end-credit-amount")));
 
