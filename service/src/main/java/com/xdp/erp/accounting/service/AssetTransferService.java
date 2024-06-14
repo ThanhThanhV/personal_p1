@@ -6,8 +6,10 @@ import com.xdp.erp.accounting.repo.AssetTransferRepo;
 //import com.xdp.erp.md.share.dto.AssetMassChangeDTO;
 //import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.md.share.dto.InvoiceFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
@@ -67,6 +71,7 @@ public class AssetTransferService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj = repo.save(obj);
 
         var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
@@ -150,4 +155,17 @@ public class AssetTransferService {
     }
 
 
+    public AssetTransferDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
+        Optional<AssetTransfer> obj = repo.findByIdAndCompanyIdAndStatus(request.getTransactionHeaderId(),cid,Constants.ENTITY_ACTIVE);
+        if(!obj.isPresent()){
+            throw new BusinessException("asset-transfer-not-found");
+        }
+        if (request.getTransactionHeaderStage() == null) {
+            throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
+        }
+        obj.get().setTransactionHeaderStage(request.getTransactionHeaderStage());
+        AssetTransfer assetTransfer =repo.save(obj.get());
+
+        return assetTransfer.toDTO(assetTransfer);
+    }
 }
