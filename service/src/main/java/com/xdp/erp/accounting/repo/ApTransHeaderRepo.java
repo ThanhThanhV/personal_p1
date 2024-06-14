@@ -85,6 +85,30 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("search") String search
     );
 
+    @Query(
+            value = "select ap " +
+                    "from ApTransHeader ap " +
+                    "where (ap.companyId = :companyId) " +
+                    "and (ap.vendorId in :vendorIds or (COALESCE(:vendorIds, '1') = '1') ) " +
+                    "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate < :toDate)) " +
+                    "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
+                    "like lower(concat('%', :search, '%')) " +
+                    "or COALESCE(:search, '#') = '#') " +
+                    "and ap.status = 1 " +
+                    "order by ap.createDate desc"
+    )
+    Page<ApTransHeader> getPageByCompanyIdAndVendorIds(
+            @Param("companyId") Long cid,
+            @Param("vendorIds") List<Long> vendorIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("transStage") List<Integer> transStage,
+            @Param("search") String search,
+            Pageable pageable
+    );
+
 
     @Query(value = "select a " +
             " from ApTransHeader a " +
@@ -263,6 +287,25 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             , @Param("documentNumber") String documentNumber
             , @Param("vendorId") Long vendorId
             , @Param("periodId") Long periodId
+    );
+
+    @Query(value = "select ath.id as id " +
+            ", ath.apDocType as apDocType " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.vendorId as vendorId" +
+            ", ath.periodId as periodId " +
+            " from ApTransHeader ath " +
+            " where ath.documentNumber in :documentNumbers " +
+            " and ath.companyId = :companyId " +
+            " and ath.vendorId in :vendorIds " +
+            " and ath.periodId in :periodIds " +
+            " and ath.status = 1"
+    )
+    List<Map<String, Object>> listDoctypeFromItem(
+            @Param("companyId") Long cid
+            , @Param("documentNumbers") List<String> documentNumbers
+            , @Param("vendorIds") List<Long> vendorIds
+            , @Param("periodIds") List<Long> periodIds
     );
 
     @Query(value = "select ath " +
