@@ -555,7 +555,7 @@ public class GlTransHeaderApi {
     }
 
 
-    @PostMapping("export")
+    @PostMapping("gl-general-ledger/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
             , description = "export data "
@@ -572,6 +572,50 @@ public class GlTransHeaderApi {
     ) {
         try {
             return (ResponseEntity) service.ExportGL(cid, uid, req,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/credit-debit/export/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export"
+            , description = "export"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportDebitAndCredit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            ,@RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.exportDebitAndCredit(cid, uid, id,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/trans-print/export/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print for Gl Trans Ap"
+            , description = "Print for Gl Trans Ap"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportTransPrintAP(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            ,@RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.exportTransPrintAP(cid, uid, id,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

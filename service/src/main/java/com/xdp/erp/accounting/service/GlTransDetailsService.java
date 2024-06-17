@@ -12,6 +12,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -19,6 +20,7 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.camunda.bpm.engine.impl.identity.Account;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -154,6 +156,7 @@ public class GlTransDetailsService {
         var result = listByGlTransHeaderId(cid,glTransHeaderId);
         List<Map<String,Object>> resultMapList = new ArrayList<>() ;
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        var listAccount = repo.findAllAccountByCompanyId(cid);
 
         resultMapList = result.stream().map(dto->{
             Map<String,Object> map = new HashMap<>();
@@ -179,8 +182,17 @@ public class GlTransDetailsService {
             map.put("isTax", dto.getIsTax());
             map.put("createDate",dto.getCreateDate());
 
-        listDataFieldsTemplate.put("createDate",dto.getCreateDate());
-        listDataFieldsTemplate.put("createBy",dto.getCreateBy());
+           listDataFieldsTemplate.put("createDate",dto.getCreateDate());
+           listDataFieldsTemplate.put("createBy",dto.getCreateBy());
+
+            for (Map<String, Object> account : listAccount) {
+                if (account.get("id") != null && dto.getAccountId() != null) {
+                    if (dto.getAccountId().equals(Long.valueOf(account.get("id").toString()))) {
+                        map.put("accountCode", account.get("account_code"));
+                        break;
+                    }
+                }
+            }
 
             return map;
         }).collect(Collectors.toList());
@@ -251,6 +263,7 @@ public class GlTransDetailsService {
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
         listHeader.add(new ExcelHeader("glTransHeaderId", ConstantsAccounting.getLocalisedText("glTransHeaderId") ));
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
         listHeader.add(new ExcelHeader("accountId", ConstantsAccounting.getLocalisedText("account-id")));
         listHeader.add(new ExcelHeader("recordType", ConstantsAccounting.getLocalisedText("record-type")));
         listHeader.add(new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount")));

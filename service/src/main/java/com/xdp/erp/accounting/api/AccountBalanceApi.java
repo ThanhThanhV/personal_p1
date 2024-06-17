@@ -47,7 +47,7 @@ public class AccountBalanceApi {
         }
     }
 
-    @PostMapping("export")
+    @GetMapping("export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Respon data AccountBalance"
             , description = "Respon data AccountBalance"

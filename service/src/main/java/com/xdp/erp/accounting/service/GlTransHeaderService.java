@@ -3,7 +3,6 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
@@ -22,7 +21,6 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.EntityCloneUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.poi.ss.usermodel.*;
@@ -1982,10 +1980,334 @@ public class GlTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    public Object exportTransPrintAP(Long cid, String uid, Long id, MultipartFile file, String type) throws Exception {
+        var result = transPrintFormat(cid,uid,id);
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
+
+        List<TransHeaderPrintDTO> data = new ArrayList<>();
+        data.add(result);
+
+        List<TransHeaderPrintDTO> flatList = new ArrayList<>();
+        List<AccountDTO> accountDebit = new ArrayList<>();
+        List<AccountDTO> accountCredit = new ArrayList<>();
+
+
+        for (TransHeaderPrintDTO dto : data) {
+            flattenReportCashFlowDTO(dto, flatList,accountDebit,accountCredit);
+        }
+
+        List<Map<String, Object>> resultMapList = flatList.stream()
+                .map(dto -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("criteriaName", dto.getDocDate());
+                    map.put("documentNumber", dto.getDocumentNumber());
+                    map.put("printFormatId", dto.getPrintFormatId());
+                    map.put("accountDebit", accountDebit);
+                    map.put("accountCredit", accountCredit);
+                    map.put("vendorId", dto.getVendorId());
+                    map.put("vendorName", dto.getVendorName());
+                    map.put("address",dto.getAddress());
+                    map.put("description",dto.getDescription());
+                    map.put("currencyPay",dto.getCurrencyPay());
+                    map.put("sumPaymentLocal",dto.getSumPaymentLocal());
+                    map.put("sumReceiptLocal",dto.getSumReceiptLocal());
+                    map.put("sumReceiptBase",dto.getSumReceiptBase());
+                    map.put("exchangeRate",dto.getExchangeRate());
+                    map.put("currencyId",dto.getCurrencyId());
+                    map.put("postingDate",dto.getPostingDate());
+
+                    listDataFieldsTemplate.put("criteriaName", dto.getDocDate());
+                    listDataFieldsTemplate.put("documentNumber", dto.getDocumentNumber());
+                    listDataFieldsTemplate.put("vendorName", dto.getVendorName());
+                    listDataFieldsTemplate.put("address",dto.getAddress());
+                    listDataFieldsTemplate.put("description",dto.getDescription());
+                    listDataFieldsTemplate.put("sumPaymentLocal",dto.getSumPaymentLocal());
+                    listDataFieldsTemplate.put("sumReceiptLocal",dto.getSumReceiptLocal());
+                    listDataFieldsTemplate.put("sumReceiptBase",dto.getSumReceiptBase());
+                    listDataFieldsTemplate.put("exchangeRate",dto.getExchangeRate());
+                    listDataFieldsTemplate.put("postingDate",dto.getPostingDate());
+
+                    return map;
+                })
+                .collect(Collectors.toList());
 
 
 
 
+
+        return  transPrintAPXport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+    }
+
+    private static void flattenReportCashFlowDTO(TransHeaderPrintDTO dto, List<TransHeaderPrintDTO> flatList, List<AccountDTO> accountDebit, List<AccountDTO> accountCredit) {
+        flatList.add(dto);
+        if (dto.getAccountDebit() != null) {
+            for (AccountDTO child : dto.getAccountDebit()) {
+                accountDebit.add(child);
+            }
+        }
+        if (dto.getAccountCredit() != null) {
+            for (AccountDTO child : dto.getAccountCredit()) {
+                accountCredit.add(child);
+            }
+        }
+    }
+
+    public ResponseEntity transPrintAPXport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = resultMapList;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        listHeader.add(new ExcelHeader("vendorName", ConstantsAccounting.getLocalisedText("vendor-name")));
+        listHeader.add(new ExcelHeader("address", ConstantsAccounting.getLocalisedText("address")));
+        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
+        listHeader.add(new ExcelHeader("currencyPay", ConstantsAccounting.getLocalisedText("currency-pay")));
+        listHeader.add(new ExcelHeader("sumPaymentLocal", ConstantsAccounting.getLocalisedText("sum-payment-local") ));
+        listHeader.add(new ExcelHeader("sumPaymentBase", ConstantsAccounting.getLocalisedText("sum-payment-base")));
+        listHeader.add(new ExcelHeader("sumReceiptLocal", ConstantsAccounting.getLocalisedText("sum-receipt-local")));
+        listHeader.add(new ExcelHeader("sumReceiptBase", ConstantsAccounting.getLocalisedText("sum-receipt-base")));
+        listHeader.add(new ExcelHeader("exchangeRate", ConstantsAccounting.getLocalisedText("exchange-rate")));
+        listHeader.add(new ExcelHeader("postingDate", ConstantsAccounting.getLocalisedText("posting-date") ));
+
+
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    public Object exportDebitAndCredit(Long cid, String uid, Long id, MultipartFile file, String type) throws Exception {
+    var result = PrintDebitAndCredit(cid,uid,id);
+
+        var listAccount = repo.findAllAccountByCompanyId(cid);
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
+        List<OffsettingAccountItemPrintDTO> data = result.getOffsettingAccountItemPrintDTO();
+
+
+        List<Map<String, Object>> resultMapList = data.stream()
+                .map(dto -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("offsetHeaderId", dto.getOffsetHeaderId());
+                    map.put("localAmount", dto.getLocalAmount());
+                    map.put("transactionAmount", dto.getTransactionAmount());
+                    map.put("postingType", dto.getPostingType());
+                    map.put("amountOfMoney2", dto.getAmountOfMoney2());
+                    map.put("amountOfMoney3",dto.getAmountOfMoney3());
+                    map.put("description", result.getDescription());
+
+
+                    listDataFieldsTemplate.put("payerName", result.getPayerName());
+                    listDataFieldsTemplate.put("payerAddress", result.getPayerAddress());
+                    listDataFieldsTemplate.put("description", result.getDescription());
+                    listDataFieldsTemplate.put("printFormatNumber", result.getPrintFormatNumber());
+                    listDataFieldsTemplate.put("postingDate", result.getPostingDate());
+                    listDataFieldsTemplate.put("accountCode", result.getAccountCode());
+                    listDataFieldsTemplate.put("bankAccountId", result.getBankAccountId());
+                    listDataFieldsTemplate.put("bankName", result.getBankName());
+                    listDataFieldsTemplate.put("amountOfMoney1", result.getAmountOfMoney1());
+                    listDataFieldsTemplate.put("amountInWords", result.getAmountInWords());
+                    listDataFieldsTemplate.put("currencyId", result.getCurrencyId());
+                    listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
+
+                    for (Map<String, Object> account : listAccount) {
+
+                            if (dto.getDebitAcct().equals(Long.valueOf(account.get("id").toString()))) {
+                                map.put("debitAcct", account.get("account_code"));
+                            }
+                            if (dto.getCreditAcct().equals(Long.valueOf(account.get("id").toString()))) {
+                                map.put("creditAcct", account.get("account_code"));
+                            }
+                        }
+                    return map;
+                })
+                .collect(Collectors.toList());
+
+
+        return  listByGlTransHeaderIdExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+    }
+
+    public ResponseEntity listByGlTransHeaderIdExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0); // Lấy sheet đầu tiên, bạn có thể thay đổi nếu cần
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = resultMapList;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+
+        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
+        listHeader.add(new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount")));
+        listHeader.add(new ExcelHeader("localAmount", ConstantsAccounting.getLocalisedText("local-amount")));
+        listHeader.add(new ExcelHeader("creditAcct", ConstantsAccounting.getLocalisedText("creditAcct")));
+        listHeader.add(new ExcelHeader("debitAcct", ConstantsAccounting.getLocalisedText("debitAcct")));
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
 
     public static class NumberToVietnameseWords {
 
