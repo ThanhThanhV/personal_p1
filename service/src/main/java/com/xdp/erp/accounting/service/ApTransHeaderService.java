@@ -462,7 +462,7 @@ public class ApTransHeaderService {
         /**
          * update description in ArTransHeader
          **/
-        ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, request.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new ArTransHeader());
+        ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, request.getDocumentNumber(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new ArTransHeader());
         if (!arTransHeader.isNew()) {
             arTransHeader.setDescription(request.getDescription());
             arTransHeader.setUpdateBy(uid);
@@ -472,8 +472,8 @@ public class ApTransHeaderService {
         /**
          * update description in ApTransHeaderOther
          **/
-        ApTransHeader apTransHeaderOther = repo.findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(
-                cid, request.getDocumentNumber(), id, Constants.ENTITY_ACTIVE).orElse(new ApTransHeader());
+        ApTransHeader apTransHeaderOther = repo.findByCompanyIdAndDocumentNumberAndPeriodIdAndIdIsNotAndStatus(
+                cid, request.getDocumentNumber(), request.getPeriodId() ,id, Constants.ENTITY_ACTIVE).orElse(new ApTransHeader());
         if (!apTransHeaderOther.isNew()) {
             apTransHeaderOther.setDescription(request.getDescription());
             apTransHeaderOther.setUpdateBy(uid);
@@ -483,9 +483,10 @@ public class ApTransHeaderService {
         /**
          * update description in GlTransHeader
          **/
-        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(
+        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(
                 cid,
                 request.getDocumentNumber(),
+                arTransHeader.getPeriodId(),
                 Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
 
         if (!glTransHeader.isNew()) {
@@ -4130,7 +4131,6 @@ public class ApTransHeaderService {
                                             Set<Long> accountExpense,
                                             List<AccountDTO> accountCustomerList,
                                             List<AccountDTO> accountVendorList) {
-        System.out.println("bbbbbbbbbb");
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, salePersonDTO);
         var invoiceDTO = new InvoiceDTO();

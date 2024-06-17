@@ -21,12 +21,14 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     List<ApTransHeader> findByCompanyIdAndDocumentNumberAndPeriodId(Long cid, String documentNumber, Long periodId);
 
     Optional<ApTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
+    Optional<ApTransHeader> findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(Long cid, String documentNumber, Long periodId, Integer status);
 
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderId(Long cid, Long id);
 
     Optional<ApTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
 
     Optional<ApTransHeader> findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(Long cid, String documentNumber, Long id, Integer status);
+    Optional<ApTransHeader> findByCompanyIdAndDocumentNumberAndPeriodIdAndIdIsNotAndStatus(Long cid, String documentNumber, Long periodId, Long id, Integer status);
 
     List<ApTransHeader> findByTransStage(Integer stage);
 
