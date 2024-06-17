@@ -258,7 +258,7 @@ public class ArTransHeaderService {
         /**
          * update description in ApTransHeader
          **/
-        ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, request.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new ApTransHeader());
+        ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, request.getDocumentNumber(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new ApTransHeader());
         if (!apTransHeader.isNew()) {
             apTransHeader.setDescription(request.getDescription());
             apTransHeader.setUpdateBy(uid);
@@ -268,7 +268,7 @@ public class ArTransHeaderService {
         /**
          * update description in ArTransHeaderOther
          **/
-        ArTransHeader arTransHeaderOther = repo.findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(cid, request.getDocumentNumber(), id, Constants.ENTITY_ACTIVE).orElse(new ArTransHeader());
+        ArTransHeader arTransHeaderOther = repo.findByCompanyIdAndDocumentNumberAndPeriodIdAndIdIsNotAndStatus(cid, request.getDocumentNumber(), request.getPeriodId(), id, Constants.ENTITY_ACTIVE).orElse(new ArTransHeader());
         if (!arTransHeaderOther.isNew()) {
             arTransHeaderOther.setDescription(request.getDescription());
             arTransHeaderOther.setUpdateBy(uid);
@@ -278,7 +278,7 @@ public class ArTransHeaderService {
         /**
          * update description in GlTransHeader
          **/
-        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndStatus(cid, request.getDocumentNumber(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+        GlTransHeader glTransHeader = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, request.getDocumentNumber(), request.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
 
         if (!glTransHeader.isNew()) {
             glTransHeader.setDescription(request.getDescription());
