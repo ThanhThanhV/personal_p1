@@ -1179,6 +1179,8 @@ public class GlTransHeaderService {
                     if(th != null){
                         th.setCancelStatus(CANCELED);
                         th.setUpdateBy(uid);
+                        //update cancelto
+                        th.setCancelFromId(transactionHeader.getId());
                         repo.save(th);
                     } else {
                         throw new BusinessException("Không tìm thấy bản ghi bị hủy");
