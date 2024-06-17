@@ -94,9 +94,9 @@ public class ReportApi {
                                                       @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                       @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                       @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                      @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
-                                                      @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
-                                                      @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                                      @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
+                                                      @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
+                                                      @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
                                                       @RequestParam(value = "reportId") Long reportId
     ) {
         try {
@@ -142,9 +142,9 @@ public class ReportApi {
                                          @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                          @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                          @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                         @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
-                                         @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
-                                         @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                         @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
+                                         @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
+                                         @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
                                          @RequestParam(value = "reportId") Long reportId
     ) {
         try {
@@ -169,9 +169,9 @@ public class ReportApi {
                                                  @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                  @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                  @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                 @RequestParam(value = "prevFiscalYearId") Long prevFiscalYearId,
-                                                 @RequestParam(value = "fromPeriodPrevYear") Long fromPeriodPrevYear,
-                                                 @RequestParam(value = "toPeriodPrevYear") Long toPeriodPrevYear,
+                                                 @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
+                                                 @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
+                                                 @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
                                                  @RequestParam(value = "reportId") Long reportId
     ) {
         try {

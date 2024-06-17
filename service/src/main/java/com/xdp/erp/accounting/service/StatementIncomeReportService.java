@@ -57,7 +57,7 @@ public class StatementIncomeReportService {
             periodsThisYear = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, thisFiscalYearId);
         }
         List<ExtendPeriodDTO> periodsPrevYear = new ArrayList<>();
-        if (Objects.nonNull(thisFiscalYearId)) {
+        if (Objects.nonNull(prevFiscalYearId)) {
             periodsPrevYear = erpMdModuleService.getPeriodByFiscalYearId(cid, uid, prevFiscalYearId);
         }
 
@@ -67,8 +67,7 @@ public class StatementIncomeReportService {
         ExtendPeriodDTO fromPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(fromPeriodPrevYear)).findFirst().orElse(null);
         ExtendPeriodDTO toPeriodDTOPrevYear = periodsPrevYear.stream().filter(p -> p.getId().equals(toPeriodPrevYear)).findFirst().orElse(null);
 
-        if (Objects.isNull(fromPeriodDTOThisYear) || Objects.isNull(toPeriodDTOThisYear)
-                || Objects.isNull(fromPeriodDTOPrevYear) || Objects.isNull(toPeriodDTOPrevYear)) {
+        if (Objects.isNull(fromPeriodDTOThisYear) || Objects.isNull(toPeriodDTOThisYear)) {
             throw new BusinessException("Not-found-period-in-fiscal-year");
         }
         List<Long> periodIdsThisYear = periodsThisYear.stream()
