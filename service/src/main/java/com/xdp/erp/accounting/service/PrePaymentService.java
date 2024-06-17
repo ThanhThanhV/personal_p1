@@ -1,10 +1,16 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.ViewAllocationPeriodDTO;
@@ -16,13 +22,23 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.SimpleDateFormat;
@@ -662,7 +678,7 @@ public class PrePaymentService {
         return prePaymentRepo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
     }
 
-    public Object prepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request) {
+    public List<Map<String,Object>> prepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request) {
         validReport(request);
         PeriodDTO fromDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getFromDate());
         if (fromDatePeriodDTO.getId() == null) throw new BusinessException("from-date-period-id-not-found");
@@ -774,4 +790,151 @@ public class PrePaymentService {
         }
         return months;
     }
+
+    public Object exportPrepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request, MultipartFile file) throws Exception {
+        var result = prepaidExpenseAllocationReport(cid, uid, request);
+        List<String> Listmonth = new ArrayList<>();
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        String type = request.getType();
+
+        List<Map<String, Object>> separatedList = new ArrayList<>();
+       for (Map<String,Object> objectMap :result){
+           flatten(separatedList,objectMap,Listmonth);
+        }
+
+        Set<String> uniqueMonths = new LinkedHashSet<>(Listmonth);
+        Listmonth.clear();
+        Listmonth.addAll(uniqueMonths);
+
+        return prepaidExpenseAllocationReportExport(cid, uid, file, separatedList, listDataFieldsTemplate, type,Listmonth);
+    }
+
+
+    private static void flatten(List<Map<String, Object>> separatedList, Map<String, Object> objectMap, List<String> Listmonth) {
+        separatedList.add(objectMap);
+        Object months = objectMap.get("months");
+
+        if (months instanceof List) {
+            List<Map<String, Object>> maps = (List<Map<String, Object>>) months;
+            for (Map<String, Object> map : maps) {
+                objectMap.put((String) map.get("name"), map.get("value"));
+                Listmonth.add((String) map.get("name"));
+            }
+        } else if (months instanceof Map) {
+            flatten(separatedList, (Map<String, Object>) months, Listmonth);
+        }
+    }
+
+
+
+    public ResponseEntity prepaidExpenseAllocationReportExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type, List<String> listmonth) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = resultMapList;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        listHeader.add(new ExcelHeader("code", ConstantsAccounting.getLocalisedText("code") ));
+        listHeader.add(new ExcelHeader("preName", ConstantsAccounting.getLocalisedText("pre-name")));
+        listHeader.add(new ExcelHeader("unitName", ConstantsAccounting.getLocalisedText("unit-name")));
+        listHeader.add(new ExcelHeader("prepaymentSum", ConstantsAccounting.getLocalisedText("prepayment-sum")));
+        listHeader.add(new ExcelHeader("startDate", ConstantsAccounting.getLocalisedText("start-date")));
+        listHeader.add(new ExcelHeader("endDate", ConstantsAccounting.getLocalisedText("end-date")));
+        listHeader.add(new ExcelHeader("numPeriod", ConstantsAccounting.getLocalisedText("num-period")));
+        listHeader.add(new ExcelHeader("preValue", ConstantsAccounting.getLocalisedText("pre-value")));
+        listHeader.add(new ExcelHeader("valueEachMonth", ConstantsAccounting.getLocalisedText("value-each-month")));
+        listHeader.add(new ExcelHeader("preValue", ConstantsAccounting.getLocalisedText("pre-value")));
+
+        listmonth.forEach(x->{
+            listHeader.add(new ExcelHeader(x, ConstantsAccounting.getLocalisedText(x)));
+        });
+
+
+
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
 }

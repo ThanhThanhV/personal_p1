@@ -1842,8 +1842,20 @@ public class GlTransHeaderService {
     public Object ExportGL(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file, String type) throws Exception {
         var  result = GLGeneralLedger(cid, uid, req);
 
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        if (result != null && !result.isEmpty()) {
+            // Get the last object in the result list
+            Map<String, Object> lastObject = result.get(result.size() - 1);
 
+            // Convert the keys amountOwned and amountOwed to strings if they exist
+            if (lastObject.containsKey("amountOwned")) {
+                lastObject.put("amountOwned", String.valueOf(lastObject.get("amountOwned")));
+            }
+            if (lastObject.containsKey("amountOwed")) {
+                lastObject.put("amountOwed", String.valueOf(lastObject.get("amountOwed")));
+            }
+        }
+
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         return   BalanceSheetReportExport(cid,uid,file,listDataFieldsTemplate,result,type);
     }
 
@@ -1909,32 +1921,34 @@ public class GlTransHeaderService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
+        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("accounting-date"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("documentType", ConstantsAccounting.getLocalisedText("document-type"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("generalDescription", ConstantsAccounting.getLocalisedText("general-description"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("account", ConstantsAccounting.getLocalisedText("account"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("offsetAccount", ConstantsAccounting.getLocalisedText("offset-account"), styleAlignLeft));
         listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("amountOwed", ConstantsAccounting.getLocalisedText("amount-owed"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("amountOwned", ConstantsAccounting.getLocalisedText("amount-owned"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("count", ConstantsAccounting.getLocalisedText("count"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("managementEntity", ConstantsAccounting.getLocalisedText("management-entity"), styleAlignLeft));
 
 
 
 
-
-
-        ExcelHeader cellDocument = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
-        cellDocument.setChildren(List.of(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft),
-                new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft)));
-        listHeader.add(cellDocument);
-        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("ledgerRecorded", ConstantsAccounting.getLocalisedText("ledger-recorded"),styleAlignCenter));
-        listHeader.add(new ExcelHeader("count", ConstantsAccounting.getLocalisedText("count-row"),styleAlignCenter));
-        listHeader.add(new ExcelHeader("account", ConstantsAccounting.getLocalisedText("account"),styleAlignLeft));
-        ExcelHeader cellAmount = new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount"));
-        cellAmount.setChildren(List.of(new ExcelHeader("amountOwed", ConstantsAccounting.getLocalisedText("amount-owed"), "number"),
-                new ExcelHeader("amountOwned", ConstantsAccounting.getLocalisedText("amount-owned"), "number")));
-        listHeader.add(cellAmount);
+//        ExcelHeader cellDocument = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
+//        cellDocument.setChildren(List.of(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft),
+//                new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft)));
+//        listHeader.add(cellDocument);
+//        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description"), styleAlignLeft));
+//        listHeader.add(new ExcelHeader("ledgerRecorded", ConstantsAccounting.getLocalisedText("ledger-recorded"),styleAlignCenter));
+//        listHeader.add(new ExcelHeader("count", ConstantsAccounting.getLocalisedText("count-row"),styleAlignCenter));
+//        listHeader.add(new ExcelHeader("account", ConstantsAccounting.getLocalisedText("account"),styleAlignLeft));
+//        ExcelHeader cellAmount = new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount"));
+//        cellAmount.setChildren(List.of(new ExcelHeader("amountOwed", ConstantsAccounting.getLocalisedText("amount-owed"), "number"),
+//                new ExcelHeader("amountOwned", ConstantsAccounting.getLocalisedText("amount-owned"), "number")));
+//        listHeader.add(cellAmount);
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {

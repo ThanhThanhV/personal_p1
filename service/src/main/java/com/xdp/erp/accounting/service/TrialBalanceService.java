@@ -501,37 +501,12 @@ public class TrialBalanceService {
         listHeader.add(new ExcelHeader("endDebitAmount", ConstantsAccounting.getLocalisedText("end-debit-amount")));
         listHeader.add(new ExcelHeader("endCreditAmount", ConstantsAccounting.getLocalisedText("end-credit-amount")));
 
-//
-//        listHeader.add(new ExcelHeader("totalDebitAmount", ConstantsAccounting.getLocalisedText("totalDebitAmount")));
-//        listHeader.add(new ExcelHeader("totalCreditAmount", ConstantsAccounting.getLocalisedText("totalCreditAmount")));
-//        listHeader.add(new ExcelHeader("totalPtdDebitAmount", ConstantsAccounting.getLocalisedText("totalPtdDebitAmount")));
-//        listHeader.add(new ExcelHeader("totalPtdCreditAmount", ConstantsAccounting.getLocalisedText("totalPtdCreditAmount")));
-//        listHeader.add(new ExcelHeader("totalEndDebitAmount", ConstantsAccounting.getLocalisedText("totalEndDebitAmount")));
-//        listHeader.add(new ExcelHeader("totalPtdCreditAmount", ConstantsAccounting.getLocalisedText("totalPtdCreditAmount")));
-
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
             ExcelRow row = new ExcelRow();
             row.setData(r);
             return row;
         }).collect(Collectors.toList()));
-
-
-
-//        // Map listResult to ExcelRow objects
-//        List<ExcelRow> rows = listResult.stream().map(r -> {
-//            ExcelRow row = new ExcelRow();
-//            row.setData(r);
-//            return row;
-//        }).collect(Collectors.toList());
-//
-//        // Add mapTotal as the last row
-//        ExcelRow totalRow = new ExcelRow();
-//        totalRow.setData(mapTotal);
-//        rows.add(totalRow);
-//
-//        // Set body for the Excel sheet
-//        excelSheet.setBody(rows);
 
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);

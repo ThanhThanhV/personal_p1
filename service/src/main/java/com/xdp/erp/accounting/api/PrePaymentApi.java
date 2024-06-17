@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 
@@ -211,6 +212,20 @@ public class PrePaymentApi {
             , @RequestBody PrepaidExpenseAllocationReportRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.prepaidExpenseAllocationReport(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/prepaid-allocation-report/export")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity exportPrepaidExpenseAllocationReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            ,@RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestBody PrepaidExpenseAllocationReportRequest request){
+        try {
+            return (ResponseEntity) service.exportPrepaidExpenseAllocationReport(cid, uid, request,file);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
