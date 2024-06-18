@@ -515,23 +515,7 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
-//    @GetMapping("/print-debit/{id}")
 
-    @PostMapping("/gl-general-ledger/export-pdf")
-    @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity GLGeneralLedgerExportPdf(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "file", required = false) MultipartFile file
-            , @RequestParam(value = "acttachment") String acttachment
-    ) {
-        try {
-            GLGeneralLedgerReq req = MapUtils.convertMapToClass(acttachment, GLGeneralLedgerReq.class);
-            return service.GLGeneralLedgerExportPdf(cid, uid, req,file);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
 
     @GetMapping("/print-credit/{id}")
     @ActionMapping(action = Permission.VIEW)
