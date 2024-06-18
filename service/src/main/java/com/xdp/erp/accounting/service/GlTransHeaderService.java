@@ -40,6 +40,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.util.*;
 import java.util.function.Function;
@@ -1842,16 +1844,16 @@ public class GlTransHeaderService {
 
         if (result != null && !result.isEmpty()) {
             Map<String, Object> lastObject = result.get(result.size() - 1);
-
             if (lastObject.containsKey("amountOwned")) {
-                lastObject.put("amountOwned", String.valueOf(lastObject.get("amountOwned")));
+                lastObject.put("amountOwned", formatAmount((BigDecimal) lastObject.get("amountOwned")));
             }
             if (lastObject.containsKey("amountOwed")) {
-                lastObject.put("amountOwed", String.valueOf(lastObject.get("amountOwed")));
+                lastObject.put("amountOwed", formatAmount((BigDecimal) lastObject.get("amountOwed")));
             }
         }
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
         return   BalanceSheetReportExport(cid,uid,file,listDataFieldsTemplate,result,type);
     }
 
@@ -1929,18 +1931,6 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("managementEntity", ConstantsAccounting.getLocalisedText("management-entity"), styleAlignLeft));
 
 
-//        ExcelHeader cellDocument = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
-//        cellDocument.setChildren(List.of(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft),
-//                new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft)));
-//        listHeader.add(cellDocument);
-//        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description"), styleAlignLeft));
-//        listHeader.add(new ExcelHeader("ledgerRecorded", ConstantsAccounting.getLocalisedText("ledger-recorded"),styleAlignCenter));
-//        listHeader.add(new ExcelHeader("count", ConstantsAccounting.getLocalisedText("count-row"),styleAlignCenter));
-//        listHeader.add(new ExcelHeader("account", ConstantsAccounting.getLocalisedText("account"),styleAlignLeft));
-//        ExcelHeader cellAmount = new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount"));
-//        cellAmount.setChildren(List.of(new ExcelHeader("amountOwed", ConstantsAccounting.getLocalisedText("amount-owed"), "number"),
-//                new ExcelHeader("amountOwned", ConstantsAccounting.getLocalisedText("amount-owned"), "number")));
-//        listHeader.add(cellAmount);
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
@@ -2004,9 +1994,9 @@ public class GlTransHeaderService {
                     map.put("address",dto.getAddress());
                     map.put("description",dto.getDescription());
                     map.put("currencyPay",dto.getCurrencyPay());
-                    map.put("sumPaymentLocal",dto.getSumPaymentLocal().abs());
-                    map.put("sumReceiptLocal",dto.getSumReceiptLocal().abs());
-                    map.put("sumReceiptBase",dto.getSumReceiptBase().abs());
+                    map.put("sumPaymentLocal",formatAmount(dto.getSumPaymentLocal().abs()));
+                    map.put("sumReceiptLocal",formatAmount(dto.getSumReceiptLocal().abs()));
+                    map.put("sumReceiptBase",formatAmount(dto.getSumReceiptBase().abs()));
                     map.put("exchangeRate",dto.getExchangeRate());
                     map.put("currencyId",dto.getCurrencyId());
                     map.put("postingDate",dto.getPostingDate());
@@ -2016,9 +2006,9 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("vendorName", dto.getVendorName());
                     listDataFieldsTemplate.put("address",dto.getAddress());
                     listDataFieldsTemplate.put("description",dto.getDescription());
-                    listDataFieldsTemplate.put("sumPaymentLocal",dto.getSumPaymentLocal().abs());
-                    listDataFieldsTemplate.put("sumReceiptLocal",dto.getSumReceiptLocal().abs());
-                    listDataFieldsTemplate.put("sumReceiptBase",dto.getSumReceiptBase().abs());
+                    listDataFieldsTemplate.put("sumPaymentLocal",formatAmount(dto.getSumPaymentLocal().abs()));
+                    listDataFieldsTemplate.put("sumReceiptLocal",formatAmount(dto.getSumReceiptLocal().abs()));
+                    listDataFieldsTemplate.put("sumReceiptBase",formatAmount(dto.getSumReceiptBase().abs()));
                     listDataFieldsTemplate.put("exchangeRate",dto.getExchangeRate());
                     listDataFieldsTemplate.put("postingDate",dto.getPostingDate());
 
@@ -2163,11 +2153,11 @@ public class GlTransHeaderService {
         List<Map<String, Object>> resultMapList = data.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("localAmount", dto.getLocalAmount());
-                    map.put("transactionAmount", dto.getTransactionAmount());
+                    map.put("localAmount", formatAmount(dto.getLocalAmount()));
+                    map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
                     map.put("postingType", dto.getPostingType());
-                    map.put("amountOfMoney2",  String.format("%.0f", dto.getAmountOfMoney2()));
-                    map.put("amountOfMoney3", String.format("%.0f", dto.getAmountOfMoney3()));
+                    map.put("amountOfMoney2",  formatAmount(dto.getAmountOfMoney2()));
+                    map.put("amountOfMoney3", formatAmount(dto.getAmountOfMoney3()));
                     map.put("description", result.getDescription());
 
 
@@ -2179,7 +2169,7 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("accountCode", result.getAccountCode());
                     listDataFieldsTemplate.put("bankAccountId", result.getBankAccountId());
                     listDataFieldsTemplate.put("bankName", result.getBankName());
-                    listDataFieldsTemplate.put("amountOfMoney1", String.format("%.0f", result.getAmountOfMoney1()));
+                    listDataFieldsTemplate.put("amountOfMoney1", formatAmount(result.getAmountOfMoney1()));
                     listDataFieldsTemplate.put("amountInWords", result.getAmountInWords());
                     listDataFieldsTemplate.put("currencyId", result.getCurrencyId());
                     listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
@@ -2348,5 +2338,18 @@ public class GlTransHeaderService {
         }
 
     }
+
+    private  String formatAmount(BigDecimal amount){
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+    }
+
 }
 
