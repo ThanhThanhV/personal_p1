@@ -88,7 +88,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             " where cld.companyId = :companyId " +
             " and (cld.accountId in :accountIds or 0 in :accountIds) " +
             " and (cld.clearingStatus in :clearingStatus or -1 = :clearingStatus) " +
-            " and (clh.fromCurrencyId = :currencyId or 0 = :currencyId) " +
+            " and (clh.fromCurrencyId in :currencyIds or 0 in :currencyIds) " +
             " and clh.status = 1" +
             " and clh.transStage = 3" +
             " and (cld.recordType = :recordType or 0 = :recordType)" +
@@ -104,7 +104,7 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
             , @Param("vendorIds") List<Long> vendorIds
             , @Param("accountIds") List<Long> accountIds
             , @Param("clearingStatus") Integer clearingStatus
-            , @Param("currencyId") Long currencyId
+            , @Param("currencyIds") List<Long> currencyIds
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
             , @Param("recordType") Integer recordType

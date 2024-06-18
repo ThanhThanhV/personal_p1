@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.model.ClearingHeader;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
@@ -366,10 +367,10 @@ public class ClearingHeaderService {
     public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, Map<String, Object> payload) throws ParseException {
 
         String search = MapUtils.getString(payload,"search","#");
-        String customerIds = MapUtils.getString(payload,"customerIds");
-        String accountIds = MapUtils.getString(payload,"accountIds");
+        List<Long> customerIds = (List<Long>) payload.get("customerIds");
+        List<Long> accountIds =  (List<Long>) payload.get("accountIds");
         Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
-        List<Long> currencyIds = Collections.singletonList(MapUtils.getLong(payload, "currencyId"));
+        List<Long> currencyIds = (List<Long>)payload.get("currencyIds");
         Date fromDate =MapUtils.getDate(payload,"fromDate");
         Date toDate =MapUtils.getDate(payload,"toDate");
         Integer recordType = MapUtils.getInteger(payload,"recordType",0);
@@ -391,9 +392,7 @@ public class ClearingHeaderService {
         var listAccountIds = new ArrayList<Long>();
 
         if (accountIds != null && !accountIds.isEmpty()) {
-            for (var accountId : accountIds.split(",")) {
-                listAccountIds.add(Long.parseLong(accountId));
-            }
+                listAccountIds.addAll(accountIds);
         } else {
             for (var account : listAccount) {
                 listAccountIds.add(account.getId());
@@ -402,9 +401,7 @@ public class ClearingHeaderService {
 
         var customerIdsQuery = new ArrayList<Long>();
 
-        for (var customerId : customerIds.split(",")) {
-            customerIdsQuery.add(Long.parseLong(customerId));
-        }
+        customerIdsQuery.addAll(customerIds);
 
         if (fromDate == null) {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
@@ -488,7 +485,18 @@ public class ClearingHeaderService {
         return result;
     }
 
-    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, String search, String vendorIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
+    public List<ClearingDocDTO> listByVendorIdAndType(Long cid, String uid, Map<String, Object> payload) throws ParseException {
+
+        String search = MapUtils.getString(payload,"search","#");
+        List<Long> vendorIds = (List<Long>)payload.get("vendorIds");
+        List<Long>  accountIds =(List<Long>)payload.get("accountIds");
+        Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
+        List<Long> currencyIds = (List<Long>)payload.get("currencyIds");
+        Date fromDate =MapUtils.getDate(payload,"fromDate");
+        Date toDate =MapUtils.getDate(payload,"toDate");
+        Integer recordType = MapUtils.getInteger(payload,"recordType",0);
+        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");
+
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -506,26 +514,19 @@ public class ClearingHeaderService {
         var listAccountIds = new ArrayList<Long>();
 
         if (accountIds != null && !accountIds.isEmpty()) {
-            for (var accountId : accountIds.split(",")) {
-                listAccountIds.add(Long.parseLong(accountId));
-            }
+                listAccountIds.addAll(accountIds);
         } else {
-            for (var account : listAccount) {
-                listAccountIds.add(account.getId());
+            for (AccountDTO dto : listAccount) {
+                listAccountIds.add(dto.getId());
             }
         }
 
-        var vendorIdsQuery = new ArrayList<Long>();
-
-        for (var vendorId : vendorIds.split(",")) {
-            vendorIdsQuery.add(Long.parseLong(vendorId));
-        }
 
         if (fromDate == null) {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
-        var listClearingTrans = repo.listByVendorId(cid, search, vendorIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
+        var listClearingTrans = repo.listByVendorId(cid, search, vendorIds, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
