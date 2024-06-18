@@ -1,6 +1,25 @@
 package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
+import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
+import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.md.share.dto.PeriodDTO;
+import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+
+import com.aspose.cells.PageOrientationType;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -35,6 +54,15 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.io.*;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+
+import java.io.*;
+import java.util.*;
+import java.util.stream.Collectors;
+
 
 @Service
 @Transactional
@@ -289,23 +317,44 @@ public class AccountBalanceService {
         return accountHistory;
     }
 
-    public Object AccountBalanceToPDF(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file) throws Exception {
-      var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
 
-      Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
+        var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
+
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("accountId", dto.getAccountId());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("openingBalance", dto.getOpeningBalance());
-                    map.put("closingBalance", dto.getClosingBalance());
-                    map.put("typeAccountBalance", dto.getTypeAccountBalance());
-                    map.put("obType", dto.getObType());
-                    map.put("cbType", dto.getCbType());
-                    map.put("transactionDrAmount", dto.getTransactionDrAmount());
-                    map.put("transactionCrAmount", dto.getTransactionCrAmount());
+                    map.put("transactionDrAmount", dto.getTransactionDrAmount().abs());
+                    map.put("transactionCrAmount", dto.getTransactionCrAmount().abs());
+
+                    if(dto.getObType()==0){
+                        map.put("colum1",0);
+                        map.put("colum2",0);
+                    }
+                    if(dto.getObType()==1){
+                        map.put("colum1",dto.getOpeningBalance().abs());
+                        map.put("colum2",0);
+                    }
+                    if(dto.getObType()==2){
+                        map.put("colum2",dto.getOpeningBalance().abs());
+                        map.put("colum1",0);
+                    }
+                    if(dto.getCbType()==0){
+                        map.put("colum5",0);
+                        map.put("colum6",0);
+                    }
+                    if(dto.getCbType()==1){
+                        map.put("colum5",dto.getClosingBalance().abs());
+                        map.put("colum6",0);
+                    }
+                    if(dto.getCbType()==2){
+                        map.put("colum6",dto.getClosingBalance().abs());
+                        map.put("colum5",0);
+                    }
+
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -314,12 +363,13 @@ public class AccountBalanceService {
         listDataFieldsTemplate.put("toDate",toDate);
 
 
-        return   AccountBalanceExportPdf(cid,uid,file,resultMapList,listDataFieldsTemplate);
+        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
 
-}
+    }
 
 
-    public ResponseEntity AccountBalanceExportPdf(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate) throws Exception {
+
+    public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate,String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -382,9 +432,22 @@ public class AccountBalanceService {
 
         listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
         listHeader.add(new ExcelHeader("accountName", ConstantsAccounting.getLocalisedText("account-name")));
-        listHeader.add(new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance")));
-        listHeader.add(new ExcelHeader("transactionDrAmount", ConstantsAccounting.getLocalisedText("transaction-dr-amount")));
-        listHeader.add(new ExcelHeader("transactionCrAmount", ConstantsAccounting.getLocalisedText("transaction-cr-amount")));
+
+        ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("colum1", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("colum2", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("inBalance", ConstantsAccounting.getLocalisedText("in-balance"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("transactionDrAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("transactionCrAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("closingBalance", ConstantsAccounting.getLocalisedText("closing-balance"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("colum5", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("colum6", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
+
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
@@ -396,11 +459,24 @@ public class AccountBalanceService {
         //goi ham xu ly export
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        //processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", "example.pdf");
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 

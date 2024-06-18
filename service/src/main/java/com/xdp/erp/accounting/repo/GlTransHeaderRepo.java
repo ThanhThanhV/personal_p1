@@ -320,4 +320,6 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
     String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
 
+    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
+    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 }
