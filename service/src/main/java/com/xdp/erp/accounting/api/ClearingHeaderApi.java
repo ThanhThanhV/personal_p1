@@ -16,8 +16,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Payload;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -135,19 +137,10 @@ public class ClearingHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "search", defaultValue = "#") String search
-            , @Parameter(description = "CustomerId") @RequestParam String customerIds
-            , @RequestParam(value = "accountIds", required = false) String accountIds
-            , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
-            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
-            , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
+            , @RequestBody Map<String, Object>  payload
     ) {
         try{
-            ;
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, processSearchString(search), customerIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

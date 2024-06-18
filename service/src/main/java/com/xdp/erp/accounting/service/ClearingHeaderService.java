@@ -16,10 +16,15 @@ import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import javax.validation.Payload;
 import java.math.BigDecimal;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -358,7 +363,17 @@ public class ClearingHeaderService {
 
     }
 
-    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, String search, String customerIds, String accountIds, Date fromDate, Date toDate, Integer clearingStatus, Long currencyId, Integer recordType, Integer debitStatus) throws ParseException {
+    public List<ClearingDocDTO> listByCustomerIdAndType(Long cid, String uid, Map<String, Object> payload) throws ParseException {
+
+        String search = MapUtils.getString(payload,"search","#");
+        String customerIds = MapUtils.getString(payload,"customerIds");
+        String accountIds = MapUtils.getString(payload,"accountIds");
+        Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
+        List<Long> currencyIds = Collections.singletonList(MapUtils.getLong(payload, "currencyId"));
+        Date fromDate =MapUtils.getDate(payload,"fromDate");
+        Date toDate =MapUtils.getDate(payload,"toDate");
+        Integer recordType = MapUtils.getInteger(payload,"recordType",0);
+        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -395,7 +410,7 @@ public class ClearingHeaderService {
             fromDate = new SimpleDateFormat("yyyy-MM-dd").parse("1900-01-01");
         }
 
-        var listClearingTrans = repo.listByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyId, fromDate, toDate, recordType); //byType
+        var listClearingTrans = repo.listByCustomerId(cid, search, customerIdsQuery, listAccountIds, clearingStatus, currencyIds, fromDate, toDate, recordType); //byType
 
         if (listClearingTrans.size() > 0) {
             for (var clearingTrans : listClearingTrans) {
