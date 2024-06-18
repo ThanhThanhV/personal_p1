@@ -1032,6 +1032,9 @@ public class FaTransHeaderService {
                             assetAccountingRepo.save(assetAccounting);
                         }
                         faTransHeaderFrom.setCancelStatus(CANCELED);
+                        //update cancelToId
+                        faTransHeaderFrom.setCancelFromId(faTransHeader.getId());
+                        //------
                         faTransHeaderFrom.setUpdateBy(uid);
                         repo.save(faTransHeaderFrom);
                     } else {
@@ -1578,7 +1581,7 @@ public class FaTransHeaderService {
         if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
     }
 
-    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
+    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
 
         var cloneFaTransHeader = new FaTransHeader();
@@ -1635,7 +1638,7 @@ public class FaTransHeaderService {
                 moneyIsland(cid, uid, fath, cloneItem);
             }
         }
-        return "cancel-success";
+        return fath;
     }
 
     private void moneyIsland(Long cid, String uid, FaTransHeader glth, FaTransDetails cloneItem) {
