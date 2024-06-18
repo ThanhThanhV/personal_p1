@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -566,11 +567,13 @@ public class GlTransHeaderApi {
     protected ResponseEntity ExportGL(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody GLGeneralLedgerReq req
+            , @RequestParam(value = "acttachment") String acttachment
             , @RequestParam(value = "file", required = false) MultipartFile file
             ,@RequestParam(value = "type") String type
     ) {
         try {
+            GLGeneralLedgerReq req = MapUtils.convertMapToClass(acttachment, GLGeneralLedgerReq.class);
+
             return (ResponseEntity) service.ExportGL(cid, uid, req,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

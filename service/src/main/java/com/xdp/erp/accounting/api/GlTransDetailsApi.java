@@ -140,7 +140,7 @@ public class GlTransDetailsApi {
         }
     }
 
-    @GetMapping("/list/export/{glTransHeaderId}")
+    @GetMapping("/export/{glTransHeaderId}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View List Gl Trans Detail by Id "
             , description = "View list Gl Trans Detail, path param is Gl Trans Detail"
