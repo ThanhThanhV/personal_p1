@@ -161,7 +161,7 @@ public class FaTransHeaderService {
                 cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate);
 
         if (!listFaTrans.isEmpty()) {
-            for (FaTransHeader faTransHeader : listFaTrans) {
+            for (var faTransHeader : listFaTrans) {
                 var faDocument = new FaDocumentDTO();
 
                 faDocument = FaDocumentDTO.toDTOFromApTrans(faTransHeader.toDTO());
@@ -170,7 +170,7 @@ public class FaTransHeaderService {
                 var listDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
                 for (var paymentDetails : listDetails) {
-                    if (paymentDetails.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_DEBIT) {
+                    if (Objects.equals(paymentDetails.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                         faDocument.setOriginalCreditAmount(faDocument.getOriginalCreditAmount().add(paymentDetails.getTransactionAmount()));
                     }
                 }
@@ -184,16 +184,16 @@ public class FaTransHeaderService {
         var activeList = listFaDocument.subList(start, end);
         List<String> docNumbers = new ArrayList<>();
         for (FaDocumentDTO item : activeList) {
-            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
+            if (Objects.equals(item.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v()) || Objects.equals(item.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v())) {
                 docNumbers.add(item.getDocumentNumber());
             }
         }
         List<AssetDeprHeader> assetDeprHeaders = new ArrayList<>();
-        if (docNumbers.size() > 0) {
+        if (!docNumbers.isEmpty()) {
             assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndDocumentNumberIn(cid, docNumbers);
         }
         for (FaDocumentDTO item : activeList) {
-            if (item.getFuncType() == Constants.FUNC_TYPE.tool_allocation.v() || item.getFuncType() == Constants.FUNC_TYPE.asset_depreciation.v()) {
+            if (Objects.equals(item.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v()) || Objects.equals(item.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v())) {
                 var assetDeprHeader = assetDeprHeaders.stream().filter(o -> o.getDocumentNumber().equals(item.getDocumentNumber())).findFirst().orElse(null);
                 if (assetDeprHeader != null) {
                     item.setAssetDeprHeaderId(assetDeprHeader.getId());
@@ -208,7 +208,7 @@ public class FaTransHeaderService {
             }
         }
         List<AssetDTO> assets = new ArrayList<>();
-        if (assetIds.size() > 0) {
+        if (!assetIds.isEmpty()) {
             assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
         }
         for (FaDocumentDTO item : activeList) {
@@ -218,6 +218,15 @@ public class FaTransHeaderService {
         }
 
         final Page<FaDocumentDTO> result = new PageImpl<>(activeList, pageable, listFaDocument.size());
+        for(var item : result.getContent()){
+            if(item.getCancelFromId() != null){
+                var cancelFrom = repo.findByCompanyIdAndId(cid, item.getCancelFromId()).orElse(null);
+                if(cancelFrom != null){
+                    item.setDocumentCancel(cancelFrom.getDocumentNumber());
+                }
+            }
+        }
+
 
         return result;
     }
