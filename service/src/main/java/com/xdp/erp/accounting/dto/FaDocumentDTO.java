@@ -47,6 +47,7 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private Date startDeprDate;
     private Long assetDeprHeaderId;
     private String printFormatNumber;
+    private String cancelFromDocNumber;
     private List<AssetDTO> assets;
 
     public static FaDocumentDTO toDTOFromApTrans(FaTransHeaderDTO request){
