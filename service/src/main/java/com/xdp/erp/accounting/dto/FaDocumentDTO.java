@@ -47,7 +47,8 @@ public class FaDocumentDTO extends XDPBaseDTO {
     private Date startDeprDate;
     private Long assetDeprHeaderId;
     private String printFormatNumber;
-    private String cancelFromDocNumber;
+    private Long cancelFromId;
+    private String documentCancel;
     private List<AssetDTO> assets;
 
     public static FaDocumentDTO toDTOFromApTrans(FaTransHeaderDTO request){
@@ -86,7 +87,7 @@ public class FaDocumentDTO extends XDPBaseDTO {
                 .cancelStatus(request.getCancelStatus())
                 .startDeprDate(request.getStartDeprDate())
                 .printFormatNumber(request.getPrintFormatNumber())
-
+                .cancelFromId(request.getCancelFromId())
                 .build();
     }
 }
