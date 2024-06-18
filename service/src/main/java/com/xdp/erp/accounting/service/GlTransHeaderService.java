@@ -2166,8 +2166,8 @@ public class GlTransHeaderService {
                     map.put("localAmount", dto.getLocalAmount());
                     map.put("transactionAmount", dto.getTransactionAmount());
                     map.put("postingType", dto.getPostingType());
-                    map.put("amountOfMoney2", dto.getAmountOfMoney2());
-                    map.put("amountOfMoney3",dto.getAmountOfMoney3());
+                    map.put("amountOfMoney2",  String.format("%.0f", dto.getAmountOfMoney2()));
+                    map.put("amountOfMoney3", String.format("%.0f", dto.getAmountOfMoney3()));
                     map.put("description", result.getDescription());
 
 
@@ -2179,7 +2179,7 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("accountCode", result.getAccountCode());
                     listDataFieldsTemplate.put("bankAccountId", result.getBankAccountId());
                     listDataFieldsTemplate.put("bankName", result.getBankName());
-                    listDataFieldsTemplate.put("amountOfMoney1", result.getAmountOfMoney1());
+                    listDataFieldsTemplate.put("amountOfMoney1", String.format("%.0f", result.getAmountOfMoney1()));
                     listDataFieldsTemplate.put("amountInWords", result.getAmountInWords());
                     listDataFieldsTemplate.put("currencyId", result.getCurrencyId());
                     listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
