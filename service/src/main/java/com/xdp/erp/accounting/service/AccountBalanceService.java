@@ -316,16 +316,36 @@ public class AccountBalanceService {
         List<Map<String, Object>> resultMapList = result.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("accountId", dto.getAccountId());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("openingBalance", dto.getOpeningBalance());
-                    map.put("closingBalance", dto.getClosingBalance());
-                    map.put("typeAccountBalance", dto.getTypeAccountBalance());
-                    map.put("obType", dto.getObType());
-                    map.put("cbType", dto.getCbType());
-                    map.put("transactionDrAmount", dto.getTransactionDrAmount());
-                    map.put("transactionCrAmount", dto.getTransactionCrAmount());
+                    map.put("transactionDrAmount", dto.getTransactionDrAmount().abs());
+                    map.put("transactionCrAmount", dto.getTransactionCrAmount().abs());
+
+                    if(dto.getObType()==0){
+                        map.put("colum1",0);
+                        map.put("colum2",0);
+                    }
+                    if(dto.getObType()==1){
+                        map.put("colum1",dto.getOpeningBalance().abs());
+                        map.put("colum2",0);
+                    }
+                    if(dto.getObType()==2){
+                        map.put("colum2",dto.getOpeningBalance().abs());
+                        map.put("colum1",0);
+                    }
+                    if(dto.getCbType()==0){
+                        map.put("colum5",0);
+                        map.put("colum6",0);
+                    }
+                    if(dto.getCbType()==1){
+                        map.put("colum5",dto.getClosingBalance().abs());
+                        map.put("colum6",0);
+                    }
+                    if(dto.getCbType()==2){
+                        map.put("colum6",dto.getClosingBalance().abs());
+                        map.put("colum5",0);
+                    }
+
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -403,9 +423,22 @@ public class AccountBalanceService {
 
         listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
         listHeader.add(new ExcelHeader("accountName", ConstantsAccounting.getLocalisedText("account-name")));
-        listHeader.add(new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance")));
-        listHeader.add(new ExcelHeader("transactionDrAmount", ConstantsAccounting.getLocalisedText("transaction-dr-amount")));
-        listHeader.add(new ExcelHeader("transactionCrAmount", ConstantsAccounting.getLocalisedText("transaction-cr-amount")));
+
+        ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("colum1", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("colum2", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("inBalance", ConstantsAccounting.getLocalisedText("in-balance"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("transactionDrAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("transactionCrAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("closingBalance", ConstantsAccounting.getLocalisedText("closing-balance"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("colum5", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("colum6", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
+
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {

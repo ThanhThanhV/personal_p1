@@ -396,12 +396,12 @@ public class TrialBalanceService {
                     map.put("accountId", dto.getAccountId().toString());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("debitAmount", String.format("%.0f", dto.getDebitAmount()));
-                    map.put("creditAmount", String.format("%.0f", dto.getCreditAmount()));
-                    map.put("ptdDebitAmount", String.format("%.0f", dto.getPtdDebitAmount()));
-                    map.put("ptdCreditAmount", String.format("%.0f", dto.getPtdCreditAmount()));
-                    map.put("endDebitAmount", String.format("%.0f", dto.getEndDebitAmount()));
-                    map.put("endCreditAmount", String.format("%.0f", dto.getEndCreditAmount()));
+                    map.put("debitAmount", String.format("%.0f", dto.getDebitAmount().abs()));
+                    map.put("creditAmount", String.format("%.0f", dto.getCreditAmount().abs()));
+                    map.put("ptdDebitAmount", String.format("%.0f", dto.getPtdDebitAmount().abs()));
+                    map.put("ptdCreditAmount", String.format("%.0f", dto.getPtdCreditAmount().abs()));
+                    map.put("endDebitAmount", String.format("%.0f", dto.getEndDebitAmount().abs()));
+                    map.put("endCreditAmount", String.format("%.0f", dto.getEndCreditAmount().abs()));
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -412,15 +412,13 @@ public class TrialBalanceService {
         newMap.put("accountId", null);
         newMap.put("accountCode","Tổng cộng");
         newMap.put("accountName",null);
-        newMap.put("debitAmount", String.format("%.0f", result.getTotalDebitAmount()));
-        newMap.put("creditAmount", String.format("%.0f",result.getTotalCreditAmount()));
-        newMap.put("ptdDebitAmount", String.format("%.0f",result.getTotalPtdDebitAmount()));
-        newMap.put("ptdCreditAmount", String.format("%.0f",result.getTotalPtdCreditAmount()));
-        newMap.put("endDebitAmount", String.format("%.0f",result.getTotalEndDebitAmount()));
-        newMap.put("endCreditAmount", String.format("%.0f", result.getTotalEndCreditAmount()));
+        newMap.put("debitAmount", String.format("%.0f", result.getTotalDebitAmount().abs()));
+        newMap.put("creditAmount", String.format("%.0f",result.getTotalCreditAmount().abs()));
+        newMap.put("ptdDebitAmount", String.format("%.0f",result.getTotalPtdDebitAmount().abs()));
+        newMap.put("ptdCreditAmount", String.format("%.0f",result.getTotalPtdCreditAmount().abs()));
+        newMap.put("endDebitAmount", String.format("%.0f",result.getTotalEndDebitAmount().abs()));
+        newMap.put("endCreditAmount", String.format("%.0f", result.getTotalEndCreditAmount().abs()));
         resultMapList.add(newMap);
-
-
 
 
 //        listDataFieldsTemplate.put("fromDate",fromDate);
@@ -494,12 +492,21 @@ public class TrialBalanceService {
 
         listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
         listHeader.add(new ExcelHeader("accountName", ConstantsAccounting.getLocalisedText("account-name")));
-        listHeader.add(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debit-amount")));
-        listHeader.add(new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit-amount")));
-        listHeader.add(new ExcelHeader("ptdDebitAmount", ConstantsAccounting.getLocalisedText("ptd-debit-amount")));
-        listHeader.add(new ExcelHeader("ptdCreditAmount", ConstantsAccounting.getLocalisedText("ptd-credit-amount")));
-        listHeader.add(new ExcelHeader("endDebitAmount", ConstantsAccounting.getLocalisedText("end-debit-amount")));
-        listHeader.add(new ExcelHeader("endCreditAmount", ConstantsAccounting.getLocalisedText("end-credit-amount")));
+
+        ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("ptdDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("ptdCreditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("inBalance", ConstantsAccounting.getLocalisedText("in-balance"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("closingBalance", ConstantsAccounting.getLocalisedText("closing-balance"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("endDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("endCreditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {

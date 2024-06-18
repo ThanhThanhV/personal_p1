@@ -555,7 +555,7 @@ public class GlTransHeaderApi {
     }
 
 
-    @PostMapping("gl-general-ledger/export")
+    @GetMapping("gl-general-ledger/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
             , description = "export data "

@@ -33,6 +33,7 @@ import javax.validation.Payload;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -157,12 +158,13 @@ public class GlTransDetailsService {
         List<Map<String,Object>> resultMapList = new ArrayList<>() ;
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         var listAccount = repo.findAllAccountByCompanyId(cid);
-
-        resultMapList = result.stream().map(dto->{
-            Map<String,Object> map = new HashMap<>();
+        final BigDecimal[] totalDebit = {new BigDecimal(0)};
+        final BigDecimal[] totalCredit = {new BigDecimal(0)};
+        resultMapList = result.stream().map(dto -> {
+            Map<String, Object> map = new HashMap<>();
             map.put("id", dto.getId());
-            map.put("glTransHeaderId",dto.getGlTransHeaderId());
-            map.put("accountId",dto.getAccountId());
+            map.put("glTransHeaderId", dto.getGlTransHeaderId());
+            map.put("accountId", dto.getAccountId());
             map.put("recordType", dto.getRecordType());
             map.put("transactionAmount", String.format("%.0f", dto.getTransactionAmount()));
             map.put("localAmount", String.format("%.0f", dto.getLocalAmount()));
@@ -180,10 +182,18 @@ public class GlTransDetailsService {
             map.put("segment10", dto.getSegment10());
             map.put("taxId", dto.getTaxId());
             map.put("isTax", dto.getIsTax());
-            map.put("createDate",dto.getCreateDate());
+            map.put("createDate", dto.getCreateDate());
+            if (dto.getRecordType() == 1) {
+                map.put("debit", dto.getTransactionAmount().abs());
+                totalDebit[0] = totalDebit[0].add(dto.getTransactionAmount().abs());
+            }
+            if (dto.getRecordType() == 2) {
+                map.put("credit", dto.getTransactionAmount().abs());
+                totalCredit[0] = totalCredit[0].add(dto.getTransactionAmount().abs());
+            }
 
-           listDataFieldsTemplate.put("createDate",dto.getCreateDate());
-           listDataFieldsTemplate.put("createBy",dto.getCreateBy());
+            listDataFieldsTemplate.put("createDate", dto.getCreateDate());
+            listDataFieldsTemplate.put("createBy", dto.getCreateBy());
 
             for (Map<String, Object> account : listAccount) {
                 if (account.get("id") != null && dto.getAccountId() != null) {
@@ -196,6 +206,14 @@ public class GlTransDetailsService {
 
             return map;
         }).collect(Collectors.toList());
+
+        if (result != null && !result.isEmpty()) {
+            Map<String, Object> lastObject = new HashMap<>();
+                lastObject.put("description","tổng cộng");
+                lastObject.put("debit", totalDebit[0]);
+                lastObject.put("credit", totalCredit[0]);
+            resultMapList.add(lastObject);
+        }
 
         return   listByGlTransHeaderIdExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
     }
@@ -262,14 +280,10 @@ public class GlTransDetailsService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("glTransHeaderId", ConstantsAccounting.getLocalisedText("glTransHeaderId") ));
         listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
-        listHeader.add(new ExcelHeader("accountId", ConstantsAccounting.getLocalisedText("account-id")));
-        listHeader.add(new ExcelHeader("recordType", ConstantsAccounting.getLocalisedText("record-type")));
-        listHeader.add(new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount")));
-        listHeader.add(new ExcelHeader("localAmount", ConstantsAccounting.getLocalisedText("local-amount")));
         listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
-        listHeader.add(new ExcelHeader("referenceItemId", ConstantsAccounting.getLocalisedText("reference-item-id")));
+        listHeader.add(new ExcelHeader("debit", ConstantsAccounting.getLocalisedText("debit")));
+        listHeader.add(new ExcelHeader("credit", ConstantsAccounting.getLocalisedText("credit")));
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {

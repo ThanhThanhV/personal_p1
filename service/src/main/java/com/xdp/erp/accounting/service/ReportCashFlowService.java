@@ -422,8 +422,8 @@ public class ReportCashFlowService {
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
-                    map.put("totalThisYear", String.format("%.0f", dto.getTotalThisYear()));
-                    map.put("totalPreviousYear", String.format("%.0f", dto.getTotalPreviousYear()));
+                    map.put("totalThisYear", String.format("%.0f", dto.getTotalThisYear().abs()));
+                    map.put("totalPreviousYear", String.format("%.0f", dto.getTotalPreviousYear().abs()));
                     map.put("bsType", dto.getBsType());
                     map.put("pnlType", dto.getPnlType());
                     map.put("isBold",dto.getIsBold());

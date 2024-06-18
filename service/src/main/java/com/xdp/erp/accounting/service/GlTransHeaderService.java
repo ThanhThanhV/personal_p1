@@ -1841,10 +1841,8 @@ public class GlTransHeaderService {
         var  result = GLGeneralLedger(cid, uid, req);
 
         if (result != null && !result.isEmpty()) {
-            // Get the last object in the result list
             Map<String, Object> lastObject = result.get(result.size() - 1);
 
-            // Convert the keys amountOwned and amountOwed to strings if they exist
             if (lastObject.containsKey("amountOwned")) {
                 lastObject.put("amountOwned", String.valueOf(lastObject.get("amountOwned")));
             }
@@ -1926,13 +1924,9 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("generalDescription", ConstantsAccounting.getLocalisedText("general-description"), styleAlignLeft));
         listHeader.add(new ExcelHeader("account", ConstantsAccounting.getLocalisedText("account"), styleAlignLeft));
         listHeader.add(new ExcelHeader("offsetAccount", ConstantsAccounting.getLocalisedText("offset-account"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountingDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft));
         listHeader.add(new ExcelHeader("amountOwed", ConstantsAccounting.getLocalisedText("amount-owed"), styleAlignLeft));
         listHeader.add(new ExcelHeader("amountOwned", ConstantsAccounting.getLocalisedText("amount-owned"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("count", ConstantsAccounting.getLocalisedText("count"), styleAlignLeft));
         listHeader.add(new ExcelHeader("managementEntity", ConstantsAccounting.getLocalisedText("management-entity"), styleAlignLeft));
-
-
 
 
 //        ExcelHeader cellDocument = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
@@ -2010,9 +2004,9 @@ public class GlTransHeaderService {
                     map.put("address",dto.getAddress());
                     map.put("description",dto.getDescription());
                     map.put("currencyPay",dto.getCurrencyPay());
-                    map.put("sumPaymentLocal",dto.getSumPaymentLocal());
-                    map.put("sumReceiptLocal",dto.getSumReceiptLocal());
-                    map.put("sumReceiptBase",dto.getSumReceiptBase());
+                    map.put("sumPaymentLocal",dto.getSumPaymentLocal().abs());
+                    map.put("sumReceiptLocal",dto.getSumReceiptLocal().abs());
+                    map.put("sumReceiptBase",dto.getSumReceiptBase().abs());
                     map.put("exchangeRate",dto.getExchangeRate());
                     map.put("currencyId",dto.getCurrencyId());
                     map.put("postingDate",dto.getPostingDate());
@@ -2022,9 +2016,9 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("vendorName", dto.getVendorName());
                     listDataFieldsTemplate.put("address",dto.getAddress());
                     listDataFieldsTemplate.put("description",dto.getDescription());
-                    listDataFieldsTemplate.put("sumPaymentLocal",dto.getSumPaymentLocal());
-                    listDataFieldsTemplate.put("sumReceiptLocal",dto.getSumReceiptLocal());
-                    listDataFieldsTemplate.put("sumReceiptBase",dto.getSumReceiptBase());
+                    listDataFieldsTemplate.put("sumPaymentLocal",dto.getSumPaymentLocal().abs());
+                    listDataFieldsTemplate.put("sumReceiptLocal",dto.getSumReceiptLocal().abs());
+                    listDataFieldsTemplate.put("sumReceiptBase",dto.getSumReceiptBase().abs());
                     listDataFieldsTemplate.put("exchangeRate",dto.getExchangeRate());
                     listDataFieldsTemplate.put("postingDate",dto.getPostingDate());
 
@@ -2169,7 +2163,6 @@ public class GlTransHeaderService {
         List<Map<String, Object>> resultMapList = data.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
-                    map.put("offsetHeaderId", dto.getOffsetHeaderId());
                     map.put("localAmount", dto.getLocalAmount());
                     map.put("transactionAmount", dto.getTransactionAmount());
                     map.put("postingType", dto.getPostingType());
@@ -2192,7 +2185,6 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
 
                     for (Map<String, Object> account : listAccount) {
-
                             if (dto.getDebitAcct().equals(Long.valueOf(account.get("id").toString()))) {
                                 map.put("debitAcct", account.get("account_code"));
                             }
@@ -2273,8 +2265,10 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
         listHeader.add(new ExcelHeader("transactionAmount", ConstantsAccounting.getLocalisedText("transaction-amount")));
         listHeader.add(new ExcelHeader("localAmount", ConstantsAccounting.getLocalisedText("local-amount")));
-        listHeader.add(new ExcelHeader("creditAcct", ConstantsAccounting.getLocalisedText("creditAcct")));
-        listHeader.add(new ExcelHeader("debitAcct", ConstantsAccounting.getLocalisedText("debitAcct")));
+        listHeader.add(new ExcelHeader("creditAcct", ConstantsAccounting.getLocalisedText("credit-acct")));
+        listHeader.add(new ExcelHeader("debitAcct", ConstantsAccounting.getLocalisedText("debit-acct")));
+
+
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {

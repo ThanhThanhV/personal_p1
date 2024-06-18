@@ -217,7 +217,7 @@ public class PrePaymentApi {
         }
     }
 
-    @PostMapping("/prepaid-allocation-report/export")
+    @GetMapping("/prepaid-allocation-report/export")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity exportPrepaidExpenseAllocationReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid

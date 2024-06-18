@@ -888,7 +888,7 @@ public class PrePaymentService {
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
         listHeader.add(new ExcelHeader("code", ConstantsAccounting.getLocalisedText("code") ));
-        listHeader.add(new ExcelHeader("preName", ConstantsAccounting.getLocalisedText("pre-name")));
+        listHeader.add(new ExcelHeader("name", ConstantsAccounting.getLocalisedText("name")));
         listHeader.add(new ExcelHeader("unitName", ConstantsAccounting.getLocalisedText("unit-name")));
         listHeader.add(new ExcelHeader("prepaymentSum", ConstantsAccounting.getLocalisedText("prepayment-sum")));
         listHeader.add(new ExcelHeader("startDate", ConstantsAccounting.getLocalisedText("start-date")));
@@ -896,11 +896,14 @@ public class PrePaymentService {
         listHeader.add(new ExcelHeader("numPeriod", ConstantsAccounting.getLocalisedText("num-period")));
         listHeader.add(new ExcelHeader("preValue", ConstantsAccounting.getLocalisedText("pre-value")));
         listHeader.add(new ExcelHeader("valueEachMonth", ConstantsAccounting.getLocalisedText("value-each-month")));
-        listHeader.add(new ExcelHeader("preValue", ConstantsAccounting.getLocalisedText("pre-value")));
 
         listmonth.forEach(x->{
             listHeader.add(new ExcelHeader(x, ConstantsAccounting.getLocalisedText(x)));
         });
+
+        listHeader.add(new ExcelHeader("totalValueMonths", ConstantsAccounting.getLocalisedText("total-value-months")));
+        listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("residual-value")));
+
 
 
 
