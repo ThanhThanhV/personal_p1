@@ -126,7 +126,7 @@ public class ClearingHeaderApi {
         }
     }
 
-    @PostMapping("/list-by-customer")
+    @GetMapping("/list-by-customer")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by customer Id"
             , description = "List by customer Id "
@@ -137,16 +137,25 @@ public class ClearingHeaderApi {
     protected ResponseEntity listByCustomerId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object>  payload
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @Parameter(description = "CustomerId") @RequestParam String customerIds
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
+            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
+            , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
-            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, payload));
+            ;
+            return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, processSearchString(search), customerIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @PostMapping("/list-by-vendor")
+    @GetMapping("/list-by-vendor")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by vendor Id"
             , description = "List by vendor Id "
@@ -157,11 +166,19 @@ public class ClearingHeaderApi {
     protected ResponseEntity listByVendorId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object>  payload
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @Parameter(description = "vendorIds") @RequestParam String vendorIds
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "clearingStatus", defaultValue = "-1") Integer clearingStatus
+            , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "recordType", defaultValue = "0") Integer recordType
+            , @RequestParam(value = "debitStatus", required = false) Integer debitStatus
     ) {
         try{
             ;
-            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, payload));
+            return ResponseUtils.handlerSuccess(service.listByVendorIdAndType(cid, uid, processSearchString(search), vendorIds, accountIds, fromDate, toDate, clearingStatus, currencyId, recordType, debitStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -200,6 +217,46 @@ public class ClearingHeaderApi {
             , @RequestBody DeleteDTO dto){
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-customer")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by customer Id"
+            , description = "List by customer Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByCustomerId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload
+    ) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchByCustomerIdAndType(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-vendor")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by vendor Id"
+            , description = "List by vendor Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByVendorId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object>  payload
+    ) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchByVendorIdAndType(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
