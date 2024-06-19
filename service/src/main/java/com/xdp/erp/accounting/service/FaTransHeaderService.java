@@ -1727,6 +1727,12 @@ public class FaTransHeaderService {
                     if(Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())){
                         throw new BusinessException(errorMessage("Đã có bản ghi của assetId đang chờ duyệt hoặc nháp"));
                     }
+                    if (Objects.equals(fa.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())
+                            && Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())
+                            && fa.getCancelStatus() == 0) {
+
+                        throw new BusinessException(errorMessage("Đã có chứng từ điều chỉnh tài sản"));
+                    }
                 }
             }
 
