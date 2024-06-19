@@ -181,7 +181,9 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     );
 
     @Query(value = "select ath" +
+            " , athc.documentNumber as cancelFromDocNumber" +
             " from FaTransHeader ath" +
+            " left join FaTransHeader athc on athc.id = ath.cancelFromId and athc.status = 1" +
             " where ath.status = 1 " +
             " and ath.companyId = :companyId" +
             " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
