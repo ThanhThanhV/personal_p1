@@ -1117,8 +1117,14 @@ public class FaTransHeaderService {
                     assetAccounting.setStatus(Constants.ENTITY_ACTIVE);
                 } else {
                     assetAccounting.setUpdateBy(faTransHeader.getUpdateBy());
+                    if(Objects.equals(assetAccounting.getAssetStatus(), Constants.ASSET_STATUS.not_use.v())){
+                        assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                    }
+                    if(assetAccounting.getStartDeprDate() == null){
+                        assetAccounting.setStartDeprDate(faTransHeader.getStartDeprDate());
+                    }
                 }
-                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_acquisition.v()) {
+                if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
                     if (assetAccounting.isNew()) {
                         assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                         assetAccounting.setExpiredUl(0);
@@ -1140,7 +1146,7 @@ public class FaTransHeaderService {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                 }
 
-                if (faTransHeader.getFuncType() == Constants.FUNC_TYPE.asset_disposal.v()) {
+                if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                     assetAccounting.setLiquidatedDate(faTransHeader.getDocDate());
                 }
