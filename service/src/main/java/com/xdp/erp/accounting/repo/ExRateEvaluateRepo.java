@@ -87,7 +87,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             + " and t2.transactionStage = 3"
             + " and t1.status = 1 "
             + " and t2.status = 1 "
-            + " and t1.id not in :listTransactionItemIsUsed")
+            + " and (t1.id not in :listTransactionItemIsUsed or coalesce(:listTransactionItemIsUsed, null) is null)")
     List<Map<String, Object>> getEREItems(
             @Param("companyId") Long cid,
             @Param("sobId") Long sobId,
