@@ -123,4 +123,23 @@ public class AssetDeprHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/check-cancel")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "check cancel"
+            , description = "check cancel"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "id") Long id) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkCancel(cid, id , uid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }

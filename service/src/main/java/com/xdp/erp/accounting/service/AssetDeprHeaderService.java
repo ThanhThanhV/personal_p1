@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -467,5 +468,59 @@ public class AssetDeprHeaderService {
         } else {
             throw new BusinessException();
         }
+    }
+
+    public String checkCancel(Long cid, Long id , String uid) {
+        AssetDeprHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
+        if (canceled != null) {
+            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+        } else {
+            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+
+            var detail = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+//            var assetIds = detail.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
+//            var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetIdInAndStatus(cid, assetIds, Constants.ENTITY_ACTIVE);
+            var period = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+            List<PeriodDTO> sortedPeriod = period.stream()
+                    .sorted(Comparator.comparing(PeriodDTO::getStartDate))
+                    .collect(Collectors.toList());
+
+            var nextPeriod = new PeriodDTO();
+
+            var findPeriod = sortedPeriod.stream().filter(o -> Objects.equals(o.getId(), obj.getPeriodId())).findFirst().orElse(null);
+            if(findPeriod != null){
+                int position = sortedPeriod.indexOf(findPeriod);
+                if(position < sortedPeriod.size() - 1 ){
+                    nextPeriod = sortedPeriod.get(position + 1);
+                }
+            }
+
+            var listByPeriod = repo.findAllByCompanyIdAndStatusAndPeriodId(cid, Constants.ENTITY_ACTIVE, nextPeriod.getId());
+            var listIds = listByPeriod.stream().map(o -> o.getId()).collect(Collectors.toList());
+//            AssetDeprHeader adnext = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
+
+
+            for (AssetDeprDetail objDetail : detail) {
+//                if (objDetail.get) {
+//                    throw new BusinessException(errorMessage("Không thể hủy bản ghi đã phân bổ"));
+//                }
+            }
+
+            var a = assetDeprDetailRepo.countMatchingAssets(id , listIds);
+            if(a > 0){
+                throw new BusinessException(errorMessage("Không thể hủy bản ghi đã phân bổ"));
+            }
+
+
+//            if(obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())){
+//                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new EntityNotFoundException(AssetAccounting.class, obj.getAssetId()));
+//                if(assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())){
+//                    throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
+//                }
+//            }
+        }
+
+        return "success";
     }
 }

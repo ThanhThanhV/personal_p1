@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,5 +44,15 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
             , @Param("deprType") Integer deprType
             , Pageable pageable
     );
+
+    @Query(value = "select g " +
+            "from AssetDeprHeader g " +
+            "where g.companyId = :cid and g.status = :status and g.cancelId = :cancelId"
+    )
+    AssetDeprHeader getByCancelFromIdAndTransactionStage(@Param("cid") Long cid,
+                                                       @Param("status") Integer status,
+                                                       @Param("cancelId") Long cancelId);
+
+    List<AssetDeprHeader> findAllByCompanyIdAndStatusAndPeriodId(Long cid, Integer status, Long periodId);
 
 }
