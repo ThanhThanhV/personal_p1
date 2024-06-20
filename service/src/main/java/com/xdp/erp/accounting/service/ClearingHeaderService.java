@@ -14,6 +14,7 @@ import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
@@ -55,7 +56,9 @@ public class ClearingHeaderService {
 
     private final ArTransHeaderRepo arTransHeaderRepo;
 
-    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo) {
+    private final CoElementRepo coElementRepo;
+
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, CoElementRepo coElementRepo) {
         this.repo = repo;
         this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -66,6 +69,7 @@ public class ClearingHeaderService {
         this.arTransDetailService = arTransDetailService;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
+        this.coElementRepo = coElementRepo;
     }
 
 
@@ -237,15 +241,19 @@ public class ClearingHeaderService {
         clearingDetails= clearingDetailsRepo.saveAll(clearingDetails);
 
         ClearingHeader finalObj = obj;
+        Iterator<CoElement> coElementIterator = coElements.iterator();
+
         for (int i = 0; i < clearingDetails.size(); i++) {
-            int index = i;
-            List<ClearingDetails> finalClearingDetails = clearingDetails;
-            coElements.stream().forEach(x -> {
-                x.setTransactionHeaderId(finalObj.getId());
-                x.setTransactionItemId(finalClearingDetails.get(index).getId());
-            });
+            if (coElementIterator.hasNext()) {
+                CoElement coElement = coElementIterator.next();
+                coElement.setTransactionHeaderId(finalObj.getId());
+                coElement.setTransactionItemId(clearingDetails.get(i).getId());
+            } else {
+                break;
+            }
         }
 
+        coElements =coElementRepo.saveAll(coElements);
 
         result.setItems(MapperUtils.map(clearingDetails,ClearingDetailsDTO.class));
 
