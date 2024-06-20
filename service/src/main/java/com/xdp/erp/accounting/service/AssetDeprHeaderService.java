@@ -176,6 +176,7 @@ public class AssetDeprHeaderService {
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
             obj.setUpdateBy(uid);
+            obj.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
             obj.setStatus((request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus()));
 
             obj = repo.save(obj);
@@ -237,7 +238,7 @@ public class AssetDeprHeaderService {
                 throw new BusinessException(errorMessage("allocation_of_period_is_calculated", period.getPeriodName()));
             }
             List<AssetDeprDetail> detail = new ArrayList<>();
-            if (items.size() > 0) {
+            if (!items.isEmpty()) {
                 detail = assetDeprDetailRepo.saveAll(items);
             }
             updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems(), fromFA , 0);
@@ -607,6 +608,8 @@ public class AssetDeprHeaderService {
                 cloneItem.setAssetDeprHeaderId(aah.getId());
                 cloneItem.setDeprAmount(item.getDeprAmount().multiply(BigDecimal.valueOf(-1)));
                 assetDeprDetailRepo.save(cloneItem);
+
+//                var account = erpMdModuleService.getAccountById(cid, uid, item.getExpenseAccount());
             }
         }
 
