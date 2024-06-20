@@ -1031,6 +1031,7 @@ public class FaTransHeaderService {
 //                    var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(null);
                     if(faTransHeaderFrom != null){
                         var items = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                        var checkLocalAmount = false;
 
                         for(var item : items){
                             if(item.getIsAuto()){
@@ -1223,7 +1224,12 @@ public class FaTransHeaderService {
                 }
                 List<Long> assetIds = new ArrayList<>();
                 assetIds.add(faTransHeader.getAssetId());
-                var asset = erpMdModuleService.getAssetById(cid, uid, faTransHeader.getAssetId());
+                var asset = new AssetDTO();
+                if(faTransHeader.getAssetId() != null){
+                    asset = erpMdModuleService.getAssetById(cid, uid, faTransHeader.getAssetId());
+                } else {
+                    asset = null;
+                }
                 for (FaTransDetails item : details) {
                     CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, item.toDTO());
                     CoElement coElement = CoElement.of(cid, uid, coElementDTO);
@@ -1258,28 +1264,30 @@ public class FaTransHeaderService {
                 }
                 if(faTransHeader.getCancelStatus() != null && faTransHeader.getCancelStatus().equals(CANCEL)) {
                     if (faTransHeaderFrom != null) {
-                        var assetAccounting1 = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
-                        if (assetAccounting1 != null) {
-                            var currentValue = assetAccounting1.getCurrentValue();
-                            var total = currentValue.add(sum);
-                            assetAccounting1.setCurrentValue(total);
-                            assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
-                        }
-
-                        var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
-                        var check = true;
-                        for (var fa : listFaByAssetId) {
-
-                            if (!Objects.equals(fa.getCancelStatus(), CANCELED) && !Objects.equals(fa.getCancelStatus(), CANCEL)) {
-                                check = false;
-                                break;
-                            }
-                        }
-                        if (check) {
+                        if(faTransHeaderFrom.getAssetId() != null){
+                            var assetAccounting1 = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
                             if (assetAccounting1 != null) {
-                                assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
-                                assetAccounting1.setStartDeprDate(null);
-                                assetAccountingRepo.save(assetAccounting1);
+                                var currentValue = assetAccounting1.getCurrentValue();
+                                var total = currentValue.add(sum);
+                                assetAccounting1.setCurrentValue(total);
+                                assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
+                            }
+
+                            var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
+                            var check = true;
+                            for (var fa : listFaByAssetId) {
+
+                                if (!Objects.equals(fa.getCancelStatus(), CANCELED) && !Objects.equals(fa.getCancelStatus(), CANCEL)) {
+                                    check = false;
+                                    break;
+                                }
+                            }
+                            if (check) {
+                                if (assetAccounting1 != null) {
+                                    assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
+                                    assetAccounting1.setStartDeprDate(null);
+                                    assetAccountingRepo.save(assetAccounting1);
+                                }
                             }
                         }
                     }
@@ -1724,7 +1732,7 @@ public class FaTransHeaderService {
         if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
     }
 
-    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
+    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId , boolean isAutoApprove , String NumberRange , String Format) {
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
 
         var cloneFaTransHeader = new FaTransHeader();
@@ -1743,8 +1751,14 @@ public class FaTransHeaderService {
         var fath = repo.save(cloneFaTransHeader);
 
         // create invoiceFormatLog and create printFormatLog
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
-        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        if(NumberRange == null || NumberRange.isEmpty()){
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+            fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        } else {
+            fath.setDocumentNumber(NumberRange);
+        }
+//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+//        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, fath.getDocumentTypeId());
@@ -1752,9 +1766,13 @@ public class FaTransHeaderService {
         printFormatLogDTO.setHeaderTransId(fath.getId());
         printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         printFormatLogDTO.setPostingDate(fath.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
 
-        fath.setPrintFormatNumber(printFormatLog.getFormat());
+        if(Format == null || Format.isEmpty()){
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            fath.setPrintFormatNumber(printFormatLog.getFormat());
+        } else {
+            fath.setPrintFormatNumber(Format);
+        }
 //        fath.setFuncId(fath.getId());
 
         repo.save(fath);
@@ -1779,6 +1797,18 @@ public class FaTransHeaderService {
                 }
 
                 moneyIsland(cid, uid, fath, cloneItem);
+            }
+        }
+        if(isAutoApprove){
+            if(fath.getId() != null){
+                var approveRequest = new ApproveRequest();
+                approveRequest.setHeaderId(fath.getId());
+                approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+                try {
+                    changeStage(cid, uid, approveRequest);
+                } catch (ParseException e) {
+                    throw new RuntimeException(e);
+                }
             }
         }
         return fath;

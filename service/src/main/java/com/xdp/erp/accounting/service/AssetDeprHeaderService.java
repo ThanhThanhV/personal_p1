@@ -598,10 +598,13 @@ public class AssetDeprHeaderService {
         repo.save(aah);
 
         // end create invoiceFormatLog and create printFormatLog
-
         var listItem = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+//        var listDTO = new ArrayList<AssetDeprDetailDTO>();
         if(!listItem.isEmpty()){
+//            var listGroupAsset = erpMdModuleService.getAllAssetGroup(cid, uid);
+//            var listAssetById = erpMdModuleService.listAssetByIds(cid, uid, listItem.stream().map(o -> o.getAssetId()).collect(Collectors.toList()));
             for (var item : listItem) {
+
                 var cloneItem = new AssetDeprDetail();
                 MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
                 cloneItem.setCreateBy(uid);
@@ -612,11 +615,39 @@ public class AssetDeprHeaderService {
                 cloneItem.setDeprAmount(item.getDeprAmount().multiply(BigDecimal.valueOf(-1)));
                 assetDeprDetailRepo.save(cloneItem);
 
-//                var account = erpMdModuleService.getAccountById(cid, uid, item.getExpenseAccount());
+                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, item.getAssetId()).orElse(null);
+                if(assetAccounting != null){
+                    assetAccounting.setExpiredUl(assetAccounting.getExpiredUl() - 1);
+                    assetAccountingRepo.save(assetAccounting);
+                }
             }
         }
 
-        updateReference(cid, uid, aah, listItem, listItem, listItem.stream().map(o -> o.toDTO()).collect(Collectors.toList()), false , postingType);
+        var assetHistory = assetDeprHistoryRepo.findByCompanyIdAndAssetDeprHeaderId(cid, obj.getId());
+        if(!assetHistory.isEmpty()){
+            for (var item : assetHistory) {
+                var cloneItem = new AssetDeprHistory();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                cloneItem.setCreateBy(uid);
+                cloneItem.setUpdateBy(uid);
+                cloneItem.setCompanyId(cid);
+                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+                cloneItem.setAssetDeprHeaderId(aah.getId());
+                cloneItem.setDeprAmount(item.getDeprAmount().multiply(BigDecimal.valueOf(-1)));
+                cloneItem.setAccumulatedDepr(item.getAccumulatedDepr().subtract(item.getDeprAmount()));
+                cloneItem.setRemainAmount(item.getRemainAmount().add(item.getDeprAmount()));
+                assetDeprHistoryRepo.save(cloneItem);
+            }
+        }
+
+        var faTransHeader = faTransHeaderRepo.findByCompanyIdAndStatusAndIdFrom(cid, Constants.ENTITY_ACTIVE, id).orElse(null);
+        if(faTransHeader != null){
+            faTransHeaderService.cancel(cid, uid, faTransHeader.getId(),
+                    postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v() ,
+                    invoiceFormatId , true ,
+                    invoiceFormatLog.getNumberRange()
+                    , printFormatLog.getFormat());
+        }
 
         return aah;
     }

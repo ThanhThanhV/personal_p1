@@ -231,4 +231,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                                                        @Param("status") Integer status,
                                                        @Param("cancelFromId") Long cancelFromId,
                                                        @Param("transactionStage") Integer transactionStage);
+
+
+    Optional<FaTransHeader> findByCompanyIdAndStatusAndIdFrom(Long cid , Integer status, Long idFrom);
 }
