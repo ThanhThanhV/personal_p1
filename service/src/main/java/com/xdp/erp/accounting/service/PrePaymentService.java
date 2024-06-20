@@ -41,6 +41,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -806,6 +808,65 @@ public class PrePaymentService {
         Listmonth.clear();
         Listmonth.addAll(uniqueMonths);
 
+        for (Map<String, Object> map : result) {
+            if (map.containsKey("prepaymentSum")) {
+                if (map.get("prepaymentSum") != null) {
+                    String totalLocalAmountStr = map.get("prepaymentSum").toString();
+                    try {
+                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                        map.put("prepaymentSum", formatAmount(totalValue.abs()));
+                    } catch (NumberFormatException e) {
+                    }
+                }
+            }
+
+            if (map.containsKey("valueEachMonth")) {
+                if (map.get("valueEachMonth") != null) {
+                    String totalLocalAmountStr = map.get("valueEachMonth").toString();
+                    try {
+                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                        map.put("valueEachMonth", formatAmount(totalValue.abs()));
+                    } catch (NumberFormatException e) {
+                    }
+                }
+            }
+
+            if (map.containsKey("totalValueMonths")) {
+                if (map.get("totalValueMonths") != null) {
+                    String totalLocalAmountStr = map.get("totalValueMonths").toString();
+                    try {
+                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                        map.put("totalValueMonths", formatAmount(totalValue.abs()));
+                    } catch (NumberFormatException e) {
+                    }
+                }
+            }
+
+            if (map.containsKey("residualValue")) {
+                if (map.get("residualValue") != null) {
+                    String totalLocalAmountStr = map.get("residualValue").toString();
+                    try {
+                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                        map.put("residualValue", formatAmount(totalValue.abs()));
+                    } catch (NumberFormatException e) {
+                    }
+                }
+            }
+            for (String month:uniqueMonths) {
+                if (map.containsKey(month)) {
+                    if (map.get(month) != null) {
+                        String totalLocalAmountStr = map.get(month).toString();
+                        try {
+                            BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                            map.put(month, formatAmount(totalValue.abs()));
+                        } catch (NumberFormatException e) {
+                        }
+                    }
+                }
+            }
+        }
+
+
         return prepaidExpenseAllocationReportExport(cid, uid, file, separatedList, listDataFieldsTemplate, type,Listmonth);
     }
 
@@ -938,6 +999,18 @@ public class PrePaymentService {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private  String formatAmount(BigDecimal amount){
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
     }
 
 }

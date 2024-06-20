@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -321,25 +323,26 @@ public class AccountBalanceService {
     public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
         var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
 
+
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("transactionDrAmount", dto.getTransactionDrAmount().abs());
-                    map.put("transactionCrAmount", dto.getTransactionCrAmount().abs());
+                    map.put("transactionDrAmount",  formatAmount(dto.getTransactionDrAmount().abs()));
+                    map.put("transactionCrAmount",formatAmount(dto.getTransactionCrAmount().abs()));
 
                     if(dto.getObType()==0){
                         map.put("colum1",0);
                         map.put("colum2",0);
                     }
                     if(dto.getObType()==1){
-                        map.put("colum1",dto.getOpeningBalance().abs());
+                        map.put("colum1",formatAmount(dto.getOpeningBalance().abs()));
                         map.put("colum2",0);
                     }
                     if(dto.getObType()==2){
-                        map.put("colum2",dto.getOpeningBalance().abs());
+                        map.put("colum2",formatAmount(dto.getOpeningBalance().abs()));
                         map.put("colum1",0);
                     }
                     if(dto.getCbType()==0){
@@ -347,11 +350,11 @@ public class AccountBalanceService {
                         map.put("colum6",0);
                     }
                     if(dto.getCbType()==1){
-                        map.put("colum5",dto.getClosingBalance().abs());
+                        map.put("colum5",formatAmount(dto.getClosingBalance().abs()));
                         map.put("colum6",0);
                     }
                     if(dto.getCbType()==2){
-                        map.put("colum6",dto.getClosingBalance().abs());
+                        map.put("colum6",formatAmount(dto.getClosingBalance().abs()));
                         map.put("colum5",0);
                     }
 
@@ -480,6 +483,16 @@ public class AccountBalanceService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    private  String formatAmount(BigDecimal amount){
+    DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+    symbols.setGroupingSeparator(',');
+    symbols.setDecimalSeparator('.');
 
+    String pattern = "#,##0";
+    DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+    String result = decimalFormat.format(amount);
+    return result;
+}
 
 }
