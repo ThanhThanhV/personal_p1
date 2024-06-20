@@ -33,6 +33,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.Collator;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -265,16 +267,13 @@ public class StatementIncomeReportService {
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
-                    map.put("totalThisYear", String.format("%.0f", dto.getTotalThisYear().abs()));
-                    map.put("totalPreviousYear", String.format("%.0f", dto.getTotalPreviousYear().abs()));
+                    map.put("totalThisYear", formatAmount(dto.getTotalThisYear().abs()));
+                    map.put("totalPreviousYear",formatAmount( dto.getTotalPreviousYear().abs()));
                     map.put("bsType", dto.getBsType());
                     map.put("pnlType", dto.getPnlType());
                     map.put("isBold",dto.getIsBold());
                     map.put("isItalic",dto.getIsItalic());
-                    map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
+
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -393,5 +392,16 @@ private static void flattenStatementIncomeDTO(StatementIncomeDTO dto, List<State
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    private  String formatAmount(BigDecimal amount) {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+    }
 
 }

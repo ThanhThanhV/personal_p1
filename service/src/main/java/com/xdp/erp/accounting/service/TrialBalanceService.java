@@ -32,6 +32,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -396,12 +398,12 @@ public class TrialBalanceService {
                     map.put("accountId", dto.getAccountId().toString());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("debitAmount", String.format("%.0f", dto.getDebitAmount().abs()));
-                    map.put("creditAmount", String.format("%.0f", dto.getCreditAmount().abs()));
-                    map.put("ptdDebitAmount", String.format("%.0f", dto.getPtdDebitAmount().abs()));
-                    map.put("ptdCreditAmount", String.format("%.0f", dto.getPtdCreditAmount().abs()));
-                    map.put("endDebitAmount", String.format("%.0f", dto.getEndDebitAmount().abs()));
-                    map.put("endCreditAmount", String.format("%.0f", dto.getEndCreditAmount().abs()));
+                    map.put("debitAmount",formatAmount(dto.getDebitAmount().abs()));
+                    map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
+                    map.put("ptdDebitAmount", formatAmount(dto.getPtdDebitAmount()));
+                    map.put("ptdCreditAmount", formatAmount(dto.getPtdCreditAmount()));
+                    map.put("endDebitAmount", formatAmount(dto.getEndDebitAmount()));
+                    map.put("endCreditAmount", formatAmount(dto.getEndCreditAmount()));
                     return map;
                 })
                 .collect(Collectors.toList());
@@ -412,12 +414,12 @@ public class TrialBalanceService {
         newMap.put("accountId", null);
         newMap.put("accountCode","Tổng cộng");
         newMap.put("accountName",null);
-        newMap.put("debitAmount", String.format("%.0f", result.getTotalDebitAmount().abs()));
-        newMap.put("creditAmount", String.format("%.0f",result.getTotalCreditAmount().abs()));
-        newMap.put("ptdDebitAmount", String.format("%.0f",result.getTotalPtdDebitAmount().abs()));
-        newMap.put("ptdCreditAmount", String.format("%.0f",result.getTotalPtdCreditAmount().abs()));
-        newMap.put("endDebitAmount", String.format("%.0f",result.getTotalEndDebitAmount().abs()));
-        newMap.put("endCreditAmount", String.format("%.0f", result.getTotalEndCreditAmount().abs()));
+        newMap.put("debitAmount", formatAmount(result.getTotalDebitAmount().abs()));
+        newMap.put("creditAmount", formatAmount(result.getTotalCreditAmount().abs()));
+        newMap.put("ptdDebitAmount", formatAmount(result.getTotalPtdDebitAmount().abs()));
+        newMap.put("ptdCreditAmount",formatAmount(result.getTotalPtdCreditAmount().abs()));
+        newMap.put("endDebitAmount", formatAmount(result.getTotalEndDebitAmount().abs()));
+        newMap.put("endCreditAmount", formatAmount(result.getTotalEndCreditAmount().abs()));
         resultMapList.add(newMap);
 
 
@@ -541,4 +543,15 @@ public class TrialBalanceService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    private  String formatAmount(BigDecimal amount) {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+    }
 }

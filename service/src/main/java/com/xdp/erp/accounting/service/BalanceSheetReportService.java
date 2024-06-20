@@ -29,6 +29,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.Collator;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -327,8 +329,8 @@ public class BalanceSheetReportService {
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    map.put("openBalance", String.format("%.0f", dto.getOpenBalance()));
-                    map.put("endBalance", String.format("%.0f", dto.getEndBalance()));
+                    map.put("openBalance",formatAmount( dto.getOpenBalance()));
+                    map.put("endBalance", formatAmount(dto.getEndBalance()));
 
                     return map;
                 })
@@ -450,6 +452,18 @@ public class BalanceSheetReportService {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private  String formatAmount(BigDecimal amount) {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
     }
 
 }
