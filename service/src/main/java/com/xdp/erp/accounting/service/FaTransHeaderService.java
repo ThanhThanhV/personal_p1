@@ -1256,29 +1256,32 @@ public class FaTransHeaderService {
                 if (coe.size() > 0) {
                     coElementRepo.saveAll(coe);
                 }
+                if(faTransHeader.getCancelStatus() != null && faTransHeader.getCancelStatus().equals(CANCEL)) {
+                    if (faTransHeaderFrom != null) {
+                        var assetAccounting1 = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
+                        if (assetAccounting1 != null) {
+                            var currentValue = assetAccounting1.getCurrentValue();
+                            var total = currentValue.add(sum);
+                            assetAccounting1.setCurrentValue(total);
+                            assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
+                        }
 
-                var assetAccounting1 = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
-                if(assetAccounting1 != null){
-                    var currentValue = assetAccounting1.getCurrentValue();
-                    var total = currentValue.add(sum);
-                    assetAccounting1.setCurrentValue(total);
-                    assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
-                }
+                        var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
+                        var check = true;
+                        for (var fa : listFaByAssetId) {
 
-                var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
-                var check = true;
-                for(var fa : listFaByAssetId){
-
-                    if(!Objects.equals(fa.getCancelStatus(), CANCELED) && !Objects.equals(fa.getCancelStatus(), CANCEL)){
-                        check = false;
-                        break;
-                    }
-                }
-                if(check){
-                    if(assetAccounting1 != null){
-                        assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
-                        assetAccounting1.setStartDeprDate(null);
-                        assetAccountingRepo.save(assetAccounting1);
+                            if (!Objects.equals(fa.getCancelStatus(), CANCELED) && !Objects.equals(fa.getCancelStatus(), CANCEL)) {
+                                check = false;
+                                break;
+                            }
+                        }
+                        if (check) {
+                            if (assetAccounting1 != null) {
+                                assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
+                                assetAccounting1.setStartDeprDate(null);
+                                assetAccountingRepo.save(assetAccounting1);
+                            }
+                        }
                     }
                 }
             } else {
