@@ -400,10 +400,10 @@ public class TrialBalanceService {
                     map.put("accountName", dto.getAccountName());
                     map.put("debitAmount",formatAmount(dto.getDebitAmount().abs()));
                     map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
-                    map.put("ptdDebitAmount", formatAmount(dto.getPtdDebitAmount()));
-                    map.put("ptdCreditAmount", formatAmount(dto.getPtdCreditAmount()));
-                    map.put("endDebitAmount", formatAmount(dto.getEndDebitAmount()));
-                    map.put("endCreditAmount", formatAmount(dto.getEndCreditAmount()));
+                    map.put("ptdDebitAmount", formatAmount(dto.getPtdDebitAmount().abs()));
+                    map.put("ptdCreditAmount", formatAmount(dto.getPtdCreditAmount().abs()));
+                    map.put("endDebitAmount", formatAmount(dto.getEndDebitAmount().abs()));
+                    map.put("endCreditAmount", formatAmount(dto.getEndCreditAmount().abs()));
                     return map;
                 })
                 .collect(Collectors.toList());

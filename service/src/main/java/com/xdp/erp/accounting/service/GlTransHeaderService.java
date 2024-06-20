@@ -2021,7 +2021,6 @@ public class GlTransHeaderService {
                     map.put("address",dto.getAddress());
                     map.put("description",dto.getDescription());
                     map.put("currencyPay",dto.getCurrencyPay());
-                    map.put("sumPaymentLocal",formatAmount(dto.getSumPaymentLocal().abs()));
                     map.put("sumReceiptLocal",formatAmount(dto.getSumReceiptLocal().abs()));
                     map.put("sumReceiptBase",formatAmount(dto.getSumReceiptBase().abs()));
                     map.put("exchangeRate",dto.getExchangeRate());
@@ -2033,7 +2032,6 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("vendorName", dto.getVendorName());
                     listDataFieldsTemplate.put("address",dto.getAddress());
                     listDataFieldsTemplate.put("description",dto.getDescription());
-                    listDataFieldsTemplate.put("sumPaymentLocal",formatAmount(dto.getSumPaymentLocal().abs()));
                     listDataFieldsTemplate.put("sumReceiptLocal",formatAmount(dto.getSumReceiptLocal().abs()));
                     listDataFieldsTemplate.put("sumReceiptBase",formatAmount(dto.getSumReceiptBase().abs()));
                     listDataFieldsTemplate.put("exchangeRate",dto.getExchangeRate());
@@ -2127,8 +2125,6 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("address", ConstantsAccounting.getLocalisedText("address")));
         listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
         listHeader.add(new ExcelHeader("currencyPay", ConstantsAccounting.getLocalisedText("currency-pay")));
-        listHeader.add(new ExcelHeader("sumPaymentLocal", ConstantsAccounting.getLocalisedText("sum-payment-local") ));
-        listHeader.add(new ExcelHeader("sumPaymentBase", ConstantsAccounting.getLocalisedText("sum-payment-base")));
         listHeader.add(new ExcelHeader("sumReceiptLocal", ConstantsAccounting.getLocalisedText("sum-receipt-local")));
         listHeader.add(new ExcelHeader("sumReceiptBase", ConstantsAccounting.getLocalisedText("sum-receipt-base")));
         listHeader.add(new ExcelHeader("exchangeRate", ConstantsAccounting.getLocalisedText("exchange-rate")));
