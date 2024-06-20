@@ -11,6 +11,7 @@ import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -171,6 +172,8 @@ public class AssetDeprHeaderService {
     public AssetDeprHeaderDTO create(Long cid, String uid, AssetDeprHeaderDTO request, Boolean fromFA) throws Exception {
         try {
             valid(request);
+            // Kiem tra ky truoc da co chua
+            checkPrevPeriod(cid, uid, request);
 
             AssetDeprHeader obj = AssetDeprHeader.of(cid, uid, request);
             obj.setCompanyId(cid);
@@ -617,4 +620,44 @@ public class AssetDeprHeaderService {
 
         return aah;
     }
+
+    public void checkPrevPeriod(Long cid, String uid, AssetDeprHeaderDTO dto) {
+        List<PeriodDTO> periodDTOs = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+        // Ky hach toan ---> Sap xep su dung Comparator neu startDate == null ---> Se bi sep vao cuoi cung
+        List<PeriodDTO> sortedPeriodDTOs = periodDTOs
+                .stream()
+                .sorted(Comparator.nullsLast(Comparator.comparing(PeriodDTO::getStartDate)))
+                .collect(Collectors.toList());
+
+        // Lay ra du lieu ky hach toan truoc
+        PeriodDTO prevPeriod = sortedPeriodDTOs
+                .stream()
+                .filter(o -> Objects.equals(o.getId(), dto.getPeriodId()))
+                .findFirst()
+                .flatMap(findPeriodDTO -> {
+                    int index = sortedPeriodDTOs.indexOf(findPeriodDTO);
+                    if (index > 0) {
+                        return Optional.of(sortedPeriodDTOs.get(index - 1));
+                    } else {
+                        return Optional.empty();
+                    }
+                })
+                .orElseThrow(() -> new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_found")));
+
+        Set<Long> assetDeprHeaderIds = repo
+                .findAllByCompanyIdAndPeriodIdAndStatus(cid, prevPeriod.getId(), Constants.ENTITY_ACTIVE)
+                .orElse(Collections.emptyList())
+                .stream()
+                .map(AssetDeprHeader::getId)
+                .collect(Collectors.toSet());
+
+        List<AssetDeprDetail> assetDeprDetails = assetDeprDetailRepo
+                .findByCompanyIdAndAssetDeprHeaderIdInAndStatus(cid, new ArrayList<>(assetDeprHeaderIds), Constants.ENTITY_ACTIVE);
+
+        if (ObjectUtils.isEmpty(assetDeprDetails)) {
+            throw new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_check"));
+        }
+    }
+
 }

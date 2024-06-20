@@ -55,4 +55,6 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
 
     List<AssetDeprHeader> findAllByCompanyIdAndStatusAndPeriodId(Long cid, Integer status, Long periodId);
 
+    Optional<List<AssetDeprHeader>> findAllByCompanyIdAndPeriodIdAndStatus(Long cid, Long periodId, Integer status);
+
 }
