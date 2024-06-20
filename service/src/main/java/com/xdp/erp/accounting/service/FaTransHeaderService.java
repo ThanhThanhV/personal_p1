@@ -1650,7 +1650,7 @@ public class FaTransHeaderService {
         if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
     }
 
-    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId , boolean isAutoApprove) {
+    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId , boolean isAutoApprove , String NumberRange , String Format) {
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
 
         var cloneFaTransHeader = new FaTransHeader();
@@ -1669,8 +1669,14 @@ public class FaTransHeaderService {
         var fath = repo.save(cloneFaTransHeader);
 
         // create invoiceFormatLog and create printFormatLog
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
-        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        if(NumberRange == null || NumberRange.isEmpty()){
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+            fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        } else {
+            fath.setDocumentNumber(NumberRange);
+        }
+//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+//        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, fath.getDocumentTypeId());
@@ -1678,9 +1684,13 @@ public class FaTransHeaderService {
         printFormatLogDTO.setHeaderTransId(fath.getId());
         printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         printFormatLogDTO.setPostingDate(fath.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
 
-        fath.setPrintFormatNumber(printFormatLog.getFormat());
+        if(Format == null || Format.isEmpty()){
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            fath.setPrintFormatNumber(printFormatLog.getFormat());
+        } else {
+            fath.setPrintFormatNumber(Format);
+        }
 //        fath.setFuncId(fath.getId());
 
         repo.save(fath);

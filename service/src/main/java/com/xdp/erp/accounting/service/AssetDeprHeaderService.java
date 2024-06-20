@@ -607,7 +607,11 @@ public class AssetDeprHeaderService {
 
         var faTransHeader = faTransHeaderRepo.findByCompanyIdAndStatusAndIdFrom(cid, Constants.ENTITY_ACTIVE, id).orElse(null);
         if(faTransHeader != null){
-            faTransHeaderService.cancel(cid, uid, faTransHeader.getId(), postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v() , invoiceFormatId , true);
+            faTransHeaderService.cancel(cid, uid, faTransHeader.getId(),
+                    postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v() ,
+                    invoiceFormatId , true ,
+                    invoiceFormatLog.getNumberRange()
+                    , printFormatLog.getFormat());
         }
 
         return aah;
