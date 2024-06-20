@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
@@ -222,4 +223,27 @@ public class ExchangeRateEvaluateApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("list/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export data "
+            , description = "export data "
+            , tags = { "GL" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity ExportListERE(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "acttachment") String acttachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.ExportListERE(cid, uid, acttachment,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
