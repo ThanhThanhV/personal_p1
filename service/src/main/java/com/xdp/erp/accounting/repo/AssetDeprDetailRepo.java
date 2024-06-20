@@ -83,6 +83,15 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             "and ad2.assetDeprHeaderId in :headerIds ")
     Integer countMatchingAssets(@Param("headerId1") Long headerId1, @Param("headerIds") List<Long> headerIds);
 
+
+    @Query(value = "select ad2 " +
+            "from AssetDeprDetail ad1 " +
+            "inner join AssetDeprDetail ad2 " +
+            "on ad1.assetId = ad2.assetId " +
+            "where ad1.assetDeprHeaderId = :headerId1 " +
+            "and ad2.assetDeprHeaderId in :headerIds ")
+    List<AssetDeprDetail> matchingAssets(@Param("headerId1") Long headerId1, @Param("headerIds") List<Long> headerIds);
+
 //    @Query("SELECT COUNT(a.id) FROM " +
 //            "(SELECT ad FROM AssetDeprDetail ad WHERE ad.assetDeprHeaderId = :headerId1) a " +
 //            "INNER JOIN " +
