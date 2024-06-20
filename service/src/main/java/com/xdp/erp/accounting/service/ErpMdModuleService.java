@@ -185,6 +185,29 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AssetGroupDTO> getAllAssetGroup(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/asset-group/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetGroupDTO>>>() {
+        };
+
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        var result = body != null ? body.getData() : null;
+        return result;
+    }
+
     public List<AssetDTO> listAssetByIds(Long cid, String uid, List<Long> ids) {
         RestTemplate restTemplate = new RestTemplate();
 
