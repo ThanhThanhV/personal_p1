@@ -539,10 +539,22 @@ public class AssetDeprHeaderService {
             var listIds = listByPeriod.stream().map(o -> o.getId()).collect(Collectors.toList());
 //            AssetDeprHeader adnext = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
 
-            var itemDuplicate = assetDeprDetailRepo.countMatchingAssets(id , listIds);
-            if(itemDuplicate > 0){
-                throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
+//            var itemDuplicate = assetDeprDetailRepo.countMatchingAssets(id , listIds);
+//            if(itemDuplicate > 0){
+//                throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
+//            }
+            var itemDuplicate = assetDeprDetailRepo.matchingAssets(id, listIds);
+            if(itemDuplicate.size() > 0){
+                for (var item : itemDuplicate) {
+
+                        var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
+                        if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
+                            throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
+                        }
+
+                }
             }
+
         }
 
         return "success";
