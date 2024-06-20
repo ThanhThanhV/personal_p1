@@ -3,10 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
 import com.xdp.erp.accounting.dto.ClearingDocDTO;
 import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
-import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ArTransDetails;
-import com.xdp.erp.accounting.model.ClearingDetails;
-import com.xdp.erp.accounting.model.ClearingHeader;
+import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -19,6 +16,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapUtils;
+import com.xdp.lib.utils.MapperUtils;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
@@ -124,6 +122,11 @@ public class ClearingHeaderService {
 
         var resultItemDTO = new ArrayList<ClearingDetailsDTO>();
 
+        List<ClearingDetails> clearingDetails = new ArrayList<>();
+
+        List<CoElement> coElements = new ArrayList<>();
+
+
         for (var itemDTO : request.getItems()) {
 
             itemDTO.setClearingHeaderId(obj.getId());
@@ -203,12 +206,48 @@ public class ClearingHeaderService {
                     }
                 }
             }
-            details = clearingDetailsRepo.save(details);
 
-            resultItemDTO.add(details.toDTO());
+
+            CoElement coElement = new CoElement();
+            coElement.setTransactionHeaderId(null);
+            coElement.setTransactionItemId(null);
+            coElement.setAccountId(details.getAccountId());
+            coElement.setRecordType(details.getRecordType());
+            coElement.setOriginalAmount(details.getBaseAmount());
+            coElement.setLocalAmount(details.getLocalAmount());
+            coElement.setDescription(details.getDescription());
+            coElement.setSegment01(itemDTO.getSegment01());
+            coElement.setSegment02(itemDTO.getSegment02());
+            coElement.setSegment03(itemDTO.getSegment03());
+            coElement.setSegment04(itemDTO.getSegment04());
+            coElement.setSegment05(itemDTO.getSegment05());
+            coElement.setSegment06(itemDTO.getSegment06());
+            coElement.setSegment07(itemDTO.getSegment07());
+            coElement.setSegment08(itemDTO.getSegment08());
+            coElement.setSegment09(itemDTO.getSegment09());
+            coElement.setSegment10(itemDTO.getSegment10());
+
+
+            clearingDetails.add(details);
+            coElements.add(coElement);
+//            details = clearingDetailsRepo.save(details);
+//            resultItemDTO.add(details.toDTO());
         }
 
-        result.setItems(resultItemDTO);
+        clearingDetails= clearingDetailsRepo.saveAll(clearingDetails);
+
+        ClearingHeader finalObj = obj;
+        for (int i = 0; i < clearingDetails.size(); i++) {
+            int index = i;
+            List<ClearingDetails> finalClearingDetails = clearingDetails;
+            coElements.stream().forEach(x -> {
+                x.setTransactionHeaderId(finalObj.getId());
+                x.setTransactionItemId(finalClearingDetails.get(index).getId());
+            });
+        }
+
+
+        result.setItems(MapperUtils.map(clearingDetails,ClearingDetailsDTO.class));
 
         return result;
     }
