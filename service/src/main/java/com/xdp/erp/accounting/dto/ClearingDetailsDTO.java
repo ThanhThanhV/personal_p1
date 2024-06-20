@@ -49,5 +49,25 @@ public class ClearingDetailsDTO extends XDPBaseDTO {
     private Long vendorId;
 
     private Long invoiceId;
+
+    private Long segment01;
+
+    private Long segment02;
+
+    private Long segment03;
+
+    private Long segment04;
+
+    private Long segment05;
+
+    private Long segment06;
+
+    private Long segment07;
+
+    private Long segment08;
+
+    private Long segment09;
+
+    private Long segment10;
 }
 
