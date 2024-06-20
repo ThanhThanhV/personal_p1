@@ -329,8 +329,8 @@ public class BalanceSheetReportService {
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    map.put("openBalance",formatAmount( dto.getOpenBalance()));
-                    map.put("endBalance", formatAmount(dto.getEndBalance()));
+                    map.put("openBalance",formatAmount( dto.getOpenBalance().abs()));
+                    map.put("endBalance", formatAmount(dto.getEndBalance().abs()));
 
                     return map;
                 })
