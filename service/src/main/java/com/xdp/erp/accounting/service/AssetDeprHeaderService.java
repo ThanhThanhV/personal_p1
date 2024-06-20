@@ -81,6 +81,7 @@ public class AssetDeprHeaderService {
             var assetDeprHeader = AssetDeprHeaderDTO.fromCreateFaTransHeader(request, period.getFiscalYearId(), asset);
             bindSegmentToItemFromFaTrans(request, asset);
             var header = create(cid, uid, assetDeprHeader, true);
+            request.setIdFrom(header.getId());
             request.setDocumentNumber(header.getDocumentNumber());
             request.setFiscalYearId(header.getFiscalYearId()); //assign fiscalYearId to fix ticket 5634
             FaTransHeaderDTO faTransHeaderDTO = new FaTransHeaderDTO();
@@ -512,6 +513,28 @@ public class AssetDeprHeaderService {
                 }
             }
 
+            if(obj.getDeprType() == 1) {
+                var listAssetDerpHeader = repo.findAllByCompanyIdAndStatusAndPeriodId(cid, Constants.ENTITY_ACTIVE, findPeriod.getId());
+                var listAssetDerpHeaderIds = listAssetDerpHeader.stream().map(o -> o.getId()).collect(Collectors.toList());
+
+                if(detail.size() > 0){
+                    if(detail.get(0).getSequence() == 1){
+                        var itemDuplicate = assetDeprDetailRepo.matchingAssets(id, listAssetDerpHeaderIds);
+
+                        if (itemDuplicate.size() > 0) {
+                            for (var item : itemDuplicate) {
+                                if (item.getSequence() > 1) {
+                                    var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
+                                    if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
+                                        throw new BusinessException(errorMessage("Tài sản có điều chỉnh khấu hao trong kỳ"));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             var listByPeriod = repo.findAllByCompanyIdAndStatusAndPeriodId(cid, Constants.ENTITY_ACTIVE, nextPeriod.getId());
             var listIds = listByPeriod.stream().map(o -> o.getId()).collect(Collectors.toList());
 //            AssetDeprHeader adnext = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
@@ -582,8 +605,15 @@ public class AssetDeprHeaderService {
 
                 var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, item.getAssetId()).orElse(null);
                 if(assetAccounting != null){
-                    assetAccounting.setExpiredUl(assetAccounting.getExpiredUl() - 1);
-                    assetAccountingRepo.save(assetAccounting);
+                    if(obj.getDeprType() == 1){
+                        if(item.getSequence() == 1){
+                            assetAccounting.setExpiredUl(assetAccounting.getExpiredUl() - 1);
+                            assetAccountingRepo.save(assetAccounting);
+                        }
+                    } else {
+                        assetAccounting.setExpiredUl(assetAccounting.getExpiredUl() - 1);
+                        assetAccountingRepo.save(assetAccounting);
+                    }
                 }
             }
         }
@@ -600,7 +630,9 @@ public class AssetDeprHeaderService {
                 cloneItem.setAssetDeprHeaderId(aah.getId());
                 cloneItem.setDeprAmount(item.getDeprAmount().multiply(BigDecimal.valueOf(-1)));
                 cloneItem.setAccumulatedDepr(item.getAccumulatedDepr().subtract(item.getDeprAmount()));
-                cloneItem.setRemainAmount(item.getRemainAmount().add(item.getDeprAmount()));
+                if(cloneItem.getRemainAmount() != null){
+                    cloneItem.setRemainAmount(item.getRemainAmount().add(item.getDeprAmount()));
+                }
                 assetDeprHistoryRepo.save(cloneItem);
             }
         }
