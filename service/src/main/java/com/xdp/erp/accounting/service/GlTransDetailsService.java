@@ -34,6 +34,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -166,8 +168,8 @@ public class GlTransDetailsService {
             map.put("glTransHeaderId", dto.getGlTransHeaderId());
             map.put("accountId", dto.getAccountId());
             map.put("recordType", dto.getRecordType());
-            map.put("transactionAmount", String.format("%.0f", dto.getTransactionAmount()));
-            map.put("localAmount", String.format("%.0f", dto.getLocalAmount()));
+            map.put("transactionAmount", formatAmount( dto.getTransactionAmount()));
+            map.put("localAmount",formatAmount( dto.getLocalAmount()));
             map.put("description", dto.getDescription());
             map.put("referenceItemId", dto.getReferenceItemId());
             map.put("segment01", dto.getSegment01());
@@ -317,6 +319,16 @@ public class GlTransDetailsService {
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
+    private  String formatAmount(BigDecimal amount){
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
 
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+    }
 
 }
