@@ -195,9 +195,28 @@ public class AssetDeprHeaderService {
                 }
             }
 
-            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, request.getItems().stream().map(o -> o.getAssetId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-            var headerReference = repo.findByCompanyIdAndIdInAndPeriodIdAndStatus(cid, assetDeprDetails.stream().map(o -> o.getAssetDeprHeaderId()).collect(Collectors.toList()), request.getPeriodId(), Constants.ENTITY_ACTIVE);
-            var headerReferenceIds = headerReference.stream().map(o -> o.getId()).collect(Collectors.toList());
+            List<Long> inputAssetIds = request.getItems()
+                    .stream()
+                    .map(AssetDeprDetailDTO::getAssetId)
+                    .collect(Collectors.toList());
+
+            List<AssetDeprDetail> assetDeprDetails = assetDeprDetailRepo
+                    .findByCompanyIdAndAssetIdInAndStatus(cid, inputAssetIds, Constants.ENTITY_ACTIVE);
+
+            Set<Long> assetDeprHeaderIds = assetDeprDetails
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .map(AssetDeprDetail::getAssetDeprHeaderId)
+                    .collect(Collectors.toSet());
+
+            List<AssetDeprHeader> headerReferences = repo.getDataByCancelStatusApproved(cid, assetDeprHeaderIds, Constants.ENTITY_ACTIVE)
+                    .orElse(Collections.emptyList());
+            List<Long> headerReferenceIds = headerReferences.stream().map(AssetDeprHeader::getId).collect(Collectors.toList());
+
+//            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, request.getItems().stream().map(o -> o.getAssetId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+//            var headerReference = repo.findByCompanyIdAndIdInAndPeriodIdAndStatus(cid, assetDeprDetails.stream().map(o -> o.getAssetDeprHeaderId()).collect(Collectors.toList()), request.getPeriodId(), Constants.ENTITY_ACTIVE);
+//            var headerReferenceIds = headerReference.stream().map(o -> o.getId()).collect(Collectors.toList());
+
             List<AssetDeprDetail> items = new ArrayList<>();
             BigDecimal total = BigDecimal.ZERO;
             for (AssetDeprDetailDTO item : request.getItems()) {
@@ -206,7 +225,7 @@ public class AssetDeprHeaderService {
                 var maxdepr = assetDeprDetail.stream().max(Comparator.comparing(AssetDeprDetail::getSequence)).orElse(null);
 
                 _item.setAssetDeprHeaderId(obj.getId());
-                Integer sequence = 1;
+                int sequence = 1;
                 if (maxdepr != null) {
                     sequence = maxdepr.getSequence() + 1;
                 }
@@ -753,14 +772,20 @@ public class AssetDeprHeaderService {
         Set<Long> currentAssetIds = assetDeprDetails.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
 
         // Tai san nhap vao
-        Set<Long> inputAssetIds = dto.getItems()
+        List<Long> inputAssetIds = dto.getItems()
                 .stream()
-                .filter(o -> monthOfCurrentPeriod < DateTimeUtils.getMonthValueFromDate(o.getStartDeprDate()))
                 .map(AssetDeprDetailDTO::getAssetId)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toList());
+
+        // Lay ID danh sach du lieu tai san co thoi gian Khau hao < Thoi gian cua ky hien tai
+        List<Long> checkAssetIds = assetAccountingRepo.findByAssetIdInAndStatus(inputAssetIds, Constants.ENTITY_ACTIVE)
+                .stream()
+                .filter(o -> monthOfCurrentPeriod > DateTimeUtils.getMonthValueFromDate(o.getStartDeprDate()))
+                .map(AssetAccounting::getAssetId)
+                .collect(Collectors.toList());
 
         // Neu tai san ky hien tai truyen vao, ma chua co o ky truoc thi se bao loi
-        if (!currentAssetIds.containsAll(inputAssetIds)) {
+        if (!currentAssetIds.containsAll(checkAssetIds)) {
             throw new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_check"));
         }
     }
