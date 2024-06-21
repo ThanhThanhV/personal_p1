@@ -1057,10 +1057,18 @@ public class FaTransHeaderService {
 
                 // ----------- end
                 AssetAccounting assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeader.getAssetId()).orElse(new AssetAccounting());
+
+
                 if (!Objects.equals(faTransHeader.getCancelStatus(), CANCEL)) {
                     if (!assetAccounting.isNew()) {
-                        if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v()) && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
-                            throw new BusinessException("trans-header-start-depr-date-is-not-match");
+                        if(assetAccounting.getStartDeprDate() == null){
+                            assetAccounting.setStartDeprDate(faTransHeader.getStartDeprDate());
+                            assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                            assetAccountingRepo.save(assetAccounting);
+                        } else {
+                            if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v()) && !assetAccounting.getStartDeprDate().equals(faTransHeader.getStartDeprDate())) {
+                                throw new BusinessException("trans-header-start-depr-date-is-not-match");
+                            }
                         }
                     }
                 }
