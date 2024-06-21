@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -22,6 +23,7 @@ import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -713,11 +715,17 @@ public class AssetDeprHeaderService {
             return;
         }
 
-        // Lay ra du lieu ky hach toan truoc
-        PeriodDTO prevPeriod = findPeriodDTOs
+        Optional<PeriodDTO> currentPeriodOpt = findPeriodDTOs
                 .stream()
                 .filter(o -> Objects.equals(o.getId(), dto.getPeriodId()))
-                .findFirst()
+                .findFirst();
+
+        PeriodDTO currentPeriod = currentPeriodOpt
+                .orElseThrow(() -> new BusinessException(errorMessage("asset_depr_header.validate_input.current_period.not_found")));
+        int monthOfCurrentPeriod = DateTimeUtils.getMonthValueFromDate(currentPeriod.getStartDate());
+
+        // Lay ra du lieu ky hach toan truoc
+        PeriodDTO prevPeriod = currentPeriodOpt
                 .flatMap(findPeriodDTO -> {
                     int index = findPeriodDTOs.indexOf(findPeriodDTO);
                     if (index > 0) {
@@ -749,7 +757,7 @@ public class AssetDeprHeaderService {
         // Tai san nhap vao
         Set<Long> inputAssetIds = dto.getItems()
                 .stream()
-                .filter(Objects::nonNull)
+                .filter(o -> monthOfCurrentPeriod < DateTimeUtils.getMonthValueFromDate(o.getStartDeprDate()))
                 .map(AssetDeprDetailDTO::getAssetId)
                 .collect(Collectors.toSet());
 
