@@ -1881,12 +1881,12 @@ public class FaTransHeaderService {
                 }
             }
 
-            if (obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
+//            if (obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
                 var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new EntityNotFoundException(AssetAccounting.class, obj.getAssetId()));
                 if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
                     throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
                 }
-            }
+//            }
         }
 
         return "success";

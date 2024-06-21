@@ -530,7 +530,7 @@ public class AssetDeprHeaderService {
             var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetIdInAndStatus(cid, assetIds, Constants.ENTITY_ACTIVE);
 
             for(var aa : assetAccounting){
-                if(aa.getAssetStatus() == 3){
+                if(Objects.equals(aa.getAssetStatus(), Constants.ASSET_STATUS.retired.v())){
                     throw new BusinessException(errorMessage("Chứng từ bao gồm tài sản đã được ghi giảm/ thanh lý"));
                 }
             }
@@ -584,12 +584,10 @@ public class AssetDeprHeaderService {
             var itemDuplicate = assetDeprDetailRepo.matchingAssets(id, listIds);
             if(itemDuplicate.size() > 0){
                 for (var item : itemDuplicate) {
-
-                        var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
+                    var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
                         if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
                             throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
                         }
-
                 }
             }
 
