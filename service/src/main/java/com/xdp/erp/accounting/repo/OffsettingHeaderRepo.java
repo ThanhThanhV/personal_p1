@@ -30,7 +30,8 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "and not exists (select oah.id from OffsettingAccountHeader oah where oah.offsetStatus = 1 and oah.transHeaderId = th.id))) " +
             "and (th.documentTypeId in (:documentTypeIdsToQuery) or 0 in (:documentTypeIdsToQuery)) " +
             "and (coalesce(:createdBy, null) is null or th.createBy = :createdBy)" +
-            "and (:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%'))) " +
+            "and ((:key = '#' or lower(th.documentNumber) like lower(concat('%',:key,'%')))or:key = '#' " +
+            "or lower(th.description) like lower(concat('%',:key,'%'))) " +
             "and (coalesce(:documentNumber, null) is null or th.documentNumber = :documentNumber) " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or th.postingDate <= :toDate) " +

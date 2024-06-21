@@ -1644,9 +1644,9 @@ public class GlTransHeaderService {
         toDate = DateTimeUtils.getLastDayOfMonth(toDate);
         List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
-        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_OPEN));
+        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL));
         if (req.getCancelDoc() != null && req.getCancelDoc()) {
-            listCancelStatus.add(Constants.CANCEL_STATUS_NORMAL);
+            listCancelStatus.add(Constants.CANCEL_STATUS_OPEN);
             listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
         }
 
@@ -1661,7 +1661,7 @@ public class GlTransHeaderService {
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
         List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listReferTransactionItemIdCoElement);
-        Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
+        Map<Long, CoElement> mapCoElement = listCoElement.stream().filter(x -> x.getStatus().equals(Constants.STATUS_ACTIVE)).collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
@@ -1766,9 +1766,21 @@ public class GlTransHeaderService {
         PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
-        BigDecimal money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderId(printDebtDTO.getId(), cid);
+
+      String  accountCode=  ((String) result.get("account_code"));
+      String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(),cid);
+        BigDecimal money;
+      if(accountCode==null){
+          money=BigDecimal.valueOf(0);
+      }
+       else{
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(),accountCode, cid,Constants.ENTITY_ACTIVE);
+          if (money.compareTo(BigDecimal.ZERO) < 0) {
+                money=money.multiply(BigDecimal.valueOf(-1));
+            }
+      }
         printDebtDTO.setAmountOfMoney1(money);
-        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money));
+        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money)+ " "+currencyName);
         if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
             Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
             String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
@@ -1777,7 +1789,7 @@ public class GlTransHeaderService {
         }
 
 
-        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderId(id, cid);
+        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid,Constants.ENTITY_ACTIVE);
         List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : list) {
             if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {

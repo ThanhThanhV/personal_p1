@@ -14,6 +14,7 @@ dependencies {
     //implementation 'com.xdp:task-core'
     implementation "com.xdp:ns-utils"
     implementation "com.xdp:ns-permission"
+    implementation "com.xdp:ns-document"
     implementation "com.xdp:person-share"
     implementation "com.xdp.erp:inv-share"
     implementation "com.xdp.erp:md-share"

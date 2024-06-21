@@ -474,6 +474,38 @@ public class AssetDeprHeaderService {
                 result.setItems(list);
             }
 
+           BigDecimal totalDeprAmount = BigDecimal.valueOf(0);
+            BigDecimal totalQuantity = BigDecimal.valueOf(0);
+            BigDecimal totalCurrentValue = BigDecimal.valueOf(0);
+            BigDecimal totalAccumulatedDepr = BigDecimal.valueOf(0);
+            BigDecimal totalRemainAmount = BigDecimal.valueOf(0);
+            for (AssetDeprDetailDTO item: list) {
+                if (item.getDeprAmount() != null) {
+                    totalDeprAmount = totalDeprAmount.add(item.getDeprAmount());
+                }
+                if (item.getQuantity() != null) {
+                    totalQuantity = totalQuantity.add(item.getQuantity());
+                }
+                if (item.getCurrentValue() != null) {
+                    totalCurrentValue = totalCurrentValue.add(item.getCurrentValue());
+                }
+                if (item.getAccumulatedDepr() != null) {
+                    totalAccumulatedDepr = totalAccumulatedDepr.add(item.getAccumulatedDepr());
+                }
+                if (item.getRemainAmount() != null) {
+                    totalRemainAmount = totalRemainAmount.add(item.getRemainAmount());
+                }
+            }
+
+             Map<String,Object> total = new HashMap<>();
+            total.put("totalDeprAmount",totalDeprAmount);
+            total.put("totalQuantity",totalQuantity);
+            total.put("totalCurrentValue",totalCurrentValue);
+            total.put("totalAccumulatedDepr",totalAccumulatedDepr);
+            total.put("totalRemainAmount",totalRemainAmount);
+
+            result.setTotal(total);
+
             return result;
         } else {
             throw new BusinessException();

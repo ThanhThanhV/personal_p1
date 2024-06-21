@@ -193,7 +193,10 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
 //            "where oh.transHeaderId in :transHeaderIds", nativeQuery = true)
 //    List<Map<String, Object>> getListIdOffItemWhenCheckEqual(List<Long> transHeaderIds);
 
-    @Query(value = " select  * from  erp_accounting_service.offsetting_account_item oai left join " +
-            "  erp_accounting_service.offsetting_account_header oah on  oai.offset_header_id = oah.id  where oah.trans_header_id =:id and oah.company_id =:cid ",nativeQuery = true)
-    List<OffsettingAccountItem> findAllByTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
+
+    @Query("SELECT oai FROM OffsettingAccountItem oai " +
+            "LEFT JOIN OffsettingAccountHeader oah on oai.offsetHeaderId=oah.id " +
+            "WHERE oah.transHeaderId = :id AND oai.companyId = :cid AND oai.status=:status ")
+    List<OffsettingAccountItem> findAllByTransHeaderIdAndCompanyIdAndStatus(@Param("id") Long id, @Param("cid") Long cid,@Param("status") int entityActive);
+
 }

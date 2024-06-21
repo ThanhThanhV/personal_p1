@@ -17,12 +17,17 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     List<ArTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
+    List<ArTransHeader> findByCompanyIdAndDocumentNumberAndPeriodId(Long cid, String documentNumber, Long periodId);
+
+    Optional<ArTransHeader> findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(Long cid, String documentNumber, Long periodId, Integer status);
+
     Optional<ArTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
 
     Optional<ArTransHeader> findByCompanyIdAndClearingHeaderId(Long cid, Long id);
     Optional<ArTransHeader> findByCompanyIdAndClearingHeaderIdAndIdIsNot(Long cid, Long clearingHeaderId, Long id);
 
     Optional<ArTransHeader> findByCompanyIdAndDocumentNumberAndIdIsNotAndStatus(Long cid, String documentNumber, Long id, Integer status);
+    Optional<ArTransHeader> findByCompanyIdAndDocumentNumberAndPeriodIdAndIdIsNotAndStatus(Long cid, String documentNumber, Long periodId, Long id, Integer status);
 
 
     List<ArTransHeader> findByCompanyIdAndCustomerIdInAndStatus(Long cid, List<Long> customerId, Integer status);
@@ -52,6 +57,49 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("toDate") Date toDate,
             @Param("search") String search,
             @Param("transStage") List<Integer> transStage
+    );
+
+    @Query(value = "select ath " +
+            "from ArTransHeader ath " +
+            "where ath.companyId = :companyId " +
+            "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
+            "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
+            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+            "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
+            "like lower(concat('%', :search, '%')) " +
+            "or COALESCE(:search, '#') = '#') " +
+            "and ath.status = 1 " +
+            "order by ath.createDate desc")
+    List<ArTransHeader> listByCompanyIdAndCustomerIds(
+            @Param("companyId") Long cid,
+            @Param("customerIds") List<Long> customerIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("transStage") List<Integer> transStage,
+            @Param("search") String search
+    );
+
+    @Query(value = "select ath " +
+            "from ArTransHeader ath " +
+            "where ath.companyId = :companyId " +
+            "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
+            "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
+            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+            "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
+            "like lower(concat('%', :search, '%')) " +
+            "or COALESCE(:search, '#') = '#') " +
+            "and ath.status = 1 " +
+            "order by ath.createDate desc")
+    Page<ArTransHeader> getPageByCompanyIdAndCustomerIds(
+            @Param("companyId") Long cid,
+            @Param("customerIds") List<Long> customerIds,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("transStage") List<Integer> transStage,
+            @Param("search") String search
+            , Pageable pageable
     );
 
 
@@ -210,12 +258,33 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " where ath.documentNumber = :documentNumber " +
             " and ath.companyId = :companyId " +
             " and ath.customerId = :customerId " +
+            " and ath.periodId = :periodId " +
             " and ath.status = 1"
     )
     Optional<Map<String, Object>> findDoctypeFromItem(
             @Param("companyId") Long cid
             , @Param("documentNumber") String documentNumber
             , @Param("customerId") Long customerId
+            , @Param("periodId") Long periodId
+    );
+
+    @Query(value = "select ath.id as id " +
+            ", ath.arDocType as arDocType " +
+            ", ath.documentNumber as documentNumber " +
+            ", ath.customerId as customerId " +
+            ", ath.periodId as periodId " +
+            " from ArTransHeader ath " +
+            " where ath.documentNumber in :documentNumbers " +
+            " and ath.companyId = :companyId " +
+            " and ath.customerId in :customerIds " +
+            " and ath.periodId in :periodIds " +
+            " and ath.status = 1"
+    )
+    List<Map<String, Object>> listDoctypeFromItem(
+            @Param("companyId") Long cid
+            , @Param("documentNumbers") List<String> documentNumbers
+            , @Param("customerIds") List<Long> customerIds
+            , @Param("periodIds") List<Long> periodIds
     );
 
     @Query(value = "select ath " +

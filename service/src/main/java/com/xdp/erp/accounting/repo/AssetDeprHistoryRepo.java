@@ -44,18 +44,19 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
 //    List<AssetDeprHistory> checkAssetIdAndPeriodId2(@Param("assetId") Long assetId);
 
 
-    @Query(value = "SELECT b.period_number " +
+
+    @Query(value = "SELECT a.period_number as period_number, fy.fiscal_year as fiscal_year " +
+            "FROM erp_md_service.period a " +
+            "LEFT JOIN erp_md_service.fiscal_year fy ON a.fiscal_year_id = fy.id " +
+            "WHERE a.id = :prriodId", nativeQuery = true)
+    Map<String, Integer> findPeriodNumberById(@Param("prriodId") Long prriodId);
+
+    @Query(value = "SELECT b.period_number as period_number, fy.fiscal_year as fiscal_year " +
             "FROM erp_accounting_service.asset_depr_history a " +
             "LEFT JOIN erp_md_service.period b ON a.period_id = b.id " +
-            "WHERE a.asset_id = :assetId " +
-            "ORDER BY b.period_number DESC " ,   nativeQuery = true      )
-    List<Integer> findMaxPeriodNumberByAssetId(@Param("assetId") Long assetId);
-
-
-    @Query(value = "SELECT a.period_number  \n" +
-            "FROM erp_md_service.period a \n" +
-            "WHERE a.id =:prriodId ", nativeQuery = true)
-    Integer findPeriodNumberById(@Param("prriodId") Long prriodId);
+            "LEFT JOIN erp_md_service.fiscal_year fy ON b.fiscal_year_id = fy.id " +
+            "WHERE a.asset_id = :assetId AND a.status = 1", nativeQuery = true)
+    List<Map<String, Integer>> findPeriodNumberByAssetId(@Param("assetId") Long assetId);
 
     @Query(value = "select new com.xdp.erp.accounting.dto.AssetDeprHistoryDTO(a.assetId,sum(a.deprAmount)) " +
             "from AssetDeprHistory a " +
