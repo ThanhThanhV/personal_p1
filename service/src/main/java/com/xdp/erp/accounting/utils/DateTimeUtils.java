@@ -8,9 +8,7 @@ import org.springframework.util.CollectionUtils;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.time.DateTimeException;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.*;
 
 public class DateTimeUtils extends DateUtil {
@@ -189,4 +187,11 @@ public class DateTimeUtils extends DateUtil {
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
     }
+
+    public static int getMonthValueFromDate(Date date) {
+        Instant instant = date.toInstant();
+        LocalDate localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate();
+        return localDate.getMonthValue();
+    }
+
 }
