@@ -195,6 +195,7 @@ public class AssetDeprHeaderService {
                 }
             }
 
+            // Dau vao cua Tai san
             List<Long> inputAssetIds = request.getItems()
                     .stream()
                     .map(AssetDeprDetailDTO::getAssetId)
