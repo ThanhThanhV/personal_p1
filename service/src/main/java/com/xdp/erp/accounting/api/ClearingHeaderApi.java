@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Payload;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +48,7 @@ public class ClearingHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
-    
+
 
     @PostMapping("/create-multi")
     @ActionMapping(action = Permission.CREATE)
@@ -241,7 +242,7 @@ public class ClearingHeaderApi {
         }
     }
 
-    @PostMapping("/list-by-vendor")
+    @PostMapping("/search-by-vendor")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by vendor Id"
             , description = "List by vendor Id "
@@ -249,13 +250,12 @@ public class ClearingHeaderApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity listByVendorId(
+    protected ResponseEntity searchByVendorId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody Map<String, Object>  payload
     ) {
         try{
-            ;
             return ResponseUtils.handlerSuccess(service.searchByVendorIdAndType(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
