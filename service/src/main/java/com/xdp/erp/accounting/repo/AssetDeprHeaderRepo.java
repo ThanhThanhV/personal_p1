@@ -1,20 +1,15 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
-import com.xdp.erp.accounting.model.AssetDeprHistory;
-import com.xdp.erp.accounting.model.FaTransHeader;
-import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
 
@@ -54,5 +49,17 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
                                                        @Param("cancelId") Long cancelId);
 
     List<AssetDeprHeader> findAllByCompanyIdAndStatusAndPeriodId(Long cid, Integer status, Long periodId);
+
+    Optional<List<AssetDeprHeader>> findAllByCompanyIdAndPeriodIdAndStatus(Long cid, Long periodId, Integer status);
+
+    @Query(value = "SELECT adh " +
+            " FROM AssetDeprHeader adh " +
+            " WHERE adh.companyId = :cid " +
+            "   AND (adh.id IN :ids) " +
+            "   AND adh.status = :status " +
+            "   AND (adh.cancelStatus IS NULL OR adh.cancelStatus = 0) ")
+    Optional<List<AssetDeprHeader>> getDataByCancelStatusApproved(@Param("cid") Long cid,
+                                                                  @Param("ids") Set<Long> ids,
+                                                                  @Param("status") Integer status);
 
 }
