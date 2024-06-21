@@ -226,6 +226,13 @@ public class AssetDeprHeaderService {
                 var maxdepr = assetDeprDetail.stream().max(Comparator.comparing(AssetDeprDetail::getSequence)).orElse(null);
 
                 _item.setAssetDeprHeaderId(obj.getId());
+
+                int sequence = fromFA && ObjectUtils.isNotEmpty(maxdepr) ? maxdepr.getSequence() + 1 : 1;
+
+                BigDecimal deprAmount = _item.getDeprAmount();
+                total = total.add(sequence > 1 ? deprAmount : _item.getDeprAmount());
+
+                /*_item.setAssetDeprHeaderId(obj.getId());
                 int sequence = 1;
                 if (maxdepr != null) {
                     sequence = maxdepr.getSequence() + 1;
@@ -245,7 +252,7 @@ public class AssetDeprHeaderService {
                     }
                 } else {
                     total = total.add(_item.getDeprAmount());
-                }
+                }*/
                 _item.setSequence(sequence);
                 _item.setCompanyId(cid);
                 _item.setCreateBy(uid);
