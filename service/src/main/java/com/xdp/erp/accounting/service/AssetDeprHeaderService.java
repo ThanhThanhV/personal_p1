@@ -723,8 +723,6 @@ public class AssetDeprHeaderService {
         // Ky hach toan ---> Sap xep su dung Comparator neu startDate == null ---> Se bi sep vao cuoi cung
         List<PeriodDTO> findPeriodDTOs = periodDTOs
                 .stream()
-                .filter(o -> ObjectUtils.isNotEmpty(dto.getFiscalYearId())
-                        && o.getFiscalYearId().equals(dto.getFiscalYearId()))
                 .sorted(Comparator.nullsLast(Comparator.comparing(PeriodDTO::getStartDate)))
                 .collect(Collectors.toList());
 
