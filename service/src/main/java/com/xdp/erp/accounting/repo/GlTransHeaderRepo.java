@@ -30,6 +30,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
     Long countByCompanyIdAndExchangeRateIdInAndStatus(Long cid, List<Long> exchangeRateIds, Integer status);
 
+    Optional<GlTransHeader> findByCompanyIdAndStatusAndFuncId(Long cid, Integer status, Long funcId);
+
     @Query(value = "select th " +
             " from GlTransHeader th " +
             " where (th.companyId = :companyId) " +

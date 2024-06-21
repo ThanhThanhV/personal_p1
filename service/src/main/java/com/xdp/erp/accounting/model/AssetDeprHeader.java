@@ -49,6 +49,10 @@ public class AssetDeprHeader extends XDPBasePersistModel<Long> {
     private Long documentTypeId;
     @Column
     private String printFormatNumber;
+    @Column
+    private Long cancelId;
+    @Column
+    private Integer cancelStatus;
 
     public static AssetDeprHeader of(Long cid, String uid, AssetDeprHeaderDTO request){
         return AssetDeprHeader.builder()
@@ -64,6 +68,8 @@ public class AssetDeprHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .documentTypeId(request.getDocumentTypeId())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .cancelId(request.getCancelId())
+                .cancelStatus(request.getCancelStatus())
                 .build();
 
     }
@@ -89,6 +95,8 @@ public class AssetDeprHeader extends XDPBasePersistModel<Long> {
                 .sobId(request.getSobId())
                 .documentTypeId(request.getDocumentTypeId())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .cancelId(request.getCancelId())
+                .cancelStatus(request.getCancelStatus())
                 .build();
     }
 

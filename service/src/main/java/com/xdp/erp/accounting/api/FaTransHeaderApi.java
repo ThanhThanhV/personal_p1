@@ -86,7 +86,7 @@ public class FaTransHeaderApi {
             , @RequestParam(value = "stageId") Integer stageId
             , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
         try {
-            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId , false , null , null));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

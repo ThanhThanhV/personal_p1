@@ -31,6 +31,8 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
     private Long documentTypeId;
     private BigDecimal deprAmount;
     private String printFormatNumber;
+    private Long cancelId;
+    private Integer cancelStatus;
 
     private List<AssetDeprDetailDTO> items;
 
