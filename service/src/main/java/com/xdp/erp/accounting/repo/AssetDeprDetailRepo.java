@@ -39,10 +39,12 @@ public interface AssetDeprDetailRepo extends BaseRepo<AssetDeprDetail, Long> {
             "AssetDeprHeader a on a.id = ad.assetDeprHeaderId and " +
             "a.status = 1 and a.companyId = :cid and " +
             "ad.companyId = :cid and " +
+            "a.cancelStatus = :cancelStatus and " +
             "a.periodId = :periodId")
     List<AssetDeprDetail> getByCompanyIdInPeriodId(
             @Param("cid") Long cid,
-            @Param("periodId")  Long periodId
+            @Param("periodId")  Long periodId,
+            @Param("cancelStatus") Integer CancelStatus
     );
 
     @Query("select ad from AssetDeprDetail ad " +

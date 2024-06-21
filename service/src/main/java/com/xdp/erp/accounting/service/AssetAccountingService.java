@@ -127,7 +127,7 @@ public class AssetAccountingService {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
 
             if(periodId != null){
-                var listIdAssets = assetDeprDetailRepo.getByCompanyIdInPeriodId(cid, periodId);
+                var listIdAssets = assetDeprDetailRepo.getByCompanyIdInPeriodId(cid, periodId , Constants.CANCEL_STATUS_NORMAL);
                 Set<Long> assetIds = listIdAssets.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
                 assets = assets.stream().filter(o -> !assetIds.contains(o.getId())).collect(Collectors.toList());
             }
