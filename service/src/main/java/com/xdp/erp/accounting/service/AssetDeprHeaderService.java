@@ -1,15 +1,23 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +35,11 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 @Log4j2
 public class AssetDeprHeaderService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(AssetDeprHeaderService.class);
+
+    public static final Integer CANCELED = 2;
+    public static final Integer CANCEL = 1;
+
     private final AssetDeprHeaderRepo repo;
     private final ErpMdModuleService erpMdModuleService;
 
@@ -35,8 +48,9 @@ public class AssetDeprHeaderService {
     private final AssetAccountingRepo assetAccountingRepo;
     private final FaTransHeaderService faTransHeaderService;
     private final FaTransHeaderRepo faTransHeaderRepo;
+    private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public AssetDeprHeaderService(AssetDeprHeaderRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetAccountingRepo assetAccountingRepo, FaTransHeaderService faTransHeaderService, FaTransHeaderRepo faTransHeaderRepo) {
+    public AssetDeprHeaderService(AssetDeprHeaderRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetAccountingRepo assetAccountingRepo, FaTransHeaderService faTransHeaderService, FaTransHeaderRepo faTransHeaderRepo, CreateInvoiceFormatService createInvoiceFormatService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
@@ -44,11 +58,9 @@ public class AssetDeprHeaderService {
         this.assetAccountingRepo = assetAccountingRepo;
         this.faTransHeaderService = faTransHeaderService;
         this.faTransHeaderRepo = faTransHeaderRepo;
+        this.createInvoiceFormatService = createInvoiceFormatService;
     }
 
-    public void valid(AssetDeprHeaderDTO dto) throws Exception {
-
-    }
     public Page<AssetDeprHeaderDTO> search(Long cid, String uid, String search, Long fiscalYearId, Long periodId, Integer deprType, Pageable pageable) {
 
         var headers = repo.search(cid, StringUtils.lowerCase(search), fiscalYearId, periodId, deprType, pageable);
@@ -74,6 +86,7 @@ public class AssetDeprHeaderService {
             var assetDeprHeader = AssetDeprHeaderDTO.fromCreateFaTransHeader(request, period.getFiscalYearId(), asset);
             bindSegmentToItemFromFaTrans(request, asset);
             var header = create(cid, uid, assetDeprHeader, true);
+            request.setIdFrom(header.getId());
             request.setDocumentNumber(header.getDocumentNumber());
             request.setFiscalYearId(header.getFiscalYearId()); //assign fiscalYearId to fix ticket 5634
             FaTransHeaderDTO faTransHeaderDTO = new FaTransHeaderDTO();
@@ -163,12 +176,11 @@ public class AssetDeprHeaderService {
 
     public AssetDeprHeaderDTO create(Long cid, String uid, AssetDeprHeaderDTO request, Boolean fromFA) throws Exception {
         try {
-            valid(request);
-
             AssetDeprHeader obj = AssetDeprHeader.of(cid, uid, request);
             obj.setCompanyId(cid);
             obj.setCreateBy(uid);
             obj.setUpdateBy(uid);
+            obj.setCancelStatus(Constants.CANCEL_STATUS_NORMAL);
             obj.setStatus((request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus()));
 
             obj = repo.save(obj);
@@ -184,9 +196,29 @@ public class AssetDeprHeaderService {
                 }
             }
 
-            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, request.getItems().stream().map(o -> o.getAssetId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
-            var headerReference = repo.findByCompanyIdAndIdInAndPeriodIdAndStatus(cid, assetDeprDetails.stream().map(o -> o.getAssetDeprHeaderId()).collect(Collectors.toList()), request.getPeriodId(), Constants.ENTITY_ACTIVE);
-            var headerReferenceIds = headerReference.stream().map(o -> o.getId()).collect(Collectors.toList());
+            // Dau vao cua Tai san
+            List<Long> inputAssetIds = request.getItems()
+                    .stream()
+                    .map(AssetDeprDetailDTO::getAssetId)
+                    .collect(Collectors.toList());
+
+            List<AssetDeprDetail> assetDeprDetails = assetDeprDetailRepo
+                    .findByCompanyIdAndAssetIdInAndStatus(cid, inputAssetIds, Constants.ENTITY_ACTIVE);
+
+            Set<Long> assetDeprHeaderIds = assetDeprDetails
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .map(AssetDeprDetail::getAssetDeprHeaderId)
+                    .collect(Collectors.toSet());
+
+            List<AssetDeprHeader> headerReferences = repo.getDataByCancelStatusApproved(cid, assetDeprHeaderIds, Constants.ENTITY_ACTIVE)
+                    .orElse(Collections.emptyList());
+            List<Long> headerReferenceIds = headerReferences.stream().map(AssetDeprHeader::getId).collect(Collectors.toList());
+
+//            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, request.getItems().stream().map(o -> o.getAssetId()).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
+//            var headerReference = repo.findByCompanyIdAndIdInAndPeriodIdAndStatus(cid, assetDeprDetails.stream().map(o -> o.getAssetDeprHeaderId()).collect(Collectors.toList()), request.getPeriodId(), Constants.ENTITY_ACTIVE);
+//            var headerReferenceIds = headerReference.stream().map(o -> o.getId()).collect(Collectors.toList());
+
             List<AssetDeprDetail> items = new ArrayList<>();
             BigDecimal total = BigDecimal.ZERO;
             for (AssetDeprDetailDTO item : request.getItems()) {
@@ -195,7 +227,15 @@ public class AssetDeprHeaderService {
                 var maxdepr = assetDeprDetail.stream().max(Comparator.comparing(AssetDeprDetail::getSequence)).orElse(null);
 
                 _item.setAssetDeprHeaderId(obj.getId());
-                Integer sequence = 1;
+
+                // Thay doi luong moi them huy chung tu len bo qua logic chan ben duoi
+                int sequence = fromFA && ObjectUtils.isNotEmpty(maxdepr) ? maxdepr.getSequence() + 1 : 1;
+
+                BigDecimal deprAmount = _item.getDeprAmount();
+                total = total.add(sequence > 1 ? deprAmount : _item.getDeprAmount());
+
+                /*_item.setAssetDeprHeaderId(obj.getId());
+                int sequence = 1;
                 if (maxdepr != null) {
                     sequence = maxdepr.getSequence() + 1;
                 }
@@ -214,7 +254,7 @@ public class AssetDeprHeaderService {
                     }
                 } else {
                     total = total.add(_item.getDeprAmount());
-                }
+                }*/
                 _item.setSequence(sequence);
                 _item.setCompanyId(cid);
                 _item.setCreateBy(uid);
@@ -229,11 +269,15 @@ public class AssetDeprHeaderService {
                 var period = erpMdModuleService.getPeriod(cid, uid, obj.getPeriodId());
                 throw new BusinessException(errorMessage("allocation_of_period_is_calculated", period.getPeriodName()));
             }
+
+            // Kiem tra ky truoc da co chua
+            checkPrevPeriod(cid, uid, request);
+
             List<AssetDeprDetail> detail = new ArrayList<>();
-            if (items.size() > 0) {
+            if (!items.isEmpty()) {
                 detail = assetDeprDetailRepo.saveAll(items);
             }
-            updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems(), fromFA);
+            updateReference(cid, uid, obj, detail, assetDeprDetails, request.getItems(), fromFA , 0);
 
 //            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
 //            // create printFormatLog
@@ -267,7 +311,7 @@ public class AssetDeprHeaderService {
         return obj.toDTO();
     }
 
-    public AssetDeprHeaderDTO updateReference(Long cid, String uid, AssetDeprHeader obj, List<AssetDeprDetail> items, List<AssetDeprDetail> assetDeprDetails, List<AssetDeprDetailDTO> requestItems, Boolean fromFA) {
+    public AssetDeprHeaderDTO updateReference(Long cid, String uid, AssetDeprHeader obj, List<AssetDeprDetail> items, List<AssetDeprDetail> assetDeprDetails, List<AssetDeprDetailDTO> requestItems, Boolean fromFA , Integer postingType ) {
         List<AssetDeprHistory> histories = new ArrayList<>();
         List<AssetAccounting> listAssetAccounting = new ArrayList<>();
         var assetIds = items.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
@@ -275,13 +319,15 @@ public class AssetDeprHeaderService {
         var company = erpMdModuleService.listCompanyInfo(cid, uid);
         var assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
         Long currencyId = null;
-        if (company.size() > 0) {
+        if (!company.isEmpty()) {
             currencyId = Long.parseLong(company.get(0).get("localCurrencyId").toString());
         }
         List<FaTransDetailsDTO> faItems = new ArrayList<>();
         CreateFaTransHeader createFaTranHeader = CreateFaTransHeader.ofAssetDeprHeader(uid, obj, currencyId);
-        createFaTranHeader.setFuncType(obj.getDeprType() == Constants.ASSET_TYPE.tool.v() ? Constants.FUNC_TYPE.tool_allocation.v() : Constants.FUNC_TYPE.asset_depreciation.v());
-
+        createFaTranHeader.setFuncType(Objects.equals(obj.getDeprType(), Constants.ASSET_TYPE.tool.v()) ? Constants.FUNC_TYPE.tool_allocation.v() : Constants.FUNC_TYPE.asset_depreciation.v());
+        createFaTranHeader.setIdFrom(obj.getId());
+        createFaTranHeader.setCancelStatus(obj.getCancelStatus());
+        createFaTranHeader.setPostingType(postingType != 0 ? postingType : Constants.TRANSACTION_POSTING_TYPE.common.v());
         for (AssetDeprDetail item : items) {
 
             Integer expiredUl = null;
@@ -500,4 +546,256 @@ public class AssetDeprHeaderService {
             throw new BusinessException();
         }
     }
+
+    public String checkCancel(Long cid, Long id , String uid) {
+        AssetDeprHeader canceled = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
+        if (canceled != null) {
+            throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
+        } else {
+            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+
+            var detail = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+            var assetIds = detail.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
+            var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetIdInAndStatus(cid, assetIds, Constants.ENTITY_ACTIVE);
+
+            for(var aa : assetAccounting){
+                if(Objects.equals(aa.getAssetStatus(), Constants.ASSET_STATUS.retired.v())){
+                    throw new BusinessException(errorMessage("Chứng từ bao gồm tài sản đã được ghi giảm/ thanh lý"));
+                }
+            }
+
+            var period = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+            List<PeriodDTO> sortedPeriod = period.stream()
+                    .sorted(Comparator.comparing(PeriodDTO::getStartDate))
+                    .collect(Collectors.toList());
+
+            var nextPeriod = new PeriodDTO();
+
+            var findPeriod = sortedPeriod.stream().filter(o -> Objects.equals(o.getId(), obj.getPeriodId())).findFirst().orElse(null);
+            if(findPeriod != null){
+                int position = sortedPeriod.indexOf(findPeriod);
+                if(position < sortedPeriod.size() - 1 ){
+                    nextPeriod = sortedPeriod.get(position + 1);
+                }
+            }
+
+            if(obj.getDeprType() == 1) {
+                var listAssetDerpHeader = repo.findAllByCompanyIdAndStatusAndPeriodId(cid, Constants.ENTITY_ACTIVE, findPeriod.getId());
+                var listAssetDerpHeaderIds = listAssetDerpHeader.stream().map(o -> o.getId()).collect(Collectors.toList());
+
+                if(detail.size() > 0){
+                    if(detail.get(0).getSequence() == 1){
+                        var itemDuplicate = assetDeprDetailRepo.matchingAssets(id, listAssetDerpHeaderIds);
+
+                        if (itemDuplicate.size() > 0) {
+                            for (var item : itemDuplicate) {
+                                if (item.getSequence() > 1) {
+                                    var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
+                                    if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
+                                        throw new BusinessException(errorMessage("Tài sản có điều chỉnh khấu hao trong kỳ"));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            var listByPeriod = repo.findAllByCompanyIdAndStatusAndPeriodId(cid, Constants.ENTITY_ACTIVE, nextPeriod.getId());
+            var listIds = listByPeriod.stream().map(o -> o.getId()).collect(Collectors.toList());
+//            AssetDeprHeader adnext = repo.getByCancelFromIdAndTransactionStage(cid, Constants.ENTITY_ACTIVE, id);
+
+//            var itemDuplicate = assetDeprDetailRepo.countMatchingAssets(id , listIds);
+//            if(itemDuplicate > 0){
+//                throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
+//            }
+            var itemDuplicate = assetDeprDetailRepo.matchingAssets(id, listIds);
+            if(itemDuplicate.size() > 0){
+                for (var item : itemDuplicate) {
+                    var header = repo.findByCompanyIdAndId(cid, item.getAssetDeprHeaderId()).orElse(null);
+                        if(Objects.equals(header.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)){
+                            throw new BusinessException(errorMessage("Tài sản đã được khấu hao ở kỳ sau"));
+                        }
+                }
+            }
+
+        }
+
+        return "success";
+    }
+
+
+    public AssetDeprHeader cancel(Long cid, String uid, Long id, Integer postingType , Long invoiceFormatId) {
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+
+        var cloneAssetDeprHeader = new AssetDeprHeader();
+        MapperUtils.copy(obj, cloneAssetDeprHeader, "createBy", "createDate", "version", "status", "companyId", "id" , "documentNumber" , "printFormatNumber");
+
+        cloneAssetDeprHeader.setCreateBy(uid);
+        cloneAssetDeprHeader.setUpdateBy(uid);
+        cloneAssetDeprHeader.setCompanyId(cid);
+        cloneAssetDeprHeader.setStatus(Constants.ENTITY_ACTIVE);
+        cloneAssetDeprHeader.setCancelStatus(CANCEL);
+        cloneAssetDeprHeader.setCancelId(obj.getId());
+
+        var aah = repo.save(cloneAssetDeprHeader);
+
+        obj.setCancelId(aah.getId());
+        obj.setCancelStatus(CANCELED);
+        obj.setUpdateBy(uid);
+        repo.save(obj);
+
+        // create invoiceFormatLog and create printFormatLog
+        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, aah.getId(), invoiceFormatId);
+        aah.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, aah.getDocumentTypeId());
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(aah.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(aah.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+
+        aah.setPrintFormatNumber(printFormatLog.getFormat());
+
+        repo.save(aah);
+
+        // end create invoiceFormatLog and create printFormatLog
+        var listItem = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+//        var listDTO = new ArrayList<AssetDeprDetailDTO>();
+        if(!listItem.isEmpty()){
+//            var listGroupAsset = erpMdModuleService.getAllAssetGroup(cid, uid);
+//            var listAssetById = erpMdModuleService.listAssetByIds(cid, uid, listItem.stream().map(o -> o.getAssetId()).collect(Collectors.toList()));
+            for (var item : listItem) {
+
+                var cloneItem = new AssetDeprDetail();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                cloneItem.setCreateBy(uid);
+                cloneItem.setUpdateBy(uid);
+                cloneItem.setCompanyId(cid);
+                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+                cloneItem.setAssetDeprHeaderId(aah.getId());
+                cloneItem.setDeprAmount(item.getDeprAmount().multiply(BigDecimal.valueOf(-1)));
+                assetDeprDetailRepo.save(cloneItem);
+
+                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, item.getAssetId()).orElse(null);
+                if(assetAccounting != null){
+                    if(obj.getDeprType() == 1){
+                        if(item.getSequence() == 1){
+                            assetAccounting.setExpiredUl(assetAccounting.getExpiredUl() - 1);
+                            assetAccountingRepo.save(assetAccounting);
+                        }
+                    } else {
+                        assetAccounting.setExpiredUl(assetAccounting.getExpiredUl() - 1);
+                        assetAccountingRepo.save(assetAccounting);
+                    }
+                }
+            }
+        }
+
+        var assetHistory = assetDeprHistoryRepo.findByCompanyIdAndAssetDeprHeaderId(cid, obj.getId());
+        if(!assetHistory.isEmpty()){
+            for (var item : assetHistory) {
+                var cloneItem = new AssetDeprHistory();
+                MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
+                cloneItem.setCreateBy(uid);
+                cloneItem.setUpdateBy(uid);
+                cloneItem.setCompanyId(cid);
+                cloneItem.setStatus(Constants.ENTITY_ACTIVE);
+                cloneItem.setAssetDeprHeaderId(aah.getId());
+                cloneItem.setDeprAmount(item.getDeprAmount().multiply(BigDecimal.valueOf(-1)));
+                cloneItem.setAccumulatedDepr(item.getAccumulatedDepr().subtract(item.getDeprAmount()));
+                if(cloneItem.getRemainAmount() != null){
+                    cloneItem.setRemainAmount(item.getRemainAmount().add(item.getDeprAmount()));
+                }
+                assetDeprHistoryRepo.save(cloneItem);
+            }
+        }
+
+        var faTransHeader = faTransHeaderRepo.findByCompanyIdAndStatusAndIdFrom(cid, Constants.ENTITY_ACTIVE, id).orElse(null);
+        if(faTransHeader != null){
+            faTransHeaderService.cancel(cid, uid, faTransHeader.getId(),
+                    postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v() ,
+                    invoiceFormatId , true ,
+                    invoiceFormatLog.getNumberRange()
+                    , printFormatLog.getFormat());
+        }
+
+        return aah;
+    }
+
+    public void checkPrevPeriod(Long cid, String uid, AssetDeprHeaderDTO dto) {
+        List<PeriodDTO> periodDTOs = erpMdModuleService.getAllPeriodDTO(cid, uid);
+
+        // Ky hach toan ---> Sap xep su dung Comparator neu startDate == null ---> Se bi sep vao cuoi cung
+        List<PeriodDTO> findPeriodDTOs = periodDTOs
+                .stream()
+                .sorted(Comparator.nullsLast(Comparator.comparing(PeriodDTO::getStartDate)))
+                .collect(Collectors.toList());
+
+        if (ObjectUtils.isEmpty(findPeriodDTOs)) {
+            LOGGER.info("---> AssetDeprHeaderService.checkPrevPeriod() ---> findPeriodDTOs isEmpty");
+            return;
+        }
+
+        Optional<PeriodDTO> currentPeriodOpt = findPeriodDTOs
+                .stream()
+                .filter(o -> Objects.equals(o.getId(), dto.getPeriodId()))
+                .findFirst();
+
+        PeriodDTO currentPeriod = currentPeriodOpt
+                .orElseThrow(() -> new BusinessException(errorMessage("asset_depr_header.validate_input.current_period.not_found")));
+        int monthOfCurrentPeriod = DateTimeUtils.getMonthValueFromDate(currentPeriod.getStartDate());
+
+        // Lay ra du lieu ky hach toan truoc
+        PeriodDTO prevPeriod = currentPeriodOpt
+                .flatMap(findPeriodDTO -> {
+                    int index = findPeriodDTOs.indexOf(findPeriodDTO);
+                    if (index > 0) {
+                        return Optional.of(findPeriodDTOs.get(index - 1));
+                    } else {
+                        return Optional.empty();
+                    }
+                })
+                .orElseThrow(() -> new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_found")));
+
+        List<AssetDeprHeader> assetDeprHeaders = repo
+                .findAllByCompanyIdAndPeriodIdAndStatus(cid, prevPeriod.getId(), Constants.ENTITY_ACTIVE)
+                .orElse(Collections.emptyList())
+                .stream()
+                .filter(o -> (ObjectUtils.isEmpty(o.getCancelStatus()) || o.getCancelStatus() == 0)
+                        && o.getFiscalYearId().equals(dto.getFiscalYearId())
+                        && o.getDeprType().equals(dto.getDeprType())
+                )
+                .collect(Collectors.toList());
+
+        Set<Long> assetDeprHeaderIds = assetDeprHeaders.stream().map(AssetDeprHeader::getId).collect(Collectors.toSet());
+
+        List<AssetDeprDetail> assetDeprDetails = assetDeprDetailRepo
+                .findByCompanyIdAndAssetDeprHeaderIdInAndStatus(cid, new ArrayList<>(assetDeprHeaderIds), Constants.ENTITY_ACTIVE);
+
+        // Tai san hien tai
+        Set<Long> currentAssetIds = assetDeprDetails.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
+
+        // Tai san nhap vao
+        List<Long> inputAssetIds = dto.getItems()
+                .stream()
+                .map(AssetDeprDetailDTO::getAssetId)
+                .collect(Collectors.toList());
+
+        // Lay ID danh sach du lieu tai san co thoi gian Khau hao < Thoi gian cua ky hien tai
+        List<Long> checkAssetIds = assetAccountingRepo.findByAssetIdInAndStatus(inputAssetIds, Constants.ENTITY_ACTIVE)
+                .stream()
+                .filter(o -> monthOfCurrentPeriod > DateTimeUtils.getMonthValueFromDate(o.getStartDeprDate()))
+                .map(AssetAccounting::getAssetId)
+                .collect(Collectors.toList());
+
+        // Neu tai san ky hien tai truyen vao, ma chua co o ky truoc thi se bao loi
+        if (!currentAssetIds.containsAll(checkAssetIds)) {
+            throw new BusinessException(errorMessage("asset_depr_header.validate_input.prev_period.not_check"));
+        }
+    }
+
 }
