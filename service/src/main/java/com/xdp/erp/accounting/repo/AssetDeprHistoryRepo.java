@@ -13,6 +13,9 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
 
     List<AssetDeprHistory> findByCompanyIdAndAssetDeprHeaderId(Long cid, Long id);
 
+
+    List<AssetDeprHistory> findAllByCompanyIdAndStatusAndPeriodIdAndAssetId(Long cid, Integer status, Long periodId, Long assetId);
+
     @Query(value = " select adh.id               as id, " +
             "       adh.asset_id         as asset_id, " +
             "       adh.accumulated_depr as accumulated_depr, " +

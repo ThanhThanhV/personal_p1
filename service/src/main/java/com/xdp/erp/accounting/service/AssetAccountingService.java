@@ -101,12 +101,12 @@ public class AssetAccountingService {
     public List<AssetDeprDetailDTO> getAssetByStatus(Long cid, String uid, String assetStatus, Integer assetType, Long sobId, Boolean depSituation, Date toStartDeprDate , Long periodId) {
         List<Integer> _assetStatus = new ArrayList<>();
         var _assetStatusArray = assetStatus.split(",");
-        if (assetStatus != null) {
-            for (String x : _assetStatusArray) {
-                _assetStatus.add(Integer.parseInt(x));
-            }
+
+        for (String x : _assetStatusArray) {
+            _assetStatus.add(Integer.parseInt(x));
         }
-        if (_assetStatus.size() == 0) {
+
+        if (_assetStatus.isEmpty()) {
             _assetStatus.add(Constants.ASSET_STATUS.in_use.v());
             _assetStatus.add(Constants.ASSET_STATUS.not_use.v());
             _assetStatus.add(Constants.ASSET_STATUS.retired.v());
@@ -123,7 +123,7 @@ public class AssetAccountingService {
             ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
         }
 
-        if (ids.size() > 0) {
+        if (!ids.isEmpty()) {
             var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
 
             if(periodId != null){
@@ -140,7 +140,7 @@ public class AssetAccountingService {
                 }
             }
             List<AssetDeprHeader> assetDeprHeaders = new ArrayList<>();
-            if (headerIds.size() > 0) {
+            if (!headerIds.isEmpty()) {
                 assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
             }
             List<Long> periodIds = new ArrayList<>();
@@ -150,7 +150,7 @@ public class AssetAccountingService {
                 }
             }
             List<PeriodDTO> periods = new ArrayList<>();
-            if (periodIds.size() > 0) {
+            if (!periodIds.isEmpty()) {
                 periods = erpMdModuleService.listPeriodByIds(cid, uid, periodIds);
             }
 
@@ -168,7 +168,7 @@ public class AssetAccountingService {
                 }
             }
             List<UnitDTO> mapUnits = new ArrayList<>();
-            if (unitIds.size() > 0) {
+            if (!unitIds.isEmpty()) {
                 mapUnits = erpMdModuleService.listUnitByIds(cid, uid, unitIds);
             }
 
@@ -244,13 +244,13 @@ public class AssetAccountingService {
                 item.setAccumulatedDepr(total);
                 list.add(item);
             }
-            if (accountIds.size() > 0) {
+            if (!accountIds.isEmpty()) {
                 mapAccounts = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
             }
-            if (segmentValueIds.size() > 0) {
+            if (!segmentValueIds.isEmpty()) {
                 mapSegmentValues = erpMdModuleService.listSegmentValueByIds(cid, uid, segmentValueIds);
             }
-            if (mapAccounts.size() > 0) {
+            if (!mapAccounts.isEmpty()) {
                 for (AssetDeprDetailDTO item : list) {
                     var valueAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getValueAccount())).findFirst().orElse(null);
                     if (valueAccount != null) {
