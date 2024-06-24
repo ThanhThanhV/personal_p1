@@ -1061,7 +1061,7 @@ public class FaTransHeaderService {
 
                 if (!Objects.equals(faTransHeader.getCancelStatus(), CANCEL)) {
                     if (!assetAccounting.isNew()) {
-                        if(assetAccounting.getStartDeprDate() == null){
+                        if (assetAccounting.getStartDeprDate() == null) {
                             assetAccounting.setStartDeprDate(faTransHeader.getStartDeprDate());
                             assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                             assetAccountingRepo.save(assetAccounting);
@@ -1278,15 +1278,15 @@ public class FaTransHeaderService {
 
                             if (assetAccounting1 != null) {
                                 if (Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) { // check ghi giảm tài sản và thanh lý
-                                        assetAccounting1.setLiquidateReason(null);
-                                        assetAccounting1.setLiquidatedDate(null);
-                                        assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
-                                        assetAccountingRepo.save(assetAccounting1);
+                                    assetAccounting1.setLiquidateReason(null);
+                                    assetAccounting1.setLiquidatedDate(null);
+                                    assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
+                                    assetAccountingRepo.save(assetAccounting1);
                                 } else { // ghi tăng
-                                        var currentValue = assetAccounting1.getCurrentValue();
-                                        var total = currentValue.add(sum);
-                                        assetAccounting1.setCurrentValue(total);
-                                        assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
+                                    var currentValue = assetAccounting1.getCurrentValue();
+                                    var total = currentValue.add(sum);
+                                    assetAccounting1.setCurrentValue(total);
+                                    assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
 
                                     if (Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
                                         var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
@@ -1299,9 +1299,9 @@ public class FaTransHeaderService {
                                             }
                                         }
                                         if (check) {
-                                                assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
-                                                assetAccounting1.setStartDeprDate(null);
-                                                assetAccountingRepo.save(assetAccounting1);
+                                            assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
+                                            assetAccounting1.setStartDeprDate(null);
+                                            assetAccountingRepo.save(assetAccounting1);
                                         }
                                     }
                                 }
@@ -1572,7 +1572,6 @@ public class FaTransHeaderService {
                 .max(Integer::compareTo);
 
 
-
         if (allocation.equals("current")) {
             for (Map<String, Integer> map : periodNumberMapsByAssetId) {
                 if (Integer.parseInt(String.valueOf(map.get("fiscal_year"))) == fiscalYear) {
@@ -1609,13 +1608,13 @@ public class FaTransHeaderService {
         requestAsset.put("sobId", request.getSobId());
         List<Long> assetIds = new ArrayList<>();
         Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
-        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14,16), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14, 16), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         List<Long> listAssetStatus3 = new ArrayList<>();
         Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
             if (a.getAssetStatus().equals(3)) listAssetStatus3.add(a.getAssetId());
         }).collect(Collectors.toMap(AssetAccounting::getAssetId, a -> a));
-        Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o->o.getAssetId(),o->o.getDeprAmount()));
+        Map<Long, BigDecimal> mapAssetHistory = assetDeprHistoryRepo.getAssetDeprByListAssets(cid, listAssetStatus3).stream().collect(Collectors.toMap(o -> o.getAssetId(), o -> o.getDeprAmount()));
         List<Map<String, Object>> listResult = new ArrayList<>();
 //        AtomicReference<BigDecimal> totalCurrentValue = new AtomicReference<>(BigDecimal.ZERO);
 //        AtomicReference<BigDecimal> totalDeprWhenRecude = new AtomicReference<>(BigDecimal.ZERO);
@@ -1654,9 +1653,9 @@ public class FaTransHeaderService {
                     mapResult.put("printFormatNumberReduce", faReduce.get("printFormatNumber"));
                     mapResult.put("docDateReduce", faReduce.get("docDate"));
                     mapResult.put("descriptionReduce", faReduce.get("description"));
-                    if(mapAssetHistory.get(k)!= null){
-                        mapResult.put("deprWhenRecude",mapAssetHistory.get(k));
-  //                      totalDeprWhenRecude.set(totalDeprWhenRecude.get().add(mapAssetHistory.get(k)));
+                    if (mapAssetHistory.get(k) != null) {
+                        mapResult.put("deprWhenRecude", mapAssetHistory.get(k));
+                        //                      totalDeprWhenRecude.set(totalDeprWhenRecude.get().add(mapAssetHistory.get(k)));
                         mapAssetHistory.remove(k);
                     }
                     listFaReduce.remove(0);
@@ -1681,9 +1680,9 @@ public class FaTransHeaderService {
 
         listResult.sort(
                 Comparator.comparing(
-                        (Map<String, Object> map) -> (Date) map.get("startDeprDate"),
-                        Comparator.nullsLast(Comparator.naturalOrder())
-                )
+                                (Map<String, Object> map) -> (Date) map.get("startDeprDate"),
+                                Comparator.nullsLast(Comparator.naturalOrder())
+                        )
                         .thenComparing(
                                 (Map<String, Object> map) -> (Date) map.get("docDate"),
                                 Comparator.nullsLast(Comparator.naturalOrder())
@@ -1721,23 +1720,23 @@ public class FaTransHeaderService {
             BigDecimal deprWhenReduce = (BigDecimal) map.get("deprWhenRecude");
             BigDecimal depreciationLevel = (BigDecimal) map.get("depreciationLevel");
 
-                if (currentValue != null) {
-                    totalCurrentValue = totalCurrentValue.add(currentValue);
-                }
-                if (deprWhenReduce != null) {
-                    totalDeprWhenReduce = totalDeprWhenReduce.add(deprWhenReduce);
-                }
-                if (depreciationLevel != null) {
-                    totalDepreciationLevel = totalDepreciationLevel.add(depreciationLevel);
-                }
+            if (currentValue != null) {
+                totalCurrentValue = totalCurrentValue.add(currentValue);
             }
+            if (deprWhenReduce != null) {
+                totalDeprWhenReduce = totalDeprWhenReduce.add(deprWhenReduce);
+            }
+            if (depreciationLevel != null) {
+                totalDepreciationLevel = totalDepreciationLevel.add(depreciationLevel);
+            }
+        }
 
 
-        Map<String,Object> mapTotal = new LinkedHashMap<>();
+        Map<String, Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
-        mapTotal.put("currentValue",totalCurrentValue);
-        mapTotal.put("deprWhenRecude",totalDeprWhenReduce);
-        mapTotal.put("depreciationLevel",totalDepreciationLevel);
+        mapTotal.put("currentValue", totalCurrentValue);
+        mapTotal.put("deprWhenRecude", totalDeprWhenReduce);
+        mapTotal.put("depreciationLevel", totalDepreciationLevel);
 
         listResult.add(mapTotal);
 
@@ -1865,7 +1864,7 @@ public class FaTransHeaderService {
                     if (Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
                         throw new BusinessException(errorMessage("Đã có bản ghi của assetId đang chờ duyệt hoặc nháp"));
                     }
-                    if(Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())){ // check tài sản đã ghi giảm/thanh lý
+                    if (Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) { // check tài sản đã ghi giảm/thanh lý
                         if (Objects.equals(fa.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())
                                 && Objects.equals(fa.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())
                                 && fa.getCancelStatus() == 0) {
@@ -1889,10 +1888,14 @@ public class FaTransHeaderService {
             }
 
 //            if (obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
+            if(!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v()){
                 var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new EntityNotFoundException(AssetAccounting.class, obj.getAssetId()));
                 if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
                     throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
                 }
+            }
+
+
 //            }
         }
 
