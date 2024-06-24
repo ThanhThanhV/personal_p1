@@ -38,6 +38,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -1849,7 +1850,11 @@ public class GlTransHeaderService {
 
 
 
-    public Object ExportGL(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file, String type) throws Exception {
+    public Object ExportGL(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
+        GLGeneralLedgerReq req = MapperUtils.map(payLoad.get("req"),GLGeneralLedgerReq.class);
+        MultipartFile file = (MultipartFile) payLoad.get("file");
+        String type = (String) payLoad.get("type");
+
         var  result = GLGeneralLedger(cid, uid, req);
 
         for (Map<String, Object> map : result) {
@@ -1881,7 +1886,7 @@ public class GlTransHeaderService {
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
 
-        return   BalanceSheetReportExport(cid,uid,file,listDataFieldsTemplate,result,type);
+        return   BalanceSheetReportExport(cid,uid, file,listDataFieldsTemplate,result,type);
     }
 
 
