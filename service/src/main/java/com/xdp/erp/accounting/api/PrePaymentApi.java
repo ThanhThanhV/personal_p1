@@ -1,9 +1,11 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
+import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -223,8 +225,11 @@ public class PrePaymentApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             ,@RequestParam(value = "file", required = false) MultipartFile file
-            , @RequestBody PrepaidExpenseAllocationReportRequest request){
+            , @RequestParam(value = "acttachment") String acttachment
+){
         try {
+            PrepaidExpenseAllocationReportRequest request = MapUtils.convertMapToClass(acttachment, PrepaidExpenseAllocationReportRequest.class);
+
             return (ResponseEntity) service.exportPrepaidExpenseAllocationReport(cid, uid, request,file);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
