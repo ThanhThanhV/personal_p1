@@ -74,4 +74,6 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             @Param("cid") Long cid,
             @Param("transHeaderId") Long transHeaderId
     );
+
+    void getAllByIds(Long cid, List<Long> ids);
 }

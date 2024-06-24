@@ -793,11 +793,14 @@ public class PrePaymentService {
         return months;
     }
 
-    public Object exportPrepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request, MultipartFile file) throws Exception {
+    public Object exportPrepaidExpenseAllocationReport(Long cid, String uid, Map<String,Object> payLoad) throws Exception {
+        PrepaidExpenseAllocationReportRequest request = MapperUtils.map(payLoad.get("req"),PrepaidExpenseAllocationReportRequest.class);
+        MultipartFile file = (MultipartFile) payLoad.get("file");
+        String type = (String) payLoad.get("type");
+
         var result = prepaidExpenseAllocationReport(cid, uid, request);
         List<String> Listmonth = new ArrayList<>();
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-        String type = request.getType();
 
         List<Map<String, Object>> separatedList = new ArrayList<>();
        for (Map<String,Object> objectMap :result){

@@ -49,7 +49,7 @@ public class AccountBalanceApi {
         }
     }
 
-    @GetMapping("export")
+    @PostMapping("export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Respon data AccountBalance"
             , description = "Respon data AccountBalance"
@@ -60,14 +60,10 @@ public class AccountBalanceApi {
     protected ResponseEntity ExportAccountBalance(
              @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "from Date") @RequestParam Date fromDate
-            , @Parameter(description = "to Date") @RequestParam Date toDate
-            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
-            , @RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
+             ,@RequestBody Map<String,Object> payLoad
     ) {
         try {
-            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDate,toDate, sobId,file,type);
+            return (ResponseEntity) service.ExportAccountBalance(cid, uid, payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

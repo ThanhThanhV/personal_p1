@@ -248,7 +248,7 @@ public class CarryForwardApi {
         }
     }
 
-    @GetMapping("list/export")
+    @PostMapping("list/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
             , description = "export data "
@@ -259,12 +259,10 @@ public class CarryForwardApi {
     protected ResponseEntity ExportListCarryForward(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "acttachment") String acttachment
-            , @RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
+            , @RequestBody Map<String,Object> payLoad
     ) {
         try {
-            return (ResponseEntity) service.ExportListCarryForward(cid, uid, acttachment,file,type);
+            return (ResponseEntity) service.ExportListCarryForward(cid, uid,payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

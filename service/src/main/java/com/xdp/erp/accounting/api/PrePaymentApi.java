@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
+import java.util.Map;
 
 @RestController
 @RequestMapping("prepayment")
@@ -219,18 +220,16 @@ public class PrePaymentApi {
         }
     }
 
-    @GetMapping("/prepaid-allocation-report/export")
+    @PostMapping("/prepaid-allocation-report/export")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity exportPrepaidExpenseAllocationReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            ,@RequestParam(value = "file", required = false) MultipartFile file
-            , @RequestParam(value = "acttachment") String acttachment
+            ,@RequestBody Map<String,Object> payLoad
 ){
         try {
-            PrepaidExpenseAllocationReportRequest request = MapUtils.convertMapToClass(acttachment, PrepaidExpenseAllocationReportRequest.class);
 
-            return (ResponseEntity) service.exportPrepaidExpenseAllocationReport(cid, uid, request,file);
+            return (ResponseEntity) service.exportPrepaidExpenseAllocationReport(cid, uid,payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

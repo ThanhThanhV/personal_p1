@@ -268,7 +268,7 @@ public class ReportApi {
     }
 
 
-    @GetMapping ("/trial-balance/export")
+    @PostMapping ("/trial-balance/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View trial balance "
             , description = "View report trial-balance "
@@ -278,23 +278,17 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportTrialBalance(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                              @Parameter(description = "Id of User") @RequestHeader String uid,
-                                             @RequestParam Long fiscalYearId,
-                                             @RequestParam(value = "fromPeriod") Long fromPeriod,
-                                             @RequestParam(value = "toPeriod") Long toPeriod,
-                                             @RequestParam(value = "sobId") Long sobId,
-                                             @RequestParam(value = "reportId",defaultValue = "0") Long reportId,
-                                             @RequestParam(value = "file", required = false) MultipartFile file,
-                                             @RequestParam(value = "type") String type
+                                             @RequestBody Map<String,Object> payLoad
     ) {
         try {
 
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId,file,type);
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid,payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @GetMapping("/balance-sheet/export")
+    @PostMapping("/balance-sheet/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View balance sheet"
             , description = "View report balance sheet"
@@ -302,25 +296,22 @@ public class ReportApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity exportBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                   @RequestParam Long fiscalYearId,
-                                                   @RequestParam(value = "fromPeriod") Long fromPeriod,
-                                                   @RequestParam(value = "toPeriod") Long toPeriod,
-                                                   @RequestParam(value = "reportId") Long reportId,
-                                                   @RequestParam(value = "file", required = false) MultipartFile file,
-                                                   @RequestParam(value = "type") String type
-
+    protected ResponseEntity exportBalanceSheetReport(
+            @Parameter(description = "Id of Company")
+            @RequestHeader Long cid,
+            @Parameter(description = "Id of User")
+            @RequestHeader String uid,
+            @RequestBody Map<String,Object> payLoad
     ) {
         try {
-            return  (ResponseEntity) balanceSheetService.exportBalanceSheetReport(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId,file,type);
+            return  (ResponseEntity) balanceSheetService.exportBalanceSheetReport(cid, uid,payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
 
-    @GetMapping("/statement-income/export")
+    @PostMapping("/statement-income/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export statement income "
             , description = "export report View statement income "
@@ -330,26 +321,16 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                       @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                      @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                                      @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                                      @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                      @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                      @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                      @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
-                                                      @RequestParam(value = "reportId") Long reportId,
-                                                      @RequestParam(value = "file", required = false) MultipartFile file,
-                                                      @RequestParam(value = "type") String type
+                                                      @RequestBody Map<String,Object> payLoad
     ) {
         try {
-            return (ResponseEntity) statementIncomeService.exportStatementIncomeReport(cid, uid, reportId,
-                    thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,file,type);
+            return (ResponseEntity) statementIncomeService.exportStatementIncomeReport(cid, uid, payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @GetMapping("/report-cash-flow-indirect/export")
+    @PostMapping("/report-cash-flow-indirect/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report cash flow indirect"
             , description = "View report cash flow indirect"
@@ -359,26 +340,17 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                  @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                 @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                                 @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                                 @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                 @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                 @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                 @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
-                                                 @RequestParam(value = "reportId") Long reportId,
-                                                 @RequestParam(value = "file", required = false) MultipartFile file,
-                                                 @RequestParam(value = "type") String type
+                                                    @RequestBody Map<String,Object> payLoad
+
     ) {
         try {
-            return (ResponseEntity) reportCashFlowService.exportCashFlow(cid, uid, reportId,
-                    thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,file,type);
+            return (ResponseEntity) reportCashFlowService.exportCashFlow(cid, uid, payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @GetMapping("/report-cash-flow-direct/export")
+    @PostMapping("/report-cash-flow-direct/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report cash flow direct"
             , description = "View report cash flow direct"
@@ -388,20 +360,11 @@ public class ReportApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportCashFlowDirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                    @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                                    @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                                    @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                    @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                    @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                    @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
-                                                    @RequestParam(value = "reportId") Long reportId,
-                                                    @RequestParam(value = "file", required = false) MultipartFile file,
-                                                    @RequestParam(value = "type") String type
+                                                  @RequestBody Map<String,Object> payLoad
+
     ) {
         try {
-            return (ResponseEntity) reportCashFlowService.exportCashFlow(cid, uid, reportId,
-                    thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,file,type);
+            return (ResponseEntity) reportCashFlowService.exportCashFlow(cid, uid, payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

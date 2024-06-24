@@ -852,13 +852,10 @@ public class ExRateEvaluateService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    public Object ExportListERE(Long cid, String uid, String acttachment, MultipartFile file, String type) throws Exception {
-        acttachment = acttachment.replaceAll("[\\[\\]\\s]", "");
-        String[] parts = acttachment.split(",");
-
-        List<Long> ids = Arrays.stream(parts)
-                .map(Long::parseLong)
-                .collect(Collectors.toList());
+    public Object ExportListERE(Long cid, String uid  ,Map<String,Object> payLoad) throws Exception {
+        String type = (String) payLoad.get("type") ;
+        MultipartFile file = (MultipartFile) payLoad.get("file");
+        List<Long> ids = (List<Long>) payLoad.get("ids");
 
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("id-not-found");
