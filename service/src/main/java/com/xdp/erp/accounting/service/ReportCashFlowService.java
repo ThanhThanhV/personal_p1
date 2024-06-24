@@ -16,7 +16,6 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -406,16 +405,7 @@ public class ReportCashFlowService {
     }
 
 
-    public Object exportCashFlow(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        String type = (String) payLoad.get("type");
-        Long thisFiscalYearId = (Long) payLoad.get("thisFiscalYearId") ;
-        Long fromPeriodThisYear = (Long) payLoad.get("fromPeriodThisYear") ;
-        Long toPeriodThisYear = (Long) payLoad.get("toPeriodThisYear") ;
-        Long fromPeriodPrevYear = (Long) payLoad.get("fromPeriodPrevYear") ;
-        Long toPeriodPrevYear = (Long) payLoad.get("toPeriodPrevYear") ;
-        Long prevFiscalYearId = (Long) payLoad.get("prevFiscalYearId") ;
-        Long reportId = MapUtils.getLong(payLoad,"reportId", Long.valueOf(0));
+    public Object exportCashFlow(Long cid, String uid, Long reportId, Long thisFiscalYearId, Long fromPeriodThisYear, Long toPeriodThisYear, Long prevFiscalYearId, Long fromPeriodPrevYear, Long toPeriodPrevYear, MultipartFile file, String type) throws Exception {
         var result = reportCashFlowService(cid,uid,reportId,thisFiscalYearId,fromPeriodThisYear,toPeriodThisYear,prevFiscalYearId,fromPeriodPrevYear,toPeriodPrevYear);
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();

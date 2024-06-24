@@ -13,7 +13,6 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -310,14 +309,7 @@ public class BalanceSheetReportService {
     }
 
 
-    public Object exportBalanceSheetReport(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        String type = (String) payLoad.get("type");
-        Long fiscalYearId = (Long) payLoad.get("fiscalYearId") ;
-        Long fromPeriod = (Long) payLoad.get("fromPeriod") ;
-        Long toPeriod = (Long) payLoad.get("toPeriod") ;
-        Long reportId = MapUtils.getLong(payLoad,"reportId", Long.valueOf(0));
-
+    public Object exportBalanceSheetReport(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long reportId, MultipartFile file, String type) throws Exception {
      var  result = reportBalanceSheet(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId);
         List<Map<String, Object>> resultList = (List<Map<String, Object>>) result.get("list");
 

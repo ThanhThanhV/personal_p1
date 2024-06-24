@@ -634,13 +634,15 @@ public class CarryForwardService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    public Object ExportListCarryForward(Long cid, String uid, Map<String,Object>payLoad) throws Exception {
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        String type = (String) payLoad.get("type");
-        List<Long> ids = (List<Long>)payLoad.get("ids");
+    public Object ExportListCarryForward(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
+        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
+            String[] parts = attachment.split(",");
 
+            List<Long> ids = Arrays.stream(parts)
+                    .map(Long::parseLong)
+                    .collect(Collectors.toList());
 
-        if (ids == null || ids.isEmpty()) {
+            if (ids == null || ids.isEmpty()) {
                 throw new BusinessException("id-not-found");
             }
 

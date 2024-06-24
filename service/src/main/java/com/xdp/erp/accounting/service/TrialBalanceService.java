@@ -389,15 +389,7 @@ public class TrialBalanceService {
         }
     }
 
-    public Object ExportTrialBalance(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        String type = (String) payLoad.get("type");
-        Long fiscalYearId = (Long) payLoad.get("fiscalYearId") ;
-        Long fromPeriod = (Long) payLoad.get("fromPeriod") ;
-        Long toPeriod = (Long) payLoad.get("toPeriod") ;
-        Long sobId = (Long) payLoad.get("sobId") ;
-        Long reportId = MapUtils.getLong(payLoad,"reportId", Long.valueOf(0));
-
+    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, MultipartFile file,String type) throws Exception {
         var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId);
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.getAccountTrialBalanceDTO().stream()

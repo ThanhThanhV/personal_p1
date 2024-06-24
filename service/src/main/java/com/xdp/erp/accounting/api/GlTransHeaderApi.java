@@ -558,27 +558,6 @@ public class GlTransHeaderApi {
     }
 
 
-//    @PostMapping("gl-general-ledger/export")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "export data "
-//            , description = "export data "
-//            , tags = { "GL" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity ExportGL(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//             ,@RequestBody Map<String,Object> payLoad
-//    ) {
-//        try {
-//            return (ResponseEntity) service.ExportGL(cid, uid, payLoad);
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
-
-
     @PostMapping("gl-general-ledger/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
@@ -590,12 +569,12 @@ public class GlTransHeaderApi {
     protected ResponseEntity ExportGL(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "acttachment") String acttachment
+            , @RequestParam(value = "attachment") String attachment
             , @RequestParam(value = "file", required = false) MultipartFile file
             ,@RequestParam(value = "type") String type
     ) {
         try {
-            GLGeneralLedgerReq req = MapUtils.convertMapToClass(acttachment, GLGeneralLedgerReq.class);
+            GLGeneralLedgerReq req = MapUtils.convertMapToClass(attachment, GLGeneralLedgerReq.class);
 
             return (ResponseEntity) service.ExportGL(cid, uid, req,file,type);
         } catch (Exception ex) {
@@ -604,7 +583,7 @@ public class GlTransHeaderApi {
     }
 
 
-    @GetMapping("/credit-debit/export/{id}")
+    @PostMapping("/credit-debit/export/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export"
             , description = "export"
@@ -626,7 +605,7 @@ public class GlTransHeaderApi {
         }
     }
 
-    @GetMapping("/trans-print/export/{id}")
+    @PostMapping("/trans-print/export/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Print for Gl Trans Ap"
             , description = "Print for Gl Trans Ap"
@@ -657,12 +636,14 @@ public class GlTransHeaderApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportListGL(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
+              @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String,Object> payload
+            , @RequestParam(value = "attachment") String attachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.ExportListGL(cid, uid,payload);
+            return (ResponseEntity) service.ExportListGL(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

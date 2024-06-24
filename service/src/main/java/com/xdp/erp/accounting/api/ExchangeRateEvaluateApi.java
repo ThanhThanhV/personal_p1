@@ -236,10 +236,12 @@ public class ExchangeRateEvaluateApi {
     protected ResponseEntity ExportListERE(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String,Object> payLoad
-            ) {
+            , @RequestParam(value = "attachment") String attachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
         try {
-            return (ResponseEntity) service.ExportListERE(cid, uid,payLoad);
+            return (ResponseEntity) service.ExportListERE(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
