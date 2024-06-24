@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHeader, Long> {
@@ -75,5 +76,27 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             @Param("transHeaderId") Long transHeaderId
     );
 
-    void getAllByIds(Long cid, List<Long> ids);
+
+    @Query(value = "select " +
+            "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
+            "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.description," +
+            "th.currencyId, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, th.createDate) " +
+            "from GlTransHeader th " +
+            "where th.companyId = :cid and th.status = 1 " +
+            "and   th.id in :ids")
+    List<DocumentOffsettingDTO> findAllByIdsAndCompanyId(
+            @Param("ids") List<Long> ids,
+            @Param("cid") Long cid);
+
+    @Query(value = "select  * from erp_md_service.period p where p.company_id =:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllPeriodByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "select  * from erp_md_service.fiscal_year p where p.company_id =:cid ",nativeQuery = true)
+    List<Map<String,Object>>  findAllFiscalYearByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "select  * from erp_md_service.document_type p where p.company_id =:cid ",nativeQuery = true)
+    List<Map<String,Object>>  findAllDocumentTypeByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
 }
