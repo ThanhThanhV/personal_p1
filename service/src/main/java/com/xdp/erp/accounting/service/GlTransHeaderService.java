@@ -1850,12 +1850,18 @@ public class GlTransHeaderService {
 
 
 
-    public Object ExportGL(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
-        GLGeneralLedgerReq req = MapperUtils.map(payLoad.get("req"),GLGeneralLedgerReq.class);
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        String type = (String) payLoad.get("type");
+    public Object ExportGL(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file, String type) throws Exception {
 
-        var  result = GLGeneralLedger(cid, uid, req);
+ //       public Object ExportGL(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
+//        GLGeneralLedgerReq req = MapperUtils.map(payLoad.get("req"),GLGeneralLedgerReq.class);
+//        MultipartFile file = (MultipartFile) payLoad.get("file");
+//        String type = (String) payLoad.get("type");
+
+
+
+
+
+            var  result = GLGeneralLedger(cid, uid, req);
 
         for (Map<String, Object> map : result) {
             if (map.containsKey("amountOwed")) {
