@@ -127,5 +127,23 @@ public class OffsettingAccountApi {
         }
     }
 
+    @PostMapping("/view-document-offsetting/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View Document Offsetting"
+            , description = "View Document Offsetting"
+            , tags = { "View Document Offsetting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportDocumentOffsetting(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                      @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                      @RequestBody Map<String,Object> payLoad
+    ) {
+        try {
+            return (ResponseEntity)service.exportDocumentOffsetting(cid, uid,payLoad);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 }
