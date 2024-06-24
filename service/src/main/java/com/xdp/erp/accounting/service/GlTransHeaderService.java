@@ -1841,17 +1841,7 @@ public class GlTransHeaderService {
 
 
     public Object ExportGL(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file, String type) throws Exception {
-
- //       public Object ExportGL(Long cid, String uid,Map<String,Object> payLoad) throws Exception {
-//        GLGeneralLedgerReq req = MapperUtils.map(payLoad.get("req"),GLGeneralLedgerReq.class);
-//        MultipartFile file = (MultipartFile) payLoad.get("file");
-//        String type = (String) payLoad.get("type");
-
-
-
-
-
-            var  result = GLGeneralLedger(cid, uid, req);
+        var  result = GLGeneralLedger(cid, uid, req);
 
         for (Map<String, Object> map : result) {
             if (map.containsKey("amountOwed")) {
@@ -2317,11 +2307,13 @@ public class GlTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    public Object ExportListGL(Long cid, String uid,Map<String,Object>payLoad) throws Exception {
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        String type = (String) payLoad.get("type");
-        List<Long> ids = (List<Long>)payLoad.get("ids");
+    public Object ExportListGL(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
+        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
+        String[] parts = attachment.split(",");
 
+        List<Long> ids = Arrays.stream(parts)
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
 
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("id-not-found");

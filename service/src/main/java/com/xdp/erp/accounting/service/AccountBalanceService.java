@@ -57,6 +57,14 @@ import java.io.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+
+import java.io.*;
+import java.util.*;
+import java.util.stream.Collectors;
+
 
 @Service
 @Transactional
@@ -313,13 +321,7 @@ public class AccountBalanceService {
 
     private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-    public Object ExportAccountBalance(Long cid, String uid, Map<String,Object> payLoad) throws Exception {
-        Date fromDate = dateFormat.parse((String) payLoad.get("fromDate"));
-        Date toDate = dateFormat.parse((String) payLoad.get("toDate"));
-        Long sobId = (Long) payLoad.get("sobId") ;
-        String type = (String) payLoad.get("type") ;
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-
+    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
         var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();

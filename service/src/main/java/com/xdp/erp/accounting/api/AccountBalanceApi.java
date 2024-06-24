@@ -57,12 +57,16 @@ public class AccountBalanceApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportAccountBalance(
-             @Parameter(description = "Id of Company") @RequestHeader Long cid
+              @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-             ,@RequestBody Map<String,Object> payLoad
+            , @Parameter(description = "from Date") @RequestParam Date fromDate
+            , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.ExportAccountBalance(cid, uid, payLoad);
+            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDate,toDate, sobId,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

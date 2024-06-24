@@ -155,12 +155,8 @@ public class GlTransDetailsService {
 
 
 
-    public Object exportListByGlTransHeaderId(Long cid, String uid, Map<String,Object> payLoad) throws Exception {
-        String type = (String) payLoad.get("type") ;
-        MultipartFile file = (MultipartFile) payLoad.get("file");
-        Long id = (Long) payLoad.get("id");
-
-        var result = listByGlTransHeaderId(cid,id);
+    public Object exportListByGlTransHeaderId(Long cid, String uid, Long glTransHeaderId, MultipartFile file, String type) throws Exception {
+        var result = listByGlTransHeaderId(cid,glTransHeaderId);
         List<Map<String,Object>> resultMapList = new ArrayList<>() ;
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         var listAccount = repo.findAllAccountByCompanyId(cid);

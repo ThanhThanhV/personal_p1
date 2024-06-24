@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.validation.Payload;
-import java.util.Map;
 
 @RestController
 @RequestMapping("gl-trans-details")
@@ -141,7 +140,7 @@ public class GlTransDetailsApi {
         }
     }
 
-    @PostMapping("/export")
+    @PostMapping("/export/{glTransHeaderId}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View List Gl Trans Detail by Id "
             , description = "View list Gl Trans Detail, path param is Gl Trans Detail"
@@ -152,11 +151,12 @@ public class GlTransDetailsApi {
     protected ResponseEntity exportListByGlTransHeaderId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String,Object> payLoad
-
+            , @Parameter(description = "Path Variable") @PathVariable(value = "glTransHeaderId") Long glTransHeaderId
+            , @RequestParam(value = "file", required = false) MultipartFile file,
+              @RequestParam(value = "type") String type
             ){
         try {
-            return (ResponseEntity)service.exportListByGlTransHeaderId(cid,uid,payLoad);
+            return (ResponseEntity)service.exportListByGlTransHeaderId(cid,uid,glTransHeaderId,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

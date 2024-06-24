@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.Map;
@@ -89,5 +92,28 @@ public class AccountCustomerHistoryApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+
+//    @PostMapping("list-trial-balance/export")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "export data "
+//            , description = "export data "
+//            , tags = { "GL" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity exportTrialBalance(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @RequestBody Map<String,Object> payLoad
+//    ) {
+//        try {
+//
+//            return (ResponseEntity) service.exportTrialBalance(cid, uid, payLoad);
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+
 
 }
