@@ -556,6 +556,27 @@ public class GlTransHeaderApi {
     }
 
 
+//    @PostMapping("gl-general-ledger/export")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "export data "
+//            , description = "export data "
+//            , tags = { "GL" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity ExportGL(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//             ,@RequestBody Map<String,Object> payLoad
+//    ) {
+//        try {
+//            return (ResponseEntity) service.ExportGL(cid, uid, payLoad);
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+
+
     @PostMapping("gl-general-ledger/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
@@ -567,14 +588,19 @@ public class GlTransHeaderApi {
     protected ResponseEntity ExportGL(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-             ,@RequestBody Map<String,Object> payLoad
+            , @RequestParam(value = "acttachment") String acttachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.ExportGL(cid, uid, payLoad);
+            GLGeneralLedgerReq req = MapUtils.convertMapToClass(acttachment, GLGeneralLedgerReq.class);
+
+            return (ResponseEntity) service.ExportGL(cid, uid, req,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
+
 
     @GetMapping("/credit-debit/export/{id}")
     @ActionMapping(action = Permission.VIEW)
