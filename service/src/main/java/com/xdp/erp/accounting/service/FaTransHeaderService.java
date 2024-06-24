@@ -1134,7 +1134,7 @@ public class FaTransHeaderService {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                 }
 
-                if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) {
+                if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v()) || Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v())) {
                     assetAccounting.setAssetStatus(Constants.ASSET_STATUS.retired.v());
                     assetAccounting.setLiquidatedDate(faTransHeader.getDocDate());
                 }
@@ -1268,38 +1268,45 @@ public class FaTransHeaderService {
                         }
                     }
                 }
-                if (coe.size() > 0) {
+                if (!coe.isEmpty()) {
                     coElementRepo.saveAll(coe);
                 }
                 if (faTransHeader.getCancelStatus() != null && faTransHeader.getCancelStatus().equals(CANCEL)) {
                     if (faTransHeaderFrom != null) {
                         if (faTransHeaderFrom.getAssetId() != null) {
                             var assetAccounting1 = assetAccountingRepo.findByCompanyIdAndAssetId(cid, faTransHeaderFrom.getAssetId()).orElse(null);
+
                             if (assetAccounting1 != null) {
-                                var currentValue = assetAccounting1.getCurrentValue();
-                                var total = currentValue.add(sum);
-                                assetAccounting1.setCurrentValue(total);
-                                assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
-                            }
-
-                            if(Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())){
-                                var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
-                                var check = true;
-                                for (var fa : listFaByAssetId) {
-
-                                    if (!Objects.equals(fa.getCancelStatus(), CANCELED) && !Objects.equals(fa.getCancelStatus(), CANCEL)) {
-                                        check = false;
-                                        break;
-                                    }
-                                }
-                                if (check) {
-                                    if (assetAccounting1 != null) {
-                                        assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
-                                        assetAccounting1.setStartDeprDate(null);
+                                if (Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) { // check ghi giảm tài sản và thanh lý
+                                        assetAccounting1.setLiquidateReason(null);
+                                        assetAccounting1.setLiquidatedDate(null);
+                                        assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                                         assetAccountingRepo.save(assetAccounting1);
+                                } else { // ghi tăng
+                                        var currentValue = assetAccounting1.getCurrentValue();
+                                        var total = currentValue.add(sum);
+                                        assetAccounting1.setCurrentValue(total);
+                                        assetAccounting1 = assetAccountingRepo.save(assetAccounting1);
+
+                                    if (Objects.equals(faTransHeaderFrom.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
+                                        var listFaByAssetId = repo.findByCompanyIdAndAssetIdAndStatus(cid, faTransHeaderFrom.getAssetId(), Constants.ENTITY_ACTIVE);
+                                        var check = true;
+                                        for (var fa : listFaByAssetId) {
+
+                                            if (!Objects.equals(fa.getCancelStatus(), CANCELED) && !Objects.equals(fa.getCancelStatus(), CANCEL)) {
+                                                check = false;
+                                                break;
+                                            }
+                                        }
+                                        if (check) {
+                                                assetAccounting1.setAssetStatus(Constants.ASSET_STATUS.not_use.v());
+                                                assetAccounting1.setStartDeprDate(null);
+                                                assetAccountingRepo.save(assetAccounting1);
+                                        }
                                     }
                                 }
                             }
+
                         }
                     }
                 }
