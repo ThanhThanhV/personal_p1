@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -224,7 +225,7 @@ public class ExchangeRateEvaluateApi {
         }
     }
 
-    @GetMapping("list/export")
+    @PostMapping("list/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
             , description = "export data "
@@ -235,12 +236,10 @@ public class ExchangeRateEvaluateApi {
     protected ResponseEntity ExportListERE(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "acttachment") String acttachment
-            , @RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
-    ) {
+            , @RequestBody Map<String,Object> payLoad
+            ) {
         try {
-            return (ResponseEntity) service.ExportListERE(cid, uid, acttachment,file,type);
+            return (ResponseEntity) service.ExportListERE(cid, uid,payLoad);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
