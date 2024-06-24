@@ -249,9 +249,6 @@ public class ClearingHeaderService {
         }
 
         coElements =coElementRepo.saveAll(coElements);
-        if(coElements.size()>0){
-            System.out.println(coElements);
-        }
 
         result.setItems(MapperUtils.map(clearingDetails,ClearingDetailsDTO.class));
 
