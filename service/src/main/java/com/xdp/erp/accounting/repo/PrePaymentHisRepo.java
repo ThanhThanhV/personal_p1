@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Map;
 
 public interface PrePaymentHisRepo extends JpaRepository<PrePaymentHis, Long> {
 
@@ -39,4 +40,7 @@ public interface PrePaymentHisRepo extends JpaRepository<PrePaymentHis, Long> {
             @Param("prepaymentId") Long prepaymentId,
             @Param("periodId") List<Long> periodId
     );
+
+    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
 }

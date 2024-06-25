@@ -1872,11 +1872,11 @@ public class GlTransHeaderService {
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
 
-        return   BalanceSheetReportExport(cid,uid, file,listDataFieldsTemplate,result,type);
+        return   GLExport(cid,uid, file,listDataFieldsTemplate,result,type);
     }
 
 
-    public ResponseEntity BalanceSheetReportExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
+    public ResponseEntity GLExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
