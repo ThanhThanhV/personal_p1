@@ -237,4 +237,20 @@ public class PrePaymentApi {
         }
     }
 
+    @PostMapping("/list/export")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity exportListPrepaymen(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+            , @RequestParam(value = "attachment") String attachment
+    ){
+        try {
+            return (ResponseEntity) service.exportListPrepaymen(cid, uid, attachment,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
