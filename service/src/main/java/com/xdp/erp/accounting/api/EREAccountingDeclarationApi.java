@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -141,5 +142,28 @@ public class EREAccountingDeclarationApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("list/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export data "
+            , description = "export data "
+            , tags = { "GL" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity ListExport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "attachment") String attachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.ListExport(cid, uid, attachment,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 }
