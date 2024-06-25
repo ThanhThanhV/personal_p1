@@ -232,7 +232,7 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public String cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
+    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
 
         var cloneGlTransHeader = new GlTransHeader();
@@ -289,7 +289,7 @@ public class GlTransHeaderService {
                 moneyIsland(cid, uid, glth, cloneItem);
             }
         }
-        return "cancel-success";
+        return glth;
     }
 
     private void moneyIsland(Long cid, String uid, GlTransHeader glth, GlTransDetails cloneItem) {
