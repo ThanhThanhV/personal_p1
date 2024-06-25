@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.EREAccountingDeclaration;
+import com.xdp.erp.accounting.model.PrePayment;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -80,4 +81,30 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             @Param("cid") Long cid,
             @Param("coaId") Long coaId,
             @Param("status") Integer status);
+
+    @Query(value = "select t1.id as id" +
+            ",t1.accDeclarationCode as accDeclarationCode" +
+            ",t1.accDeclarationName as accDeclarationName" +
+            ",t1.coaId as coaId" +
+            ",t1.postingAccountId as postingAccountId" +
+            ",t1.reEvaluateAccountId as reEvaluateAccountId" +
+            ",t1.exchangeRateTypeId as exchangeRateTypeId" +
+            ",t1.description as description" +
+            ",t1.status as status" +
+            ",t1.createDate as createDate" +
+            ",t1.createBy as createBy" +
+            ",t1.updateBy as updateBy" +
+            ",t1.modifiedDate as modifiedDate" +
+            " from EREAccountingDeclaration t1 " +
+            "WHERE t1.companyId = :cid AND t1.id IN :ids" )
+
+    List<Map<String,Object>> findAllByCompanyIdAndIds(
+            @Param("cid") Long cid,
+            @Param("ids") List<Long> ids);
+
+    @Query(value = "select  * from erp_md_service.account_chart tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllCOAByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 }

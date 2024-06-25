@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
@@ -63,5 +64,8 @@ public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
             @Param("companyId") Long companyId,
             @Param("accountingDeclarationId") Long accountingDeclarationId
     );
+
+    @Query(value = "select a.accountingDeclarationId as accountingDeclarationId ,a.accountId as accountId from EREAccount a where a.companyId=:cid")
+    List<Map<String,Object>> findAllByCompanyId(@Param("cid") Long cid);
 }
 
