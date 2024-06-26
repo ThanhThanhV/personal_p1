@@ -215,7 +215,7 @@ public class GlTransHeaderService {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
 
         var cloneGlTransHeader = new GlTransHeader();
-        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber");
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber" , "editFromId" , "documentNumberRoot");
 
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
@@ -226,6 +226,7 @@ public class GlTransHeaderService {
         cloneGlTransHeader.setPostingType(postingType);
         cloneGlTransHeader.setCancelFromId(obj.getId());
         cloneGlTransHeader.setTransactionStage(stageId);
+
 
         var glth = repo.save(cloneGlTransHeader);
 
