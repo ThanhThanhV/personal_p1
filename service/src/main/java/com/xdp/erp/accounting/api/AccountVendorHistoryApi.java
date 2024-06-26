@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
+import com.xdp.erp.accounting.request.ReportRequest;
 import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
@@ -13,16 +14,21 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
+
 @RestController
 @RequestMapping("account-vendor-history")
 @RequiredArgsConstructor
-@Tag(name = "AccountVendortHistory", description = "AccountVendortHistory API ")
+@Tag(name = "AccountVendorHistoryAPI", description = "Account Vendor History API")
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class AccountVendorHistoryApi {
 
     private final AccountVendorHistoryService service;
@@ -33,7 +39,7 @@ public class AccountVendorHistoryApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by Trial Balance Report"
             , description = "List by Trial Balance Report"
-            , tags = { "AccountVendortHistory"  }
+            , tags = {"AccountVendortHistory"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -45,7 +51,7 @@ public class AccountVendorHistoryApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, vendorIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
@@ -57,7 +63,7 @@ public class AccountVendorHistoryApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Re Update Account Vendor History"
             , description = "Re Update Account Vendor History"
-            , tags = { "AccountVendorHistory" }
+            , tags = {"AccountVendorHistory"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -72,4 +78,30 @@ public class AccountVendorHistoryApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("list-trial-balance/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Trial Balance Report - Export Data",
+            description = "ERP_AP - List By Trial Balance Report - Export Data",
+            tags = {"AccountVendorHistoryAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestParam(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Payload Request") @RequestBody ReportRequest reportRequest) {
+        try {
+            return service.exportDataTrialBalance(cid, uid, file, reportRequest);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

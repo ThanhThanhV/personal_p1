@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
@@ -7,10 +9,19 @@ import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.AccountVendorHistory;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.ReportRequest;
 import com.xdp.erp.accounting.request.TrialBalanceReportRequest;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
@@ -18,9 +29,21 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.log4j.Log4j2;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
@@ -30,6 +53,8 @@ import java.util.stream.Collectors;
 @Transactional
 @Log4j2
 public class AccountVendorHistoryService {
+
+    static Logger LOGGER = LoggerFactory.getLogger(AccountVendorHistoryService.class);
 
     private final AccountVendorHistoryRepo repo;
 
@@ -539,7 +564,6 @@ public class AccountVendorHistoryService {
         }
         return result;
     }
-
 
     public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
         List<APTrialBalanceReportDTO> result = new ArrayList<>();
@@ -1134,4 +1158,180 @@ public class AccountVendorHistoryService {
         }
         return result;
     }
+
+    public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, ReportRequest reportRequest) throws Exception {
+        List<APTrialBalanceReportDTO> reportDTOs = listTrialBalanceV2(
+                cid, uid, reportRequest.getVendorIds(), reportRequest.getAccountIds(),
+                reportRequest.getFromDate(), reportRequest.getToDate()
+        );
+
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+
+        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
+                accountDTOs,
+                AccountDTO::getId,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
+
+        List<Map<String, Object>> mappedResult = reportDTOs
+                .stream()
+                .map(dto -> {
+                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
+
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("level", dto.getLevel());
+                    map.put("accountId", dto.getAccountId().toString());
+                    map.put("accountCode", accountDTO.getAccountCode());
+                    map.put("accountName", accountDTO.getAccountName());
+                    map.put("vendorId", dto.getVendorId().toString());
+                    map.put("openDebitAmount", CommonUtils.formatAmount(dto.getOpenDebitAmount().abs()));
+                    map.put("openCreditAmount", CommonUtils.formatAmount(dto.getOpenCreditAmount().abs()));
+                    map.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount().abs()));
+                    map.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount().abs()));
+                    map.put("closeDebitAmount", CommonUtils.formatAmount(dto.getCloseDebitAmount().abs()));
+                    map.put("closeCreditAmount", CommonUtils.formatAmount(dto.getCloseCreditAmount().abs()));
+                    map.put("total", "Tổng cộng");
+                    return map;
+                }).collect(Collectors.toList());
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return processExportDataTrialBalance(file, listDataFieldsTemplate, mappedResult, reportRequest.getType());
+    }
+
+    public ResponseEntity<?> processExportDataTrialBalance(MultipartFile file,
+                                                           Map<String, Object> listDataFieldsTemplate,
+                                                           List<Map<String, Object>> result,
+                                                           String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = new ArrayList<>(result);
+
+        // Tao format List ExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+
+        // Ten trung voi ten Sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+
+        // Tao Style cho Sheet, cau hinh In
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+
+        // Tao cac cot
+        // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = renderExcelHeader();
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(
+                listResult.stream().map(item -> {
+                    ExcelRow row = new ExcelRow();
+                    row.setData(item);
+                    return row;
+                }).collect(Collectors.toList())
+        );
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        // Goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if (type.trim().equals("pdf")) {
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        } else if (type.trim().equals("excel")) {
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        } else {
+            throw new BusinessException("Type note found");
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        if (type.trim().equals("pdf")) {
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        } else if (type.trim().equals("excel")) {
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private List<ExcelHeader> renderExcelHeader() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        // Custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("account-code", null, styleAlignLeft));
+        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("customer-name", null, styleAlignLeft));
+
+        renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("opening-balance",
+                List.of(
+                        new ExcelHeaderChildDTO("openDebitAmount", "debit", styleAlignLeft),
+                        new ExcelHeaderChildDTO("openCreditAmount", "credit", styleAlignLeft)
+                ),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("in-balance",
+                List.of(
+                        new ExcelHeaderChildDTO("debitAmount", "debit", styleAlignLeft),
+                        new ExcelHeaderChildDTO("creditAmount", "credit", styleAlignLeft)
+                ),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("closing-balance",
+                List.of(
+                        new ExcelHeaderChildDTO("closeDebitAmount", "debit", styleAlignLeft),
+                        new ExcelHeaderChildDTO("closeCreditAmount", "credit", styleAlignLeft)
+                ),
+                styleAlignLeft
+        ));
+
+        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
 }
