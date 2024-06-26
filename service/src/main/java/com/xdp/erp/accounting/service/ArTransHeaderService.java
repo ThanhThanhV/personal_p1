@@ -4183,7 +4183,6 @@ public class ArTransHeaderService {
         var listAccount = repo.findAllAccountByCompanyId(cid);
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
 
-
         List<Map<String, Object>> modifiedResult = new ArrayList<>();
 
         List<Map<String, Object>> mappedResult = new ArrayList<>();
@@ -4415,5 +4414,202 @@ public class ArTransHeaderService {
         String result = decimalFormat.format(amount);
         return result;
     }
+
+    public Object exportListInvoiceReport(Long cid, String uid, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
+        var result = listInvoiceReport(cid,uid,fromDate,toDate);
+
+        var listTax = repo.findAllTaxByCompanyId(cid);
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
+        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+
+        List<Map<String, Object>> mappedResult = new ArrayList<>();
+        Long previousTaxId = null;
+
+        for (SalesInvoiceListReportDTO dto : result) {
+            Long currentTaxId = dto.getTaxId();
+            if (previousTaxId != null && !currentTaxId.equals(previousTaxId)) {
+                Map<String, Object> nullMap = new HashMap<>();
+                nullMap.put("level",null);
+                nullMap.put("taxId",null);
+                nullMap.put("invoiceFormat", null);
+                nullMap.put("invoiceSign",null);
+                nullMap.put("invoiceNumber",null);
+                nullMap.put("invoiceDate",null);
+                nullMap.put("salesPersonName",null);
+                nullMap.put("salesPersonTaxCode",null);
+                nullMap.put("revenueNonTax",null);
+                nullMap.put("gtgtHaveDeducted",null);
+                nullMap.put("noted",null);
+                mappedResult.add(nullMap);
+            }
+
+            Map<String, Object> map = new HashMap<>();
+            if(dto.getLevel()!=null && dto.getLevel()!=0){
+                map.put("level",dto.getLevel());
+            }
+            if(dto.getLevel()!=null && dto.getLevel()==0){
+                map.put("level","Tổng Cộng");
+            }
+            map.put("taxId",dto.getTaxId());
+            map.put("invoiceFormat", dto.getInvoiceFormat());
+            map.put("invoiceSign",dto.getInvoiceSign());
+            map.put("invoiceNumber",dto.getInvoiceNumber());
+            map.put("invoiceDate",dto.getInvoiceDate());
+            map.put("salesPersonName",dto.getSalesPersonName());
+            map.put("salesPersonTaxCode",dto.getSalesPersonTaxCode());
+            map.put("revenueNonTax",formatAmount(dto.getRevenueNonTax()));
+            map.put("gtgtHaveDeducted",formatAmount(dto.getGtgtHaveDeducted()));
+            map.put("noted",dto.getNoted());
+            mappedResult.add(map);
+
+            previousTaxId = currentTaxId;
+        }
+
+
+        for (Map<String, Object> objectMap : mappedResult) {
+            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+
+            Object taxId = modifiableMap.get("taxId");
+            for (Map<String, Object> t : listTax) {
+                Object id = t.get("id");
+
+                if (id != null && taxId != null) {
+                    if (Long.valueOf(id.toString()).equals(Long.valueOf(taxId.toString()))) {
+                        modifiableMap.put("taxName", t.get("tax_name"));
+                        break;
+                    }
+                }
+            }
+
+
+            modifiedResult.add(modifiableMap);
+        }
+
+        for (int i = 0; i < result.size(); i++) {
+            mappedResult.set(i, modifiedResult.get(i));
+        }
+
+        return listInvoiceReportExport(cid, uid, file, listDataFieldsTemplate, mappedResult, type);
+
+    }
+
+
+
+    public ResponseEntity listInvoiceReportExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0); // Lấy sheet đầu tiên, bạn có thể thay đổi nếu cần
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = (List<Map<String, Object>>) result;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+
+
+        listHeader.add(new ExcelHeader("level", ConstantsAccounting.getLocalisedText("index"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("taxName", ConstantsAccounting.getLocalisedText("tax-name"), styleAlignLeft));
+
+        ExcelHeader cellDocument1 = new ExcelHeader("InvoicesSaleDocuments", ConstantsAccounting.getLocalisedText("invoices-sale-documents"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(
+         new ExcelHeader("invoiceFormat", ConstantsAccounting.getLocalisedText("invoice-format"), styleAlignLeft),
+         new ExcelHeader("invoiceSign", ConstantsAccounting.getLocalisedText("invoice-sign"), styleAlignLeft),
+        new ExcelHeader("invoiceNumber", ConstantsAccounting.getLocalisedText("invoice-number"), styleAlignLeft),
+        new ExcelHeader("invoiceDate", ConstantsAccounting.getLocalisedText("invoice-date"), styleAlignLeft)
+        ));
+        listHeader.add(cellDocument1);
+
+        listHeader.add( new ExcelHeader("salesPersonName", ConstantsAccounting.getLocalisedText("sales-person-name"), styleAlignLeft));
+        listHeader.add( new ExcelHeader("salesPersonTaxCode", ConstantsAccounting.getLocalisedText("sales-person-tax-code"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("revenueNonTax", ConstantsAccounting.getLocalisedText("revenue-non-tax"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("gtgtHaveDeducted", ConstantsAccounting.getLocalisedText("gtgt-have-deducted"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("noted", ConstantsAccounting.getLocalisedText("noted"), styleAlignLeft));
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+
+
 }
 
