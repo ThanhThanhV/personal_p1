@@ -1036,11 +1036,19 @@ public class AccountCustomerHistoryService {
     public Object ExportTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
         var result = listTrialBalanceV2(cid, uid, customerIds, accountIds, fromDate, toDate);
 
+        var listAccount = repo.findAllAccountByCompanyId(cid);
+        var listCustomer = repo.findAllCustomerByCompanyId(cid);
+
         List<Map<String, Object>> mappedResult = result.stream().map(dto -> {
             Map<String, Object> map = new HashMap<>();
             map.put("level", dto.getLevel());
             map.put("accountId", dto.getAccountId().toString());
-            map.put("customerId", dto.getCustomerId().toString());
+            if(dto.getCustomerId()!=0){
+                map.put("customerId", dto.getCustomerId().toString());
+            }
+            if(dto.getCustomerId()==0) {
+                map.put("customerName", "Tổng cộng");
+            }
             map.put("openDebitAmount", formatAmount(dto.getOpenDebitAmount().abs()));
             map.put("openCreditAmount", formatAmount(dto.getOpenCreditAmount().abs()));
             map.put("debitAmount", formatAmount(dto.getDebitAmount().abs()));
@@ -1049,6 +1057,55 @@ public class AccountCustomerHistoryService {
             map.put("closeCreditAmount", formatAmount(dto.getCloseCreditAmount().abs()));
             return map;
         }).collect(Collectors.toList());
+
+
+        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+
+        for (Map<String, Object> objectMap : mappedResult) {
+            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+
+            Object accountId = modifiableMap.get("accountId");
+
+            for (Map<String, Object> t : listAccount) {
+                Object id = t.get("id");
+
+                if (id != null && accountId != null) {
+                    if (Long.valueOf(id.toString()).equals(Long.valueOf(accountId.toString()))) {
+                        modifiableMap.put("accountCode", t.get("account_code")+"-"+t.get("account_name"));
+                        break;
+                    }
+                }
+            }
+
+            Object customerId = modifiableMap.get("customerId");
+            for (Map<String, Object> t : listCustomer) {
+                Object id = t.get("id");
+
+                if (id != null && customerId != null) {
+                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
+                        modifiableMap.put("customerName", t.get("customer_name"));
+                        break;
+                    }
+                }
+            }
+            for (Map<String, Object> t : listCustomer) {
+                Object id = t.get("id");
+
+                if (id != null && customerId != null) {
+                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
+                        modifiableMap.put("customerCode", t.get("customer_code"));
+                        break;
+                    }
+                }
+            }
+            modifiedResult.add(modifiableMap);
+        }
+
+        for (int i = 0; i < mappedResult.size(); i++) {
+            mappedResult.set(i, modifiedResult.get(i));
+        }
+
+
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
 
@@ -1116,14 +1173,24 @@ public class AccountCustomerHistoryService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("accountId", ConstantsAccounting.getLocalisedText("accountId"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("customerId", ConstantsAccounting.getLocalisedText("customerId"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("openDebitAmount", ConstantsAccounting.getLocalisedText("openDebitAmount"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("openCreditAmount", ConstantsAccounting.getLocalisedText("openCreditAmount"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debitAmount"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("creditAmount"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("closeDebitAmount", ConstantsAccounting.getLocalisedText("closeDebitAmount"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("closeCreditAmount", ConstantsAccounting.getLocalisedText("closeCreditAmount"), styleAlignLeft));
+
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
+        listHeader.add(new ExcelHeader("customerName", ConstantsAccounting.getLocalisedText("customer-name"), styleAlignLeft));
+
+        ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("openDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("openCreditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("inBalance", ConstantsAccounting.getLocalisedText("in-balance"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("closingBalance", ConstantsAccounting.getLocalisedText("closing-balance"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("closeDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
+                new ExcelHeader("closeCreditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
 
 
         excelSheet.setHeaders(listHeader);
