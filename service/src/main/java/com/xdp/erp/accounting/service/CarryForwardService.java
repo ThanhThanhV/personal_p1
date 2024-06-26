@@ -678,6 +678,9 @@ public class CarryForwardService {
                     } else if (carryForwardStage.equals(1)) {
                         modifiableMap.put("carryForwardStageTex", "Nháp");
                     }
+                    else if (carryForwardStage.equals(4)) {
+                        modifiableMap.put("carryForwardStageTex", "Từ chối");
+                    }
                 }
 
 

@@ -1071,7 +1071,7 @@ public class AccountCustomerHistoryService {
 
                 if (id != null && accountId != null) {
                     if (Long.valueOf(id.toString()).equals(Long.valueOf(accountId.toString()))) {
-                        modifiableMap.put("accountCode", t.get("account_code"));
+                        modifiableMap.put("accountCode", t.get("account_code")+"-"+t.get("account_name"));
                         break;
                     }
                 }
@@ -1174,9 +1174,8 @@ public class AccountCustomerHistoryService {
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
 
-
         listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
-       listHeader.add(new ExcelHeader("customerName", ConstantsAccounting.getLocalisedText("customer-name"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("customerName", ConstantsAccounting.getLocalisedText("customer-name"), styleAlignLeft));
 
         ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
         cellDocument1.setChildren(List.of(new ExcelHeader("openDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
@@ -1215,8 +1214,6 @@ public class AccountCustomerHistoryService {
         else {
             throw  new BusinessException("type note found");
         }
-
-
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
         if(type.trim().equals("pdf")){

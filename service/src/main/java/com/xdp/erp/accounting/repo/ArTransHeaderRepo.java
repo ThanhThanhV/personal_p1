@@ -354,4 +354,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     @Query(value = "SELECT a.id FROM erp_md_service.account a" +
             " WHERE a.recon_account_type = 2 AND a.id IN :accountIds", nativeQuery = true)
     List<Long> checkCreateAPByAccountId(@Param("accountIds") List<Long> accountIds);
+
+    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 }

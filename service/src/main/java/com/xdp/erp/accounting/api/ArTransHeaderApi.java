@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
@@ -454,9 +455,9 @@ public class ArTransHeaderApi {
     protected ResponseEntity accountsReceivablePaymentsReportVer2(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
@@ -506,5 +507,62 @@ public class ArTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+
+
+    @PostMapping("/trial-balance-detail/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Export Report"
+            , description = "Export Report"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity ExportReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+            , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            ;
+            return (ResponseEntity) service.exportTrialBalanceDetail(cid, uid, customerIds, customerId, accountIds, fromDate, toDate,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/accounts-receivable-payments/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Trial Balance Detail Report"
+            , description = "Trial Balance Detail Report"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportAccountsReceivablePayments(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+            , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            ;
+            return (ResponseEntity) service.exportAccountsReceivablePayments(cid, uid, customerIds, customerId, accountIds, fromDate, toDate,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 }

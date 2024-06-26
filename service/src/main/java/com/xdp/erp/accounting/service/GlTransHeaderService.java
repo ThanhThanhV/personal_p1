@@ -2328,7 +2328,6 @@ public class GlTransHeaderService {
             Map<String, Object> modifiableMap = new HashMap<>(objectMap);
 
             Object transactionTypeId = modifiableMap.get("transactionTypeId");
-
             for (Map<String, Object> t : listTransactionType) {
                 Object id = t.get("id");
 
@@ -2341,7 +2340,6 @@ public class GlTransHeaderService {
             }
 
             Object currencyId = modifiableMap.get("currencyId");
-
             for (Map<String, Object> t : listCurrency) {
                 Object id = t.get("id");
 
@@ -2355,8 +2353,6 @@ public class GlTransHeaderService {
 
 
             Integer transactionStage = (Integer) modifiableMap.get("transactionStage");
-            Integer cancelStatus = (Integer)  modifiableMap.get("cancelStatus");
-
             if (transactionStage != null) {
                 if (transactionStage.equals(3)) {
                     modifiableMap.put("transactionStageText", "Duyệt");
@@ -2367,6 +2363,7 @@ public class GlTransHeaderService {
                 }
             }
 
+            Integer cancelStatus = (Integer)  modifiableMap.get("cancelStatus");
             if (cancelStatus != null) {
                 if (cancelStatus.equals(0)) {
                     modifiableMap.put("cancelStatusText", "Bình thường");
@@ -2508,15 +2505,6 @@ public class GlTransHeaderService {
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
-
-
-
-
-
-
-
-
-
 
 
 
