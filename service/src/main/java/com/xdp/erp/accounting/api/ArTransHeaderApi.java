@@ -557,8 +557,31 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try{
-            ;
             return (ResponseEntity) service.exportAccountsReceivablePayments(cid, uid, customerIds, customerId, accountIds, fromDate, toDate,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("/sales-invoice-list/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export Report"
+            , description = "export Report"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity  c(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            return (ResponseEntity) service.exportListInvoiceReport(cid, uid, fromDate, toDate,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
