@@ -612,4 +612,29 @@ public class ArTransHeaderApi {
         }
     }
 
+
+    @PostMapping("/list-ar-customer/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export Report"
+            , description = "export Report"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity  exportListARCustomer(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "attachment") String attachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            return (ResponseEntity) service.exportListARCustomer(cid, uid,attachment,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+
 }

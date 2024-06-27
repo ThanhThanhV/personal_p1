@@ -4640,6 +4640,7 @@ public class ArTransHeaderService {
 
 
         Map<String, Object> map = new HashMap<>();
+        map.put("customerName", "Tổng cộng");
         map.put("totalDebitAmount",sumTotalDebitAmount);
         map.put("dueDebt",sumDueDebt);
         map.put("overDue1_30Amount",sumOverDue1_30Amount);
@@ -4781,5 +4782,167 @@ public class ArTransHeaderService {
         String result = decimalFormat.format(amount);
         return result;
     }
+
+    public Object exportListARCustomer(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
+        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
+        String[] parts = attachment.split(",");
+
+        List<Long> ids = Arrays.stream(parts)
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
+
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException("id-not-found");
+        }
+        var customerDTOS = erpMdModuleService.listCustomerByIds(cid, uid, new HashSet<>(ids));
+
+        List<ArCustomerDTO> arCustomerDTOS = new ArrayList<>();
+
+        for (CustomerDTO customerDTO : customerDTOS) {
+            ArCustomerDTO arCustomerDTO = new ArCustomerDTO();
+            arCustomerDTO.setCustomerId(customerDTO.getId());
+            arCustomerDTO.setCustomerName(customerDTO.getCustomerName());
+            arCustomerDTO.setCustomerCode(customerDTO.getCustomerCode());
+            arCustomerDTO.setAddress1(customerDTO.getAddress1());
+            arCustomerDTO.setAddress2(customerDTO.getAddress2());
+            arCustomerDTO.setContactName(customerDTO.getContactName());
+            arCustomerDTO.setTaxCode(customerDTO.getTaxCode());
+            arCustomerDTO.setContactPhone(customerDTO.getContactPhone());
+
+            arCustomerDTOS.add(arCustomerDTO);
+        }
+        calculateArCustomer(arCustomerDTOS, cid, uid);
+
+
+        List<Map<String, Object>> resultMapList = arCustomerDTOS.stream()
+                .map(dto -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("customerCode", dto.getCustomerCode());
+                    map.put("customerName", dto.getCustomerName());
+                    map.put("taxCode",dto.getTaxCode());
+                    map.put("address1", dto.getAddress1());
+                    map.put("address2", dto.getAddress2());
+                    map.put("contactName", dto.getContactName());
+                    map.put("contactPhone",dto.getContactPhone());
+                    map.put("contactEmail", dto.getContactEmail());
+                    map.put("downPayment", formatAmount(dto.getDownPayment()));
+                    map.put("dept",formatAmount(dto.getDept()));
+                    map.put("deptRemain",formatAmount(dto.getDeptRemain()));
+                    return map;
+                })
+                .collect(Collectors.toList());
+
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
+        return listARCustomerExportL(cid, uid, file, listDataFieldsTemplate, resultMapList, type);
+    }
+
+
+
+    public ResponseEntity listARCustomerExportL(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0); // Lấy sheet đầu tiên, bạn có thể thay đổi nếu cần
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = (List<Map<String, Object>>) result;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        listHeader.add(new ExcelHeader("customerCode", ConstantsAccounting.getLocalisedText("customer-code"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("taxCode", ConstantsAccounting.getLocalisedText("tax-code"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("customerName", ConstantsAccounting.getLocalisedText("customer-name"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("address1", ConstantsAccounting.getLocalisedText("address1"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("contactName", ConstantsAccounting.getLocalisedText("contact-name"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("contactPhone", ConstantsAccounting.getLocalisedText("contact-phone"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("downPayment", ConstantsAccounting.getLocalisedText("down-payment"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("dept", ConstantsAccounting.getLocalisedText("dept"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("deptRemain", ConstantsAccounting.getLocalisedText("dept-remain"), styleAlignLeft));
+
+
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
 }
 
