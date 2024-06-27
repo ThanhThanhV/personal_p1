@@ -3,11 +3,13 @@ package com.xdp.erp.accounting.utils;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class CommonUtils {
@@ -33,6 +35,16 @@ public class CommonUtils {
                         valueMapper,
                         BinaryOperator.maxBy(comparator)
                 ));
+    }
+
+    public static <H> double sumByDouble(Collection<H> inputCollection,
+                                         Predicate<H> filterPredicate,
+                                         Function<H, Double> extractor) {
+        return inputCollection
+                .stream()
+                .filter(filterPredicate)
+                .mapToDouble(extractor::apply)
+                .sum();
     }
 
 }
