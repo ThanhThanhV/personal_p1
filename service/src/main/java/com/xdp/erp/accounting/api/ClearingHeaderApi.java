@@ -15,9 +15,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -219,4 +221,75 @@ public class ClearingHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/search-by-customer")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by customer Id"
+            , description = "List by customer Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByCustomerId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload
+    ) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchByCustomerIdAndType(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-vendor")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by vendor Id"
+            , description = "List by vendor Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByVendorId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object>  payload
+    ) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchByVendorIdAndType(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-customer/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export data"
+            , description = "export data"
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByCustomerExport(
+              @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @Parameter(description = "customerIds") @RequestParam String customerIds
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "clearingStatus", defaultValue = "-1") String clearingStatus
+            , @RequestParam(value = "currencyIds") String currencyIds
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "recordType", defaultValue = "0") String recordType
+            , @RequestParam(value = "debitStatus", required = false) String debitStatus
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            return (ResponseEntity) service.searchByCustomerExport(cid, uid, search,customerIds,accountIds,clearingStatus,currencyIds,fromDate,toDate,recordType,debitStatus,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
