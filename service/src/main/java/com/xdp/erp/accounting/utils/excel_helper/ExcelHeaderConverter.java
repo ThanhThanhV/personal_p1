@@ -1,7 +1,10 @@
 package com.xdp.erp.accounting.utils.excel_helper;
 
 import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
 import org.apache.commons.lang.StringUtils;
 
@@ -10,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ExcelHeaderConverter {
 
@@ -38,6 +42,26 @@ public class ExcelHeaderConverter {
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, double amount) {
         rowData.put(key, amount > 0 ? CommonUtils.formatAmount(BigDecimal.valueOf(amount)) : StringUtils.EMPTY);
+    }
+
+    public static void setupExcelSheet(ExcelSheet excelSheet,
+                                       List<ExcelHeader> excelHeaders,
+                                       List<Map<String, Object>> listResult,
+                                       Map<String, Object> styleAlign,
+                                       String mergeColumnKey) {
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(
+                listResult.stream().map(item -> {
+                    ExcelRow row = new ExcelRow();
+                    row.setStyle(Map.of(mergeColumnKey, Map.of(
+                            "mergeColumn", MapUtils.getInteger(item, "mergeColumn", 1),
+                            "align", styleAlign
+                            // "fontStyle", List.of("B") // B, U, I
+                    )));
+                    row.setData(item);
+                    return row;
+                }).collect(Collectors.toList())
+        );
     }
 
 }
