@@ -274,7 +274,7 @@ public class GlTransHeaderService {
             for (var item : listItem) {
                 var cloneItem = new GlTransDetails();
                 MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
-                moneyIsland(cid, uid, glth, cloneItem);
+                moneyIsland(cid, uid, glth, cloneItem , item.getId());
             }
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
             for (var item : listItem) {
@@ -286,13 +286,13 @@ public class GlTransHeaderService {
                     cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                 }
 
-                moneyIsland(cid, uid, glth, cloneItem);
+                moneyIsland(cid, uid, glth, cloneItem , item.getId());
             }
         }
         return glth;
     }
 
-    private void moneyIsland(Long cid, String uid, GlTransHeader glth, GlTransDetails cloneItem) {
+    private void moneyIsland(Long cid, String uid, GlTransHeader glth, GlTransDetails cloneItem , Long itemId) {
         if (cloneItem.getLocalAmount() != null) {
             cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
         }
@@ -308,7 +308,7 @@ public class GlTransHeaderService {
 
 
         var item = glTransDetailsRepo.save(cloneItem);
-        var coElement = coElementRepo.findByCompanyIdAndTransactionItemId(cid, cloneItem.getId()).orElse(new CoElement());
+        var coElement = coElementRepo.findByCompanyIdAndTransactionItemId(cid, itemId).orElse(new CoElement());
         if(!coElement.isNew()) {
             var cloneCoElement = new CoElement();
             MapperUtils.copy(coElement, cloneCoElement, "createBy", "createDate", "version", "status", "companyId", "id");
