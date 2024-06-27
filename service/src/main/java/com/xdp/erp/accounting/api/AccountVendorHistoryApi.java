@@ -95,10 +95,10 @@ public class AccountVendorHistoryApi {
     ResponseEntity<?> exportDataTrialBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Param File") @RequestParam(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Payload Request") @RequestBody ReportRequest reportRequest) {
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return service.exportDataTrialBalance(cid, uid, file, reportRequest);
+            return service.exportDataTrialBalance(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

@@ -2,6 +2,8 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import com.esotericsoftware.kryo.util.ObjectMap;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.dto.AccountVendorHistoryDTO;
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
@@ -28,7 +30,11 @@ import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
+import com.xdp.lib.utils.StringUtil;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
@@ -1159,7 +1165,20 @@ public class AccountVendorHistoryService {
         return result;
     }
 
-    public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, ReportRequest reportRequest) throws Exception {
+    public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && file == null) {
+            throw new BusinessException("not-input");
+        }
+
+        ReportRequest reportRequest;
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error Convert Json");
+        }
+
         List<APTrialBalanceReportDTO> reportDTOs = listTrialBalanceV2(
                 cid, uid, reportRequest.getVendorIds(), reportRequest.getAccountIds(),
                 reportRequest.getFromDate(), reportRequest.getToDate()
@@ -1174,10 +1193,20 @@ public class AccountVendorHistoryService {
                 Comparator.comparing(AccountDTO::getCreateDate).reversed()
         );
 
+        List<VendorDTO> vendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
+
+        Map<Long, VendorDTO> vendorDTOByMap = CommonUtils.collectToMap(
+                vendorDTOs,
+                VendorDTO::getId,
+                Function.identity(),
+                Comparator.comparing(VendorDTO::getCreateDate).reversed()
+        );
+
         List<Map<String, Object>> mappedResult = reportDTOs
                 .stream()
                 .map(dto -> {
                     AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
+                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
 
                     Map<String, Object> map = new LinkedHashMap<>();
                     map.put("level", dto.getLevel());
@@ -1185,25 +1214,129 @@ public class AccountVendorHistoryService {
                     map.put("accountCode", accountDTO.getAccountCode());
                     map.put("accountName", accountDTO.getAccountName());
                     map.put("vendorId", dto.getVendorId().toString());
-                    map.put("openDebitAmount", CommonUtils.formatAmount(dto.getOpenDebitAmount().abs()));
-                    map.put("openCreditAmount", CommonUtils.formatAmount(dto.getOpenCreditAmount().abs()));
-                    map.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount().abs()));
-                    map.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount().abs()));
-                    map.put("closeDebitAmount", CommonUtils.formatAmount(dto.getCloseDebitAmount().abs()));
-                    map.put("closeCreditAmount", CommonUtils.formatAmount(dto.getCloseCreditAmount().abs()));
-                    map.put("total", "Tổng cộng");
+                    map.put("vendorCode", vendorDTO.getVendorCode());
+                    map.put("vendorName", vendorDTO.getVendorName());
+                    map.put("openDebitAmount", dto.getOpenDebitAmount());
+                    map.put("openCreditAmount", dto.getOpenCreditAmount());
+                    map.put("debitAmount", dto.getDebitAmount());
+                    map.put("creditAmount", dto.getCreditAmount());
+                    map.put("closeDebitAmount", dto.getCloseDebitAmount());
+                    map.put("closeCreditAmount", dto.getCloseCreditAmount());
+
                     return map;
                 }).collect(Collectors.toList());
 
+        List<Map<String, Object>> listResult = calculateDataTrialBalance(mappedResult);
+
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportDataTrialBalance(file, listDataFieldsTemplate, mappedResult, reportRequest.getType());
+        return processExportDataTrialBalance(file, listDataFieldsTemplate, listResult, reportRequest.getType());
     }
 
-    public ResponseEntity<?> processExportDataTrialBalance(MultipartFile file,
-                                                           Map<String, Object> listDataFieldsTemplate,
-                                                           List<Map<String, Object>> result,
-                                                           String type) throws Exception {
+    private List<Map<String, Object>> calculateDataTrialBalance(List<Map<String, Object>> listResult) {
+        // Gom lại và tính tổng theo tài khoản
+        Map<String, List<Map<String, Object>>> groupedData = listResult.stream()
+                .collect(Collectors.groupingBy(item -> item.get("accountCode") + " - " + item.get("accountName")));
+
+        List<Map<String, Object>> finalData = new ArrayList<>();
+
+        double totalOpenDebitAmount = 0;
+        double totalOpenCreditAmount = 0;
+        double totalDebitAmount = 0;
+        double totalCreditAmount = 0;
+        double totalCloseDebitAmount = 0;
+        double totalCloseCreditAmount = 0;
+
+        // Duyệt qua từng nhóm tài khoản
+        for (Map.Entry<String, List<Map<String, Object>>> entry : groupedData.entrySet()) {
+            String account = entry.getKey();
+            List<Map<String, Object>> group = entry.getValue();
+
+            // Tạo dòng tài khoản
+            Map<String, Object> accountRow = new LinkedHashMap<>();
+            accountRow.put("stt", "Tài khoản: " + account);
+            accountRow.put("mergeColumn", 3);
+            finalData.add(accountRow);
+
+            // Thêm các dòng dữ liệu
+            double openDebitAmount = 0;
+            double openCreditAmount = 0;
+            double debitAmount = 0;
+            double creditAmount = 0;
+            double closeDebitAmount = 0;
+            double closeCreditAmount = 0;
+
+            int rowIndex = 1;
+            for (Map<String, Object> item : group) {
+                Map<String, Object> rowData = new LinkedHashMap<>(item);
+                rowData.put("stt", rowIndex++);
+
+                double currentOpenDebitAmount = MapUtils.getDouble(rowData, "openDebitAmount", 0D);
+                openDebitAmount += currentOpenDebitAmount;
+
+                double currentOpenCreditAmount = MapUtils.getDouble(rowData, "openCreditAmount", 0D);
+                openCreditAmount += currentOpenCreditAmount;
+
+                double currentDebitAmount = MapUtils.getDouble(rowData, "debitAmount", 0D);
+                debitAmount += currentDebitAmount;
+
+                double currentCreditAmount = MapUtils.getDouble(rowData, "creditAmount", 0D);
+                creditAmount += currentCreditAmount;
+
+                double currentCloseDebitAmount = MapUtils.getDouble(rowData, "closeDebitAmount", 0D);
+                closeDebitAmount += currentCloseDebitAmount;
+
+                double currentCloseCreditAmount = MapUtils.getDouble(rowData, "closeCreditAmount", 0D);
+                closeCreditAmount += currentCloseCreditAmount;
+
+                rowData.put("openDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentOpenDebitAmount)));
+                rowData.put("openCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentOpenCreditAmount)));
+                rowData.put("debitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentDebitAmount)));
+                rowData.put("creditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentCreditAmount)));
+                rowData.put("closeDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentCloseDebitAmount)));
+                rowData.put("closeCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentCloseCreditAmount)));
+
+                finalData.add(rowData);
+            }
+
+            totalOpenDebitAmount += openDebitAmount;
+            totalOpenCreditAmount += openCreditAmount;
+            totalDebitAmount += debitAmount;
+            totalCreditAmount += creditAmount;
+            totalCloseDebitAmount += closeDebitAmount;
+            totalCloseCreditAmount += closeCreditAmount;
+
+            // Tính tổng cộng
+            Map<String, Object> sumRow = new LinkedHashMap<>();
+            sumRow.put("stt", "Tổng cộng ");
+            sumRow.put("mergeColumn", 3);
+            sumRow.put("openDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(openDebitAmount)));
+            sumRow.put("openCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(openCreditAmount)));
+            sumRow.put("debitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(debitAmount)));
+            sumRow.put("creditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(creditAmount)));
+            sumRow.put("closeDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(closeDebitAmount)));
+            sumRow.put("closeCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(closeCreditAmount)));
+            finalData.add(sumRow);
+        }
+
+        Map<String, Object> sumRow = new LinkedHashMap<>();
+        sumRow.put("stt", "Tổng cộng ");
+        sumRow.put("mergeColumn", 3);
+        sumRow.put("openDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalOpenDebitAmount)));
+        sumRow.put("openCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalOpenCreditAmount)));
+        sumRow.put("debitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalDebitAmount)));
+        sumRow.put("creditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalCreditAmount)));
+        sumRow.put("closeDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalCloseDebitAmount)));
+        sumRow.put("closeCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalCloseCreditAmount)));
+        finalData.add(sumRow);
+
+        return finalData;
+    }
+
+    private ResponseEntity<?> processExportDataTrialBalance(MultipartFile file,
+                                                            Map<String, Object> listDataFieldsTemplate,
+                                                            List<Map<String, Object>> result,
+                                                            String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -1257,6 +1390,10 @@ public class AccountVendorHistoryService {
         styleExcelSheet.put("paperSetup", paperSetup);
         excelSheet.setStyle(styleExcelSheet);
 
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
         // Tao cac cot
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
         List<ExcelHeader> listHeader = renderExcelHeader();
@@ -1264,6 +1401,11 @@ public class AccountVendorHistoryService {
         excelSheet.setBody(
                 listResult.stream().map(item -> {
                     ExcelRow row = new ExcelRow();
+                    row.setStyle(Map.of("stt", Map.of(
+                            "mergeColumn", MapUtils.getInteger(item, "mergeColumn", 1),
+                            "align", styleAlignLeft
+                            // "fontStyle", List.of("B") // B, U, I
+                    )));
                     row.setData(item);
                     return row;
                 }).collect(Collectors.toList())
@@ -1274,22 +1416,22 @@ public class AccountVendorHistoryService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if (type.trim().equals("pdf")) {
-            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        } else if (type.trim().equals("excel")) {
-            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        } else {
-            throw new BusinessException("Type note found");
-        }
-
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
 
-        if (type.trim().equals("pdf")) {
-            headers.setContentDispositionFormData("attachment", "example.pdf");
-        } else if (type.trim().equals("excel")) {
-            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        switch (type) {
+            case "pdf":
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case "excel":
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type note found");
         }
+
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
@@ -1300,12 +1442,9 @@ public class AccountVendorHistoryService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        // Custom style align giua
-        Map<String, Object> styleAlignCenter = new HashMap<>();
-        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
-
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("account-code", null, styleAlignLeft));
-        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("customer-name", null, styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("vendor-name", null, styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("opening-balance",
                 List.of(

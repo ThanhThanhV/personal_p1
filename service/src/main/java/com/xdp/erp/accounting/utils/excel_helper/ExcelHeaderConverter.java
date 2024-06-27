@@ -22,11 +22,11 @@ public class ExcelHeaderConverter {
                 for (ExcelHeaderChildDTO childDto : dto.getChildren()) {
                     String childKey = childDto.getKey();
                     String childLocate = MessageContext.getMessage(childDto.getLocate());
-                    children.add(new ExcelHeader(childKey, childLocate));
+                    children.add(new ExcelHeader(childKey, childLocate, childDto.getStyleAlign()));
                 }
             }
 
-            ExcelHeader header = new ExcelHeader(key, locate);
+            ExcelHeader header = new ExcelHeader(key, locate, dto.getStyleAlign());
             header.setChildren(children);
             listHeader.add(header);
         }
