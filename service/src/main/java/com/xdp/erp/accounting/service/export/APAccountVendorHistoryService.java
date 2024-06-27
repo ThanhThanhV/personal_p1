@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
@@ -64,15 +65,23 @@ public class APAccountVendorHistoryService {
         ReportRequest reportRequest;
         try {
             ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
             reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
             throw new BusinessException("Error Convert Json");
         }
 
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals("")) {
+            reportRequest.setVendorIds("0");
+        }
+
         List<APTrialBalanceReportDTO> reportDTOs = accountVendorHistoryService.listTrialBalanceV2(
-                cid, uid, reportRequest.getVendorIds(), reportRequest.getAccountIds(),
-                reportRequest.getFromDate(), reportRequest.getToDate()
+                cid, uid,
+                reportRequest.getVendorIds(),
+                reportRequest.getAccountIds(),
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
         );
 
         List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
@@ -101,10 +110,10 @@ public class APAccountVendorHistoryService {
 
                     Map<String, Object> map = new LinkedHashMap<>();
                     map.put("level", dto.getLevel());
-                    map.put("accountId", dto.getAccountId().toString());
+                    map.put("accountId", dto.getAccountId());
                     map.put("accountCode", accountDTO.getAccountCode());
                     map.put("accountName", accountDTO.getAccountName());
-                    map.put("vendorId", dto.getVendorId().toString());
+                    map.put("vendorId", dto.getVendorId());
                     map.put("vendorCode", vendorDTO.getVendorCode());
                     map.put("vendorName", vendorDTO.getVendorName());
                     map.put("openDebitAmount", dto.getOpenDebitAmount());
@@ -117,15 +126,14 @@ public class APAccountVendorHistoryService {
                     return map;
                 }).collect(Collectors.toList());
 
-        List<Map<String, Object>> listResult = calculateDataTrialBalance(mappedResult);
+        List<Map<String, Object>> listResult = processCalculateData(mappedResult);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportDataTrialBalance(file, listDataFieldsTemplate, listResult, reportRequest.getType());
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType());
     }
 
-    private List<Map<String, Object>> calculateDataTrialBalance(List<Map<String, Object>> listResult) {
-        // Gom lại và tính tổng theo tài khoản
+    private List<Map<String, Object>> processCalculateData(List<Map<String, Object>> listResult) {
         Map<String, List<Map<String, Object>>> groupedData = listResult.stream()
                 .collect(Collectors.groupingBy(item -> item.get("accountCode") + " - " + item.get("accountName")));
 
@@ -138,18 +146,16 @@ public class APAccountVendorHistoryService {
         double totalCloseDebitAmount = 0;
         double totalCloseCreditAmount = 0;
 
-        // Duyệt qua từng nhóm tài khoản
         for (Map.Entry<String, List<Map<String, Object>>> entry : groupedData.entrySet()) {
             String account = entry.getKey();
             List<Map<String, Object>> group = entry.getValue();
 
-            // Tạo dòng tài khoản
+            // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
             accountRow.put("stt", "Tài khoản: " + account);
-            accountRow.put("mergeColumn", 3);
+            accountRow.put("mergeColumn", 9);
             finalData.add(accountRow);
 
-            // Thêm các dòng dữ liệu
             double openDebitAmount = 0;
             double openCreditAmount = 0;
             double debitAmount = 0;
@@ -166,26 +172,29 @@ public class APAccountVendorHistoryService {
                 openDebitAmount += currentOpenDebitAmount;
 
                 double currentOpenCreditAmount = MapUtils.getDouble(rowData, "openCreditAmount", 0D);
+                currentOpenCreditAmount = Math.abs(currentOpenCreditAmount);
                 openCreditAmount += currentOpenCreditAmount;
 
                 double currentDebitAmount = MapUtils.getDouble(rowData, "debitAmount", 0D);
                 debitAmount += currentDebitAmount;
 
                 double currentCreditAmount = MapUtils.getDouble(rowData, "creditAmount", 0D);
+                currentCreditAmount = Math.abs(currentCreditAmount);
                 creditAmount += currentCreditAmount;
 
                 double currentCloseDebitAmount = MapUtils.getDouble(rowData, "closeDebitAmount", 0D);
                 closeDebitAmount += currentCloseDebitAmount;
 
                 double currentCloseCreditAmount = MapUtils.getDouble(rowData, "closeCreditAmount", 0D);
+                currentCloseCreditAmount = Math.abs(currentCloseCreditAmount);
                 closeCreditAmount += currentCloseCreditAmount;
 
-                rowData.put("openDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentOpenDebitAmount)));
-                rowData.put("openCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentOpenCreditAmount)));
-                rowData.put("debitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentDebitAmount)));
-                rowData.put("creditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentCreditAmount)));
-                rowData.put("closeDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentCloseDebitAmount)));
-                rowData.put("closeCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(currentCloseCreditAmount)));
+                ExcelHeaderConverter.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
+                ExcelHeaderConverter.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
+                ExcelHeaderConverter.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+                ExcelHeaderConverter.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+                ExcelHeaderConverter.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
+                ExcelHeaderConverter.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
 
                 finalData.add(rowData);
             }
@@ -201,33 +210,37 @@ public class APAccountVendorHistoryService {
             Map<String, Object> sumRow = new LinkedHashMap<>();
             sumRow.put("stt", "Tổng cộng ");
             sumRow.put("mergeColumn", 3);
-            sumRow.put("openDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(openDebitAmount)));
-            sumRow.put("openCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(openCreditAmount)));
-            sumRow.put("debitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(debitAmount)));
-            sumRow.put("creditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(creditAmount)));
-            sumRow.put("closeDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(closeDebitAmount)));
-            sumRow.put("closeCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(closeCreditAmount)));
+
+            ExcelHeaderConverter.putAmountToRowData(sumRow, "openDebitAmount", openDebitAmount);
+            ExcelHeaderConverter.putAmountToRowData(sumRow, "openCreditAmount", openCreditAmount);
+            ExcelHeaderConverter.putAmountToRowData(sumRow, "debitAmount", debitAmount);
+            ExcelHeaderConverter.putAmountToRowData(sumRow, "creditAmount", creditAmount);
+            ExcelHeaderConverter.putAmountToRowData(sumRow, "closeDebitAmount", closeDebitAmount);
+            ExcelHeaderConverter.putAmountToRowData(sumRow, "closeCreditAmount", closeCreditAmount);
+
             finalData.add(sumRow);
         }
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("stt", "Tổng cộng ");
         sumRow.put("mergeColumn", 3);
-        sumRow.put("openDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalOpenDebitAmount)));
-        sumRow.put("openCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalOpenCreditAmount)));
-        sumRow.put("debitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalDebitAmount)));
-        sumRow.put("creditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalCreditAmount)));
-        sumRow.put("closeDebitAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalCloseDebitAmount)));
-        sumRow.put("closeCreditAmount", CommonUtils.formatAmount(BigDecimal.valueOf(totalCloseCreditAmount)));
+
+        ExcelHeaderConverter.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
+        ExcelHeaderConverter.putAmountToRowData(sumRow, "openCreditAmount", totalOpenCreditAmount);
+        ExcelHeaderConverter.putAmountToRowData(sumRow, "debitAmount", totalDebitAmount);
+        ExcelHeaderConverter.putAmountToRowData(sumRow, "creditAmount", totalCreditAmount);
+        ExcelHeaderConverter.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
+        ExcelHeaderConverter.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
+
         finalData.add(sumRow);
 
         return finalData;
     }
 
-    private ResponseEntity<?> processExportDataTrialBalance(MultipartFile file,
-                                                            Map<String, Object> listDataFieldsTemplate,
-                                                            List<Map<String, Object>> result,
-                                                            String type) throws Exception {
+    private ResponseEntity<?> processExportData(MultipartFile file,
+                                                Map<String, Object> listDataFieldsTemplate,
+                                                List<Map<String, Object>> result,
+                                                String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {

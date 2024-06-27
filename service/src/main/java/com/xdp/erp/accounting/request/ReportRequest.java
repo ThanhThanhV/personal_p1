@@ -15,6 +15,8 @@ import java.util.Date;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ReportRequest {
 
+    Long vendorId;
+
     String accountIds;
 
     String vendorIds;
