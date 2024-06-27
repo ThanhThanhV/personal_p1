@@ -248,7 +248,6 @@ public class GlTransHeaderService {
         cloneGlTransHeader.setCancelFromId(obj.getId());
         cloneGlTransHeader.setTransactionStage(stageId);
 
-
         var glth = repo.save(cloneGlTransHeader);
 
         // create invoiceFormatLog and create printFormatLog
@@ -305,6 +304,18 @@ public class GlTransHeaderService {
         cloneItem.setCreateBy(uid);
         cloneItem.setStatus(Constants.ENTITY_ACTIVE);
         cloneItem.setGlTransHeaderId(glth.getId());
+
+        var coElement = coElementRepo.findByCompanyIdAndTransactionItemId(cid, cloneItem.getId()).orElse(new CoElement());
+        if(!coElement.isNew()) {
+            var cloneCoElement = new CoElement();
+            MapperUtils.copy(coElement, cloneCoElement, "createBy", "createDate", "version", "status", "companyId", "id");
+            cloneCoElement.setTransactionItemId(cloneItem.getId());
+            cloneCoElement.setCompanyId(cid);
+            cloneCoElement.setUpdateBy(uid);
+            cloneCoElement.setCreateBy(uid);
+            cloneCoElement.setStatus(Constants.ENTITY_ACTIVE);
+            coElementRepo.save(cloneCoElement);
+        }
 
         var item = glTransDetailsRepo.save(cloneItem);
         item.setReferenceItemId(item.getId());
