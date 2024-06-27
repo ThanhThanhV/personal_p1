@@ -40,7 +40,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -85,7 +84,6 @@ public class APAccountVendorHistoryService {
         );
 
         List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-
         Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
                 accountDTOs,
                 AccountDTO::getId,
@@ -153,7 +151,7 @@ public class APAccountVendorHistoryService {
             // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
             accountRow.put("stt", "Tài khoản: " + account);
-            accountRow.put("mergeColumn", 9);
+            accountRow.put("mergeColumn", 9);  // Danh dau Merge tu Column 1 den Column 9 cua dong
             finalData.add(accountRow);
 
             double openDebitAmount = 0;
@@ -302,17 +300,9 @@ public class APAccountVendorHistoryService {
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
         List<ExcelHeader> listHeader = renderExcelHeader();
         excelSheet.setHeaders(listHeader);
-        excelSheet.setBody(
-                listResult.stream().map(item -> {
-                    ExcelRow row = new ExcelRow();
-                    row.setStyle(Map.of("stt", Map.of(
-                            "mergeColumn", MapUtils.getInteger(item, "mergeColumn", 1),
-                            "align", styleAlignLeft
-                            // "fontStyle", List.of("B") // B, U, I
-                    )));
-                    row.setData(item);
-                    return row;
-                }).collect(Collectors.toList())
+        ExcelHeaderConverter.setupExcelSheet(
+                excelSheet, listHeader, listResult,
+                styleAlignLeft, "stt"
         );
         List<ExcelSheet> excelSheets = List.of(excelSheet);
 
@@ -347,10 +337,10 @@ public class APAccountVendorHistoryService {
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
-        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("account-code", null, styleAlignLeft));
-        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("vendor-name", null, styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Mã nhà cung cấp", null, styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", null, styleAlignLeft));
 
-        renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("opening-balance",
+        renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
                         new ExcelHeaderChildDTO("openDebitAmount", "debit", styleAlignLeft),
                         new ExcelHeaderChildDTO("openCreditAmount", "credit", styleAlignLeft)
@@ -358,7 +348,7 @@ public class APAccountVendorHistoryService {
                 styleAlignLeft
         ));
 
-        renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("in-balance",
+        renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("Số phát sinh trong kỳ",
                 List.of(
                         new ExcelHeaderChildDTO("debitAmount", "debit", styleAlignLeft),
                         new ExcelHeaderChildDTO("creditAmount", "credit", styleAlignLeft)
@@ -366,7 +356,7 @@ public class APAccountVendorHistoryService {
                 styleAlignLeft
         ));
 
-        renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("closing-balance",
+        renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("Số dư cuối kỳ",
                 List.of(
                         new ExcelHeaderChildDTO("closeDebitAmount", "debit", styleAlignLeft),
                         new ExcelHeaderChildDTO("closeCreditAmount", "credit", styleAlignLeft)
