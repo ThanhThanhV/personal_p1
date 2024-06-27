@@ -572,7 +572,7 @@ public class ArTransHeaderApi {
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity  c(
+    protected ResponseEntity  exportListInvoiceReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "fromDate", required = false) Date fromDate
@@ -587,5 +587,29 @@ public class ArTransHeaderApi {
         }
     }
 
+
+    @PostMapping("/list-aged-trial-balance/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export Report"
+            , description = "export Report"
+            , tags = { "ArTransHeader"  }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity  exportListAgedTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "accountIds")  String accountIds
+            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            return (ResponseEntity) service.exportListAgedTrialBalance(cid, uid,customerIds,accountIds, toDate,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 
 }

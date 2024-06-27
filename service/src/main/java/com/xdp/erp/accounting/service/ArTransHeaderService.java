@@ -4,7 +4,6 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
-import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -4335,17 +4334,7 @@ public class ArTransHeaderService {
     }
 
 
-    private  String formatAmount(BigDecimal amount){
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
-        symbols.setGroupingSeparator(',');
-        symbols.setDecimalSeparator('.');
 
-        String pattern = "#,##0";
-        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
-
-        String result = decimalFormat.format(amount);
-        return result;
-    }
 
     public Object exportListInvoiceReport(Long cid, String uid, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
         var result = listInvoiceReport(cid,uid,fromDate,toDate);
@@ -4362,17 +4351,6 @@ public class ArTransHeaderService {
             Long currentTaxId = dto.getTaxId();
             if (previousTaxId != null && !currentTaxId.equals(previousTaxId)) {
                 Map<String, Object> nullMap = new HashMap<>();
-                nullMap.put("level",null);
-                nullMap.put("taxId",null);
-                nullMap.put("invoiceFormat", null);
-                nullMap.put("invoiceSign",null);
-                nullMap.put("invoiceNumber",null);
-                nullMap.put("invoiceDate",null);
-                nullMap.put("salesPersonName",null);
-                nullMap.put("salesPersonTaxCode",null);
-                nullMap.put("revenueNonTax",null);
-                nullMap.put("gtgtHaveDeducted",null);
-                nullMap.put("noted",null);
                 mappedResult.add(nullMap);
             }
 
@@ -4541,7 +4519,267 @@ public class ArTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    public Object exportListAgedTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date toDate, MultipartFile file, String type) throws Exception {
+        var result = listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate);
+        var listCustomerId = repo.findAllCustomerByCompanyId(cid);
+
+        BigDecimal sumTotalDebitAmount = BigDecimal.ZERO;
+        BigDecimal sumDueDebt = BigDecimal.ZERO;
+        BigDecimal sumOverDue1_30Amount = BigDecimal.ZERO;
+        BigDecimal sumOverDue31_60Amount = BigDecimal.ZERO;
+        BigDecimal sumOverDueOver60Amount = BigDecimal.ZERO;
+        BigDecimal sumTotalDebitDueAmount = BigDecimal.ZERO;
+        Integer sumDay = 0;
+
+        result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId));
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        List<Map<String, Object>> mappedResult = new ArrayList<>();
+
+        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+
+        for (ArAgedTrialBalanceReportDTO dto : result) {
+            Long currentId = dto.getAccountId();
+
+            Map<String, Object> map = new HashMap<>();
+            if (dto.getDocumentNumber() != null) {
+                if (dto.getDocumentNumber().equals("Total")) {
+                    map.put("documentNumber", "Tổng Cộng theo đối tượng");
+                } else {
+                    map.put("documentNumber", dto.getDocumentNumber());
+                }
+            }
+
+            if (dto.getNonDueAmount() != null && dto.getNonDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("dueDebt", formatAmount(dto.getNonDueAmount()));
+            }
+            if (dto.getInDueAmount() != null && dto.getInDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("dueDebt", formatAmount(dto.getInDueAmount()));
+            }
+
+            map.put("customerId", dto.getCustomerId());
+            map.put("billingDate", dto.getBillingDate());
+            map.put("invoiceNumber", dto.getInvoiceNumber());
+            map.put("description", dto.getDescription());
+            map.put("totalDebitAmount", formatAmount(dto.getTotalDebitAmount()));
+            map.put("inDueDate", dto.getInDueDate());
+            if (dto.getDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("dueAmount", formatAmount(dto.getDueAmount()));
+            }
+            if (dto.getOverDue1_30Amount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("overDue1_30Amount", formatAmount(dto.getOverDue1_30Amount()));
+            }
+            if (dto.getOverDue31_60Amount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("overDue31_60Amount", formatAmount(dto.getOverDue31_60Amount()));
+            }
+            if (dto.getOverDueOver60Amount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("overDueOver60Amount", formatAmount(dto.getOverDueOver60Amount()));
+            }
+            if (dto.getDueDay() != 0) {
+                map.put("dueDay", dto.getDueDay());
+            }
+            if (dto.getTotalDebitDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                map.put("totalDebitDueAmount", formatAmount(dto.getTotalDebitDueAmount()));
+            }
+
+            // Sum calculations
+            if (dto.getTotalDebitAmount() != null && dto.getAccountId()==null) {
+                sumTotalDebitAmount = sumTotalDebitAmount.add(dto.getTotalDebitAmount());
+            }
+            if (dto.getNonDueAmount() != null && dto.getAccountId()==null) {
+                sumDueDebt = sumDueDebt.add(dto.getNonDueAmount());
+            } else if (dto.getInDueAmount() != null && dto.getAccountId()==null) {
+                sumDueDebt = sumDueDebt.add(dto.getInDueAmount());
+            }
+            if (dto.getOverDue1_30Amount() != null && dto.getAccountId()==null) {
+                sumOverDue1_30Amount = sumOverDue1_30Amount.add(dto.getOverDue1_30Amount());
+            }
+            if (dto.getOverDue31_60Amount() != null && dto.getAccountId()==null) {
+                sumOverDue31_60Amount = sumOverDue31_60Amount.add(dto.getOverDue31_60Amount());
+            }
+            if (dto.getOverDueOver60Amount() != null && dto.getAccountId()==null) {
+                sumOverDueOver60Amount = sumOverDueOver60Amount.add(dto.getOverDueOver60Amount());
+            }
+            if (dto.getTotalDebitDueAmount() != null && dto.getAccountId()==null) {
+                sumTotalDebitDueAmount = sumTotalDebitDueAmount.add(dto.getTotalDebitDueAmount());
+            }
+            if (dto.getDueDay() != 0) {
+                sumDay = sumDay+dto.getDueDay();
+            }
+
+            mappedResult.add(map);
+            if ( currentId== null  ) {
+                Map<String, Object> nullMap = new HashMap<>();
+                mappedResult.add(nullMap);
+            }
+        }
 
 
+        for (Map<String, Object> objectMap : mappedResult) {
+            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+
+            Object customerId = modifiableMap.get("customerId");
+            for (Map<String, Object> t : listCustomerId) {
+                Object id = t.get("id");
+
+                if (id != null && customerId != null) {
+                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
+                        modifiableMap.put("customerName", t.get("customer_name"));
+                        break;
+                    }
+                }
+            }
+
+            modifiedResult.add(modifiableMap);
+        }
+
+        for (int i = 0; i < modifiedResult.size(); i++) {
+            mappedResult.set(i, modifiedResult.get(i));
+        }
+
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("totalDebitAmount",sumTotalDebitAmount);
+        map.put("dueDebt",sumDueDebt);
+        map.put("overDue1_30Amount",sumOverDue1_30Amount);
+        map.put("overDue31_60Amount",sumOverDue31_60Amount);
+        map.put("overDueOver60Amount",sumOverDueOver60Amount);
+        map.put("totalDebitDueAmount",sumTotalDebitDueAmount);
+        map.put("dueDay",sumDay);
+        mappedResult.add(map);
+
+        return listAgedTrialBalanceExport(cid, uid, file, listDataFieldsTemplate, mappedResult, type);
+    }
+
+
+
+    public ResponseEntity listAgedTrialBalanceExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0); // Lấy sheet đầu tiên, bạn có thể thay đổi nếu cần
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = (List<Map<String, Object>>) result;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        listHeader.add(new ExcelHeader("customerName", ConstantsAccounting.getLocalisedText("customer-name"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("billingDate", ConstantsAccounting.getLocalisedText("billing-date"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("invoiceNumber", ConstantsAccounting.getLocalisedText("invoice-number"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("totalDebitAmount", ConstantsAccounting.getLocalisedText("total-debit-amount"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("dueDebt", ConstantsAccounting.getLocalisedText("due-debt"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("inDueDate", ConstantsAccounting.getLocalisedText("in-due-date"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("dueAmount", ConstantsAccounting.getLocalisedText("due-amount"), styleAlignLeft));
+        ExcelHeader cellDocument1 = new ExcelHeader("overdue", ConstantsAccounting.getLocalisedText("overdue"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(
+                new ExcelHeader("overDue1_30Amount", ConstantsAccounting.getLocalisedText("over-due1-30-amount"), styleAlignLeft),
+                new ExcelHeader("overDue31_60Amount", ConstantsAccounting.getLocalisedText("over-due31-60-amount"), styleAlignLeft),
+                new ExcelHeader("overDueOver60Amount", ConstantsAccounting.getLocalisedText("over-due-over-60-amount"), styleAlignLeft),
+                new ExcelHeader("dueDay", ConstantsAccounting.getLocalisedText("due-day"), styleAlignLeft),
+                new ExcelHeader("totalDebitDueAmount", ConstantsAccounting.getLocalisedText("total-debit-due-amount"), styleAlignLeft)
+
+        ));
+        listHeader.add(cellDocument1);
+
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+
+
+    private  String formatAmount(BigDecimal amount){
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+    }
 }
 
