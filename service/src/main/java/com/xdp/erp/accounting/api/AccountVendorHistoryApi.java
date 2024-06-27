@@ -1,11 +1,8 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.request.ReportRequest;
-import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -22,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
-import java.util.List;
 
 @RestController
 @RequestMapping("account-vendor-history")
@@ -32,8 +28,7 @@ import java.util.List;
 public class AccountVendorHistoryApi {
 
     private final AccountVendorHistoryService service;
-
-    private final ErpMdModuleService erpMdModuleService;
+    private final APAccountVendorHistoryService apService;
 
     @GetMapping("/list-trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -98,7 +93,7 @@ public class AccountVendorHistoryApi {
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return service.exportDataTrialBalance(cid, uid, file, jsonData);
+            return apService.exportDataTrialBalance(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
