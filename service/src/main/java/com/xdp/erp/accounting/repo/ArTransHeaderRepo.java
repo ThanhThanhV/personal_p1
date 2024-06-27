@@ -404,4 +404,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     @Query(value = "select  * from  erp_md_service.tax t  where t.company_id =:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllTaxByCompanyId(@Param("cid") Long cid);
+
+
+    @Query(value = "select  * from  erp_md_service.customer t  where t.company_id =:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllCustomerByCompanyId(@Param("cid") Long cid);
+
 }
