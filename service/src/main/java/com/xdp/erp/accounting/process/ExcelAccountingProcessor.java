@@ -161,6 +161,8 @@ public class ExcelAccountingProcessor {
 //                    }
 //                }
             }
+            sheet.autoFitColumns();
+            sheet.autoFitRows();
             if (excelSheet.getStyle() != null) {
                 Map<String, Object> styles = excelSheet.getStyle();
                 if (styles.get("paperSetup") != null && styles.get("paperSetup") instanceof Map) {

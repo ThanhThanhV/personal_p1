@@ -323,6 +323,7 @@ public class AccountBalanceService {
 
     public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
         var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
+        result.sort((a1, a2) -> a1.getAccountCode().compareTo(a2.getAccountCode()));
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.stream()
@@ -364,7 +365,6 @@ public class AccountBalanceService {
 
         listDataFieldsTemplate.put("fromDate",fromDate);
         listDataFieldsTemplate.put("toDate",toDate);
-
 
         return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
 

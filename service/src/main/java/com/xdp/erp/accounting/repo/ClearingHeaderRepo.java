@@ -204,5 +204,4 @@ public interface ClearingHeaderRepo extends BaseRepo<ClearingHeader, Long> {
     );
 
 
-    void getAllCurremcyByCompanyId(Long cid);
 }

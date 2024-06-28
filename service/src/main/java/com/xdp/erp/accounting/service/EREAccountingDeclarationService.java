@@ -421,7 +421,7 @@ public class EREAccountingDeclarationService {
         listHeader.add(new ExcelHeader("accDeclarationCode", ConstantsAccounting.getLocalisedText("acc-declaration-code"), styleAlignLeft));
         listHeader.add(new ExcelHeader("accDeclarationName", ConstantsAccounting.getLocalisedText("acc-declaration-name"), styleAlignLeft));
         listHeader.add(new ExcelHeader("coaCode", ConstantsAccounting.getLocalisedText("coa-code"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-is-evaluated"), styleAlignLeft));
         listHeader.add(new ExcelHeader("postingAccountCode", ConstantsAccounting.getLocalisedText("posting-account-code"), styleAlignLeft));
         listHeader.add(new ExcelHeader("reEvaluateAccountCode", ConstantsAccounting.getLocalisedText("re-evaluate-account-Code"), styleAlignLeft));
         listHeader.add(new ExcelHeader("exchangeRateType", ConstantsAccounting.getLocalisedText("exchange-rate-type"), styleAlignLeft));

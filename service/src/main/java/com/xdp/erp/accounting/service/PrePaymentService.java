@@ -803,11 +803,13 @@ public class PrePaymentService {
            flatten(separatedList,objectMap,Listmonth);
         }
 
+
+
         Set<String> uniqueMonths = new LinkedHashSet<>(Listmonth);
         Listmonth.clear();
         Listmonth.addAll(uniqueMonths);
 
-        for (Map<String, Object> map : result) {
+        for (Map<String, Object> map : separatedList) {
             if (map.containsKey("prepaymentSum")) {
                 if (map.get("prepaymentSum") != null) {
                     String totalLocalAmountStr = map.get("prepaymentSum").toString();
@@ -851,6 +853,13 @@ public class PrePaymentService {
                     }
                 }
             }
+
+            if (map.containsKey("total")) {
+                if (map.get("total") != null) {
+                            map.put("unitName", "Tổng cộng");
+                }
+            }
+
             for (String month:uniqueMonths) {
                 if (map.containsKey(month)) {
                     if (map.get(month) != null) {
@@ -864,6 +873,8 @@ public class PrePaymentService {
                 }
             }
         }
+
+
 
 
         return prepaidExpenseAllocationReportExport(cid, uid, file, separatedList, listDataFieldsTemplate, type,Listmonth);
@@ -947,8 +958,8 @@ public class PrePaymentService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("code", ConstantsAccounting.getLocalisedText("code") ));
-        listHeader.add(new ExcelHeader("name", ConstantsAccounting.getLocalisedText("name")));
+        listHeader.add(new ExcelHeader("code", ConstantsAccounting.getLocalisedText("code-ctpb") ));
+        listHeader.add(new ExcelHeader("name", ConstantsAccounting.getLocalisedText("name-ctpb")));
         listHeader.add(new ExcelHeader("unitName", ConstantsAccounting.getLocalisedText("unit-name")));
         listHeader.add(new ExcelHeader("prepaymentSum", ConstantsAccounting.getLocalisedText("prepayment-sum")));
         listHeader.add(new ExcelHeader("startDate", ConstantsAccounting.getLocalisedText("start-date")));
@@ -957,9 +968,15 @@ public class PrePaymentService {
         listHeader.add(new ExcelHeader("preValue", ConstantsAccounting.getLocalisedText("pre-value")));
         listHeader.add(new ExcelHeader("valueEachMonth", ConstantsAccounting.getLocalisedText("value-each-month")));
 
-        listmonth.forEach(x->{
-            listHeader.add(new ExcelHeader(x, ConstantsAccounting.getLocalisedText(x)));
-        });
+        ExcelHeader cellDocument1 = new ExcelHeader("allocatedValueEachMonth", ConstantsAccounting.getLocalisedText("allocated-value-each-month"), styleAlignLeft);
+
+        List<ExcelHeader> childrenHeaders = listmonth.stream()
+                .map(x -> new ExcelHeader(x, ConstantsAccounting.getLocalisedText(x), styleAlignLeft))
+                .collect(Collectors.toList());
+        cellDocument1.setChildren(childrenHeaders);
+        listHeader.add(cellDocument1);
+
+
 
         listHeader.add(new ExcelHeader("totalValueMonths", ConstantsAccounting.getLocalisedText("total-value-months")));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("residual-value")));

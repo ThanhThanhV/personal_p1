@@ -661,7 +661,7 @@ public class CarryForwardService {
 
                     if (id != null && sobId != null) {
                         if (Long.valueOf(id.toString()).equals(Long.valueOf(sobId.toString()))) {
-                            modifiableMap.put("sobName", t.get("sob_code"));
+                            modifiableMap.put("sobName", t.get("sob_code")+"-"+t.get("sob_name"));
                             break;
                         }
                     }

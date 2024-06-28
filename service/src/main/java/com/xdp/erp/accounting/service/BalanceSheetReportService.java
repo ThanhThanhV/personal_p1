@@ -329,13 +329,16 @@ public class BalanceSheetReportService {
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    map.put("openBalance",formatAmount( dto.getOpenBalance().abs()));
+                    if(dto.getOpenBalance().compareTo(BigDecimal.ZERO)!=0){
+                        map.put("openBalance","("+formatAmount( dto.getOpenBalance().abs())+")");
+                    }
+                    else {
+                        map.put("openBalance",0);
+                    }
                     map.put("endBalance", formatAmount(dto.getEndBalance().abs()));
-
                     return map;
                 })
                 .collect(Collectors.toList());
-
 
 
 //        listDataFieldsTemplate.put("fromDate",fromDate);
@@ -415,12 +418,25 @@ public class BalanceSheetReportService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("account-name") ));
-        listHeader.add(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("account-code")));
-        listHeader.add(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure")));
-        listHeader.add(new ExcelHeader("openBalance", ConstantsAccounting.getLocalisedText("open-balance")));
-        listHeader.add(new ExcelHeader("endBalance", ConstantsAccounting.getLocalisedText("end-balance")));
+        ExcelHeader cellDocument1 = new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("target"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("1"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
 
+        ExcelHeader cellDocument2 = new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("criteria-code"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("2"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("3"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
+
+        ExcelHeader cellDocument4 = new ExcelHeader("openBalance", ConstantsAccounting.getLocalisedText("open-balance"), styleAlignLeft);
+        cellDocument4.setChildren(List.of(new ExcelHeader("openBalance", ConstantsAccounting.getLocalisedText("4"), styleAlignLeft)));
+        listHeader.add(cellDocument4);
+
+        ExcelHeader cellDocument5 = new ExcelHeader("endBalance", ConstantsAccounting.getLocalisedText("end-balance"), styleAlignLeft);
+        cellDocument5.setChildren(List.of(new ExcelHeader("endBalance", ConstantsAccounting.getLocalisedText("5"), styleAlignLeft)));
+        listHeader.add(cellDocument5);
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
