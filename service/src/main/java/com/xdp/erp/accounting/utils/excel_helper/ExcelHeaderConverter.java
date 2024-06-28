@@ -41,7 +41,7 @@ public class ExcelHeaderConverter {
     }
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, double amount) {
-        rowData.put(key, amount > 0 ? CommonUtils.formatAmount(BigDecimal.valueOf(amount)) : StringUtils.EMPTY);
+        rowData.put(key, amount != 0 ? CommonUtils.formatAmount(BigDecimal.valueOf(amount)) : StringUtils.EMPTY);
     }
 
     public static void setupExcelSheet(ExcelSheet excelSheet,

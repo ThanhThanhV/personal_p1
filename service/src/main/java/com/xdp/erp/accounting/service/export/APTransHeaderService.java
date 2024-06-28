@@ -5,6 +5,7 @@ import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ApAccountsPayablePaymentsReportDTO;
 import com.xdp.erp.accounting.dto.ApTrialBalanceDetailReportDTO;
+import com.xdp.erp.accounting.dto.ListOfInvoiceDocumentsReportDTO;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
@@ -18,6 +19,7 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import lombok.AccessLevel;
@@ -56,11 +58,13 @@ public class APTransHeaderService {
 
     static final String TYPE_REPORT_1 = "trial_balance_detail";
     static final String TYPE_REPORT_2 = "account_payable_payment_report";
+    static final String TYPE_REPORT_3 = "invoice_document_report";
 
     ApTransHeaderService apTransHeaderService;
     ErpMdModuleService erpMdModuleService;
 
     /**
+     * TYPE_REPORT_1
      * Sổ chi tiết công nợ phải trả
      */
     public ResponseEntity<?> exportDataTrialBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
@@ -124,7 +128,7 @@ public class APTransHeaderService {
                     map.put("offsetAccountName", offsetAccountDTO.getAccountName());
                     map.put("debitAmount", dto.getDebitAmount());
                     map.put("creditAmount", dto.getCreditAmount());
-                    map.put("mote", StringUtils.EMPTY);
+                    map.put("note", StringUtils.EMPTY);
 
                     return map;
                 }).collect(Collectors.toList());
@@ -137,6 +141,7 @@ public class APTransHeaderService {
     }
 
     /**
+     * TYPE_REPORT_2
      * Sổ chi tiết thanh toán với người bán
      */
     public ResponseEntity<?> exportDataAccountPayablePaymentReport(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
@@ -220,6 +225,88 @@ public class APTransHeaderService {
     }
 
     /**
+     * TYPE_REPORT_3
+     * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào
+     */
+    public ResponseEntity<?> exportDataInvoiceDocuments(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && file == null) {
+            throw new BusinessException("not-input");
+        }
+
+        ReportRequest reportRequest;
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error Convert Json");
+        }
+
+        List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
+                cid, uid,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate()
+        );
+
+        List<VendorDTO> vendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
+
+        Map<Long, VendorDTO> vendorDTOByMap = CommonUtils.collectToMap(
+                vendorDTOs,
+                VendorDTO::getId,
+                Function.identity(),
+                Comparator.comparing(VendorDTO::getCreateDate).reversed()
+        );
+
+        List<Map<String, Object>> mappedResult = reportDTOs
+                .stream()
+                .map(dto -> {
+                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
+
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("level", dto.getLevel());
+                    map.put("vendorId", dto.getVendorId());
+                    map.put("vendorCode", vendorDTO.getVendorCode());
+                    map.put("vendorName", vendorDTO.getVendorName());
+                    map.put("invoiceNumber", dto.getInvoiceNumber());
+                    map.put("invoiceDate", ObjectUtils.isNotEmpty(dto.getInvoiceDate())
+                            ? DateTimeUtils.formatDate(dto.getInvoiceDate(), DateTimeUtils.FORMAT_4)
+                            : null);
+                    map.put("salesPersonName", dto.getSalesPersonName());
+                    map.put("salesPersonTaxCode", dto.getSalesPersonTaxCode());
+                    map.put("revenueNonTax", dto.getRevenueNonTax());
+                    map.put("gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+                    map.put("noted", dto.getNoted());
+                    map.put("taxCategoryId", dto.getTaxCategoryId());
+
+                    String taxCategoryName = StringUtils.EMPTY;
+                    switch (dto.getTaxCategoryId()) {
+                        case 1:
+                            taxCategoryName = "1. Hàng hoá, dịch vụ dùng riêng cho SXKD chịu thuế GTGT và sử dụng cho các hoạt động cung cấp hàng hoá, dịch vụ không kê khai, nộp thuế GTGT đủ điều kiện khấu trừ thuế";
+                            break;
+                        case 2:
+                            taxCategoryName = "2. Hàng hoá, dịch vụ dùng chung cho SXKD chịu thuế và không chịu thuế đủ điều kiện khấu trừ thuế";
+                            break;
+                        case 3:
+                            taxCategoryName = "3. Hàng hóa, dịch vụ dùng cho dự án đầu tư đủ điều kiện được khấu trừ thuế";
+                            break;
+                    }
+                    map.put("taxCategoryName", taxCategoryName);
+
+                    return map;
+                })
+                //.sorted(Comparator.comparing(o -> MapUtils.getInteger(o, "taxCategoryId")))
+                .collect(Collectors.toList());
+
+        List<Map<String, Object>> listResult = processCalculateDataInvoiceDocuments(mappedResult);
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_3);
+    }
+
+    /**
+     * TYPE_REPORT_1
      * Sổ chi tiết công nợ phải trả
      */
     private List<Map<String, Object>> processCalculateDataTrialBalance(List<Map<String, Object>> listResult) {
@@ -275,6 +362,7 @@ public class APTransHeaderService {
     }
 
     /**
+     * TYPE_REPORT_2
      * Sổ chi tiết thanh toán với người bán
      */
     private List<Map<String, Object>> processCalculateDataAccountPayablePayment(List<Map<String, Object>> listResult) {
@@ -328,6 +416,53 @@ public class APTransHeaderService {
                 ExcelHeaderConverter.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
                 ExcelHeaderConverter.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
                 ExcelHeaderConverter.putAmountToRowData(rowData, "localCreditAmount", currentLocalCreditAmount);
+
+                finalData.add(rowData);
+            }
+        }
+
+        return finalData;
+    }
+
+    /**
+     * TYPE_REPORT_3
+     * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào
+     */
+    private List<Map<String, Object>> processCalculateDataInvoiceDocuments(List<Map<String, Object>> listResult) {
+        Map<String, List<Map<String, Object>>> groupedData = listResult.stream()
+                .collect(Collectors.groupingBy(
+                        item -> MapUtils.getString(item, "taxCategoryName", StringUtils.EMPTY),
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+
+        List<Map<String, Object>> finalData = new ArrayList<>();
+
+        for (Map.Entry<String, List<Map<String, Object>>> entry : groupedData.entrySet()) {
+            String category = entry.getKey();
+            List<Map<String, Object>> group = entry.getValue();
+
+            // Tao dong Category
+            Map<String, Object> categoryRow = new LinkedHashMap<>();
+            categoryRow.put("stt", category);
+            categoryRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 8 cua dong
+            finalData.add(categoryRow);
+
+            int rowIndex = 1;
+            for (Map<String, Object> item : group) {
+                Map<String, Object> rowData = new LinkedHashMap<>(item);
+                rowData.put("stt", rowIndex++);
+
+                double currentRevenueNonTax = MapUtils.getDouble(rowData, "revenueNonTax", 0D);
+                double currentGTGTHaveDeducted = MapUtils.getDouble(rowData, "gtgtHaveDeducted", 0D);
+
+                ExcelHeaderConverter.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
+                ExcelHeaderConverter.putAmountToRowData(rowData, "gtgtHaveDeducted", currentGTGTHaveDeducted);
+
+                int level = MapUtils.getInteger(rowData, "level", null);
+                if (ObjectUtils.isNotEmpty(level) && level == 0) {
+                    rowData.put("stt", "Tổng cộng ");
+                }
 
                 finalData.add(rowData);
             }
@@ -417,6 +552,14 @@ public class APTransHeaderService {
                         styleAlignLeft, "postingDate"
                 );
                 break;
+            case TYPE_REPORT_3:
+                listHeader = renderExcelHeaderInvoiceDocuments();
+                excelSheet.setHeaders(listHeader);
+                ExcelHeaderConverter.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
             default:
                 throw new BusinessException("Not Found Report");
         }
@@ -447,6 +590,7 @@ public class APTransHeaderService {
     }
 
     /**
+     * TYPE_REPORT_1
      * Sổ chi tiết công nợ phải trả
      */
     private List<ExcelHeader> renderExcelHeaderTrialBalance() {
@@ -482,6 +626,7 @@ public class APTransHeaderService {
     }
 
     /**
+     * TYPE_REPORT_2
      * Sổ chi tiết thanh toán với người bán
      */
     private List<ExcelHeader> renderExcelHeaderAccountPayablePayments() {
@@ -520,6 +665,29 @@ public class APTransHeaderService {
                 ),
                 styleAlignLeft
         ));
+
+        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * TYPE_REPORT_3
+     * Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào
+     */
+    private List<ExcelHeader> renderExcelHeaderInvoiceDocuments() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", null, styleAlignLeft));
+        renderHeaderExcel.put("invoiceDate", new ExcelHeaderDTO("Ngày, tháng, năm lập hóa đơn", null, styleAlignLeft));
+        renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người bán", null, styleAlignLeft));
+        renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", null, styleAlignLeft));
+        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Doanh số mua chưa có thuế", null, styleAlignLeft));
+        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", null, styleAlignLeft));
+        renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", null, styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
