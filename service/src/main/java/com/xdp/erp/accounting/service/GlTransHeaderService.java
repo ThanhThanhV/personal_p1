@@ -217,7 +217,7 @@ public class GlTransHeaderService {
 
         if (!listAdjustment.isEmpty()) {
             for(var item : listAdjustment) {
-                if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v()) && !Objects.equals(item.getCancelStatus(), CANCELED)) {
                     throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
                 }
             }
