@@ -83,7 +83,7 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "th.currencyId, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, th.createDate) " +
             "from GlTransHeader th " +
             "where th.companyId = :cid and th.status = 1 " +
-            "and   th.id in :ids")
+            "and   th.id in :ids order by th.documentNumber desc ")
     List<DocumentOffsettingDTO> findAllByIdsAndCompanyId(
             @Param("ids") List<Long> ids,
             @Param("cid") Long cid);
