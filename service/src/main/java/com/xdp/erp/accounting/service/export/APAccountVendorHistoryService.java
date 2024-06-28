@@ -154,38 +154,25 @@ public class APAccountVendorHistoryService {
             accountRow.put("mergeColumn", 9);  // Danh dau Merge tu Column 1 den Column 9 cua dong
             finalData.add(accountRow);
 
-            double openDebitAmount = 0;
-            double openCreditAmount = 0;
-            double debitAmount = 0;
-            double creditAmount = 0;
-            double closeDebitAmount = 0;
-            double closeCreditAmount = 0;
-
             int rowIndex = 1;
             for (Map<String, Object> item : group) {
                 Map<String, Object> rowData = new LinkedHashMap<>(item);
                 rowData.put("stt", rowIndex++);
 
                 double currentOpenDebitAmount = MapUtils.getDouble(rowData, "openDebitAmount", 0D);
-                openDebitAmount += currentOpenDebitAmount;
 
                 double currentOpenCreditAmount = MapUtils.getDouble(rowData, "openCreditAmount", 0D);
                 currentOpenCreditAmount = Math.abs(currentOpenCreditAmount);
-                openCreditAmount += currentOpenCreditAmount;
 
                 double currentDebitAmount = MapUtils.getDouble(rowData, "debitAmount", 0D);
-                debitAmount += currentDebitAmount;
 
                 double currentCreditAmount = MapUtils.getDouble(rowData, "creditAmount", 0D);
                 currentCreditAmount = Math.abs(currentCreditAmount);
-                creditAmount += currentCreditAmount;
 
                 double currentCloseDebitAmount = MapUtils.getDouble(rowData, "closeDebitAmount", 0D);
-                closeDebitAmount += currentCloseDebitAmount;
 
                 double currentCloseCreditAmount = MapUtils.getDouble(rowData, "closeCreditAmount", 0D);
                 currentCloseCreditAmount = Math.abs(currentCloseCreditAmount);
-                closeCreditAmount += currentCloseCreditAmount;
 
                 ExcelHeaderConverter.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
                 ExcelHeaderConverter.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
@@ -194,29 +181,21 @@ public class APAccountVendorHistoryService {
                 ExcelHeaderConverter.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
                 ExcelHeaderConverter.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
 
+                int level = MapUtils.getInteger(rowData, "level", null);
+                if (ObjectUtils.isNotEmpty(level) && level == 0) {
+                    rowData.put("stt", "Tổng cộng ");
+                    rowData.put("mergeColumn", 3);
+
+                    totalOpenDebitAmount += currentOpenDebitAmount;
+                    totalOpenCreditAmount += currentOpenCreditAmount;
+                    totalDebitAmount += currentDebitAmount;
+                    totalCreditAmount += currentCreditAmount;
+                    totalCloseDebitAmount += currentCloseDebitAmount;
+                    totalCloseCreditAmount += currentCloseCreditAmount;
+                }
+
                 finalData.add(rowData);
             }
-
-            totalOpenDebitAmount += openDebitAmount;
-            totalOpenCreditAmount += openCreditAmount;
-            totalDebitAmount += debitAmount;
-            totalCreditAmount += creditAmount;
-            totalCloseDebitAmount += closeDebitAmount;
-            totalCloseCreditAmount += closeCreditAmount;
-
-            // Tính tổng cộng
-            Map<String, Object> sumRow = new LinkedHashMap<>();
-            sumRow.put("stt", "Tổng cộng ");
-            sumRow.put("mergeColumn", 3);
-
-            ExcelHeaderConverter.putAmountToRowData(sumRow, "openDebitAmount", openDebitAmount);
-            ExcelHeaderConverter.putAmountToRowData(sumRow, "openCreditAmount", openCreditAmount);
-            ExcelHeaderConverter.putAmountToRowData(sumRow, "debitAmount", debitAmount);
-            ExcelHeaderConverter.putAmountToRowData(sumRow, "creditAmount", creditAmount);
-            ExcelHeaderConverter.putAmountToRowData(sumRow, "closeDebitAmount", closeDebitAmount);
-            ExcelHeaderConverter.putAmountToRowData(sumRow, "closeCreditAmount", closeCreditAmount);
-
-            finalData.add(sumRow);
         }
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
