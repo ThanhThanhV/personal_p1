@@ -267,8 +267,18 @@ public class StatementIncomeReportService {
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
-                    map.put("totalThisYear", formatAmount(dto.getTotalThisYear().abs()));
-                    map.put("totalPreviousYear",formatAmount( dto.getTotalPreviousYear().abs()));
+                    if(dto.getTotalThisYear().compareTo(BigDecimal.ZERO)!=0){
+                        map.put("totalThisYear","("+formatAmount( dto.getTotalThisYear().abs())+")");
+                    }
+                    else {
+                        map.put("totalThisYear",0);
+                    }
+                    if(dto.getTotalPreviousYear().compareTo(BigDecimal.ZERO)!=0){
+                        map.put("totalPreviousYear","("+formatAmount( dto.getTotalPreviousYear().abs())+")");
+                    }
+                    else {
+                        map.put("totalPreviousYear",0);
+                    }
                     map.put("bsType", dto.getBsType());
                     map.put("pnlType", dto.getPnlType());
                     map.put("isBold",dto.getIsBold());
@@ -353,12 +363,26 @@ private static void flattenStatementIncomeDTO(StatementIncomeDTO dto, List<State
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("criteria-name")));
-        listHeader.add(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("criteria-code")));
-        listHeader.add(new ExcelHeader("criteria-disclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure")));
-        listHeader.add(new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("total-this-year")));
-        listHeader.add(new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("total-previous-year") ));
 
+        ExcelHeader cellDocument1 = new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("target"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("1"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("criteria-code"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("2"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("3"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
+
+        ExcelHeader cellDocument4 = new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("this-period"), styleAlignLeft);
+        cellDocument4.setChildren(List.of(new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("4"), styleAlignLeft)));
+        listHeader.add(cellDocument4);
+
+        ExcelHeader cellDocument5 = new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("previous-period"), styleAlignLeft);
+        cellDocument5.setChildren(List.of(new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("5"), styleAlignLeft)));
+        listHeader.add(cellDocument5);
 
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
