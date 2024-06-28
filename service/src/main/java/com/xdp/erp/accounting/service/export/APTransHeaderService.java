@@ -779,6 +779,7 @@ public class APTransHeaderService {
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "documentNumber"
                 );
+                break;
             case TYPE_REPORT_5:
                 listHeader = renderExcelHeaderVendors();
                 excelSheet.setHeaders(listHeader);
@@ -835,9 +836,9 @@ public class APTransHeaderService {
                 styleAlignLeft
         ));
 
-        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", null, styleAlignLeft));
-        renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", null, styleAlignLeft));
-        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Số hiệu TK đối ứng", null, styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Số hiệu TK đối ứng", styleAlignLeft));
 
         renderHeaderExcel.put("amount", new ExcelHeaderDTO("Số tiền",
                 List.of(
@@ -847,7 +848,7 @@ public class APTransHeaderService {
                 styleAlignLeft
         ));
 
-        renderHeaderExcel.put("note", new ExcelHeaderDTO("Ghi chú", null, styleAlignLeft));
+        renderHeaderExcel.put("note", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
@@ -863,7 +864,7 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày, tháng ghi sổ", null, styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày, tháng ghi sổ", styleAlignLeft));
 
         renderHeaderExcel.put("document", new ExcelHeaderDTO("Chứng từ",
                 List.of(
@@ -873,9 +874,9 @@ public class APTransHeaderService {
                 styleAlignLeft
         ));
 
-        renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", null, styleAlignLeft));
-        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", null, styleAlignLeft));
-        renderHeaderExcel.put("discountDueDate", new ExcelHeaderDTO("Thời hạn được chiết khấu", null, styleAlignLeft));
+        renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("discountDueDate", new ExcelHeaderDTO("Thời hạn được chiết khấu", styleAlignLeft));
 
         renderHeaderExcel.put("arise", new ExcelHeaderDTO("Số phát sinh",
                 List.of(
@@ -907,14 +908,14 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
-        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", null, styleAlignLeft));
-        renderHeaderExcel.put("invoiceDate", new ExcelHeaderDTO("Ngày, tháng, năm lập hóa đơn", null, styleAlignLeft));
-        renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người bán", null, styleAlignLeft));
-        renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", null, styleAlignLeft));
-        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Doanh số mua chưa có thuế", null, styleAlignLeft));
-        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", null, styleAlignLeft));
-        renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", null, styleAlignLeft));
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceDate", new ExcelHeaderDTO("Ngày, tháng, năm lập hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người bán", styleAlignLeft));
+        renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", styleAlignLeft));
+        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Doanh số mua chưa có thuế", styleAlignLeft));
+        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignLeft));
+        renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
@@ -930,14 +931,14 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", null, styleAlignLeft));
-        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", null, styleAlignLeft));
-        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", null, styleAlignLeft));
-        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", null, styleAlignLeft));
-        renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", null, styleAlignLeft));
-        renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", null, styleAlignLeft));
-        renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", null, styleAlignLeft));
-        // renderHeaderExcel.put("?", new ExcelHeaderDTO("Nợ đến hạn", null, styleAlignLeft));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignLeft));
+        renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignLeft));
+        renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
+        // renderHeaderExcel.put("?", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
@@ -964,17 +965,17 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
-        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", null, styleAlignLeft));
-        renderHeaderExcel.put("taxCode", new ExcelHeaderDTO("Mã số thuế", null, styleAlignLeft));
-        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", null, styleAlignLeft));
-        renderHeaderExcel.put("address1", new ExcelHeaderDTO("Địa chỉ", null, styleAlignLeft));
-        renderHeaderExcel.put("contactName", new ExcelHeaderDTO("Người liên hệ", null, styleAlignLeft));
-        renderHeaderExcel.put("contactPhone", new ExcelHeaderDTO("Điện thoại", null, styleAlignLeft));
-        renderHeaderExcel.put("contactEmail", new ExcelHeaderDTO("Email", null, styleAlignLeft));
-        renderHeaderExcel.put("downPayment", new ExcelHeaderDTO("Trả trước nhà cung cấp", null, styleAlignLeft));
-        renderHeaderExcel.put("dept", new ExcelHeaderDTO("Phải trả nhà cung cấp", null, styleAlignLeft));
-        renderHeaderExcel.put("deptRemain", new ExcelHeaderDTO("Công nợ còn lại", null, styleAlignLeft));
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("taxCode", new ExcelHeaderDTO("Mã số thuế", styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("address1", new ExcelHeaderDTO("Địa chỉ", styleAlignLeft));
+        renderHeaderExcel.put("contactName", new ExcelHeaderDTO("Người liên hệ", styleAlignLeft));
+        renderHeaderExcel.put("contactPhone", new ExcelHeaderDTO("Điện thoại", styleAlignLeft));
+        renderHeaderExcel.put("contactEmail", new ExcelHeaderDTO("Email", styleAlignLeft));
+        renderHeaderExcel.put("downPayment", new ExcelHeaderDTO("Trả trước nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("dept", new ExcelHeaderDTO("Phải trả nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("deptRemain", new ExcelHeaderDTO("Công nợ còn lại", styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
