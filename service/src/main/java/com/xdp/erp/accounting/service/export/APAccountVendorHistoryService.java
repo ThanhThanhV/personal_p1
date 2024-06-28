@@ -57,7 +57,7 @@ public class APAccountVendorHistoryService {
     ErpMdModuleService erpMdModuleService;
 
     public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
-        if (ObjectUtils.isEmpty(jsonData) && file == null) {
+        if (ObjectUtils.isEmpty(jsonData) || (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
 
@@ -71,7 +71,7 @@ public class APAccountVendorHistoryService {
             throw new BusinessException("Error Convert Json");
         }
 
-        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals("")) {
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
         }
 
@@ -183,7 +183,7 @@ public class APAccountVendorHistoryService {
 
                 int level = MapUtils.getInteger(rowData, "level", null);
                 if (ObjectUtils.isNotEmpty(level) && level == 0) {
-                    rowData.put("stt", "Tổng cộng ");
+                    rowData.put("stt", "Tổng cộng");
                     rowData.put("mergeColumn", 3);
 
                     totalOpenDebitAmount += currentOpenDebitAmount;
@@ -199,7 +199,7 @@ public class APAccountVendorHistoryService {
         }
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
-        sumRow.put("stt", "Tổng cộng ");
+        sumRow.put("stt", "Tổng cộng");
         sumRow.put("mergeColumn", 3);
 
         ExcelHeaderConverter.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
@@ -219,7 +219,7 @@ public class APAccountVendorHistoryService {
                                                 List<Map<String, Object>> result,
                                                 String type) throws Exception {
         InputStream inputStream = null;
-        if (file != null) {
+        if (!file.isEmpty()) {
             try {
                 inputStream = file.getInputStream();
             } catch (Exception e) {
