@@ -1,6 +1,9 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
+import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
@@ -227,6 +230,15 @@ public class AssetDeprHeaderService {
 
                 _item.setAssetDeprHeaderId(obj.getId());
 
+                int sequence = fromFA && ObjectUtils.isNotEmpty(maxdepr) ? maxdepr.getSequence() + 1 : 1;
+
+                BigDecimal deprAmount = _item.getDeprAmount();
+                total = total.add(sequence > 1 ? deprAmount : _item.getDeprAmount());
+
+                /*_item.setAssetDeprHeaderId(obj.getId());
+                int sequence = 1;
+
+                // Thay doi luong moi them huy chung tu len bo qua logic chan ben duoi
                 int sequence = fromFA && ObjectUtils.isNotEmpty(maxdepr) ? maxdepr.getSequence() + 1 : 1;
 
                 BigDecimal deprAmount = _item.getDeprAmount();

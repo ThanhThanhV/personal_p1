@@ -1,10 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
-import com.xdp.erp.accounting.model.AssetDeprHistory;
-import com.xdp.erp.accounting.model.FaTransHeader;
-import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
