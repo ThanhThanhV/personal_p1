@@ -16,4 +16,5 @@ public class PrepaidExpenseAllocationReportRequest {
     private Date toDate; // toDate
     private Long sobId; // id sổ kế toán
     private Long companyId; // Công Ty
+    private String type;
 }

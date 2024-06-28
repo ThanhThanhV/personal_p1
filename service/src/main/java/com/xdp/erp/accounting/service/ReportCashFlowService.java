@@ -1,18 +1,39 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.reportCashFlow.ReportCashFlowDTO;
+import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.model.AccountHistory;
 import com.xdp.erp.accounting.model.OffsettingAccountItem;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.AccountHistoryRepo;
 import com.xdp.erp.accounting.repo.OffsettingItemRepo;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.Collator;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -384,4 +405,177 @@ public class ReportCashFlowService {
     }
 
 
+    public Object exportCashFlow(Long cid, String uid, Long reportId, Long thisFiscalYearId, Long fromPeriodThisYear, Long toPeriodThisYear, Long prevFiscalYearId, Long fromPeriodPrevYear, Long toPeriodPrevYear, MultipartFile file, String type) throws Exception {
+        var result = reportCashFlowService(cid,uid,reportId,thisFiscalYearId,fromPeriodThisYear,toPeriodThisYear,prevFiscalYearId,fromPeriodPrevYear,toPeriodPrevYear);
+
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
+        List<ReportCashFlowDTO> data = MapperUtils.map(result,ReportCashFlowDTO.class);
+
+        List<ReportCashFlowDTO> flatList = new ArrayList<>();
+
+        for (ReportCashFlowDTO dto : data) {
+            flattenReportCashFlowDTO(dto, flatList);
+        }
+        flatList.sort((a1, a2) -> a1.getCriteriaCode().compareTo(a2.getCriteriaCode()));
+
+        List<Map<String, Object>> resultMapList = flatList.stream()
+                .map(dto -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("criteriaName", dto.getCriteriaName());
+                    map.put("criteriaCode", dto.getCriteriaCode());
+                    map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
+                    map.put("totalThisYear",formatAmount( dto.getTotalThisYear().abs()));
+                    map.put("totalPreviousYear",formatAmount( dto.getTotalPreviousYear().abs()));
+                    map.put("bsType", dto.getBsType());
+                    map.put("pnlType", dto.getPnlType());
+                    map.put("isBold",dto.getIsBold());
+                    map.put("isItalic",dto.getIsItalic());
+                    return map;
+                })
+                .collect(Collectors.toList());
+
+
+
+//        listDataFieldsTemplate.put("totalThisYear",d);
+//        listDataFieldsTemplate.put("toDate",toDate);
+
+        return  cashFlowExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+    }
+    private static void flattenReportCashFlowDTO(ReportCashFlowDTO dto, List<ReportCashFlowDTO> flatList) {
+        flatList.add(dto);
+        if (dto.getChildReportCashFlowDTO() != null) {
+            for (ReportCashFlowDTO child : dto.getChildReportCashFlowDTO()) {
+                flattenReportCashFlowDTO(child, flatList);
+            }
+        }
+    }
+
+
+    public ResponseEntity cashFlowExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = resultMapList;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+
+        ExcelHeader cellDocument1 = new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("target"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("1"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("criteria-code"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("2"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("3"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
+
+        ExcelHeader cellDocument4 = new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("this-period"), styleAlignLeft);
+        cellDocument4.setChildren(List.of(new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("4"), styleAlignLeft)));
+        listHeader.add(cellDocument4);
+
+        ExcelHeader cellDocument5 = new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("previous-period"), styleAlignLeft);
+        cellDocument5.setChildren(List.of(new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("5"), styleAlignLeft)));
+        listHeader.add(cellDocument5);
+
+
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private  String formatAmount(BigDecimal amount) {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+
+    }
 }

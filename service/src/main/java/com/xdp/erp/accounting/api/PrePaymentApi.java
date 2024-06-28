@@ -1,9 +1,11 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
+import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 
@@ -211,6 +214,40 @@ public class PrePaymentApi {
             , @RequestBody PrepaidExpenseAllocationReportRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.prepaidExpenseAllocationReport(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/prepaid-allocation-report/export")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity exportPrepaidExpenseAllocationReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+            , @RequestParam(value = "attachment") String attachment
+){
+        try {
+            PrepaidExpenseAllocationReportRequest request = MapUtils.convertMapToClass(attachment, PrepaidExpenseAllocationReportRequest.class);
+
+            return (ResponseEntity) service.exportPrepaidExpenseAllocationReport(cid, uid, request,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/list/export")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity exportListPrepaymen(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+            , @RequestParam(value = "attachment") String attachment
+    ){
+        try {
+            return (ResponseEntity) service.exportListPrepaymen(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
