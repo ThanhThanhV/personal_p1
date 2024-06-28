@@ -529,7 +529,8 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
         try {
             return apService.exportDataTrialBalanceDetail(cid, uid, file, jsonData);
         } catch (Exception e) {
@@ -554,7 +555,8 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
         try {
             return apService.exportDataAccountPayablePaymentReport(cid, uid, file, jsonData);
         } catch (Exception e) {
@@ -579,7 +581,8 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
         try {
             return apService.exportDataInvoiceDocuments(cid, uid, file, jsonData);
         } catch (Exception e) {
@@ -604,9 +607,38 @@ public class ApTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
-            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
         try {
             return apService.exportDataAgedTrialBalance(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("list-ap-vendor/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Vendor - Export Data",
+            description = "ERP_AP - List By Vendor - Export Data",
+            tags = {"AccountVendorHistoryAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataVendors(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
+            @Parameter(description = "Param Search") @RequestParam(value = "search", defaultValue = "#", required = false) String search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return apService.exportDataVendors(cid, uid, file, jsonData, search, pageable);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
