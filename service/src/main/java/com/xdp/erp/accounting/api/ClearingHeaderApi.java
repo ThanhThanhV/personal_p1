@@ -16,8 +16,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Payload;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -46,7 +48,7 @@ public class ClearingHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
-    
+
 
     @PostMapping("/create-multi")
     @ActionMapping(action = Permission.CREATE)
@@ -215,6 +217,46 @@ public class ClearingHeaderApi {
             , @RequestBody DeleteDTO dto){
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-customer")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by customer Id"
+            , description = "List by customer Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByCustomerId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload
+    ) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchByCustomerIdAndType(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-vendor")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List by vendor Id"
+            , description = "List by vendor Id "
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByVendorId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object>  payload
+    ) {
+        try{
+            return ResponseUtils.handlerSuccess(service.searchByVendorIdAndType(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
