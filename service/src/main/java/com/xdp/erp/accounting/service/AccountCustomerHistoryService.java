@@ -1039,12 +1039,42 @@ public class AccountCustomerHistoryService {
         var listAccount = repo.findAllAccountByCompanyId(cid);
         var listCustomer = repo.findAllCustomerByCompanyId(cid);
 
-        List<Map<String, Object>> mappedResult = result.stream().map(dto -> {
+
+        BigDecimal sumOpenDebitAmount = BigDecimal.ZERO;
+        BigDecimal sumOpenCreditAmount = BigDecimal.ZERO;
+        BigDecimal sumDebitAmount = BigDecimal.ZERO;
+        BigDecimal sumCreditAmount = BigDecimal.ZERO;
+        BigDecimal sumCloseDebitAmount = BigDecimal.ZERO;
+        BigDecimal sumCloseCreditAmount = BigDecimal.ZERO;
+
+        for (ARTrialBalanceReportDTO dto :result){
+            if (dto.getOpenDebitAmount() != null && dto.getCustomerId()!=0) {
+                sumOpenDebitAmount = sumOpenDebitAmount.add(dto.getOpenDebitAmount());
+            }
+            if (dto.getOpenCreditAmount() != null && dto.getCustomerId()!=0) {
+                sumOpenCreditAmount = sumOpenCreditAmount.add(dto.getOpenCreditAmount());
+            }
+            if (dto.getDebitAmount() != null && dto.getCustomerId()!=0) {
+                sumDebitAmount = sumDebitAmount.add(dto.getDebitAmount());
+            }
+            if (dto.getCreditAmount() != null && dto.getCustomerId()!=0) {
+                sumCreditAmount = sumCreditAmount.add(dto.getCreditAmount());
+            }
+            if (dto.getCloseDebitAmount() != null && dto.getCustomerId()!=0) {
+                sumCloseDebitAmount = sumCloseDebitAmount.add(dto.getCloseDebitAmount());
+            }
+            if (dto.getCloseCreditAmount() != null && dto.getCustomerId()!=0) {
+                sumCloseCreditAmount = sumCloseCreditAmount.add(dto.getCreditAmount());
+            }
+        }
+
+        List<Map<String, Object>> mappedResult = new ArrayList<>();
+        for (ARTrialBalanceReportDTO dto: result) {
             Map<String, Object> map = new HashMap<>();
             map.put("level", dto.getLevel());
-            map.put("accountId", dto.getAccountId().toString());
+            map.put("accountId", dto.getAccountId());
             if(dto.getCustomerId()!=0){
-                map.put("customerId", dto.getCustomerId().toString());
+                map.put("customerId", dto.getCustomerId());
             }
             if(dto.getCustomerId()==0) {
                 map.put("customerName", "Tổng cộng");
@@ -1055,8 +1085,14 @@ public class AccountCustomerHistoryService {
             map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
             map.put("closeDebitAmount", formatAmount(dto.getCloseDebitAmount().abs()));
             map.put("closeCreditAmount", formatAmount(dto.getCloseCreditAmount().abs()));
-            return map;
-        }).collect(Collectors.toList());
+            mappedResult.add(map);
+
+                if ( dto.getCustomerId()==0  ) {
+                    Map<String, Object> nullMap = new HashMap<>();
+                    mappedResult.add(nullMap);
+                }
+            }
+
 
 
         List<Map<String, Object>> modifiedResult = new ArrayList<>();
@@ -1065,7 +1101,6 @@ public class AccountCustomerHistoryService {
             Map<String, Object> modifiableMap = new HashMap<>(objectMap);
 
             Object accountId = modifiableMap.get("accountId");
-
             for (Map<String, Object> t : listAccount) {
                 Object id = t.get("id");
 
@@ -1105,10 +1140,17 @@ public class AccountCustomerHistoryService {
             mappedResult.set(i, modifiedResult.get(i));
         }
 
-
+        Map<String,Object> map = new HashMap<>();
+        map.put("customerName","Tổng cộng");
+        map.put("openDebitAmount", formatAmount(sumOpenDebitAmount.abs()));
+        map.put("openCreditAmount", formatAmount(sumOpenCreditAmount.abs()));
+        map.put("debitAmount", formatAmount(sumDebitAmount.abs()));
+        map.put("creditAmount", formatAmount(sumCreditAmount.abs()));
+        map.put("closeDebitAmount", formatAmount(sumCloseDebitAmount.abs()));
+        map.put("closeCreditAmount", formatAmount(sumCloseCreditAmount.abs()));
+        mappedResult.add(map);
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
-
         return   TrialBalanceExport(cid,uid, file,listDataFieldsTemplate,mappedResult,type);
     }
 

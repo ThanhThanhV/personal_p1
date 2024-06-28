@@ -15,8 +15,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
-import javax.validation.Payload;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -261,4 +261,35 @@ public class ClearingHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/search-by-customer/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export data"
+            , description = "export data"
+            , tags = { "ClearingHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity searchByCustomerExport(
+              @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "search", defaultValue = "#") String search
+            , @Parameter(description = "customerIds") @RequestParam String customerIds
+            , @RequestParam(value = "accountIds", required = false) String accountIds
+            , @RequestParam(value = "clearingStatus", defaultValue = "-1") String clearingStatus
+            , @RequestParam(value = "currencyIds") String currencyIds
+            , @RequestParam(value = "fromDate", required = false) Date fromDate
+            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestParam(value = "recordType", defaultValue = "0") String recordType
+            , @RequestParam(value = "debitStatus", required = false) String debitStatus
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
+    ) {
+        try{
+            return (ResponseEntity) service.searchByCustomerExport(cid, uid, search,customerIds,accountIds,clearingStatus,currencyIds,fromDate,toDate,recordType,debitStatus,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
