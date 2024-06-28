@@ -3,7 +3,10 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
+import com.xdp.erp.accounting.dto.PrePaymentDTO;
+import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
+import com.xdp.erp.accounting.dto.PrePaymentSettingDetailDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
@@ -21,6 +24,7 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -680,7 +684,7 @@ public class PrePaymentService {
         return prePaymentRepo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
     }
 
-    public List<Map<String,Object>> prepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request) {
+    public List<Map<String, Object>> prepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request) {
         validReport(request);
         PeriodDTO fromDatePeriodDTO = mdModuleService.getPeriodByDate(cid, uid, request.getFromDate());
         if (fromDatePeriodDTO.getId() == null) throw new BusinessException("from-date-period-id-not-found");
@@ -793,7 +797,7 @@ public class PrePaymentService {
         return months;
     }
 
-    public Object exportPrepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request, MultipartFile file,String type) throws Exception {
+    public Object exportPrepaidExpenseAllocationReport(Long cid, String uid, PrepaidExpenseAllocationReportRequest request, MultipartFile file, String type) throws Exception {
         var result = prepaidExpenseAllocationReport(cid, uid, request);
         List<String> Listmonth = new ArrayList<>();
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
@@ -802,7 +806,6 @@ public class PrePaymentService {
        for (Map<String,Object> objectMap :result){
            flatten(separatedList,objectMap,Listmonth);
         }
-
 
 
         Set<String> uniqueMonths = new LinkedHashSet<>(Listmonth);
@@ -856,11 +859,11 @@ public class PrePaymentService {
 
             if (map.containsKey("total")) {
                 if (map.get("total") != null) {
-                            map.put("unitName", "Tổng cộng");
+                    map.put("unitName", "Tổng cộng");
                 }
             }
 
-            for (String month:uniqueMonths) {
+            for (String month : uniqueMonths) {
                 if (map.containsKey(month)) {
                     if (map.get(month) != null) {
                         String totalLocalAmountStr = map.get(month).toString();
@@ -875,9 +878,7 @@ public class PrePaymentService {
         }
 
 
-
-
-        return prepaidExpenseAllocationReportExport(cid, uid, file, separatedList, listDataFieldsTemplate, type,Listmonth);
+        return prepaidExpenseAllocationReportExport(cid, uid, file, separatedList, listDataFieldsTemplate, type, Listmonth);
     }
 
 
@@ -895,7 +896,6 @@ public class PrePaymentService {
             flatten(separatedList, (Map<String, Object>) months, Listmonth);
         }
     }
-
 
 
     public ResponseEntity prepaidExpenseAllocationReportExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type, List<String> listmonth) throws Exception {
@@ -958,7 +958,7 @@ public class PrePaymentService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("code", ConstantsAccounting.getLocalisedText("code-ctpb") ));
+        listHeader.add(new ExcelHeader("code", ConstantsAccounting.getLocalisedText("code-ctpb")));
         listHeader.add(new ExcelHeader("name", ConstantsAccounting.getLocalisedText("name-ctpb")));
         listHeader.add(new ExcelHeader("unitName", ConstantsAccounting.getLocalisedText("unit-name")));
         listHeader.add(new ExcelHeader("prepaymentSum", ConstantsAccounting.getLocalisedText("prepayment-sum")));
@@ -977,12 +977,8 @@ public class PrePaymentService {
         listHeader.add(cellDocument1);
 
 
-
         listHeader.add(new ExcelHeader("totalValueMonths", ConstantsAccounting.getLocalisedText("total-value-months")));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("residual-value")));
-
-
-
 
 
         excelSheet.setHeaders(listHeader);
@@ -997,27 +993,24 @@ public class PrePaymentService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    private  String formatAmount(BigDecimal amount){
+    private String formatAmount(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
@@ -1062,7 +1055,7 @@ public class PrePaymentService {
             prepaymentDTOs.add(prePaymentDTO);
         }
 
-        var result = prepaymentDTOs.stream().map(dto->{
+        var result = prepaymentDTOs.stream().map(dto -> {
             Map<String, Object> map = new HashMap<>();
 
             map.put("id", dto.getId());
@@ -1100,7 +1093,7 @@ public class PrePaymentService {
             }
 
 
-            Integer status = (Integer)  modifiableMap.get("allowStatus");
+            Integer status = (Integer) modifiableMap.get("allowStatus");
             if (status != null) {
                 if (status.equals(1)) {
                     modifiableMap.put("statusTex", "Hoạt động");
@@ -1122,6 +1115,7 @@ public class PrePaymentService {
         return ListPrepaymenExport(cid, uid, file, listDataFieldsTemplate, result, type);
 
     }
+
     public ResponseEntity ListPrepaymenExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
@@ -1207,21 +1201,18 @@ public class PrePaymentService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);

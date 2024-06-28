@@ -15,9 +15,14 @@ import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.erp.md.share.dto.DocumentTypeDTO;
+import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapUtils;
@@ -33,10 +38,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import javax.validation.Payload;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -900,7 +908,7 @@ public class ClearingHeaderService {
     }
 
 
-   public Object searchByCustomerExport(Long cid, String uid, String search, String inputCustomerIds, String inputAccountIds, String clearingStatus, String inputCurrencyIds, Date fromDate, Date toDate, String recordType, String debitStatus, MultipartFile file, String type) throws Exception {
+    public Object searchByCustomerExport(Long cid, String uid, String search, String inputCustomerIds, String inputAccountIds, String clearingStatus, String inputCurrencyIds, Date fromDate, Date toDate, String recordType, String debitStatus, MultipartFile file, String type) throws Exception {
         inputCustomerIds = inputCustomerIds.replaceAll("[\\[\\]\\s]", "");
         String[] partsCustomer = inputCustomerIds.split(",");
         List<Long> customerIds = Arrays.stream(partsCustomer)
@@ -1130,6 +1138,5 @@ public class ClearingHeaderService {
         String result = decimalFormat.format(amount);
         return result;
     }
-
 }
 

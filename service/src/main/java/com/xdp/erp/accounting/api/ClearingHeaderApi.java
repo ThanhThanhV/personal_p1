@@ -286,7 +286,7 @@ public class ClearingHeaderApi {
             , @RequestParam(value = "type") String type
     ) {
         try{
-            return (ResponseEntity) service.searchByCustomerExport(cid, uid, search,customerIds,accountIds,clearingStatus,currencyIds,fromDate,toDate,recordType,debitStatus,file,type);
+            return (ResponseEntity) service.searchByCustomerExport(cid, uid, search, customerIds, accountIds, clearingStatus, currencyIds, fromDate, toDate, recordType, debitStatus, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
