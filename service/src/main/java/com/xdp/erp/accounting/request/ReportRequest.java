@@ -21,6 +21,8 @@ public class ReportRequest {
 
     String vendorIds;
 
+    String transStageIds;
+
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,

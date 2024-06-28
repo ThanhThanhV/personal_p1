@@ -12,6 +12,7 @@ import com.xdp.erp.accounting.request.ReportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -57,7 +58,7 @@ public class APAccountVendorHistoryService {
     ErpMdModuleService erpMdModuleService;
 
     public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
-        if (ObjectUtils.isEmpty(jsonData) || (file == null || file.isEmpty())) {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
 
@@ -83,22 +84,11 @@ public class APAccountVendorHistoryService {
                 reportRequest.getToDate()
         );
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
+        // Lay du lieu Tai khoan Map theo ID
+        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
 
-        List<VendorDTO> vendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
-
-        Map<Long, VendorDTO> vendorDTOByMap = CommonUtils.collectToMap(
-                vendorDTOs,
-                VendorDTO::getId,
-                Function.identity(),
-                Comparator.comparing(VendorDTO::getCreateDate).reversed()
-        );
+        // Lay du lieu Nha cung cap Map theo ID
+        Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
 
         List<Map<String, Object>> mappedResult = reportDTOs
                 .stream()
@@ -133,7 +123,11 @@ public class APAccountVendorHistoryService {
 
     private List<Map<String, Object>> processCalculateData(List<Map<String, Object>> listResult) {
         Map<String, List<Map<String, Object>>> groupedData = listResult.stream()
-                .collect(Collectors.groupingBy(item -> item.get("accountCode") + " - " + item.get("accountName")));
+                .collect(Collectors.groupingBy(
+                        item -> item.get("accountCode") + " - " + item.get("accountName"),
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
 
         List<Map<String, Object>> finalData = new ArrayList<>();
 
@@ -344,6 +338,26 @@ public class APAccountVendorHistoryService {
         ));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        return CommonUtils.collectToMap(
+                accountDTOs,
+                AccountDTO::getId,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
+    }
+
+    private Map<Long, VendorDTO> getVendorDTOByMap(Long cid, String uid) {
+        List<VendorDTO> vendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
+        return CommonUtils.collectToMap(
+                vendorDTOs,
+                VendorDTO::getId,
+                Function.identity(),
+                Comparator.comparing(VendorDTO::getCreateDate).reversed()
+        );
     }
 
 }

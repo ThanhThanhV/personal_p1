@@ -644,4 +644,32 @@ public class ApTransHeaderApi {
         }
     }
 
+    @PostMapping("list-ap-vendor-detail/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Vendor Detail - Export Data",
+            description = "ERP_AP - List By Vendor Detail - Export Data",
+            tags = {"AccountVendorHistoryAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataVendorDetail(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
+            @Parameter(description = "Param Search") @RequestParam(value = "search", defaultValue = "#", required = false) String search,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return apService.exportDataVendorDetail(cid, uid, file, jsonData, processSearchString(search), pageable);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }
