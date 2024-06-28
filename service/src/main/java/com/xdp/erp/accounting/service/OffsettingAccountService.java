@@ -42,6 +42,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -424,7 +426,9 @@ public class OffsettingAccountService {
             map.put("documentNumber", dto.getDocumentNumber());
             map.put("fiscalYearId", dto.getFiscalYearId().toString());
             map.put("periodId", dto.getPeriodId().toString());
-            map.put("postingDate", dto.getPostingDate().toString());
+            map.put("postingDate", dto.getPostingDate().toInstant()
+                    .atZone(ZoneId.systemDefault()).toLocalDate()
+                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
             map.put("documentTypeId", dto.getDocumentTypeId().toString());
             map.put("description", dto.getDescription());
             map.put("currencyId", dto.getCurrencyId().toString());

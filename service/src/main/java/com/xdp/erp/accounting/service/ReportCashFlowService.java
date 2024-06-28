@@ -417,6 +417,7 @@ public class ReportCashFlowService {
         for (ReportCashFlowDTO dto : data) {
             flattenReportCashFlowDTO(dto, flatList);
         }
+        flatList.sort((a1, a2) -> a1.getCriteriaCode().compareTo(a2.getCriteriaCode()));
 
         List<Map<String, Object>> resultMapList = flatList.stream()
                 .map(dto -> {
@@ -510,11 +511,26 @@ public class ReportCashFlowService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("criteria-name")));
-        listHeader.add(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("criteria-code")));
-        listHeader.add(new ExcelHeader("criteria-disclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure")));
-        listHeader.add(new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("total-this-year")));
-        listHeader.add(new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("total-previous-year") ));
+
+        ExcelHeader cellDocument1 = new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("target"), styleAlignLeft);
+        cellDocument1.setChildren(List.of(new ExcelHeader("criteriaName", ConstantsAccounting.getLocalisedText("1"), styleAlignLeft)));
+        listHeader.add(cellDocument1);
+
+        ExcelHeader cellDocument2 = new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("criteria-code"), styleAlignLeft);
+        cellDocument2.setChildren(List.of(new ExcelHeader("criteriaCode", ConstantsAccounting.getLocalisedText("2"), styleAlignLeft)));
+        listHeader.add(cellDocument2);
+
+        ExcelHeader cellDocument3 = new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("criteria-disclosure"), styleAlignLeft);
+        cellDocument3.setChildren(List.of(new ExcelHeader("criteriaDisclosure", ConstantsAccounting.getLocalisedText("3"), styleAlignLeft)));
+        listHeader.add(cellDocument3);
+
+        ExcelHeader cellDocument4 = new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("this-period"), styleAlignLeft);
+        cellDocument4.setChildren(List.of(new ExcelHeader("totalThisYear", ConstantsAccounting.getLocalisedText("4"), styleAlignLeft)));
+        listHeader.add(cellDocument4);
+
+        ExcelHeader cellDocument5 = new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("previous-period"), styleAlignLeft);
+        cellDocument5.setChildren(List.of(new ExcelHeader("totalPreviousYear", ConstantsAccounting.getLocalisedText("5"), styleAlignLeft)));
+        listHeader.add(cellDocument5);
 
 
 

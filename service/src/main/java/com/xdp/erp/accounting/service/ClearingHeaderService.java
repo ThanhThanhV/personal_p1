@@ -1,16 +1,20 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.ClearingDetailsDTO;
 import com.xdp.erp.accounting.dto.ClearingDocDTO;
 import com.xdp.erp.accounting.dto.ClearingHeaderDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
-import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.DeleteDTO;
-import com.xdp.erp.md.share.dto.DocumentTypeDTO;
-import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -20,16 +24,26 @@ import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.extern.log4j.Log4j2;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
-import javax.validation.Payload;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -885,6 +899,237 @@ public class ClearingHeaderService {
         return result;
     }
 
+
+   public Object searchByCustomerExport(Long cid, String uid, String search, String inputCustomerIds, String inputAccountIds, String clearingStatus, String inputCurrencyIds, Date fromDate, Date toDate, String recordType, String debitStatus, MultipartFile file, String type) throws Exception {
+        inputCustomerIds = inputCustomerIds.replaceAll("[\\[\\]\\s]", "");
+        String[] partsCustomer = inputCustomerIds.split(",");
+        List<Long> customerIds = Arrays.stream(partsCustomer)
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
+
+        inputAccountIds = inputAccountIds.replaceAll("[\\[\\]\\s]", "");
+        String[] partsAccount = inputAccountIds.split(",");
+        List<Long> accountIds = Arrays.stream(partsAccount)
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
+
+        inputCurrencyIds = inputCurrencyIds.replaceAll("[\\[\\]\\s]", "");
+        String[] partsCurrency = inputCurrencyIds.split(",");
+        List<Long> currencyIds = Arrays.stream(partsCurrency)
+                .map(Long::parseLong)
+                .collect(Collectors.toList());
+
+        Map<String,Object> payload = new HashMap<>();
+        payload.put("search",search);
+        payload.put("customerIds",customerIds);
+        payload.put("accountIds",accountIds);
+        payload.put("clearingStatus", clearingStatus);
+        payload.put("currencyIds",currencyIds);
+        payload.put("fromDate",fromDate);
+        payload.put("toDate",toDate);
+        payload.put("recordType",recordType);
+        payload.put("debitStatus",debitStatus);
+
+        var result = searchByCustomerIdAndType(cid, uid, payload);
+
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        Map<Long, AccountDTO> accountDTOByMap = accountDTOs
+                .stream()
+                .collect(Collectors.toMap(
+                        AccountDTO::getId,
+                        Function.identity()));
+
+        List<CurrencyDTO> currencyDTOS = erpMdModuleService.getAllCurrencyByCid(cid,uid);
+        Map<Long, CurrencyDTO> currencyDTOByMap = currencyDTOS
+                .stream()
+                .collect(Collectors.toMap(
+                        CurrencyDTO::getId,
+                        Function.identity()));
+
+        List<CustomerDTO> customerDTOS = erpMdModuleService.getAllCustomerByCid(cid,uid);
+        Map<Long, CustomerDTO> customerDTOByMap = customerDTOS
+                .stream()
+                .collect(Collectors.toMap(
+                        CustomerDTO::getId,
+                        Function.identity()));
+
+        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+
+        List<Map<String, Object>> resultMapList = result.stream()
+                .map(dto -> {
+                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(dto.getFromCurrencyId(),new CurrencyDTO());
+                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(),new CustomerDTO());
+
+                    Map<String, Object> map = new HashMap<>();
+
+                    Integer _clearingStatus = (Integer) dto.getClearingStatus();
+                    if (_clearingStatus != null) {
+                        if (_clearingStatus.equals(1)) {
+                            map.put("clearingStatusTex", "Mở");
+                        } else if (_clearingStatus.equals(0)) {
+                            map.put("clearingStatusTex", "Đóng");
+                        }
+                    }
+                    Integer _recordType= dto.getRecordType();
+                    if (_recordType != null) {
+                        if (_recordType.equals(2)) {
+                            map.put("recordTypeTex", "Có");
+                        } else if (_recordType.equals(1)) {
+                            map.put("recordTypeTex", "Nợ");
+                        }
+                    }
+                    Integer _debitStatus = dto.getDebitStatus();
+                    if (_debitStatus != null) {
+                        if (_debitStatus.equals(1)) {
+                            map.put("debitStatusTex", "Nợ trước hạn");
+                        } else if (_debitStatus.equals(2)) {
+                            map.put("debitStatusTex", "Nợ đến hạn");
+                        }
+                        else if (_debitStatus.equals(3)) {
+                            map.put("debitStatusTex", "Nợ quá hạn");
+                        }
+                    }
+                    map.put("accountCode", accountDTO.getAccountCode());
+                    map.put("clearingStatus", dto.getClearingStatus());
+                    map.put("documentNumber", dto.getDocumentNumber());
+                    map.put("postingDate",dto.getPostingDate());
+                    map.put("documentNumberHeader",dto.getDocumentNumberHeader());
+                    map.put("customerCode",customerDTO.getCustomerCode());
+                    map.put("customerName",customerDTO.getCustomerName());
+                    map.put("dueDate",dto.getDueDate());
+                    map.put("baseAmount",formatAmount(dto.getBaseAmount()));
+                    map.put("localAmount",formatAmount(dto.getLocalAmount()));
+                    map.put("description",dto.getDescription());
+                    map.put("fromCurrencyCode",currencyDTO.getCurrencyCode());
+                    return map;
+                })
+                .collect(Collectors.toList());
+
+
+
+
+        return   ExportSearchByCustomer(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+    }
+    public ResponseEntity ExportSearchByCustomer(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0); // Lấy sheet đầu tiên, bạn có thể thay đổi nếu cần
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = resultMapList;
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+        // tao cac cot
+        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        //custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        //custom style align giua
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        listHeader.add(new ExcelHeader("clearingStatusTex", ConstantsAccounting.getLocalisedText("clearing-status-tex") ));
+        listHeader.add(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number")));
+        listHeader.add(new ExcelHeader("postingDate", ConstantsAccounting.getLocalisedText("posting-date") ));
+        listHeader.add(new ExcelHeader("recordTypeTex", ConstantsAccounting.getLocalisedText("record-type-tex")));
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code")));
+        listHeader.add(new ExcelHeader("documentNumberHeader", ConstantsAccounting.getLocalisedText("document-number-header")));
+        listHeader.add(new ExcelHeader("customerCode", ConstantsAccounting.getLocalisedText("customer-code") ));
+        listHeader.add(new ExcelHeader("customerName", ConstantsAccounting.getLocalisedText("customer-name")));
+        listHeader.add(new ExcelHeader("dueDate", ConstantsAccounting.getLocalisedText("due-date")));
+        listHeader.add(new ExcelHeader("baseAmount", ConstantsAccounting.getLocalisedText("base-amount") ));
+        listHeader.add(new ExcelHeader("localAmount", ConstantsAccounting.getLocalisedText("local-amount")));
+        listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
+        listHeader.add(new ExcelHeader("fromCurrencyCode", ConstantsAccounting.getLocalisedText("from-currency-code") ));
+        listHeader.add(new ExcelHeader("debitStatusTex", ConstantsAccounting.getLocalisedText("debit-status-tex") ));
+
+
+        excelSheet.setHeaders(listHeader);
+        excelSheet.setBody(listResult.stream().map(r -> {
+            ExcelRow row = new ExcelRow();
+            row.setData(r);
+            return row;
+        }).collect(Collectors.toList()));
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        if(type.trim().equals("pdf")){
+            processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+        }
+        else if(type.trim().equals("excel")){
+            processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+        }
+        else {
+            throw  new BusinessException("type note found");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        if(type.trim().equals("pdf")){
+            headers.setContentDispositionFormData("attachment", "example.pdf");
+        }
+        else if(type.trim().equals("excel")){
+            headers.setContentDispositionFormData("attachment", "example.xlsx");
+        }
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private  String formatAmount(BigDecimal amount){
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
+
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+
+        String result = decimalFormat.format(amount);
+        return result;
+    }
 
 }
 
