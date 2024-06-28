@@ -219,7 +219,7 @@ public class APAccountVendorHistoryService {
                                                 List<Map<String, Object>> result,
                                                 String type) throws Exception {
         InputStream inputStream = null;
-        if (!file.isEmpty()) {
+        if (file != null && !file.isEmpty()) {
             try {
                 inputStream = file.getInputStream();
             } catch (Exception e) {

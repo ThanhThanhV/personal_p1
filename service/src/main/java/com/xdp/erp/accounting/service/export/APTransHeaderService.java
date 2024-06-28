@@ -3,13 +3,9 @@ package com.xdp.erp.accounting.service.export;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.dto.ApAccountsPayablePaymentsReportDTO;
-import com.xdp.erp.accounting.dto.ApAgedTrialBalanceReportDTO;
-import com.xdp.erp.accounting.dto.ApTrialBalanceDetailReportDTO;
-import com.xdp.erp.accounting.dto.ListOfInvoiceDocumentsReportDTO;
+import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
-import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.ReportRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
@@ -33,6 +29,8 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -46,6 +44,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -62,6 +61,7 @@ public class APTransHeaderService {
     static final String TYPE_REPORT_2 = "account_payable_payment_report";
     static final String TYPE_REPORT_3 = "invoice_document_report";
     static final String TYPE_REPORT_4 = "aged_trial_balance_report";
+    static final String TYPE_REPORT_5 = "vendor_report";
 
     ApTransHeaderService apTransHeaderService;
     ErpMdModuleService erpMdModuleService;
@@ -447,6 +447,77 @@ public class APTransHeaderService {
     }
 
     /**
+     * TYPE_REPORT_5
+     * Danh sách nhà cung cấp
+     */
+    public ResponseEntity<?> exportDataVendors(Long cid, String uid, MultipartFile file, String jsonData,
+                                               String search, Pageable pageable) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        ReportRequest reportRequest;
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error Convert Json");
+        }
+
+        /*if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
+            reportRequest.setVendorIds("0");
+        }*/
+
+        Page<ApVendorDTO> vendorDTOPage = apTransHeaderService.searchApVendor(
+                cid, uid,
+                reportRequest.getVendorIds(),
+                search, pageable
+        );
+
+        List<ApVendorDTO> reportDTOs = vendorDTOPage.getContent();
+
+        List<VendorDTO> vendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
+
+        Map<Long, VendorDTO> vendorDTOByMap = CommonUtils.collectToMap(
+                vendorDTOs,
+                VendorDTO::getId,
+                Function.identity(),
+                Comparator.comparing(VendorDTO::getCreateDate).reversed()
+        );
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<Map<String, Object>> listResult = reportDTOs
+                .stream()
+                .map(item -> {
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+
+                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), new VendorDTO());
+
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("taxCode", item.getTaxCode());
+                    rowData.put("vendorCode", vendorDTO.getVendorCode());
+                    rowData.put("vendorName", vendorDTO.getVendorName());
+                    rowData.put("address1", item.getAddress1());
+                    rowData.put("contactName", item.getContactName());
+                    rowData.put("contactPhone", item.getContactPhone());
+                    rowData.put("contactEmail", item.getContactEmail());
+
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "downPayment", item.getDownPayment());
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "dept", item.getDept());
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "deptRemain", item.getDeptRemain());
+
+                    return rowData;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_5);
+    }
+
+    /**
      * TYPE_REPORT_1
      * Sổ chi tiết công nợ phải trả
      */
@@ -617,7 +688,7 @@ public class APTransHeaderService {
                                                 List<Map<String, Object>> result,
                                                 String type, String typeReport) throws Exception {
         InputStream inputStream = null;
-        if (!file.isEmpty()) {
+        if (file != null && !file.isEmpty()) {
             try {
                 inputStream = file.getInputStream();
             } catch (Exception e) {
@@ -707,6 +778,13 @@ public class APTransHeaderService {
                 ExcelHeaderConverter.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "documentNumber"
+                );
+            case TYPE_REPORT_5:
+                listHeader = renderExcelHeaderVendors();
+                excelSheet.setHeaders(listHeader);
+                ExcelHeaderConverter.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
                 );
                 break;
             default:
@@ -871,6 +949,32 @@ public class APTransHeaderService {
                 ),
                 styleAlignLeft
         ));
+
+        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * TYPE_REPORT_5
+     * Danh sách nhà cung cấp
+     */
+    private List<ExcelHeader> renderExcelHeaderVendors() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", null, styleAlignLeft));
+        renderHeaderExcel.put("taxCode", new ExcelHeaderDTO("Mã số thuế", null, styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", null, styleAlignLeft));
+        renderHeaderExcel.put("address1", new ExcelHeaderDTO("Địa chỉ", null, styleAlignLeft));
+        renderHeaderExcel.put("contactName", new ExcelHeaderDTO("Người liên hệ", null, styleAlignLeft));
+        renderHeaderExcel.put("contactPhone", new ExcelHeaderDTO("Điện thoại", null, styleAlignLeft));
+        renderHeaderExcel.put("contactEmail", new ExcelHeaderDTO("Email", null, styleAlignLeft));
+        renderHeaderExcel.put("downPayment", new ExcelHeaderDTO("Trả trước nhà cung cấp", null, styleAlignLeft));
+        renderHeaderExcel.put("dept", new ExcelHeaderDTO("Phải trả nhà cung cấp", null, styleAlignLeft));
+        renderHeaderExcel.put("deptRemain", new ExcelHeaderDTO("Công nợ còn lại", null, styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
