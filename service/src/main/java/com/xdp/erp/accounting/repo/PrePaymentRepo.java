@@ -7,10 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     @Query(value = "SELECT p FROM PrePayment p " +
@@ -69,4 +66,10 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "and p.sobId = :sobId " +
             "and p.startDate <= :endDate and p.endDate >= :startDate ")
     List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Date startDate,@Param("endDate")Date endDate,@Param("sobId")Long sobId);
+
+    @Query("SELECT p FROM PrePayment p WHERE p.companyId = :cid AND p.id IN :ids")
+    List<PrePayment> findAllByCompanyIdAndIds(
+            @Param("cid") Long cid,
+            @Param("ids") List<Long> ids);
+
 }

@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
@@ -548,6 +550,98 @@ public class GlTransHeaderApi {
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.PrintDebitAndCredit(cid, uid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("gl-general-ledger/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export data "
+            , description = "export data "
+            , tags = { "GL" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity ExportGL(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "attachment") String attachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            GLGeneralLedgerReq req = MapUtils.convertMapToClass(attachment, GLGeneralLedgerReq.class);
+
+            return (ResponseEntity) service.ExportGL(cid, uid, req,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("/credit-debit/export/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export"
+            , description = "export"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportDebitAndCredit(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            ,@RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.exportDebitAndCredit(cid, uid, id,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/trans-print/export/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Print for Gl Trans Ap"
+            , description = "Print for Gl Trans Ap"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity exportTransPrintAP(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+            ,@RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.exportTransPrintAP(cid, uid, id,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("list/export")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "export data "
+            , description = "export data "
+            , tags = { "GL" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity ExportListGL(
+              @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "attachment") String attachment
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            ,@RequestParam(value = "type") String type
+    ) {
+        try {
+            return (ResponseEntity) service.ExportListGL(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

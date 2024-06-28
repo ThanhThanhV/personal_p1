@@ -2,15 +2,13 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
@@ -81,4 +79,7 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("accountCode") String accountCode,
             @Param("cid") Long cid,
             @Param("status") int entityActive);
+
+    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
+    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 }

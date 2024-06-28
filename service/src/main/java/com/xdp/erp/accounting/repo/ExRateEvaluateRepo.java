@@ -123,5 +123,39 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             @Param("cid") Long cid,
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
+
+
+
+
+    @Query(value = " select e.id as id" +
+            ", e.fiscalYearId as fiscalYearId " +
+            ", e.periodId as periodId " +
+            ", e.documentTypeId as documentTypeId " +
+            ", e.transactionTypeId as transactionTypeId " +
+            ", e.sobId as sobId " +
+            ", e.exRateEvaluateStage as exRateEvaluateStage " +
+            ", e.postingDate as postingDate " +
+            ", e.docDate as docDate " +
+            ", e.description as description " +
+            ", e.exRateEvaluateNumber as exRateEvaluateNumber " +
+            ", e.createBy as createBy " +
+            ", e.createDate as createDate " +
+            ", e.updateBy as updateBy " +
+            ", e.modifiedDate as modifiedDate " +
+            ", e.approvedBy as approvedBy " +
+            ", e.approvedDate as approvedDate " +
+            " from ExRateEvaluate e " +
+            " where e.companyId = :companyId" +
+            " and  e.id in :ids")
+
+  List<Map<String, Object>> findAllByIdsAndCompanyId(
+            @Param("companyId") Long companyId
+            , @Param("ids" ) List<Long> ids
+
+
+    );
+
+    @Query(value = "SELECT * FROM erp_md_service.set_of_book sob WHERE sob.company_id = :cid", nativeQuery = true)
+    List<Map<String, Object>> findAllSobByCid(@Param("cid") Long cid);
 }
 
