@@ -22,6 +22,11 @@ public class ExcelHeaderDTO {
         this.children = children;
     }
 
+    public ExcelHeaderDTO(String locate, Map<String, Object> styleAlign) {
+        this.locate = locate;
+        this.styleAlign = styleAlign;
+    }
+
     public ExcelHeaderDTO(String locate, List<ExcelHeaderChildDTO> children, Map<String, Object> styleAlign) {
         this.locate = locate;
         this.children = children;

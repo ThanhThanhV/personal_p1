@@ -315,9 +315,9 @@ public class APAccountVendorHistoryService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", null, styleAlignLeft));
-        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Mã nhà cung cấp", null, styleAlignLeft));
-        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", null, styleAlignLeft));
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
