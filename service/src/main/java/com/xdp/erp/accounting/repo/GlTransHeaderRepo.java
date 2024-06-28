@@ -355,7 +355,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
             " and th.companyId = :companyId and  th.id in :ids" +
-            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType ,th.currencyId,thc.documentNumber"
+            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType ,th.currencyId,thc.documentNumber" +
+            " order by th.printFormatNumber desc "
     )
     List<Map<String, Object>> exportListGL(
             @Param("companyId") Long cid,

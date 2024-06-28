@@ -67,7 +67,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "and p.startDate <= :endDate and p.endDate >= :startDate ")
     List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Date startDate,@Param("endDate")Date endDate,@Param("sobId")Long sobId);
 
-    @Query("SELECT p FROM PrePayment p WHERE p.companyId = :cid AND p.id IN :ids")
+    @Query("SELECT p FROM PrePayment p WHERE p.companyId = :cid AND p.id IN :ids order by p.prepaymentCode asc ")
     List<PrePayment> findAllByCompanyIdAndIds(
             @Param("cid") Long cid,
             @Param("ids") List<Long> ids);
