@@ -748,7 +748,7 @@ public class ArTransHeaderService {
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_INACTIVE);
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
 
 
             if (transDetail.getLocalAmount() != null) {
@@ -863,7 +863,7 @@ public class ArTransHeaderService {
             coElement.setCompanyId(cid);
             coElement.setCreateBy(uid);
             coElement.setUpdateBy(uid);
-            coElement.setStatus(Constants.ENTITY_INACTIVE);
+            coElement.setStatus(Constants.ENTITY_ACTIVE);
 
 
             if (transDetail.getLocalAmount() != null) {
