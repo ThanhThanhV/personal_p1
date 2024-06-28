@@ -44,6 +44,10 @@ public class ExcelHeaderConverter {
         rowData.put(key, amount != 0 ? CommonUtils.formatAmount(BigDecimal.valueOf(amount)) : StringUtils.EMPTY);
     }
 
+    public static void putAmountToRowData(Map<String, Object> rowData, String key, BigDecimal amount) {
+        rowData.put(key, amount.doubleValue() != 0 ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
+    }
+
     public static void setupExcelSheet(ExcelSheet excelSheet,
                                        List<ExcelHeader> excelHeaders,
                                        List<Map<String, Object>> listResult,
