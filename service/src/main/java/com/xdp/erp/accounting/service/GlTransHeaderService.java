@@ -930,7 +930,7 @@ public class GlTransHeaderService {
         coElement.setCompanyId(cid);
         coElement.setCreateBy(uid);
         coElement.setUpdateBy(uid);
-        coElement.setStatus(Constants.ENTITY_INACTIVE);
+        coElement.setStatus(Constants.ENTITY_ACTIVE);
 
         if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
             coElement.setTransactionItemId(item.getId());
