@@ -273,6 +273,9 @@ public class ClearingHeaderService {
                 CoElement coElement = coElementIterator.next();
                 coElement.setTransactionHeaderId(finalObj.getId());
                 coElement.setTransactionItemId(clearingDetails.get(i).getId());
+                coElement.setCompanyId(cid);
+                coElement.setCreateBy(uid);
+                coElement.setUpdateBy(uid);
             } else {
                 break;
             }

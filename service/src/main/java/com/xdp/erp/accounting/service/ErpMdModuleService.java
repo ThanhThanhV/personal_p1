@@ -747,6 +747,58 @@ public class ErpMdModuleService {
     }
 
 
+
+    public VendorDTO findVendorById(Long cid, String uid, Long vendorId) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/" + vendorId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        };
+
+
+        VendorDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public VendorDTO saveVendor(Long cid, String uid, VendorDTO vendor) {
+         RestTemplate restTemplate = new RestTemplate();
+
+            final HttpHeaders headers = new HttpHeaders();
+            headers.set("uid", uid);
+            headers.set("cid", String.valueOf(cid));
+            headers.set("key", ErpMDServiceKey);
+
+
+            HttpEntity requestHttp = new HttpEntity<>(vendor, headers);
+
+            UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/" );
+            var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+            };
+
+            var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+            var body = response.getBody();
+
+            return body.getData();
+
+    }
+
+
     //-------------------------------------------------ExchangeRate-------------------------------------------------
 
     public ExchangeRateDTO getBaseExchangeRate(Long cid, String uid) {
@@ -1997,6 +2049,8 @@ public class ErpMdModuleService {
 
         return MapperUtils.map(result,CurrencyDTO.class);
     }
+
+
 
 
 

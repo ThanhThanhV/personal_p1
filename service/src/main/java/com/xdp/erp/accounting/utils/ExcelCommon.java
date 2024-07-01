@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.utils;
 
 import com.xdp.erp.accounting.dto.ImportTransResult;
+import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.lib.exceptions.BusinessException;
 import org.apache.poi.hssf.usermodel.HSSFSheet;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -20,6 +21,7 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 public class ExcelCommon {
     public static void autosizeColumn(Sheet sheet, int lastColumn) {
@@ -188,5 +190,4 @@ public class ExcelCommon {
 
         return createOutputFile(workbook, filename);
     }
-
 }
