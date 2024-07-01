@@ -35,28 +35,19 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
 
     List<AssetDeprHistory> findByCompanyIdAndAssetIdAndPeriodIdAndStatus(Long cid, Long id, Long periodId, Integer status);
 
-//    @Query(value ="SELECT a.*, b.period_number  \n" +
-//            "FROM erp_accounting_service.asset_depr_history a \n" +
-//            "LEFT JOIN erp_md_service.\"period\" b ON a.period_id = b.id \n" +
-//            "WHERE a.asset_id =: assetId\n" +
-//            "ORDER BY b.period_number DESC\n" +
-//            "LIMIT 1;\n", nativeQuery = true)
-//    List<AssetDeprHistory> checkAssetIdAndPeriodId2(@Param("assetId") Long assetId);
-
-
-
     @Query(value = "SELECT a.period_number as period_number, fy.fiscal_year as fiscal_year " +
             "FROM erp_md_service.period a " +
             "LEFT JOIN erp_md_service.fiscal_year fy ON a.fiscal_year_id = fy.id " +
-            "WHERE a.id = :prriodId", nativeQuery = true)
-    Map<String, Integer> findPeriodNumberById(@Param("prriodId") Long prriodId);
+            "WHERE a.id = :prriodId and a.company_id=:cid and a.status=:status", nativeQuery = true)
+    Map<String, Integer> findPeriodNumberByIdAndCompanyIdAndStatus( @Param("prriodId") Long prriodId, @Param("cid")Long cid ,@Param("status") int entityActive);
 
     @Query(value = "SELECT b.period_number as period_number, fy.fiscal_year as fiscal_year " +
             "FROM erp_accounting_service.asset_depr_history a " +
             "LEFT JOIN erp_md_service.period b ON a.period_id = b.id " +
             "LEFT JOIN erp_md_service.fiscal_year fy ON b.fiscal_year_id = fy.id " +
-            "WHERE a.asset_id = :assetId AND a.status = 1", nativeQuery = true)
-    List<Map<String, Integer>> findPeriodNumberByAssetId(@Param("assetId") Long assetId);
+            "WHERE a.asset_id = :assetId and a.company_id=:cid and a.status=:status", nativeQuery = true)
+    List<Map<String, Integer>> findPeriodNumberByAssetIdAndCompanyIdAndStatus( @Param("assetId") Long assetId,@Param("cid")Long cid ,@Param("status") int entityActive);
+
 
     @Query(value = "select new com.xdp.erp.accounting.dto.AssetDeprHistoryDTO(a.assetId,sum(a.deprAmount)) " +
             "from AssetDeprHistory a " +

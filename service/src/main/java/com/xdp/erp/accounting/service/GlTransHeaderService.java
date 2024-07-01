@@ -17,6 +17,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.ExcelCommon;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -38,6 +39,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -1691,12 +1694,13 @@ public class GlTransHeaderService {
         Map<Long, List<GlTransDetails>> mapReferGlTransDetails = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdInAndStatus(cid, glTransHeaderIds, Constants.STATUS_ACTIVE).stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
 
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
-        List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listReferTransactionItemIdCoElement);
-        Map<Long, CoElement> mapCoElement = listCoElement.stream().filter(x -> x.getStatus().equals(Constants.STATUS_ACTIVE)).collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
+        List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
+        Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
         BigDecimal totalCredit = BigDecimal.ZERO;
+        Integer count = 1;
         for (GlTransHeader glTransHeader : listGlTransHeader) {
             List<DetailAccountDTO> listDetailAccountDTO = mapOffSetting.get(glTransHeader.getId());
             if (listDetailAccountDTO != null) {
@@ -1713,6 +1717,7 @@ public class GlTransHeaderService {
                         }
                     }
                     Map<String, Object> mapDetail = new LinkedHashMap<>();
+                    mapDetail.put("ledgerRecorded", "x");
                     mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
                     mapDetail.put("documentDate", detailAccountDTO.getDocDate());
                     if (detailAccountDTO.getDocTypeId() != null)
@@ -1737,6 +1742,7 @@ public class GlTransHeaderService {
                     mapDetailDebit.put("amountOwned", null);
                     CoElement coElement = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     mapDetailDebit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
+                    mapDetailDebit.put("count", count++);
                     listResult.add(mapDetailDebit);
                     totalDebit = totalDebit.add(amount);
                     //tao ban ghi credit
@@ -1749,6 +1755,7 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);
                     mapDetailCredit.put("amountOwed", null);
                     mapDetailCredit.put("amountOwned", amount);
+                    mapDetailCredit.put("count", count++);
                     coElement = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
                     mapDetailCredit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
                     listResult.add(mapDetailCredit);
@@ -1760,6 +1767,7 @@ public class GlTransHeaderService {
         mapTotal.put("documentType", ConstantsAccounting.getLocalisedText("total"));
         mapTotal.put("amountOwed", totalDebit);
         mapTotal.put("amountOwned", totalCredit);
+        mapTotal.put("description", ConstantsAccounting.getLocalisedText("total"));
         listResult.add(mapTotal);
         return listResult;
     }

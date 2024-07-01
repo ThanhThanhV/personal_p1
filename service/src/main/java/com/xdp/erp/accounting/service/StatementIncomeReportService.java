@@ -254,6 +254,9 @@ public class StatementIncomeReportService {
 
         List<StatementIncomeDTO> data = MapperUtils.map(result,StatementIncomeDTO.class);
 
+        data.sort((a1, a2) -> a1.getCriteriaCode().compareTo(a2.getCriteriaCode()));
+
+
         List<StatementIncomeDTO> flatList = new ArrayList<>();
 
         for (StatementIncomeDTO dto : data) {
@@ -267,18 +270,20 @@ public class StatementIncomeReportService {
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
-                    if(dto.getTotalThisYear().compareTo(BigDecimal.ZERO)!=0){
+
+                    if(dto.getTotalThisYear().compareTo(BigDecimal.ZERO)>=0){
+                        map.put("totalThisYear",formatAmount( dto.getTotalThisYear().abs()));
+                    }
+                    else if(dto.getTotalThisYear().compareTo(BigDecimal.ZERO)<0){
                         map.put("totalThisYear","("+formatAmount( dto.getTotalThisYear().abs())+")");
                     }
-                    else {
-                        map.put("totalThisYear",0);
+                    if(dto.getTotalPreviousYear().compareTo(BigDecimal.ZERO)>=0){
+                        map.put("totalPreviousYear",formatAmount( dto.getTotalPreviousYear().abs()));
                     }
-                    if(dto.getTotalPreviousYear().compareTo(BigDecimal.ZERO)!=0){
+                    else if(dto.getTotalPreviousYear().compareTo(BigDecimal.ZERO)<0){
                         map.put("totalPreviousYear","("+formatAmount( dto.getTotalPreviousYear().abs())+")");
                     }
-                    else {
-                        map.put("totalPreviousYear",0);
-                    }
+
                     map.put("bsType", dto.getBsType());
                     map.put("pnlType", dto.getPnlType());
                     map.put("isBold",dto.getIsBold());
