@@ -1173,6 +1173,7 @@ public class ArTransHeaderService {
                 var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(arTransHeader.getId());
+                transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());
 
                 if (arTransHeader.getArDocType() != null) {
                     if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())) {
@@ -1200,9 +1201,23 @@ public class ArTransHeaderService {
                 }
 
                 transHeaderDTO.setItems(listGlDetails);
+                var gl = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                    transHeaderDTO.setCancelFromId(gl.getId());
+                }
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+
+                if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                    if (!gl.isNew()) {
+                        gl.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                        gl.setCancelFromId(glHeaderDTO.getId());
+                        gl.setUpdateBy(uid);
+                        glTransHeaderRepo.save(gl);
+                        glHeaderDTO.setCancelFromId(gl.getId());
+                    }
+                }
 
                 for (var arDetails : listArDetails) {
 
