@@ -62,15 +62,7 @@ public class APAccountVendorHistoryService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
@@ -338,6 +330,24 @@ public class APAccountVendorHistoryService {
         ));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    private ReportRequest convertJsonToRequest(String jsonData) {
+        ReportRequest reportRequest;
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error Convert Json");
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getType()) || reportRequest.getType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException("not-found-file-export");
+        }
+
+        return reportRequest;
     }
 
     private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {

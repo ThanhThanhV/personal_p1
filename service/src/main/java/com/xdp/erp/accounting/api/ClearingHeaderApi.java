@@ -1,8 +1,10 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.ClearingHeaderRequest;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
+import com.xdp.erp.accounting.service.export.APClearingHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -28,7 +30,9 @@ import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 @RequiredArgsConstructor
 @Tag(name = "Clearing Header", description = "Ar Trans Header ")
 public class ClearingHeaderApi {
+
     private final ClearingHeaderService service;
+    private final APClearingHeaderService apService;
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
@@ -244,21 +248,52 @@ public class ClearingHeaderApi {
 
     @PostMapping("/search-by-vendor")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "List by vendor Id"
-            , description = "List by vendor Id "
-            , tags = { "ClearingHeader" }
+    @Operation(
+            summary = "ERP_AP - List By Vendor - Search",
+            description = "ERP_AP - List By Vendor - Search",
+            tags = {"ClearingHeaderAPI"}
     )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity searchByVendorId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object>  payload
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> searchByVendor(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Payload Request") @RequestBody ClearingHeaderRequest request
     ) {
-        try{
-            return ResponseUtils.handlerSuccess(service.searchByVendorIdAndType(cid, uid, payload));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+        try {
+            return ResponseUtils.handlerSuccess(service.searchByVendor(cid, uid, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("list-by-vendor/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Vendor - Export Data",
+            description = "ERP_AP - List By Vendor - Export Data",
+            tags = {"ClearingHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataVendor(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return apService.exportDataVendor(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

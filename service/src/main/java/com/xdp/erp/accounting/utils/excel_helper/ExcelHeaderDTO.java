@@ -13,8 +13,11 @@ import java.util.Map;
 public class ExcelHeaderDTO {
 
     String locate;
+
     List<ExcelHeaderChildDTO> children;
+
     Map<String, Object> styleAlign;
+
     int orderNo;
 
     public ExcelHeaderDTO(String locate, List<ExcelHeaderChildDTO> children) {

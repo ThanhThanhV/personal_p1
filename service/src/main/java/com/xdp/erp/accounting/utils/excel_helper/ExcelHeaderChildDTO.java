@@ -13,9 +13,13 @@ import java.util.Map;
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ExcelHeaderChildDTO {
+
     String key;
+
     String locate;
+
     Map<String, Object> styleAlign;
+
     int orderNo;
 
     public ExcelHeaderChildDTO(String key, String locate) {

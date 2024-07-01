@@ -7,6 +7,7 @@ import lombok.experimental.FieldDefaults;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import java.util.Date;
+import java.util.Set;
 
 @Setter
 @Getter
@@ -22,6 +23,8 @@ public class ReportRequest {
     String vendorIds;
 
     String transStageIds;
+
+    Set<Long> apTranHeaderIds;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(

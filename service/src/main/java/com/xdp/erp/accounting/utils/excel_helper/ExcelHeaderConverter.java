@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -41,11 +42,17 @@ public class ExcelHeaderConverter {
     }
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, double amount) {
-        rowData.put(key, amount != 0 ? CommonUtils.formatAmount(BigDecimal.valueOf(amount)) : StringUtils.EMPTY);
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) && amount != 0
+                ? CommonUtils.formatAmount(BigDecimal.valueOf(amount))
+                : StringUtils.EMPTY
+        );
     }
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, BigDecimal amount) {
-        rowData.put(key, amount.doubleValue() != 0 ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) && amount.doubleValue() != 0
+                ? CommonUtils.formatAmount(amount)
+                : StringUtils.EMPTY
+        );
     }
 
     public static void setupExcelSheet(ExcelSheet excelSheet,

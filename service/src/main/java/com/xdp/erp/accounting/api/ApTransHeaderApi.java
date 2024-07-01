@@ -517,7 +517,7 @@ public class ApTransHeaderApi {
     @Operation(
             summary = "ERP_AP - List By Trial Balance Detail - Export Data",
             description = "ERP_AP - List By Trial Balance Detail - Export Data",
-            tags = {"AccountVendorHistoryAPI"}
+            tags = {"ApTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
@@ -543,7 +543,7 @@ public class ApTransHeaderApi {
     @Operation(
             summary = "ERP_AP - List By Account Payable Payment Report - Export Data",
             description = "ERP_AP - List By Account Payable Payment Report - Export Data",
-            tags = {"AccountVendorHistoryAPI"}
+            tags = {"ApTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
@@ -569,7 +569,7 @@ public class ApTransHeaderApi {
     @Operation(
             summary = "ERP_AP - List By Invoice Documents - Export Data",
             description = "ERP_AP - List By Invoice Documents - Export Data",
-            tags = {"AccountVendorHistoryAPI"}
+            tags = {"ApTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
@@ -595,7 +595,7 @@ public class ApTransHeaderApi {
     @Operation(
             summary = "ERP_AP - List By Aged Trial Balance - Export Data",
             description = "ERP_AP - List By Aged Trial Balance - Export Data",
-            tags = {"AccountVendorHistoryAPI"}
+            tags = {"ApTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
@@ -621,7 +621,7 @@ public class ApTransHeaderApi {
     @Operation(
             summary = "ERP_AP - List By Vendor - Export Data",
             description = "ERP_AP - List By Vendor - Export Data",
-            tags = {"AccountVendorHistoryAPI"}
+            tags = {"ApTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
@@ -649,7 +649,7 @@ public class ApTransHeaderApi {
     @Operation(
             summary = "ERP_AP - List By Vendor Detail - Export Data",
             description = "ERP_AP - List By Vendor Detail - Export Data",
-            tags = {"AccountVendorHistoryAPI"}
+            tags = {"ApTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
@@ -667,6 +667,33 @@ public class ApTransHeaderApi {
     ) {
         try {
             return apService.exportDataVendorDetail(cid, uid, file, jsonData, processSearchString(search), pageable);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("list-ap-document/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Document - Export Data",
+            description = "ERP_AP - List By Document - Export Data",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataDocument(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData,
+            @Parameter(description = "Pageable") Pageable pageable
+    ) {
+        try {
+            return apService.exportDataDocument(cid, uid, file, jsonData, pageable);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

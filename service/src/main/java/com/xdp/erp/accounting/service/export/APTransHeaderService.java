@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.ReportRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
@@ -16,6 +17,8 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.TermDTO;
+import com.xdp.erp.md.share.dto.TransactionTypeDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
@@ -63,6 +66,7 @@ public class APTransHeaderService {
     static final String TYPE_REPORT_4 = "aged_trial_balance_report";
     static final String TYPE_REPORT_5 = "vendor_report";
     static final String TYPE_REPORT_6 = "vendor_detail_report";
+    static final String TYPE_REPORT_7 = "document_report";
 
     ApTransHeaderService apTransHeaderService;
     ErpMdModuleService erpMdModuleService;
@@ -76,15 +80,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
@@ -151,15 +147,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
@@ -229,15 +217,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
                 cid, uid,
@@ -289,15 +269,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
@@ -418,15 +390,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         /*if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
@@ -483,20 +447,16 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest;
-        try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
-        } catch (Exception e) {
-            LOGGER.error(e.getMessage());
-            throw new BusinessException("Error Convert Json");
-        }
+        ReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(-1L));
 
         if (ObjectUtils.isEmpty(reportRequest.getTransStageIds()) || reportRequest.getTransStageIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getApTranHeaderIds())) {
+            reportRequest.setApTranHeaderIds(new HashSet<>());
         }
 
         Page<ApDocumentDTO> documentDTOPage = apTransHeaderService.searchAllDocument(
@@ -510,8 +470,18 @@ public class APTransHeaderService {
 
         List<ApDocumentDTO> reportDTOs = documentDTOPage.getContent();
 
+        if (ObjectUtils.isNotEmpty(reportDTOs) && ObjectUtils.isNotEmpty(reportRequest.getApTranHeaderIds())) {
+            reportDTOs = CommonUtils.filterBy(reportDTOs, item -> reportRequest.getApTranHeaderIds().contains(item.getId()));
+        }
+
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
+
+        // Lay du lieu Loai giao dich Map theo ID
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+
+        // Lay du lieu Dieu khoan thanh toan Map theo ID
+        Map<Long, TermDTO> termDTOByMap = getTermDTOByMap(cid, uid, StringUtils.EMPTY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -520,13 +490,18 @@ public class APTransHeaderService {
                     Map<String, Object> rowData = new LinkedHashMap<>();
 
                     VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), new VendorDTO());
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap
+                            .getOrDefault(item.getTransactionTypeId(), new TransactionTypeDTO());
+                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), new TermDTO());
 
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("vendorId", item.getVendorId());
                     rowData.put("vendorCode", vendorDTO.getVendorCode());
                     rowData.put("vendorName", vendorDTO.getVendorName());
                     rowData.put("transStageName", getStatusTransStage(item.getTransStage()));
-                    rowData.put("transactionTypeName", item.getTransactionTypeId());
+                    rowData.put("transactionType",
+                            transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
+                    );
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("printFormatNumber", item.getPrintFormatNumber());
                     rowData.put("cancelStatus", getStatusCancel(item.getCancelStatus()));
@@ -535,7 +510,7 @@ public class APTransHeaderService {
                     rowData.put("postingDate", getDateString(item.getPostingDate()));
                     rowData.put("invoiceNumber", item.getInvoiceNumber());
                     rowData.put("description", item.getDescription());
-                    rowData.put("termName", item.getTermId());
+                    rowData.put("termName", termDTO.getTermName());
 
                     ExcelHeaderConverter.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
                     ExcelHeaderConverter.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
@@ -547,6 +522,76 @@ public class APTransHeaderService {
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_6);
+    }
+
+    /**
+     * TYPE_REPORT_7
+     * Quản lý giao dịch
+     */
+    public ResponseEntity<?> exportDataDocument(Long cid, String uid, MultipartFile file, String jsonData, Pageable pageable)
+            throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        ApTransHeaderFilterReq request = convertJsonToRequest2(jsonData);
+
+        Page<ApDocumentDTO> documentDTOPage = apTransHeaderService.filterDocument(cid, uid, request, pageable);
+
+        List<ApDocumentDTO> reportDTOs = documentDTOPage.getContent();
+
+        if (ObjectUtils.isNotEmpty(reportDTOs) && ObjectUtils.isNotEmpty(request.getApTranHeaderIds())) {
+            reportDTOs = CommonUtils.filterBy(reportDTOs, item -> request.getApTranHeaderIds().contains(item.getId()));
+        }
+
+        // Lay du lieu Nha cung cap Map theo ID
+        Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
+
+        // Lay du lieu Loai giao dich Map theo ID
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+
+        // Lay du lieu Dieu khoan thanh toan Map theo ID
+        Map<Long, TermDTO> termDTOByMap = getTermDTOByMap(cid, uid, StringUtils.EMPTY);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<Map<String, Object>> listResult = reportDTOs
+                .stream()
+                .map(item -> {
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+
+                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), new VendorDTO());
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap
+                            .getOrDefault(item.getTransactionTypeId(), new TransactionTypeDTO());
+                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), new TermDTO());
+
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("vendorId", item.getVendorId());
+                    rowData.put("vendorCode", vendorDTO.getVendorCode());
+                    rowData.put("vendorName", vendorDTO.getVendorName());
+                    rowData.put("transStageName", getStatusTransStage(item.getTransStage()));
+                    rowData.put("transactionType",
+                            transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
+                    );
+                    rowData.put("documentNumber", item.getDocumentNumber());
+                    rowData.put("printFormatNumber", item.getPrintFormatNumber());
+                    rowData.put("cancelStatus", getStatusCancel(item.getCancelStatus()));
+                    rowData.put("rootDocumentNumber", item.getRootDocumentNumber());
+                    rowData.put("docDate", getDateString(item.getDocDate()));
+                    rowData.put("postingDate", getDateString(item.getPostingDate()));
+                    rowData.put("invoiceNumber", item.getInvoiceNumber());
+                    rowData.put("description", item.getDescription());
+                    rowData.put("termName", termDTO.getTermName());
+
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
+
+                    return rowData;
+                })
+                .collect(Collectors.toList());
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return processExportData(file, listDataFieldsTemplate, listResult, request.getExportType(), TYPE_REPORT_7);
     }
 
     /**
@@ -810,6 +855,14 @@ public class APTransHeaderService {
                         styleAlignLeft, "stt"
                 );
                 break;
+            case TYPE_REPORT_7:
+                listHeader = renderExcelHeaderDocument();
+                excelSheet.setHeaders(listHeader);
+                ExcelHeaderConverter.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
             default:
                 throw new BusinessException("Not Found Report");
         }
@@ -1015,7 +1068,7 @@ public class APTransHeaderService {
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO(StringUtils.EMPTY, styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
-        renderHeaderExcel.put("transactionTypeName", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
+        renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("printFormatNumber", new ExcelHeaderDTO("Số chứng từ in", styleAlignLeft));
         renderHeaderExcel.put("cancelStatus", new ExcelHeaderDTO("Trạng thái hủy", styleAlignLeft));
@@ -1029,6 +1082,71 @@ public class APTransHeaderService {
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    /**
+     * TYPE_REPORT_7
+     * Quản lý giao dịch
+     */
+    private List<ExcelHeader> renderExcelHeaderDocument() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO(StringUtils.EMPTY, styleAlignLeft));
+        renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
+        renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("printFormatNumber", new ExcelHeaderDTO("Số chứng từ in", styleAlignLeft));
+        renderHeaderExcel.put("cancelStatus", new ExcelHeaderDTO("Trạng thái hủy", styleAlignLeft));
+        renderHeaderExcel.put("rootDocumentNumber", new ExcelHeaderDTO("Chứng từ hủy", styleAlignLeft));
+        renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
+        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Trả trước nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("prepaidAmount", new ExcelHeaderDTO("Phải trả nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
+
+        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    private ReportRequest convertJsonToRequest(String jsonData) {
+        ReportRequest reportRequest;
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error Convert Json");
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getType()) || reportRequest.getType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException("not-found-file-export");
+        }
+
+        return reportRequest;
+    }
+
+    private ApTransHeaderFilterReq convertJsonToRequest2(String jsonData) {
+        ApTransHeaderFilterReq request;
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            request = objectMapper.readValue(jsonData, ApTransHeaderFilterReq.class);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error Convert Json");
+        }
+
+        if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException("not-found-file-export");
+        }
+
+        return request;
     }
 
     private String getStatusTransStage(Integer value) {
@@ -1118,6 +1236,26 @@ public class APTransHeaderService {
                 VendorDTO::getId,
                 Function.identity(),
                 Comparator.comparing(VendorDTO::getCreateDate).reversed()
+        );
+    }
+
+    private Map<Long, TransactionTypeDTO> getTransactionTypeDTOByMap(Long cid, String uid) {
+        List<TransactionTypeDTO> transactionTypeDTOs = erpMdModuleService.getTransactionTypeDTOs(cid, uid);
+        return CommonUtils.collectToMap(
+                transactionTypeDTOs,
+                TransactionTypeDTO::getId,
+                Function.identity(),
+                Comparator.comparing(TransactionTypeDTO::getCreateDate).reversed()
+        );
+    }
+
+    private Map<Long, TermDTO> getTermDTOByMap(Long cid, String uid, String search) {
+        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid, search);
+        return CommonUtils.collectToMap(
+                termDTOs,
+                TermDTO::getId,
+                Function.identity(),
+                Comparator.comparing(TermDTO::getCreateDate).reversed()
         );
     }
 

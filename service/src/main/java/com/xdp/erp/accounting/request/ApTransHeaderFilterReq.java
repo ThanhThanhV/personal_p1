@@ -2,22 +2,24 @@ package com.xdp.erp.accounting.request;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 import static com.xdp.erp.accounting.utils.ExcelCommon.parseLong;
 import static com.xdp.erp.accounting.utils.ExcelCommon.parseStringToDate;
 
-@Data
+@Setter
+@Getter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class ApTransHeaderFilterReq extends ApTransHeaderDTO {
 
     private List<Long> vendorIds;
@@ -25,4 +27,9 @@ public class ApTransHeaderFilterReq extends ApTransHeaderDTO {
     private Date fromDate;
     private Date toDate;
     private String search;
+
+    Set<Long> apTranHeaderIds;
+
+    String exportType; // (pdf || excel)
+
 }
