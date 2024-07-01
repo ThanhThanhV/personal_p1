@@ -266,6 +266,9 @@ public class APClearingHeaderService {
     private String getClearingStatusName(Integer value) {
         // Trang thai can tru (-1: Tat ca; 0: Dong; 1: Mo)
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case 0:
                 name = "Đóng";
@@ -280,6 +283,9 @@ public class APClearingHeaderService {
     private String getRecordTypeName(Integer value) {
         // Hach toan (1: No; 2: Co)
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case 1:
                 name = "Nợ";
@@ -294,6 +300,9 @@ public class APClearingHeaderService {
     private String getDebitStatusName(Integer value) {
         // Tinh trang no (1: No truoc han; 2: No den han; 3: No qua han)
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case 1:
                 name = "Nợ trước hạn";

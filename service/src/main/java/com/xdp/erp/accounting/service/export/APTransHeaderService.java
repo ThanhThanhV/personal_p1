@@ -1151,6 +1151,9 @@ public class APTransHeaderService {
 
     private String getStatusTransStage(Integer value) {
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case 1:
                 name = "Nháp";
@@ -1173,6 +1176,9 @@ public class APTransHeaderService {
 
     private String getStatusCancel(Integer value) {
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case 0:
                 name = "Chứng từ bình thường";
@@ -1191,6 +1197,9 @@ public class APTransHeaderService {
 
     private String getExplain(String value) {
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case "1":
                 name = "Số dư đầu tháng";
@@ -1209,6 +1218,9 @@ public class APTransHeaderService {
 
     private String getTaxCategoryName(Integer value) {
         String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
         switch (value) {
             case 1:
                 name = "1. Hàng hoá, dịch vụ dùng riêng cho SXKD chịu thuế GTGT và sử dụng cho các hoạt động cung cấp hàng hoá, dịch vụ không kê khai, nộp thuế GTGT đủ điều kiện khấu trừ thuế";
