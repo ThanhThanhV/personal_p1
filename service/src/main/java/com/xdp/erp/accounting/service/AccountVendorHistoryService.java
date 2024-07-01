@@ -18,6 +18,8 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import lombok.extern.log4j.Log4j2;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,8 @@ import java.util.stream.Collectors;
 @Transactional
 @Log4j2
 public class AccountVendorHistoryService {
+
+    static Logger LOGGER = LoggerFactory.getLogger(AccountVendorHistoryService.class);
 
     private final AccountVendorHistoryRepo repo;
 
@@ -539,7 +543,6 @@ public class AccountVendorHistoryService {
         }
         return result;
     }
-
 
     public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
         List<APTrialBalanceReportDTO> result = new ArrayList<>();
@@ -1134,4 +1137,5 @@ public class AccountVendorHistoryService {
         }
         return result;
     }
+
 }
