@@ -1282,6 +1282,7 @@ public class ApTransHeaderService {
                 var transHeaderDTO = ApTransHeaderDTO.toGlTransHeaderDTO(apTransHeader.toDTO());
                 transHeaderDTO.setExchangeRate(apTransHeader.getExchangeRate());
                 transHeaderDTO.setFuncId(apTransHeader.getId());
+                transHeaderDTO.setCancelStatus(apTransHeader.getCancelStatus());
 //
                 if (apTransHeader.getApDocType() != null) {
                     if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.vendorInvoice.v())) {
@@ -1324,7 +1325,23 @@ public class ApTransHeaderService {
                 transHeaderDTO.setItems(listGlDetails);
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+                var gl = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, apTransHeader.getRootDocumentNumber(), apTransHeader.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                    transHeaderDTO.setCancelFromId(gl.getId());
+                }
+
                 var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+
+                // check update gl because cancelStatus = 1
+                if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                    if (!gl.isNew()) {
+                        gl.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                        gl.setCancelFromId(glHeaderDTO.getId());
+                        gl.setUpdateBy(uid);
+                        glTransHeaderRepo.save(gl);
+                        glHeaderDTO.setCancelFromId(gl.getId());
+                    }
+                }
 //                erpInvService.poPosting(cid, uid, poPostingDTOS); //temporarily disable, open after deploy erp-inv
 
                 for (var apDetails : listApDetails) {
@@ -1390,7 +1407,7 @@ public class ApTransHeaderService {
                         accountCustomerHistoryService.create(cid, uid, dtoCustomer);
                     }
 
-                    if (apDetails.getReferenceItemId() != null && apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL) {
+                    if (apDetails.getReferenceItemId() != null && Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
 
@@ -1411,7 +1428,7 @@ public class ApTransHeaderService {
                     /**
                      * process clearing status when cancel transaction
                      **/
-                    if (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_OPEN) {
+                    if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                         var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
                         if (apTransDetails.isPresent()) {
                             apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
