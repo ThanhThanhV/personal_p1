@@ -110,7 +110,7 @@ public class APAccountVendorHistoryService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType());
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType());
     }
 
     private List<Map<String, Object>> processCalculateData(List<Map<String, Object>> listResult) {
@@ -343,7 +343,7 @@ public class APAccountVendorHistoryService {
             throw new BusinessException("Error Convert Json");
         }
 
-        if (ObjectUtils.isEmpty(reportRequest.getType()) || reportRequest.getType().equals(StringUtils.EMPTY)) {
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
             throw new BusinessException("not-found-file-export");
         }
 

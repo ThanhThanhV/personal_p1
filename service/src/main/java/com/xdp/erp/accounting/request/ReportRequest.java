@@ -42,6 +42,6 @@ public class ReportRequest {
     )
     Date toDate;
 
-    String type;
+    String exportType; // (pdf || excel)
 
 }

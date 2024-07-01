@@ -135,7 +135,7 @@ public class APTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_1);
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
     /**
@@ -205,7 +205,7 @@ public class APTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_2);
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_2);
     }
 
     /**
@@ -257,7 +257,7 @@ public class APTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_3);
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3);
     }
 
     /**
@@ -377,7 +377,7 @@ public class APTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_4);
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
     }
 
     /**
@@ -434,7 +434,7 @@ public class APTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_5);
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_5);
     }
 
     /**
@@ -452,7 +452,7 @@ public class APTransHeaderService {
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(-1L));
 
         if (ObjectUtils.isEmpty(reportRequest.getTransStageIds()) || reportRequest.getTransStageIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setVendorIds("0");
+            reportRequest.setTransStageIds("0");
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getApTranHeaderIds())) {
@@ -521,7 +521,7 @@ public class APTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getType(), TYPE_REPORT_6);
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_6);
     }
 
     /**
@@ -1124,7 +1124,7 @@ public class APTransHeaderService {
             throw new BusinessException("Error Convert Json");
         }
 
-        if (ObjectUtils.isEmpty(reportRequest.getType()) || reportRequest.getType().equals(StringUtils.EMPTY)) {
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
             throw new BusinessException("not-found-file-export");
         }
 
