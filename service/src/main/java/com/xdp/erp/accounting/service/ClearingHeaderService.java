@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.ClearingHeaderRequest;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -29,6 +30,8 @@ import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpHeaders;
@@ -784,11 +787,24 @@ public class ClearingHeaderService {
         return result;
     }
 
+    public List<ClearingDocDTO> searchByVendor(Long cid, String uid, ClearingHeaderRequest request) throws ParseException {
+        String search = request.getSearch();
+        if (ObjectUtils.isEmpty(search) || search.equals(StringUtils.EMPTY)) {
+            search = "#";
+        }
 
+        List<Long> vendorIds = ObjectUtils.isNotEmpty(request.getVendorIds()) ? List.copyOf(request.getVendorIds()) : Collections.emptyList();
+        List<Long> accountIds = ObjectUtils.isNotEmpty(request.getAccountIds()) ? List.copyOf(request.getAccountIds()) : Collections.emptyList();
+        List<Long> currencyIds = ObjectUtils.isNotEmpty(request.getCurrencyIds()) ? List.copyOf(request.getCurrencyIds()) : Collections.emptyList();
 
-    public List<ClearingDocDTO> searchByVendorIdAndType(Long cid, String uid, Map<String, Object> payload) throws ParseException {
+        Integer clearingStatus = Optional.ofNullable(request.getClearingStatus()).orElse(-1);
+        Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
+        Integer debitStatus = request.getDebitStatus();
 
-        String search = MapUtils.getString(payload,"search","#");
+        Date fromDate = request.getFromDate();
+        Date toDate = request.getToDate();
+
+        /*String search = MapUtils.getString(payload,"search","#");
         List<Long> vendorIds = (List<Long>)payload.get("vendorIds");
         List<Long>  accountIds =(List<Long>)payload.get("accountIds");
         Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
@@ -796,8 +812,7 @@ public class ClearingHeaderService {
         Date fromDate =MapUtils.getDate(payload,"fromDate");
         Date toDate =MapUtils.getDate(payload,"toDate");
         Integer recordType = MapUtils.getInteger(payload,"recordType",0);
-        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");
-
+        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");*/
 
         var result = new ArrayList<ClearingDocDTO>();
 
