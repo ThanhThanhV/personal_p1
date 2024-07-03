@@ -1,9 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;

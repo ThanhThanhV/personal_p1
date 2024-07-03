@@ -8,7 +8,7 @@ import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
-import com.xdp.erp.accounting.request.ReportRequest;
+import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
@@ -80,7 +80,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
@@ -97,14 +97,12 @@ public class APTransHeaderService {
                 reportRequest.getToDate()
         );
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
-        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
+        // Lay du lieu Tai khoan Map theo ID
+        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
 
         List<Map<String, Object>> mappedResult = reportDTOs
                 .stream()
@@ -147,7 +145,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
@@ -163,6 +161,10 @@ public class APTransHeaderService {
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
         List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
 
@@ -217,13 +219,17 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
                 cid, uid,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
@@ -269,7 +275,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
@@ -281,6 +287,10 @@ public class APTransHeaderService {
                 reportRequest.getAccountIds(),
                 reportRequest.getToDate()
         );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
         Map<Long, List<ApAgedTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs.stream()
                 .collect(Collectors.groupingBy(
@@ -390,7 +400,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         /*if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
@@ -403,6 +413,10 @@ public class APTransHeaderService {
         );
 
         List<ApVendorDTO> reportDTOs = vendorDTOPage.getContent();
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
@@ -447,7 +461,7 @@ public class APTransHeaderService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(-1L));
 
@@ -472,6 +486,10 @@ public class APTransHeaderService {
 
         if (ObjectUtils.isNotEmpty(reportDTOs) && ObjectUtils.isNotEmpty(reportRequest.getApTranHeaderIds())) {
             reportDTOs = CommonUtils.filterBy(reportDTOs, item -> reportRequest.getApTranHeaderIds().contains(item.getId()));
+        }
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -528,8 +546,7 @@ public class APTransHeaderService {
      * TYPE_REPORT_7
      * Quản lý giao dịch
      */
-    public ResponseEntity<?> exportDataDocument(Long cid, String uid, MultipartFile file, String jsonData, Pageable pageable)
-            throws Exception {
+    public ResponseEntity<?> exportDataDocument(Long cid, String uid, MultipartFile file, String jsonData, Pageable pageable) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
@@ -542,6 +559,10 @@ public class APTransHeaderService {
 
         if (ObjectUtils.isNotEmpty(reportDTOs) && ObjectUtils.isNotEmpty(request.getApTranHeaderIds())) {
             reportDTOs = CommonUtils.filterBy(reportDTOs, item -> request.getApTranHeaderIds().contains(item.getId()));
+        }
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -1113,12 +1134,12 @@ public class APTransHeaderService {
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
 
-    private ReportRequest convertJsonToRequest(String jsonData) {
-        ReportRequest reportRequest;
+    private APReportRequest convertJsonToRequest(String jsonData) {
+        APReportRequest reportRequest;
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+            reportRequest = objectMapper.readValue(jsonData, APReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
             throw new BusinessException("Error Convert Json");
@@ -1239,6 +1260,16 @@ public class APTransHeaderService {
         return ObjectUtils.isNotEmpty(date)
                 ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
                 : null;
+    }
+
+    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        return CommonUtils.collectToMap(
+                accountDTOs,
+                AccountDTO::getId,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
     }
 
     private Map<Long, VendorDTO> getVendorDTOByMap(Long cid, String uid) {

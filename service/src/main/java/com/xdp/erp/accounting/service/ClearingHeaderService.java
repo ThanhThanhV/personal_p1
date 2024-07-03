@@ -11,9 +11,12 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.accounting.request.ClearingHeaderRequest;
+import com.xdp.erp.accounting.request.export.APClearingHeaderRequest;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
+import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.service.export.ARClearingHeaderService;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.dto.AccountDTO;
@@ -25,10 +28,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
-import com.xdp.lib.utils.MapUtils;
-import com.xdp.lib.utils.MapUtils;
-import com.xdp.lib.utils.MapperUtils;
-import io.swagger.v3.oas.annotations.Parameter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -41,13 +40,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import javax.validation.Payload;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -273,9 +269,6 @@ public class ClearingHeaderService {
                 CoElement coElement = coElementIterator.next();
                 coElement.setTransactionHeaderId(finalObj.getId());
                 coElement.setTransactionItemId(clearingDetails.get(i).getId());
-                coElement.setCompanyId(cid);
-                coElement.setCreateBy(uid);
-                coElement.setUpdateBy(uid);
             } else {
                 break;
             }
@@ -670,9 +663,24 @@ public class ClearingHeaderService {
         return result;
     }
 
-    public List<ClearingDocDTO> searchByCustomerIdAndType(Long cid, String uid, Map<String, Object> payload) throws ParseException {
+    public List<ClearingDocDTO> searchByCustomers(Long cid, String uid, ARClearingHeaderRequest request) throws ParseException {
+        String search = request.getSearch();
+        if (ObjectUtils.isEmpty(search) || search.equals(StringUtils.EMPTY)) {
+            search = "#";
+        }
 
-        String search = MapUtils.getString(payload,"search","#");
+        List<Long> customerIds = ObjectUtils.isNotEmpty(request.getCustomerIds()) ? List.copyOf(request.getCustomerIds()) : Collections.emptyList();
+        List<Long> accountIds = ObjectUtils.isNotEmpty(request.getAccountIds()) ? List.copyOf(request.getAccountIds()) : Collections.emptyList();
+        List<Long> currencyIds = ObjectUtils.isNotEmpty(request.getCurrencyIds()) ? List.copyOf(request.getCurrencyIds()) : Collections.emptyList();
+
+        Integer clearingStatus = Optional.ofNullable(request.getClearingStatus()).orElse(-1);
+        Integer recordType = Optional.ofNullable(request.getRecordType()).orElse(0);
+        Integer debitStatus = request.getDebitStatus();
+
+        Date fromDate = request.getFromDate();
+        Date toDate = request.getToDate();
+
+        /*String search = MapUtils.getString(payload,"search","#");
         List<Long> customerIds = (List<Long>) payload.get("customerIds");
         List<Long> accountIds =  (List<Long>) payload.get("accountIds");
         Integer clearingStatus=MapUtils.getInteger(payload,"clearingStatus",-1);
@@ -680,7 +688,7 @@ public class ClearingHeaderService {
         Date fromDate =MapUtils.getDate(payload,"fromDate");
         Date toDate =MapUtils.getDate(payload,"toDate");
         Integer recordType = MapUtils.getInteger(payload,"recordType",0);
-        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");
+        Integer debitStatus =MapUtils.getInteger(payload,"debitStatus");*/
 
         var result = new ArrayList<ClearingDocDTO>();
 
@@ -790,7 +798,7 @@ public class ClearingHeaderService {
         return result;
     }
 
-    public List<ClearingDocDTO> searchByVendor(Long cid, String uid, ClearingHeaderRequest request) throws ParseException {
+    public List<ClearingDocDTO> searchByVendors(Long cid, String uid, APClearingHeaderRequest request) throws ParseException {
         String search = request.getSearch();
         if (ObjectUtils.isEmpty(search) || search.equals(StringUtils.EMPTY)) {
             search = "#";
@@ -926,23 +934,26 @@ public class ClearingHeaderService {
     public Object searchByCustomerExport(Long cid, String uid, String search, String inputCustomerIds, String inputAccountIds, String clearingStatus, String inputCurrencyIds, Date fromDate, Date toDate, String recordType, String debitStatus, MultipartFile file, String type) throws Exception {
         inputCustomerIds = inputCustomerIds.replaceAll("[\\[\\]\\s]", "");
         String[] partsCustomer = inputCustomerIds.split(",");
-        List<Long> customerIds = Arrays.stream(partsCustomer)
+        Set<Long> customerIds = Arrays.stream(partsCustomer)
                 .map(Long::parseLong)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
 
         inputAccountIds = inputAccountIds.replaceAll("[\\[\\]\\s]", "");
         String[] partsAccount = inputAccountIds.split(",");
-        List<Long> accountIds = Arrays.stream(partsAccount)
+        Set<Long> accountIds = Arrays.stream(partsAccount)
                 .map(Long::parseLong)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
 
         inputCurrencyIds = inputCurrencyIds.replaceAll("[\\[\\]\\s]", "");
         String[] partsCurrency = inputCurrencyIds.split(",");
-        List<Long> currencyIds = Arrays.stream(partsCurrency)
+        Set<Long> currencyIds = Arrays.stream(partsCurrency)
                 .map(Long::parseLong)
-                .collect(Collectors.toList());
+                .collect(Collectors.toSet());
 
-        Map<String,Object> payload = new HashMap<>();
+        // Rut gon code cho doan ben tren
+        // Set<Long> expampleIds = CommonUtils.arrayTo(partsExample, Long::parseLong, HashSet::new);
+
+        /*Map<String,Object> payload = new HashMap<>();
         payload.put("search",search);
         payload.put("customerIds",customerIds);
         payload.put("accountIds",accountIds);
@@ -951,9 +962,20 @@ public class ClearingHeaderService {
         payload.put("fromDate",fromDate);
         payload.put("toDate",toDate);
         payload.put("recordType",recordType);
-        payload.put("debitStatus",debitStatus);
+        payload.put("debitStatus",debitStatus);*/
 
-        var result = searchByCustomerIdAndType(cid, uid, payload);
+        ARClearingHeaderRequest request = new ARClearingHeaderRequest();
+        request.setSearch(search);
+        request.setCustomerIds(customerIds);
+        request.setAccountIds(accountIds);
+        request.setCurrencyIds(currencyIds);
+        request.setClearingStatus(Integer.parseInt(clearingStatus));
+        request.setRecordType(Integer.parseInt(recordType));
+        request.setDebitStatus(Integer.parseInt(debitStatus));
+        request.setFromDate(fromDate);
+        request.setToDate(toDate);
+
+        var result = searchByCustomers(cid, uid, request);
 
         List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
         Map<Long, AccountDTO> accountDTOByMap = accountDTOs
