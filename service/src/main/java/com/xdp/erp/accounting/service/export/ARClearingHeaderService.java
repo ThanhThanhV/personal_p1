@@ -67,7 +67,7 @@ public class ARClearingHeaderService {
         List<ClearingDocDTO> reportDTOs = clearingHeaderService.searchByCustomers(cid, uid, request);
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         Set<Long> currencyIds = CommonUtils.extractSetValues(reportDTOs, ClearingDocDTO::getFromCurrencyId);
@@ -261,7 +261,7 @@ public class ARClearingHeaderService {
         }
 
         if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("not-found-file-export");
+            throw new BusinessException("common.export.not_found.file");
         }
 
         return request;
