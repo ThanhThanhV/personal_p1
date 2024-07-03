@@ -15,7 +15,7 @@ public class APReportRequest extends ReportRequest {
     // Ma nha cung cap
     Long vendorId;
 
-    String vendorIds; // Cac bao cao co san dang dung String de truyen thanh IDs
+    Set<Long> vendorIds;
 
     Set<Long> apTranHeaderIds;
 
