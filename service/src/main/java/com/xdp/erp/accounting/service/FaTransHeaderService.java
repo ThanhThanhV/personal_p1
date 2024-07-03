@@ -234,13 +234,17 @@ public class FaTransHeaderService {
     public FaTransHeaderDTO update(Long cid, String uid, Long id, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
-        var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderId(cid, obj.getId());
 
         var listDetailsIds = new ArrayList<Long>();
 
         for (var item : listItem) {
             listDetailsIds.add(item.getId());
         }
+
+        var listAccountIds = listItem.stream().map(FaTransDetails::getAccountId).collect(Collectors.toSet());
+
+        var listAccountByIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         /**
          * update description in GlTransHeader
@@ -391,8 +395,16 @@ public class FaTransHeaderService {
                         if (co.getTransactionItemId().equals(itemDTO.getId())) {
                             MapperUtils.copyWithoutAudit(itemDTO, co);
                             co.setUpdateBy(uid);
+                            var account = listAccountByIds.stream().filter(x -> x.getId().equals(co.getAccountId())).findFirst().orElse(null);
+                            if(account != null){
+                                if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+                                    co.setStatus(Constants.ENTITY_INACTIVE);
+                                }
+                            }
                             coElementRepo.save(co);
                             break;
+                        } else {
+                            co.setStatus(Constants.ENTITY_INACTIVE);
                         }
                     }
                 } else {
