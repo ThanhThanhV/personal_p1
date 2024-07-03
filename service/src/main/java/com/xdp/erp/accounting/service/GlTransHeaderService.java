@@ -332,15 +332,18 @@ public class GlTransHeaderService {
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
         validateCreateGlTransRequest(cid, uid, request);
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
-        var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
-
+        var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderId(cid, obj.getId());
         var listItemIds = new ArrayList<Long>();
 
         for (var item : listItem) {
             listItemIds.add(item.getId());
         }
 
-        var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
+
+
+        var listAccountIds = listItem.stream().map(GlTransDetails::getAccountId).collect(Collectors.toSet());
+
+        var listAccountByIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
@@ -426,6 +429,8 @@ public class GlTransHeaderService {
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
 
                     if (itemDTO.getLocalAmount() != null) {
+                        item = glTransDetailsRepo.save(item);
+                        item.setReferenceItemId(item.getId());
                         glTransDetailsRepo.save(item);
                         coElement.setTransactionItemId(item.getId());
                         coElementRepo.save(coElement);
@@ -464,12 +469,22 @@ public class GlTransHeaderService {
                     existItems = glTransDetailsRepo.save(existItems);
                 }
 
+                var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
+
                 for (var co : listCo) {
                     if (co.getTransactionItemId().equals(itemDTO.getId())) {
                         MapperUtils.copyWithoutAudit(itemDTO, co);
                         co.setUpdateBy(uid);
+                        var account = listAccountByIds.stream().filter(x -> x.getId().equals(co.getAccountId())).findFirst().orElse(null);
+                        if(account != null){
+                            if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+                                co.setStatus(Constants.ENTITY_INACTIVE);
+                            }
+                        }
                         coElementRepo.save(co);
                         break;
+                    } else {
+                        co.setStatus(Constants.ENTITY_INACTIVE);
                     }
                 }
             }

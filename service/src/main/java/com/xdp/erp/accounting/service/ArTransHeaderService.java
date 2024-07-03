@@ -264,13 +264,16 @@ public class ArTransHeaderService {
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
 //        valid(cid, request);
         ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
-        var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderId(cid, obj.getId());
 
         var listDetailsIds = new ArrayList<Long>();
 
         for (var item : listItem) {
             listDetailsIds.add(item.getId());
         }
+
+        var listAccountIds = listItem.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet());
+        var listAccountByIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         /**
          * update description in ApTransHeader
@@ -441,6 +444,14 @@ public class ArTransHeaderService {
                         if (co.getTransactionItemId().equals(itemDTO.getId())) {
                             MapperUtils.copyWithoutAudit(itemDTO, co);
                             co.setUpdateBy(uid);
+                            var account = listAccountByIds.stream().filter(x -> x.getId().equals(co.getAccountId())).findFirst().orElse(null);
+                            if(account != null){
+                                if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+                                    co.setStatus(Constants.ENTITY_INACTIVE);
+                                }
+                            } else {
+                                co.setStatus(Constants.ENTITY_INACTIVE);
+                            }
                             coElementRepo.save(co);
                             break;
                         }
