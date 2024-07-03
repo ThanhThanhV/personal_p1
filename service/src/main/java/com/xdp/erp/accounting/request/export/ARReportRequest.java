@@ -1,0 +1,26 @@
+package com.xdp.erp.accounting.request.export;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
+
+import javax.persistence.Temporal;
+import javax.persistence.TemporalType;
+import java.util.Date;
+import java.util.Set;
+
+@Setter
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class ARReportRequest extends ReportRequest {
+
+    // Ma khach hang
+    Long customerId;
+
+    Set<Long> customerIds;
+
+    Set<Long> arTranHeaderIds;
+
+}

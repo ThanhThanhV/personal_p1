@@ -197,4 +197,22 @@ public class CommonUtils {
                 .orElse(null);
     }
 
+    public static <H, B, Z extends Collection<B>> Z arrayTo(H[] array,
+                                                            Function<H, B> mapper,
+                                                            Supplier<Z> collectionFactory) {
+        return Arrays.stream(array)
+                .map(mapper)
+                .collect(Collectors.toCollection(collectionFactory));
+    }
+
+    public static <T> String arrayToString(T[] array, String delimiter) {
+        if (array == null || array.length == 0) {
+            return null;
+        }
+        return Arrays.stream(array)
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .collect(Collectors.joining(delimiter));
+    }
+
 }

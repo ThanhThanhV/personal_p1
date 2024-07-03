@@ -1,10 +1,7 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.UpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.service.AccountHistoryService;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -13,21 +10,24 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
-import java.util.List;
+
 @RestController
 @RequestMapping("account-vendor-history")
 @RequiredArgsConstructor
-@Tag(name = "AccountVendortHistory", description = "AccountVendortHistory API ")
+@Tag(name = "AccountVendorHistoryAPI", description = "Account Vendor History API")
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class AccountVendorHistoryApi {
 
     private final AccountVendorHistoryService service;
-
-    private final ErpMdModuleService erpMdModuleService;
+    private final APAccountVendorHistoryService apService;
 
     @GetMapping("/list-trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -72,4 +72,30 @@ public class AccountVendorHistoryApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("list-trial-balance/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Trial Balance Report - Export Data",
+            description = "ERP_AP - List By Trial Balance Report - Export Data",
+            tags = {"AccountVendorHistoryAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return apService.exportDataTrialBalance(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

@@ -1,10 +1,12 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.request.ClearingHeaderRequest;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
+import com.xdp.erp.accounting.request.export.APClearingHeaderRequest;
+import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.accounting.service.export.APClearingHeaderService;
+import com.xdp.erp.accounting.service.export.ARClearingHeaderService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -21,7 +23,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -32,6 +33,7 @@ import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 public class ClearingHeaderApi {
 
     private final ClearingHeaderService service;
+    private final ARClearingHeaderService arService;
     private final APClearingHeaderService apService;
 
     @PostMapping("")
@@ -228,21 +230,52 @@ public class ClearingHeaderApi {
 
     @PostMapping("/search-by-customer")
     @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "List by customer Id"
-            , description = "List by customer Id "
-            , tags = { "ClearingHeader" }
+    @Operation(
+            summary = "ERP_AR - List By Customer - Search",
+            description = "ERP_AR - List By Customer - Search",
+            tags = {"ClearingHeaderAPI"}
     )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity searchByCustomerId(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object> payload
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> searchByCustomers(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Payload Request") @RequestBody ARClearingHeaderRequest request
     ) {
-        try{
-            return ResponseUtils.handlerSuccess(service.searchByCustomerIdAndType(cid, uid, payload));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
+        try {
+            return ResponseUtils.handlerSuccess(service.searchByCustomers(cid, uid, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("list-by-customer/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AR - List By Customer - Export Data",
+            description = "ERP_AR - List By Customer - Export Data",
+            tags = {"ClearingHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataCustomers(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return arService.exportDataCustomers(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
@@ -259,13 +292,13 @@ public class ClearingHeaderApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> searchByVendor(
+    ResponseEntity<?> searchByVendors(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Payload Request") @RequestBody ClearingHeaderRequest request
+            @Parameter(description = "Payload Request") @RequestBody APClearingHeaderRequest request
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.searchByVendor(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.searchByVendors(cid, uid, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -284,14 +317,14 @@ public class ClearingHeaderApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> exportDataVendor(
+    ResponseEntity<?> exportDataVendors(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
     ) {
         try {
-            return apService.exportDataVendor(cid, uid, file, jsonData);
+            return apService.exportDataVendors(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
