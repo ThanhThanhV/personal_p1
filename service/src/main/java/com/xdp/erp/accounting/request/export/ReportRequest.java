@@ -18,9 +18,9 @@ public class ReportRequest {
 
     String search;
 
-    String accountIds; // Cac bao cao co san dang dung String de truyen thanh IDs
+    Set<Long> accountIds;
 
-    String transStageIds; // Cac bao cao co san dang dung String de truyen thanh IDs
+    Set<Integer> transStageIds;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(

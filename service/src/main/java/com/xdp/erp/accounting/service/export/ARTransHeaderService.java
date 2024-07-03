@@ -87,7 +87,7 @@ public class ARTransHeaderService {
         List<ArCustomerDTO> reportDTOs = customerDTOPage.getContent();
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Khach hang Map theo ID
@@ -137,9 +137,10 @@ public class ARTransHeaderService {
 
         reportRequest.setCustomerId(Optional.ofNullable(reportRequest.getCustomerId()).orElse(-1L));
 
-        if (ObjectUtils.isEmpty(reportRequest.getTransStageIds()) || reportRequest.getTransStageIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setTransStageIds("0");
+        if (ObjectUtils.isEmpty(reportRequest.getTransStageIds())) {
+            reportRequest.setTransStageIds(Set.of(0));
         }
+        String transStageIds = CommonUtils.arrayToString(reportRequest.getTransStageIds().toArray(), ",");
 
         if (ObjectUtils.isEmpty(reportRequest.getArTranHeaderIds())) {
             reportRequest.setArTranHeaderIds(new HashSet<>());
@@ -150,7 +151,7 @@ public class ARTransHeaderService {
                 reportRequest.getCustomerId(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
-                search, reportRequest.getTransStageIds(),
+                search, transStageIds,
                 pageable
         );
 
@@ -161,7 +162,7 @@ public class ARTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Khach hang Map theo ID
@@ -235,7 +236,7 @@ public class ARTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Khach hang Map theo ID
@@ -501,7 +502,7 @@ public class ARTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("not-found-file-export");
+            throw new BusinessException("common.export.not_found.file");
         }
 
         return reportRequest;
@@ -519,7 +520,7 @@ public class ARTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("not-found-file-export");
+            throw new BusinessException("common.export.not_found.file");
         }
 
         return request;

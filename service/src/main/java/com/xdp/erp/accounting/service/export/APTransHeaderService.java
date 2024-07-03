@@ -84,21 +84,24 @@ public class APTransHeaderService {
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
-        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setVendorIds("0");
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            reportRequest.setVendorIds(Set.of(0L));
         }
+
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
         List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
                 cid, uid,
-                reportRequest.getVendorIds(),
+                vendorIds,
                 reportRequest.getVendorId(),
-                reportRequest.getAccountIds(),
+                accountIds,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Tai khoan Map theo ID
@@ -149,21 +152,24 @@ public class APTransHeaderService {
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
-        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setVendorIds("0");
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            reportRequest.setVendorIds(Set.of(0L));
         }
+
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
         List<ApAccountsPayablePaymentsReportDTO> reportDTOs = apTransHeaderService.accountsPayablePaymentsReportVer3(
                 cid, uid,
-                reportRequest.getVendorIds(),
+                vendorIds,
                 reportRequest.getVendorId(),
-                reportRequest.getAccountIds(),
+                accountIds,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
@@ -228,7 +234,7 @@ public class APTransHeaderService {
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -277,19 +283,22 @@ public class APTransHeaderService {
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
-        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setVendorIds("0");
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            reportRequest.setVendorIds(Set.of(0L));
         }
+
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
         List<ApAgedTrialBalanceReportDTO> reportDTOs = apTransHeaderService.listAgedTrialBalance(
                 cid, uid,
-                reportRequest.getVendorIds(),
-                reportRequest.getAccountIds(),
+                vendorIds,
+                accountIds,
                 reportRequest.getToDate()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         Map<Long, List<ApAgedTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs.stream()
@@ -402,20 +411,22 @@ public class APTransHeaderService {
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
-        /*if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setVendorIds("0");
+        /*if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            reportRequest.setVendorIds(Set.of(0L));
         }*/
+
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
 
         Page<ApVendorDTO> vendorDTOPage = apTransHeaderService.searchApVendor(
                 cid, uid,
-                reportRequest.getVendorIds(),
+                vendorIds,
                 search, pageable
         );
 
         List<ApVendorDTO> reportDTOs = vendorDTOPage.getContent();
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -465,9 +476,11 @@ public class APTransHeaderService {
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(-1L));
 
-        if (ObjectUtils.isEmpty(reportRequest.getTransStageIds()) || reportRequest.getTransStageIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setTransStageIds("0");
+        if (ObjectUtils.isEmpty(reportRequest.getTransStageIds())) {
+            reportRequest.setTransStageIds(Set.of(0));
         }
+
+        String transStageIds = CommonUtils.arrayToString(reportRequest.getTransStageIds().toArray(), ",");
 
         if (ObjectUtils.isEmpty(reportRequest.getApTranHeaderIds())) {
             reportRequest.setApTranHeaderIds(new HashSet<>());
@@ -478,7 +491,7 @@ public class APTransHeaderService {
                 reportRequest.getVendorId(),
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
-                search, reportRequest.getTransStageIds(),
+                search, transStageIds,
                 pageable
         );
 
@@ -489,7 +502,7 @@ public class APTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -562,7 +575,7 @@ public class APTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Nha cung cap Map theo ID
@@ -1146,7 +1159,7 @@ public class APTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("not-found-file-export");
+            throw new BusinessException("common.export.not_found.file");
         }
 
         return reportRequest;
@@ -1164,7 +1177,7 @@ public class APTransHeaderService {
         }
 
         if (ObjectUtils.isEmpty(request.getExportType()) || request.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("not-found-file-export");
+            throw new BusinessException("common.export.not_found.file");
         }
 
         return request;

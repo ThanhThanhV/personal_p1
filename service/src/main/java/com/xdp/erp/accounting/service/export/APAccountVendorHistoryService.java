@@ -62,20 +62,23 @@ public class APAccountVendorHistoryService {
 
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
-        if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
-            reportRequest.setVendorIds("0");
+        if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
+            reportRequest.setVendorIds(Set.of(0L));
         }
+
+        String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
+        String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
         List<APTrialBalanceReportDTO> reportDTOs = accountVendorHistoryService.listTrialBalanceV2(
                 cid, uid,
-                reportRequest.getVendorIds(),
-                reportRequest.getAccountIds(),
+                vendorIds,
+                accountIds,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
-            throw new BusinessException("not-found-data-export");
+            throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Tai khoan Map theo ID
@@ -346,7 +349,7 @@ public class APAccountVendorHistoryService {
         }
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
-            throw new BusinessException("not-found-file-export");
+            throw new BusinessException("common.export.not_found.file");
         }
 
         return reportRequest;
