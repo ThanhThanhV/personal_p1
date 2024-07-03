@@ -9,6 +9,7 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -1140,6 +1141,7 @@ public class ErpMdModuleService {
         return result;
     }
 
+
     public PeriodDTO getPeriod(Long cid, String uid, Long periodId) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -1610,6 +1612,46 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<TransactionTypeDTO> getTransactionTypeDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/transaction-type/list";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<TransactionTypeDTO>>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<TermDTO> getTermDTOs(Long cid, String uid, String search) {
+        String url = ErpMDServiceURL + "/term/search";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<TermDTO>>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
     public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -1924,4 +1966,37 @@ public class ErpMdModuleService {
         var body = response.getBody();
         return body.getData();
     }
+
+
+    //-------------------------------------------------Currency-------------------------------------------------
+
+    public List<CurrencyDTO> getAllCurrencyByCid(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/get-all-by-companyId");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CurrencyDTO>>>() {
+        };
+
+        List<CurrencyDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return MapperUtils.map(result,CurrencyDTO.class);
+    }
+
+
+
+
 }

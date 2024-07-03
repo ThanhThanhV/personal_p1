@@ -321,4 +321,51 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
     String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
 
-}
+    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
+    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+
+
+    @Query(value = " select th.id as id " +
+            ", th.transactionTypeId as transactionTypeId " +
+            ", th.postingDate as postingDate  " +
+            ", th.documentNumber as documentNumber  " +
+            ", th.printFormatNumber as printFormatNumber " +
+            ", th.description as description  " +
+            ", th.currencyId as currencyId  " +
+            ", th.exchangeRateId as exchangeRateId  " +
+            ", th.transactionStage as transactionStage  " +
+            ", th.cancelStatus as cancelStatus" +
+            ", th.createBy as createBy  " +
+            ", th.createDate as createDate  " +
+            ", th.updateBy as updateBy  " +
+            ", th.modifiedDate as modifiedDate " +
+            ", thc.documentNumber as cancelFromDocNumber " +
+            ", th.sobId as sobId " +
+            ", th.documentTypeId as documentTypeId " +
+            ", th.referenceDocument as referenceDocument " +
+            ", th.docDate as docDate " +
+            ", th.exchangeRate as exchangeRate " +
+            ", th.postingType as postingType " +
+            ", th.approvedBy as approvedBy " +
+            ", th.approvedDate as approvedDate " +
+            ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
+            ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
+            " from GlTransHeader th " +
+            " left join GlTransHeader thc on thc.id = th.cancelFromId and thc.status = 1" +
+            " left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1" +
+            " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
+            " where th.status = 1 " +
+            " and th.companyId = :companyId and  th.id in :ids" +
+            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType ,th.currencyId,thc.documentNumber"
+    )
+    List<Map<String, Object>> exportListGL(
+            @Param("companyId") Long cid,
+            @Param("ids") List<Long> ids
+    );
+
+    @Query(value = "select  * from erp_md_service.transaction_type tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllTransactionTypeByCompanyId(@Param("cid") Long cid);
+
+
+    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
+    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);}

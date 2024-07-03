@@ -90,5 +90,36 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             @Param("cid") Long cid,
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
+
+    @Query(value = " select c.id as id " +
+            " , c.postingDate as postingDate " +
+            " , c.documentTypeId as documentTypeId" +
+            " , c.transactionTypeId as transactionTypeId" +
+            " , c.docDate as docDate " +
+            " , c.carryForwardNumber as carryForwardNumber " +
+            " , c.description as description " +
+            " , c.exchangeRate as exchangeRate " +
+            " , c.currencyId as currencyId " +
+            " , c.createDate as createDate " +
+            " , c.createBy as createBy " +
+            " , c.modifiedDate as modifiedDate " +
+            " , c.updateBy as updateBy " +
+            " , c.carryForwardStage as carryForwardStage " +
+            " , c.sobId as sobId " +
+            " , c.salePersonId as salePersonId " +
+            " , c.periodId as periodId" +
+            " , c.fiscalYearId as fiscalYearId" +
+            " from CarryForward c " +
+            " where c.status = 1 " +
+            " and c.companyId = :companyId and  c.id in :ids")
+
+    List<Map<String, Object>> findAllByIdsAndCompanyId(
+            @Param("companyId" ) Long cid
+            , @Param("ids" ) List<Long> ids
+
+    );
+    @Query(value = "SELECT * FROM erp_md_service.set_of_book sob WHERE sob.company_id = :cid", nativeQuery = true)
+    List<Map<String, Object>> findAllSobByCid(@Param("cid") Long cid);
+
 }
 

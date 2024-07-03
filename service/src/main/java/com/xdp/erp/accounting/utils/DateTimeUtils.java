@@ -15,6 +15,7 @@ public class DateTimeUtils extends DateUtil {
     public static final String FORMAT = "yyyy-MM-dd'T'HH:mm:ssZ";
     public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
     public static final String FORMAT_3 = "yyyy/MM/dd";
+    public static final String FORMAT_4 = "dd/MM/yyyy";
 
     public static Date minDate() {
         try {
@@ -192,6 +193,11 @@ public class DateTimeUtils extends DateUtil {
         Instant instant = date.toInstant();
         LocalDate localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate();
         return localDate.getMonthValue();
+    }
+
+    public static String formatDate(Date date, String pattern) {
+        DateFormat dateFormat = new SimpleDateFormat(pattern);
+        return dateFormat.format(date);
     }
 
 }
