@@ -398,15 +398,6 @@ public class GlTransHeaderService {
                             }
                         }
                     } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
-                        //RecordType 1 -> 2 || RecordType 2 -> 1
-//                        if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-//                            item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
-//                            item.setTransactionAmount(item.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
-//                        } else if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                            item.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
-//                        }
-
                     } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
                         //RecordType 1 -> - || RecordType 2 -> +
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -479,6 +470,23 @@ public class GlTransHeaderService {
                         if(account != null){
                             if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
                                 co.setStatus(Constants.ENTITY_INACTIVE);
+                            } else if(account.getAccountType() == 3 || account.getAccountType() == 1) {
+                                CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
+                                CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                                coElement.setCompanyId(cid);
+                                coElement.setCreateBy(uid);
+                                coElement.setUpdateBy(uid);
+                                coElement.setStatus(Constants.ENTITY_ACTIVE);
+
+//                                if (itemDTO.getLocalAmount() != null) {
+                                    itemDTO.setReferenceItemId(itemDTO.getId());
+                                    GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
+                                    glTransDetailsRepo.save(item);
+                                    coElement.setTransactionItemId(item.getId());
+                                    coElementRepo.save(coElement);
+//                                }
+
                             }
                         }
                         coElementRepo.save(co);
