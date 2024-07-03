@@ -6,13 +6,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
-import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
-import com.xdp.erp.accounting.request.ReportRequest;
+import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -62,7 +60,7 @@ public class APAccountVendorHistoryService {
             throw new BusinessException("not-input");
         }
 
-        ReportRequest reportRequest = convertJsonToRequest(jsonData);
+        APReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds()) || reportRequest.getVendorIds().equals(StringUtils.EMPTY)) {
             reportRequest.setVendorIds("0");
@@ -75,6 +73,10 @@ public class APAccountVendorHistoryService {
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
         // Lay du lieu Tai khoan Map theo ID
         Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
@@ -332,12 +334,12 @@ public class APAccountVendorHistoryService {
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
 
-    private ReportRequest convertJsonToRequest(String jsonData) {
-        ReportRequest reportRequest;
+    private APReportRequest convertJsonToRequest(String jsonData) {
+        APReportRequest reportRequest;
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            reportRequest = objectMapper.readValue(jsonData, ReportRequest.class);
+            reportRequest = objectMapper.readValue(jsonData, APReportRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
             throw new BusinessException("Error Convert Json");

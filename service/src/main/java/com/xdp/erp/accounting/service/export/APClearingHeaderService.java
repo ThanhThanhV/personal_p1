@@ -7,7 +7,7 @@ import com.xdp.erp.accounting.dto.ClearingDocDTO;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelSheet;
-import com.xdp.erp.accounting.request.ClearingHeaderRequest;
+import com.xdp.erp.accounting.request.export.APClearingHeaderRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
@@ -57,14 +57,18 @@ public class APClearingHeaderService {
     ClearingHeaderService clearingHeaderService;
     ErpMdModuleService erpMdModuleService;
 
-    public ResponseEntity<?> exportDataVendor(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataVendors(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
 
-        ClearingHeaderRequest request = convertJsonToRequest(jsonData);
+        APClearingHeaderRequest request = convertJsonToRequest(jsonData);
 
-        List<ClearingDocDTO> reportDTOs = clearingHeaderService.searchByVendor(cid, uid, request);
+        List<ClearingDocDTO> reportDTOs = clearingHeaderService.searchByVendors(cid, uid, request);
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("not-found-data-export");
+        }
 
         Set<Long> currencyIds = CommonUtils.extractSetValues(reportDTOs, ClearingDocDTO::getFromCurrencyId);
 
@@ -245,12 +249,12 @@ public class APClearingHeaderService {
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
     }
 
-    private ClearingHeaderRequest convertJsonToRequest(String jsonData) {
-        ClearingHeaderRequest request;
+    private APClearingHeaderRequest convertJsonToRequest(String jsonData) {
+        APClearingHeaderRequest request;
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
-            request = objectMapper.readValue(jsonData, ClearingHeaderRequest.class);
+            request = objectMapper.readValue(jsonData, APClearingHeaderRequest.class);
         } catch (Exception e) {
             LOGGER.error(e.getMessage());
             throw new BusinessException("Error Convert Json");
