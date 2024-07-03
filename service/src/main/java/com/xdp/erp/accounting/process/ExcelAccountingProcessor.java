@@ -473,8 +473,8 @@ public class ExcelAccountingProcessor {
             styleCell.setTextWrapped(true);
 
             currentCell.setStyle(styleCell, styleCellFlag);
-            Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
-            cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
+            //Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
+            //cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
         }
         Integer mergeRow = MapUtils.getInteger(mapStyle, "mergeRow", 1);
         Integer mergeColumn = MapUtils.getInteger(mapStyle, "mergeColumn", 1);
