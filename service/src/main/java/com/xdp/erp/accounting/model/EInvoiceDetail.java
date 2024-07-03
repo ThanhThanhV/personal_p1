@@ -61,36 +61,21 @@ public class EInvoiceDetail extends XDPBasePersistModel<Long> {
 
     }
 
-    public static EInvoiceDTO toDTO(EInvoiceDetail request){
-        return EInvoiceDTO.builder()
+    public static EInvoiceDetailDTO toDTO(EInvoiceDetail request){
+        return EInvoiceDetailDTO.builder()
                 .id(request.getId())
-                .invoiceTypeId(request.getInvoiceTypeId())
-                .invoiceDate(request.getInvoiceDate())
-                .buyerName(request.getBuyerName())
-                .buyerTaxCode(request.getBuyerTaxCode())
-                .buyerUnitName(request.getBuyerUnitName())
-                .buyerAddress(request.getBuyerAddress())
-                .buyerBankAccount(request.getBuyerBankAccount())
-                .payMethodId(request.getPayMethodId())
-                .receiveTypeId(request.getReceiveTypeId())
-                .receiverEmail(request.getReceiverEmail())
-                .receiverMobile(request.getReceiverMobile())
-                .receiverAddress(request.getReceiverAddress())
-                .receiverName(request.getReceiverName())
-                .note(request.getNote())
-                .userDefined(request.getUserDefined())
-                .billCode(request.getBillCode())
-                .currencyId(request.getCurrencyId())
-                .exchangeRate(request.getExchangeRate())
-                .invoiceGUID(request.getInvoiceGUID())
-                .invoiceStatusId(request.getInvoiceStatusId())
-                .invoiceForm(request.getInvoiceForm())
-                .invoiceSerial(request.getInvoiceSerial())
-                .invoiceNo(request.getInvoiceNo())
-                .invoiceCode(request.getInvoiceCode())
-                .signedDate(request.getSignedDate())
-                .typeCreateInvoice(request.getTypeCreateInvoice())
-                .originalInvoiceIdentify(request.getOriginalInvoiceIdentify())
+                .itemTypeId(request.getItemTypeId())
+                .itemName(request.getItemName())
+                .unitName(request.getUnitName())
+                .qty(request.getQty())
+                .price(request.getPrice())
+                .amount(request.getAmount())
+                .taxRateId(request.getTaxRateId())
+                .taxAmount(request.getTaxAmount())
+                .isDiscount(request.getIsDiscount())
+                .userDefineDetails(request.getUserDefineDetails())
+                .isIncrease(request.getIsIncrease())
+
                 .build();
     }
 
