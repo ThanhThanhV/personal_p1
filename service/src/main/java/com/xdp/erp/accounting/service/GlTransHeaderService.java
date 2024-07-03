@@ -470,29 +470,30 @@ public class GlTransHeaderService {
                         if(account != null){
                             if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
                                 co.setStatus(Constants.ENTITY_INACTIVE);
+                                coElementRepo.save(co);
                             } else if(account.getAccountType() == 3 || account.getAccountType() == 1) {
-                                CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
-                                CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+                                var coDTO = co.toDTO();
+                                coDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
+                                CoElement coElement = CoElement.of(cid, uid, coDTO);
 
                                 coElement.setCompanyId(cid);
                                 coElement.setCreateBy(uid);
                                 coElement.setUpdateBy(uid);
                                 coElement.setStatus(Constants.ENTITY_ACTIVE);
 
-//                                if (itemDTO.getLocalAmount() != null) {
-                                    itemDTO.setReferenceItemId(itemDTO.getId());
-                                    GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
-                                    glTransDetailsRepo.save(item);
-                                    coElement.setTransactionItemId(item.getId());
-                                    coElementRepo.save(coElement);
-//                                }
+                                itemDTO.setReferenceItemId(itemDTO.getId());
+                                GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
+                                glTransDetailsRepo.save(item);
+                                coElement.setTransactionItemId(item.getId());
+                                coElementRepo.save(coElement);
 
                             }
                         }
-                        coElementRepo.save(co);
+
                         break;
                     } else {
                         co.setStatus(Constants.ENTITY_INACTIVE);
+                        coElementRepo.save(co);
                     }
                 }
             }
