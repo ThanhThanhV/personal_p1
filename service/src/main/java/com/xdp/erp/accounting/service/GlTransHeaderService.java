@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
@@ -464,9 +465,20 @@ public class GlTransHeaderService {
                 }
 
 
-                var listItemIds = request.getItems().stream().map(GlTransDetailsDTO::getId).collect(Collectors.toList());
+                var listItemIds = new ArrayList<Long>();
+                for (var itemDetail : request.getItems()) {
+                    if(itemDetail.getId() != null){
+                        listItemIds.add(itemDetail.getId());
+                    }
+                }
+
                 var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
-                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdNotIn(cid, listItemIds);
+                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItem.stream()
+                        .map(GlTransDetails::getId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toList()));
+
+                listCoNull.removeAll(listCo);
 
                 for(var co : listCoNull){
                     co.setStatus(Constants.ENTITY_INACTIVE);
