@@ -216,7 +216,7 @@ public class GlTransHeaderService {
         }
 
         if (!listAdjustment.isEmpty()) {
-            for(var item : listAdjustment) {
+            for (var item : listAdjustment) {
                 if (!item.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v()) && !Objects.equals(item.getCancelStatus(), CANCELED)) {
                     throw new BusinessException(errorMessage("Xóa những bản ghi điều chỉnh trước khi hủy"));
                 }
@@ -232,11 +232,11 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType , Integer stageId , Long invoiceFormatId) {
+    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
 
         var cloneGlTransHeader = new GlTransHeader();
-        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType" , "transactionStage" , "documentNumber" , "printFormatNumber" , "editFromId" , "documentNumberRoot");
+        MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber", "editFromId", "documentNumberRoot");
 
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
@@ -274,7 +274,7 @@ public class GlTransHeaderService {
             for (var item : listItem) {
                 var cloneItem = new GlTransDetails();
                 MapperUtils.copy(item, cloneItem, "createBy", "createDate", "version", "status", "companyId", "id");
-                moneyIsland(cid, uid, glth, cloneItem , item.getId());
+                moneyIsland(cid, uid, glth, cloneItem, item.getId());
             }
         } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) {
             for (var item : listItem) {
@@ -286,13 +286,13 @@ public class GlTransHeaderService {
                     cloneItem.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
                 }
 
-                moneyIsland(cid, uid, glth, cloneItem , item.getId());
+                moneyIsland(cid, uid, glth, cloneItem, item.getId());
             }
         }
         return glth;
     }
 
-    private void moneyIsland(Long cid, String uid, GlTransHeader glth, GlTransDetails cloneItem , Long itemId) {
+    private void moneyIsland(Long cid, String uid, GlTransHeader glth, GlTransDetails cloneItem, Long itemId) {
         if (cloneItem.getLocalAmount() != null) {
             cloneItem.setLocalAmount(cloneItem.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
         }
@@ -306,10 +306,9 @@ public class GlTransHeaderService {
         cloneItem.setGlTransHeaderId(glth.getId());
 
 
-
         var item = glTransDetailsRepo.save(cloneItem);
         var coElement = coElementRepo.findByCompanyIdAndTransactionItemId(cid, itemId).orElse(new CoElement());
-        if(!coElement.isNew()) {
+        if (!coElement.isNew()) {
             var cloneCoElement = new CoElement();
             MapperUtils.copy(coElement, cloneCoElement, "createBy", "createDate", "version", "status", "companyId", "id");
             cloneCoElement.setTransactionItemId(item.getId());
@@ -333,17 +332,6 @@ public class GlTransHeaderService {
         validateCreateGlTransRequest(cid, uid, request);
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderId(cid, obj.getId());
-        var listItemIds = new ArrayList<Long>();
-
-        for (var item : listItem) {
-            listItemIds.add(item.getId());
-        }
-
-
-
-        var listAccountIds = listItem.stream().map(GlTransDetails::getAccountId).collect(Collectors.toSet());
-
-        var listAccountByIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
@@ -359,9 +347,7 @@ public class GlTransHeaderService {
                 }
             }
         }
-//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
+
         if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -411,6 +397,7 @@ public class GlTransHeaderService {
                     item.setUpdateBy(uid);
                     item.setStatus(Constants.ENTITY_ACTIVE);
 
+
                     CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
                     CoElement coElement = CoElement.of(cid, uid, coElementDTO);
 
@@ -419,13 +406,13 @@ public class GlTransHeaderService {
                     coElement.setUpdateBy(uid);
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
 
-                    if (itemDTO.getLocalAmount() != null) {
-                        item = glTransDetailsRepo.save(item);
-                        item.setReferenceItemId(item.getId());
-                        glTransDetailsRepo.save(item);
-                        coElement.setTransactionItemId(item.getId());
-                        coElementRepo.save(coElement);
-                    }
+                    item = glTransDetailsRepo.save(item);
+                    item.setReferenceItemId(item.getId());
+                    glTransDetailsRepo.save(item);
+                    coElement.setTransactionItemId(item.getId());
+                    coElementRepo.save(coElement);
+
+
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
 
@@ -458,42 +445,62 @@ public class GlTransHeaderService {
 
                     existItems.setUpdateBy(uid);
                     existItems = glTransDetailsRepo.save(existItems);
+                    itemDTO.setId(existItems.getId());
+
+                    var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, itemDTO.getId()).orElse(new CoElement());
+                    if (co.isNew()) {
+                        if (hasSegment(itemDTO)) {
+                            //create coElement
+                            CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
+                            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+
+                            coElement.setCompanyId(cid);
+                            coElement.setCreateBy(uid);
+                            coElement.setUpdateBy(uid);
+                            coElement.setStatus(Constants.ENTITY_ACTIVE);
+
+                            coElement.setTransactionItemId(existItems.getId());
+                            coElementRepo.save(coElement);
+                        }
+                    }
+
                 }
 
+
+                var listItemIds = request.getItems().stream().map(GlTransDetailsDTO::getId).collect(Collectors.toList());
                 var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
+                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdNotIn(cid, listItemIds);
+
+                for(var co : listCoNull){
+                    co.setStatus(Constants.ENTITY_INACTIVE);
+                    co.setUpdateBy(uid);
+                    coElementRepo.save(co);
+                }
 
                 for (var co : listCo) {
                     if (co.getTransactionItemId().equals(itemDTO.getId())) {
                         MapperUtils.copyWithoutAudit(itemDTO, co);
                         co.setUpdateBy(uid);
-                        var account = listAccountByIds.stream().filter(x -> x.getId().equals(co.getAccountId())).findFirst().orElse(null);
-                        if(account != null){
-                            if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+                        var account = erpMdModuleService.getAccountById(uid, cid, co.getAccountId());
+                        if (account != null) {
+                            if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
                                 co.setStatus(Constants.ENTITY_INACTIVE);
-                                coElementRepo.save(co);
-                            } else if(account.getAccountType() == 3 || account.getAccountType() == 1) {
-                                var coDTO = co.toDTO();
-                                coDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
-                                CoElement coElement = CoElement.of(cid, uid, coDTO);
-
-                                coElement.setCompanyId(cid);
-                                coElement.setCreateBy(uid);
-                                coElement.setUpdateBy(uid);
-                                coElement.setStatus(Constants.ENTITY_ACTIVE);
-
-                                itemDTO.setReferenceItemId(itemDTO.getId());
-                                GlTransDetails item = GlTransDetails.of(cid, uid, itemDTO);
-                                glTransDetailsRepo.save(item);
-                                coElement.setTransactionItemId(item.getId());
-                                coElementRepo.save(coElement);
-
+                                co.setSegment01(0L);
+                                co.setSegment02(0L);
+                                co.setSegment03(0L);
+                                co.setSegment04(0L);
+                                co.setSegment05(0L);
+                                co.setSegment06(0L);
+                                co.setSegment07(0L);
+                                co.setSegment08(0L);
+                                co.setSegment09(0L);
+                                co.setSegment10(0L);
+                            } else {
+                                co.setStatus(Constants.ENTITY_ACTIVE);
                             }
                         }
-
-                        break;
-                    } else {
-                        co.setStatus(Constants.ENTITY_INACTIVE);
                         coElementRepo.save(co);
+                        break;
                     }
                 }
             }
@@ -1219,9 +1226,9 @@ public class GlTransHeaderService {
         if (!request.getTransactionHeaderStage().equals(transactionHeader.getTransactionStage())) {
 
             if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-                if(transactionHeader.getCancelStatus() != null && transactionHeader.getCancelStatus().equals(CANCEL)){
-                    var th = repo.findByCompanyIdAndId(cid , transactionHeader.getCancelFromId()).orElse(null);
-                    if(th != null){
+                if (transactionHeader.getCancelStatus() != null && transactionHeader.getCancelStatus().equals(CANCEL)) {
+                    var th = repo.findByCompanyIdAndId(cid, transactionHeader.getCancelFromId()).orElse(null);
+                    if (th != null) {
                         th.setCancelStatus(CANCELED);
                         th.setUpdateBy(uid);
                         //update cancelto
@@ -1830,20 +1837,19 @@ public class GlTransHeaderService {
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
 
-      String  accountCode=  ((String) result.get("account_code"));
-      String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(),cid);
+        String accountCode = ((String) result.get("account_code"));
+        String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
         BigDecimal money;
-      if(accountCode==null){
-          money=BigDecimal.valueOf(0);
-      }
-       else{
-            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(),accountCode, cid,Constants.ENTITY_ACTIVE);
-          if (money.compareTo(BigDecimal.ZERO) < 0) {
-                money=money.multiply(BigDecimal.valueOf(-1));
+        if (accountCode == null) {
+            money = BigDecimal.valueOf(0);
+        } else {
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+            if (money.compareTo(BigDecimal.ZERO) < 0) {
+                money = money.multiply(BigDecimal.valueOf(-1));
             }
-      }
+        }
         printDebtDTO.setAmountOfMoney1(money);
-        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money)+ " "+currencyName);
+        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
         if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
             Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
             String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
@@ -1852,7 +1858,7 @@ public class GlTransHeaderService {
         }
 
 
-        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid,Constants.ENTITY_ACTIVE);
+        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
         List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : list) {
             if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
@@ -1885,41 +1891,39 @@ public class GlTransHeaderService {
     }
 
 
-
-
     public Object ExportGL(Long cid, String uid, GLGeneralLedgerReq req, MultipartFile file, String type) throws Exception {
-        var  result = GLGeneralLedger(cid, uid, req);
+        var result = GLGeneralLedger(cid, uid, req);
 
         for (Map<String, Object> map : result) {
             if (map.containsKey("amountOwed")) {
-                if(map.get("amountOwed")!= null){
-                String totalLocalAmountStr = map.get("amountOwed").toString();
-                try {
-                    BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
-                    map.put("amountOwed", formatAmount(totalValue.abs()));
-                } catch (NumberFormatException e) {
-                    e.printStackTrace();
-                }
+                if (map.get("amountOwed") != null) {
+                    String totalLocalAmountStr = map.get("amountOwed").toString();
+                    try {
+                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                        map.put("amountOwed", formatAmount(totalValue.abs()));
+                    } catch (NumberFormatException e) {
+                        e.printStackTrace();
+                    }
                 }
 
             }
             if (map.containsKey("amountOwned")) {
-                if(map.get("amountOwned")!= null){
-                String totalLocalAmountStr = map.get("amountOwned").toString();
-                try {
-                    BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
-                    map.put("amountOwned", formatAmount(totalValue.abs()));
-                } catch (NumberFormatException e) {
-                    e.printStackTrace();
-                }
+                if (map.get("amountOwned") != null) {
+                    String totalLocalAmountStr = map.get("amountOwned").toString();
+                    try {
+                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                        map.put("amountOwned", formatAmount(totalValue.abs()));
+                    } catch (NumberFormatException e) {
+                        e.printStackTrace();
+                    }
 
                 }
             }
         }
 
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return   GLExport(cid,uid, file,listDataFieldsTemplate,result,type);
+        return GLExport(cid, uid, file, listDataFieldsTemplate, result, type);
     }
 
 
@@ -1996,7 +2000,6 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("managementEntity", ConstantsAccounting.getLocalisedText("management-entity"), styleAlignLeft));
 
 
-
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
             ExcelRow row = new ExcelRow();
@@ -2009,29 +2012,26 @@ public class GlTransHeaderService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
     public Object exportTransPrintAP(Long cid, String uid, Long id, MultipartFile file, String type) throws Exception {
-        var result = transPrintFormat(cid,uid,id);
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        var result = transPrintFormat(cid, uid, id);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
 
         List<TransHeaderPrintDTO> data = new ArrayList<>();
@@ -2043,7 +2043,7 @@ public class GlTransHeaderService {
 
 
         for (TransHeaderPrintDTO dto : data) {
-            flattenReportCashFlowDTO(dto, flatList,accountDebit,accountCredit);
+            flattenReportCashFlowDTO(dto, flatList, accountDebit, accountCredit);
         }
 
         List<Map<String, Object>> resultMapList = flatList.stream()
@@ -2056,34 +2056,31 @@ public class GlTransHeaderService {
                     map.put("accountCredit", accountCredit);
                     map.put("vendorId", dto.getVendorId());
                     map.put("vendorName", dto.getVendorName());
-                    map.put("address",dto.getAddress());
-                    map.put("description",dto.getDescription());
-                    map.put("currencyPay",dto.getCurrencyPay());
-                    map.put("sumReceiptLocal",formatAmount(dto.getSumReceiptLocal().abs()));
-                    map.put("sumReceiptBase",formatAmount(dto.getSumReceiptBase().abs()));
-                    map.put("exchangeRate",dto.getExchangeRate());
-                    map.put("currencyId",dto.getCurrencyId());
-                    map.put("postingDate",dto.getPostingDate());
+                    map.put("address", dto.getAddress());
+                    map.put("description", dto.getDescription());
+                    map.put("currencyPay", dto.getCurrencyPay());
+                    map.put("sumReceiptLocal", formatAmount(dto.getSumReceiptLocal().abs()));
+                    map.put("sumReceiptBase", formatAmount(dto.getSumReceiptBase().abs()));
+                    map.put("exchangeRate", dto.getExchangeRate());
+                    map.put("currencyId", dto.getCurrencyId());
+                    map.put("postingDate", dto.getPostingDate());
 
                     listDataFieldsTemplate.put("criteriaName", dto.getDocDate());
                     listDataFieldsTemplate.put("documentNumber", dto.getDocumentNumber());
                     listDataFieldsTemplate.put("vendorName", dto.getVendorName());
-                    listDataFieldsTemplate.put("address",dto.getAddress());
-                    listDataFieldsTemplate.put("description",dto.getDescription());
-                    listDataFieldsTemplate.put("sumReceiptLocal",formatAmount(dto.getSumReceiptLocal().abs()));
-                    listDataFieldsTemplate.put("sumReceiptBase",formatAmount(dto.getSumReceiptBase().abs()));
-                    listDataFieldsTemplate.put("exchangeRate",dto.getExchangeRate());
-                    listDataFieldsTemplate.put("postingDate",dto.getPostingDate());
+                    listDataFieldsTemplate.put("address", dto.getAddress());
+                    listDataFieldsTemplate.put("description", dto.getDescription());
+                    listDataFieldsTemplate.put("sumReceiptLocal", formatAmount(dto.getSumReceiptLocal().abs()));
+                    listDataFieldsTemplate.put("sumReceiptBase", formatAmount(dto.getSumReceiptBase().abs()));
+                    listDataFieldsTemplate.put("exchangeRate", dto.getExchangeRate());
+                    listDataFieldsTemplate.put("postingDate", dto.getPostingDate());
 
                     return map;
                 })
                 .collect(Collectors.toList());
 
 
-
-
-
-        return  transPrintAPXport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return transPrintAPXport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
     }
 
     private static void flattenReportCashFlowDTO(TransHeaderPrintDTO dto, List<TransHeaderPrintDTO> flatList, List<AccountDTO> accountDebit, List<AccountDTO> accountCredit) {
@@ -2166,8 +2163,7 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("sumReceiptLocal", ConstantsAccounting.getLocalisedText("sum-receipt-local")));
         listHeader.add(new ExcelHeader("sumReceiptBase", ConstantsAccounting.getLocalisedText("sum-receipt-base")));
         listHeader.add(new ExcelHeader("exchangeRate", ConstantsAccounting.getLocalisedText("exchange-rate")));
-        listHeader.add(new ExcelHeader("postingDate", ConstantsAccounting.getLocalisedText("posting-date") ));
-
+        listHeader.add(new ExcelHeader("postingDate", ConstantsAccounting.getLocalisedText("posting-date")));
 
 
         excelSheet.setHeaders(listHeader);
@@ -2182,31 +2178,28 @@ public class GlTransHeaderService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
     public Object exportDebitAndCredit(Long cid, String uid, Long id, MultipartFile file, String type) throws Exception {
-    var result = PrintDebitAndCredit(cid,uid,id);
+        var result = PrintDebitAndCredit(cid, uid, id);
 
         var listAccount = repo.findAllAccountByCompanyId(cid);
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         List<OffsettingAccountItemPrintDTO> data = result.getOffsettingAccountItemPrintDTO();
 
@@ -2217,7 +2210,7 @@ public class GlTransHeaderService {
                     map.put("localAmount", formatAmount(dto.getLocalAmount()));
                     map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
                     map.put("postingType", dto.getPostingType());
-                    map.put("amountOfMoney2",  formatAmount(dto.getAmountOfMoney2()));
+                    map.put("amountOfMoney2", formatAmount(dto.getAmountOfMoney2()));
                     map.put("amountOfMoney3", formatAmount(dto.getAmountOfMoney3()));
                     map.put("description", result.getDescription());
 
@@ -2236,19 +2229,19 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
 
                     for (Map<String, Object> account : listAccount) {
-                            if (dto.getDebitAcct().equals(Long.valueOf(account.get("id").toString()))) {
-                                map.put("debitAcct", account.get("account_code"));
-                            }
-                            if (dto.getCreditAcct().equals(Long.valueOf(account.get("id").toString()))) {
-                                map.put("creditAcct", account.get("account_code"));
-                            }
+                        if (dto.getDebitAcct().equals(Long.valueOf(account.get("id").toString()))) {
+                            map.put("debitAcct", account.get("account_code"));
                         }
+                        if (dto.getCreditAcct().equals(Long.valueOf(account.get("id").toString()))) {
+                            map.put("creditAcct", account.get("account_code"));
+                        }
+                    }
                     return map;
                 })
                 .collect(Collectors.toList());
 
 
-        return  listByGlTransHeaderIdExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return listByGlTransHeaderIdExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
     }
 
     public ResponseEntity listByGlTransHeaderIdExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
@@ -2320,7 +2313,6 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("debitAcct", ConstantsAccounting.getLocalisedText("debit-acct")));
 
 
-
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
             ExcelRow row = new ExcelRow();
@@ -2334,21 +2326,18 @@ public class GlTransHeaderService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
@@ -2410,7 +2399,7 @@ public class GlTransHeaderService {
                 }
             }
 
-            Integer cancelStatus = (Integer)  modifiableMap.get("cancelStatus");
+            Integer cancelStatus = (Integer) modifiableMap.get("cancelStatus");
             if (cancelStatus != null) {
                 if (cancelStatus.equals(0)) {
                     modifiableMap.put("cancelStatusText", "Bình thường");
@@ -2428,17 +2417,16 @@ public class GlTransHeaderService {
             result.set(i, modifiedResult.get(i));
         }
 
-            for (Map<String, Object> map : result) {
-                if (map.containsKey("totalLocalAmount")) {
-                    String totalLocalAmountStr = map.get("totalLocalAmount").toString();
-                    try {
-                        BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
-                        map.put("totalLocalAmount", formatAmount(totalValue.abs()));
-                    } catch (NumberFormatException e) {
-                    }
+        for (Map<String, Object> map : result) {
+            if (map.containsKey("totalLocalAmount")) {
+                String totalLocalAmountStr = map.get("totalLocalAmount").toString();
+                try {
+                    BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+                    map.put("totalLocalAmount", formatAmount(totalValue.abs()));
+                } catch (NumberFormatException e) {
                 }
             }
-
+        }
 
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
@@ -2520,7 +2508,6 @@ public class GlTransHeaderService {
         listHeader.add(new ExcelHeader("referenceDocument", ConstantsAccounting.getLocalisedText("reference-document"), styleAlignLeft));
 
 
-
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
             ExcelRow row = new ExcelRow();
@@ -2533,26 +2520,22 @@ public class GlTransHeaderService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
-
 
 
     public static class NumberToVietnameseWords {
@@ -2601,7 +2584,7 @@ public class GlTransHeaderService {
 
     }
 
-    private  String formatAmount(BigDecimal amount){
+    private String formatAmount(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');

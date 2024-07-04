@@ -13,6 +13,7 @@ public interface CoElementRepo extends BaseRepo<CoElement, Long> {
     List<CoElement> findByCompanyIdAndTransactionItemIdInAndStatus(Long cid, List<Long> transactionItemIds,Integer status);
 
     List<CoElement> findByCompanyIdAndTransactionItemIdIn(Long cid, List<Long> transactionItemIds);
+    List<CoElement> findByCompanyIdAndTransactionItemIdNotIn(Long cid, List<Long> transactionItemIds);
 
     Optional<CoElement> findByCompanyIdAndTransactionItemId(Long cid, Long transactionItemId);
 
