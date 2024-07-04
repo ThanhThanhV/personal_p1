@@ -227,28 +227,16 @@ public class FaTransHeaderService {
         return result;
     }
 
-    private boolean hasSegment(FaTransDetailsDTO item) {
-        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
-                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
-                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
-                || hasValue(item.getSegment10());
-    }
-
     public FaTransHeaderDTO update(Long cid, String uid, Long id, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
-        var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderId(cid, obj.getId());
+        var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 
         var listDetailsIds = new ArrayList<Long>();
 
         for (var item : listItem) {
             listDetailsIds.add(item.getId());
         }
-
-        var listAccountIds = listItem.stream().map(FaTransDetails::getAccountId).collect(Collectors.toSet());
-
-        var listAccountByIds = erpMdModuleService.listAccountByIds(cid, uid, listAccountIds);
-
         /**
          * update description in GlTransHeader
          **/
@@ -263,6 +251,8 @@ public class FaTransHeaderService {
             glTransHeader.setUpdateBy(uid);
             glTransHeaderRepo.save(glTransHeader);
         }
+
+        var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listDetailsIds);
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
@@ -352,11 +342,11 @@ public class FaTransHeaderService {
                     coElement.setUpdateBy(uid);
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
 
-//                    if (itemDTO.getLocalAmount() != null) {
+                    if (itemDTO.getLocalAmount() != null) {
                         faTransDetailsRepo.save(item);
                         coElement.setTransactionItemId(item.getId());
                         coElementRepo.save(coElement);
-//                    }
+                    }
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
 
@@ -389,57 +379,12 @@ public class FaTransHeaderService {
 
                     existItems.setUpdateBy(uid);
                     existItems = faTransDetailsRepo.save(existItems);
-
-                    var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, itemDTO.getId()).orElse(new CoElement());
-                    if (co.isNew()) {
-                        if (hasSegment(itemDTO)) {
-                            //create coElement
-                            CoElementDTO coElementDTO = CoElement.toDTOFromFaDetailsDTO(cid, uid, itemDTO);
-                            CoElement coElement = CoElement.of(cid, uid, coElementDTO);
-
-                            coElement.setCompanyId(cid);
-                            coElement.setCreateBy(uid);
-                            coElement.setUpdateBy(uid);
-                            coElement.setStatus(Constants.ENTITY_ACTIVE);
-
-                            coElement.setTransactionItemId(existItems.getId());
-                            coElementRepo.save(coElement);
-                        }
-                    }
-                }
-
-                var listItemIds = request.getItems().stream().map(FaTransDetailsDTO::getId).collect(Collectors.toList());
-                var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
-                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdNotIn(cid, listItemIds);
-
-                for(var co : listCoNull){
-                    co.setStatus(Constants.ENTITY_INACTIVE);
-                    co.setUpdateBy(uid);
-                    coElementRepo.save(co);
                 }
 
                     for (var co : listCo) {
                         if (co.getTransactionItemId().equals(itemDTO.getId())) {
                             MapperUtils.copyWithoutAudit(itemDTO, co);
                             co.setUpdateBy(uid);
-                            var account = listAccountByIds.stream().filter(x -> x.getId().equals(co.getAccountId())).findFirst().orElse(null);
-                            if(account != null){
-                                if((account.getAccountType() != 1 && account.getAccountType() != 3)) {
-                                    co.setStatus(Constants.ENTITY_INACTIVE);
-                                    co.setSegment01(0L);
-                                    co.setSegment02(0L);
-                                    co.setSegment03(0L);
-                                    co.setSegment04(0L);
-                                    co.setSegment05(0L);
-                                    co.setSegment06(0L);
-                                    co.setSegment07(0L);
-                                    co.setSegment08(0L);
-                                    co.setSegment09(0L);
-                                    co.setSegment10(0L);
-                                } else {
-                                    co.setStatus(Constants.ENTITY_ACTIVE);
-                                }
-                            }
                             coElementRepo.save(co);
                             break;
                         }
@@ -847,10 +792,6 @@ public class FaTransHeaderService {
 
             if (transDetail.getLocalAmount() != null) {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
-                    if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                    }
-                    if ((transDetail.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
-                    }
                     transDetail = faTransDetailsRepo.save(transDetail);
 
                     listFaDetails.add(transDetail);
@@ -1295,7 +1236,7 @@ public class FaTransHeaderService {
                     coElement.setCompanyId(cid);
                     coElement.setCreateBy(uid);
                     coElement.setUpdateBy(uid);
-                    coElement.setStatus(Constants.ENTITY_INACTIVE);
+                    coElement.setStatus(Constants.ENTITY_ACTIVE);
 
                     if (hasCoElement(coElement)) {
                         if (listAccountIdType1.contains(item.getAccountId())) {

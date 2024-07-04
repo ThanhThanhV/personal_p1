@@ -399,8 +399,10 @@ public class ArTransHeaderService {
 //                    if (itemDTO.getLocalAmount() != null) {
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         arTransDetailsRepo.save(item);
-                        coElement.setTransactionItemId(item.getId());
-                        coElementRepo.save(coElement);
+                        if(hasSegment(itemDTO)){
+                            coElement.setTransactionItemId(item.getId());
+                            coElementRepo.save(coElement);
+                        }
 //                    }
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);

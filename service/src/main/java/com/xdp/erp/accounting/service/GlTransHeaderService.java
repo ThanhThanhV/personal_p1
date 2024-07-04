@@ -405,13 +405,13 @@ public class GlTransHeaderService {
                     coElement.setCreateBy(uid);
                     coElement.setUpdateBy(uid);
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
-
                     item = glTransDetailsRepo.save(item);
                     item.setReferenceItemId(item.getId());
                     glTransDetailsRepo.save(item);
-                    coElement.setTransactionItemId(item.getId());
-                    coElementRepo.save(coElement);
-
+                    if (hasSegment(itemDTO)) {
+                        coElement.setTransactionItemId(item.getId());
+                        coElementRepo.save(coElement);
+                    }
 
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);

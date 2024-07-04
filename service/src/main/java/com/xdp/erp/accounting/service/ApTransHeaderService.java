@@ -597,9 +597,10 @@ public class ApTransHeaderService {
 //                    item.setReferenceItemId(item.getId());
                     item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     apTransDetailsRepo.save(item);
-                    coElement.setTransactionItemId(item.getId());
-                    coElementRepo.save(coElement);
-
+                    if(hasSegment(itemDTO)){
+                        coElement.setTransactionItemId(item.getId());
+                        coElementRepo.save(coElement);
+                    }
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
 
