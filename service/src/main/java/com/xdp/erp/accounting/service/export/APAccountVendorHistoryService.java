@@ -39,6 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -87,89 +88,77 @@ public class APAccountVendorHistoryService {
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
 
-        List<Map<String, Object>> mappedResult = reportDTOs
+        Map<Long, List<APTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
-                .map(dto -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
-                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
-
-                    Map<String, Object> map = new LinkedHashMap<>();
-                    map.put("level", dto.getLevel());
-                    map.put("accountId", dto.getAccountId());
-                    map.put("accountCode", accountDTO.getAccountCode());
-                    map.put("accountName", accountDTO.getAccountName());
-                    map.put("vendorId", dto.getVendorId());
-                    map.put("vendorCode", vendorDTO.getVendorCode());
-                    map.put("vendorName", vendorDTO.getVendorName());
-                    map.put("openDebitAmount", dto.getOpenDebitAmount());
-                    map.put("openCreditAmount", dto.getOpenCreditAmount());
-                    map.put("debitAmount", dto.getDebitAmount());
-                    map.put("creditAmount", dto.getCreditAmount());
-                    map.put("closeDebitAmount", dto.getCloseDebitAmount());
-                    map.put("closeCreditAmount", dto.getCloseCreditAmount());
-
-                    return map;
-                }).collect(Collectors.toList());
-
-        List<Map<String, Object>> listResult = processCalculateData(mappedResult);
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType());
-    }
-
-    private List<Map<String, Object>> processCalculateData(List<Map<String, Object>> listResult) {
-        Map<String, List<Map<String, Object>>> groupedData = listResult.stream()
                 .collect(Collectors.groupingBy(
-                        item -> item.get("accountCode") + " - " + item.get("accountName"),
+                        APTrialBalanceReportDTO::getAccountId,
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
 
-        List<Map<String, Object>> finalData = new ArrayList<>();
+        List<Map<String, Object>> listResult = new ArrayList<>();
 
-        double totalOpenDebitAmount = 0;
-        double totalOpenCreditAmount = 0;
-        double totalDebitAmount = 0;
-        double totalCreditAmount = 0;
-        double totalCloseDebitAmount = 0;
-        double totalCloseCreditAmount = 0;
+        BigDecimal totalOpenDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalOpenCreditAmount = BigDecimal.ZERO;
+        BigDecimal totalDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCreditAmount = BigDecimal.ZERO;
+        BigDecimal totalCloseDebitAmount = BigDecimal.ZERO;
+        BigDecimal totalCloseCreditAmount = BigDecimal.ZERO;
 
-        for (Map.Entry<String, List<Map<String, Object>>> entry : groupedData.entrySet()) {
-            String account = entry.getKey();
-            List<Map<String, Object>> group = entry.getValue();
+        for (Map.Entry<Long, List<APTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
+            Long accountId = entry.getKey();
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+
+            List<APTrialBalanceReportDTO> DTOs = entry.getValue();
 
             // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
-            accountRow.put("stt", "Tài khoản: " + account);
+            accountRow.put("stt", "Tài khoản: " + accountDTO.getAccountCode() + " - " + accountDTO.getAccountName());
             accountRow.put("mergeColumn", 9);  // Danh dau Merge tu Column 1 den Column 9 cua dong
-            finalData.add(accountRow);
+            listResult.add(accountRow);
 
             int rowIndex = 1;
-            for (Map<String, Object> item : group) {
-                Map<String, Object> rowData = new LinkedHashMap<>(item);
+            for (APTrialBalanceReportDTO dto : DTOs) {
+                VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
+
+                Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
+                rowData.put("level", dto.getLevel());
+                rowData.put("accountId", dto.getAccountId());
+                rowData.put("accountCode", accountDTO.getAccountCode());
+                rowData.put("accountName", accountDTO.getAccountName());
+                rowData.put("vendorId", dto.getVendorId());
+                rowData.put("vendorCode", vendorDTO.getVendorCode());
+                rowData.put("vendorName", vendorDTO.getVendorName());
+                rowData.put("openDebitAmount", dto.getOpenDebitAmount());
+                rowData.put("openCreditAmount", dto.getOpenCreditAmount());
+                rowData.put("debitAmount", dto.getDebitAmount());
+                rowData.put("creditAmount", dto.getCreditAmount());
+                rowData.put("closeDebitAmount", dto.getCloseDebitAmount());
+                rowData.put("closeCreditAmount", dto.getCloseCreditAmount());
 
-                double currentOpenDebitAmount = MapUtils.getDouble(rowData, "openDebitAmount", 0D);
-
-                double currentOpenCreditAmount = MapUtils.getDouble(rowData, "openCreditAmount", 0D);
-                currentOpenCreditAmount = Math.abs(currentOpenCreditAmount);
-
-                double currentDebitAmount = MapUtils.getDouble(rowData, "debitAmount", 0D);
-
-                double currentCreditAmount = MapUtils.getDouble(rowData, "creditAmount", 0D);
-                currentCreditAmount = Math.abs(currentCreditAmount);
-
-                double currentCloseDebitAmount = MapUtils.getDouble(rowData, "closeDebitAmount", 0D);
-
-                double currentCloseCreditAmount = MapUtils.getDouble(rowData, "closeCreditAmount", 0D);
-                currentCloseCreditAmount = Math.abs(currentCloseCreditAmount);
-
+                BigDecimal currentOpenDebitAmount = dto.getOpenDebitAmount();
                 ExcelHeaderConverter.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
+
+                BigDecimal currentOpenCreditAmount = ObjectUtils.isNotEmpty(dto.getOpenCreditAmount())
+                        ? dto.getOpenCreditAmount().abs()
+                        : BigDecimal.ZERO;
                 ExcelHeaderConverter.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
+
+                BigDecimal currentDebitAmount = dto.getDebitAmount();
                 ExcelHeaderConverter.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+
+                BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                        ? dto.getCreditAmount().abs()
+                        : BigDecimal.ZERO;
                 ExcelHeaderConverter.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+
+                BigDecimal currentCloseDebitAmount = dto.getCloseDebitAmount();
                 ExcelHeaderConverter.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
+
+                BigDecimal currentCloseCreditAmount = ObjectUtils.isNotEmpty(dto.getCloseCreditAmount())
+                        ? dto.getCloseCreditAmount().abs()
+                        : BigDecimal.ZERO;
                 ExcelHeaderConverter.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
 
                 int level = MapUtils.getInteger(rowData, "level", null);
@@ -177,15 +166,15 @@ public class APAccountVendorHistoryService {
                     rowData.put("stt", "Tổng cộng");
                     rowData.put("mergeColumn", 3);
 
-                    totalOpenDebitAmount += currentOpenDebitAmount;
-                    totalOpenCreditAmount += currentOpenCreditAmount;
-                    totalDebitAmount += currentDebitAmount;
-                    totalCreditAmount += currentCreditAmount;
-                    totalCloseDebitAmount += currentCloseDebitAmount;
-                    totalCloseCreditAmount += currentCloseCreditAmount;
+                    totalOpenDebitAmount = totalOpenDebitAmount.add(currentOpenDebitAmount);
+                    totalOpenCreditAmount = totalOpenCreditAmount.add(currentOpenCreditAmount);
+                    totalDebitAmount = totalDebitAmount.add(currentDebitAmount);
+                    totalCreditAmount = totalCreditAmount.add(currentCreditAmount);
+                    totalCloseDebitAmount = totalCloseDebitAmount.add(currentCloseDebitAmount);
+                    totalCloseCreditAmount = totalCloseCreditAmount.add(currentCloseCreditAmount);
                 }
 
-                finalData.add(rowData);
+                listResult.add(rowData);
             }
         }
 
@@ -200,9 +189,11 @@ public class APAccountVendorHistoryService {
         ExcelHeaderConverter.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
         ExcelHeaderConverter.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
 
-        finalData.add(sumRow);
+        listResult.add(sumRow);
 
-        return finalData;
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType());
     }
 
     private ResponseEntity<?> processExportData(MultipartFile file,
