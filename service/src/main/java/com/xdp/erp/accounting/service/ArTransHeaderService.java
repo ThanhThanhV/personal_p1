@@ -454,9 +454,19 @@ public class ArTransHeaderService {
                         }
                     }
                 }
-                var listItemIds = request.getItems().stream().map(ArTransDetailsDTO::getId).collect(Collectors.toList());
+                var listItemIds = new ArrayList<Long>();
+                for (var itemDetail : request.getItems()) {
+                    if(itemDetail.getId() != null){
+                        listItemIds.add(itemDetail.getId());
+                    }
+                }
                 var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
-                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdNotIn(cid, listItemIds);
+                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItem.stream()
+                        .map(ArTransDetails::getId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toList()));
+
+                listCoNull.removeAll(listCo);
 
                 for(var co : listCoNull){
                     co.setStatus(Constants.ENTITY_INACTIVE);
