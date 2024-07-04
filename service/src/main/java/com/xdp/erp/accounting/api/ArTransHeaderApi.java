@@ -638,6 +638,110 @@ public class ArTransHeaderApi {
         }
     }
 
+    @PostMapping("trial-balance-detail/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Trial Balance Detail - Export Data",
+            description = "ERP_AP - List By Trial Balance Detail - Export Data",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return arService.exportDataTrialBalanceDetail(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("accounts-payable-payments/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Account Payable Payment Report - Export Data",
+            description = "ERP_AP - List By Account Payable Payment Report - Export Data",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataAccountPayablePaymentReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return arService.exportDataAccountPayablePaymentReport(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("list-invoice-sales/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Invoice Documents - Export Data",
+            description = "ERP_AP - List By Invoice Documents - Export Data",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataInvoiceSales(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return arService.exportDataInvoiceSales(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("list-aged-trial-balance/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Aged Trial Balance - Export Data",
+            description = "ERP_AP - List By Aged Trial Balance - Export Data",
+            tags = {"ApTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataAgedTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData
+    ) {
+        try {
+            return arService.exportDataAgedTrialBalance(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("list-ar-customer/export-data")
     @ActionMapping(action = Permission.VIEW)
     @Operation(

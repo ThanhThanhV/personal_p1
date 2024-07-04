@@ -1652,6 +1652,30 @@ public class ErpMdModuleService {
         }
     }
 
+    public List<TaxDTO> getTaxDTOs(Long cid, String uid, Set<Long> ids) {
+        String url = ErpMDServiceURL + "/tax/list-by-ids";
+        try {
+            HttpMethod method = HttpMethod.POST;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("ids", ids);
+
+            var request = new HttpEntity<>(payload, headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<TaxDTO>>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
     public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();

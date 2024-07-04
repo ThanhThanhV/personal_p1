@@ -86,12 +86,11 @@ public class APClearingHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    Map<String, Object> rowData = new LinkedHashMap<>();
-
                     AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), new AccountDTO());
                     VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), new VendorDTO());
                     CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), new CurrencyDTO());
 
+                    Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("clearingStatus", getClearingStatusName(item.getClearingStatus()));
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("postingDate", getDateString(item.getPostingDate()));
@@ -105,9 +104,9 @@ public class APClearingHeaderService {
                     rowData.put("debitStatus", getDebitStatusName(item.getDebitStatus()));
 
                     BigDecimal baseAmount = item.getBaseAmount();
-                    BigDecimal localAmount = item.getLocalAmount();
-
                     ExcelHeaderConverter.putAmountToRowData(rowData, "baseAmount", baseAmount);
+
+                    BigDecimal localAmount = item.getLocalAmount();
                     ExcelHeaderConverter.putAmountToRowData(rowData, "localAmount", localAmount);
 
                     totalBaseAmount.updateAndGet(v -> v + baseAmount.doubleValue());
