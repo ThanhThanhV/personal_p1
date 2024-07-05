@@ -88,6 +88,10 @@ public class APTransHeaderService {
             reportRequest.setVendorIds(Set.of(0L));
         }
 
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
@@ -179,6 +183,10 @@ public class APTransHeaderService {
 
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
             reportRequest.setVendorIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
         }
 
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
@@ -371,6 +379,10 @@ public class APTransHeaderService {
 
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
             reportRequest.setVendorIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
         }
 
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
