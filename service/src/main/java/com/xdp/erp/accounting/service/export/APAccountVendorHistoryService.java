@@ -67,6 +67,10 @@ public class APAccountVendorHistoryService {
             reportRequest.setVendorIds(Set.of(0L));
         }
 
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 

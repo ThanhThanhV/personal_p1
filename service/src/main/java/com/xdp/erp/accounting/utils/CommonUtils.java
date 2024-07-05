@@ -18,7 +18,7 @@ public class CommonUtils {
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
 
-        String pattern = "#,##0";
+        String pattern = "#,##0.##";
         DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
 
         return decimalFormat.format(amount);

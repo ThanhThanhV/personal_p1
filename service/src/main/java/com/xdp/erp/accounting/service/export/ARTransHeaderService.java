@@ -84,6 +84,10 @@ public class ARTransHeaderService {
             reportRequest.setCustomerIds(Set.of(0L));
         }
 
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
@@ -173,6 +177,10 @@ public class ARTransHeaderService {
 
         if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
             reportRequest.setCustomerIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
         }
 
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
@@ -354,6 +362,10 @@ public class ARTransHeaderService {
 
         if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
             reportRequest.setCustomerIds(Set.of(0L));
+        }
+
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
         }
 
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
