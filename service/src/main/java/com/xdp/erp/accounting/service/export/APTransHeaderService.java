@@ -142,7 +142,10 @@ public class APTransHeaderService {
                 rowData.put("postingDate", getDateString(dto.getPostingDate()));
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
                 // rowData.put("description", dto.getDescription());
-                rowData.put("explain", ObjectUtils.isEmpty(dto.getDocumentNumber()) ? getExplain(dto.getDescription()) : dto.getDescription());
+                rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
+                        ? getExplain(dto.getDescription())
+                        : dto.getDescription()
+                );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
@@ -245,7 +248,10 @@ public class APTransHeaderService {
                 rowData.put("documentNumber", dto.getDocumentNumber());
                 rowData.put("documentDate", getDateString(dto.getDocumentDate()));
                 // rowData.put("description", dto.getDescription());
-                rowData.put("explain", ObjectUtils.isEmpty(dto.getDocumentNumber()) ? getExplain(dto.getDescription()) : dto.getDescription());
+                rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
+                        ? getExplain(dto.getDescription())
+                        : dto.getDescription()
+                );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
@@ -255,7 +261,9 @@ public class APTransHeaderService {
                 rowData.put("localDebitAmount", dto.getLocalDebitAmount());
                 rowData.put("localCreditAmount", dto.getLocalCreditAmount());
 
-                BigDecimal currentAccountDebitBalance = dto.getAccountDebitBalance();
+                BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
+                        ? dto.getAccountDebitBalance().abs()
+                        : BigDecimal.ZERO;
                 ExcelHeaderConverter.putAmountToRowData(rowData, "accountDebitBalance", currentAccountDebitBalance);
 
                 BigDecimal currentAccountCreditBalance = ObjectUtils.isNotEmpty(dto.getAccountCreditBalance())
@@ -263,7 +271,9 @@ public class APTransHeaderService {
                         : BigDecimal.ZERO;
                 ExcelHeaderConverter.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
 
-                BigDecimal currentLocalDebitAmount = dto.getLocalDebitAmount();
+                BigDecimal currentLocalDebitAmount = ObjectUtils.isNotEmpty(dto.getLocalDebitAmount())
+                        ? dto.getLocalDebitAmount().abs()
+                        : BigDecimal.ZERO;
                 ExcelHeaderConverter.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
 
                 BigDecimal currentLocalCreditAmount = ObjectUtils.isNotEmpty(dto.getLocalCreditAmount())
