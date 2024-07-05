@@ -14,11 +14,12 @@ import java.util.stream.Collectors;
 public class CommonUtils {
 
     public static String formatAmount(BigDecimal amount) {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
-        symbols.setGroupingSeparator(',');
-        symbols.setDecimalSeparator('.');
+        // Tạo DecimalFormat với Locale và DecimalFormatSymbols phù hợp
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.GERMANY); // Sử dụng Locale.GERMANY cho ví dụ này
+        symbols.setGroupingSeparator('.');
+        symbols.setDecimalSeparator(',');
 
-        String pattern = "#,##0";
+        String pattern = "#,##0.##";
         DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
 
         return decimalFormat.format(amount);

@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.PaperSizeType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
@@ -67,6 +68,10 @@ public class APAccountVendorHistoryService {
             reportRequest.setVendorIds(Set.of(0L));
         }
 
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
@@ -124,9 +129,6 @@ public class APAccountVendorHistoryService {
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("level", dto.getLevel());
-                rowData.put("accountId", dto.getAccountId());
-                rowData.put("accountCode", accountDTO.getAccountCode());
-                rowData.put("accountName", accountDTO.getAccountName());
                 rowData.put("vendorId", dto.getVendorId());
                 rowData.put("vendorCode", vendorDTO.getVendorCode());
                 rowData.put("vendorName", vendorDTO.getVendorName());
@@ -250,6 +252,7 @@ public class APAccountVendorHistoryService {
         Map<String, Object> styleExcelSheet = new HashMap<>();
         Map<String, Object> paperSetup = new HashMap<>();
         paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
         styleExcelSheet.put("paperSetup", paperSetup);
         excelSheet.setStyle(styleExcelSheet);
 
@@ -298,7 +301,7 @@ public class APAccountVendorHistoryService {
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
-        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",

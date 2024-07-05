@@ -67,6 +67,10 @@ public class ARAccountCustomerHistoryService {
             reportRequest.setCustomerIds(Set.of(0L));
         }
 
+        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
+            reportRequest.setAccountIds(Set.of(0L));
+        }
+
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
@@ -124,9 +128,6 @@ public class ARAccountCustomerHistoryService {
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("level", dto.getLevel());
-                rowData.put("accountId", dto.getAccountId());
-                rowData.put("accountCode", accountDTO.getAccountCode());
-                rowData.put("accountName", accountDTO.getAccountName());
                 rowData.put("customerId", dto.getCustomerId());
                 rowData.put("customerCode", customerDTO.getCustomerCode());
                 rowData.put("customerName", customerDTO.getCustomerName());
