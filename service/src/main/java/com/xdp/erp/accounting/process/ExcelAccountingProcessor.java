@@ -130,6 +130,7 @@ public class ExcelAccountingProcessor {
                 styleFlag.setFontBold(true);
                 styleFlag.setVerticalAlignment(true);
                 styleFlag.setHorizontalAlignment(true);
+                styleFlag.setWrapText(true);
                 style.getFont().setBold(true);
                 style.setVerticalAlignment(TextAlignmentType.CENTER);
                 style.setHorizontalAlignment(TextAlignmentType.CENTER);
@@ -149,6 +150,7 @@ public class ExcelAccountingProcessor {
                 styleFlag.setBorders(true);
                 styleFlag.setFont(true);
                 styleFlag.setFontSize(true);
+                styleFlag.setWrapText(true);
                 contentRange.applyStyle(defaultCellStyle, styleFlag);
 //                if (excelSheet.getProps().containsKey(Constants.FREEZE_KEY)) {
 //                    String freeze = excelSheet.getProps().get(Constants.FREEZE_KEY).toString();
@@ -302,15 +304,19 @@ public class ExcelAccountingProcessor {
             currentCell.setValue(header.getName());
             StyleFlag styleColumnFlag = getStyleFlag();
             Style styleColumn = null;
-            if (header.getStyle() != null) {
-                styleColumn = getCustomStyle(header.getStyle());
-                styleColumnFlag.setWrapText(true);
+            Map<String,Object> styleConfig = header.getStyle();
+            if (styleConfig != null && !styleConfig.isEmpty()) {
+                styleColumn = getCustomStyle(styleColumn,styleColumnFlag,styleConfig);
             } else {
-                styleColumnFlag.setWrapText(true);
+
                 styleColumn = style;
+                styleColumnFlag.setWrapText(true);
                 styleColumn.setTextWrapped(true);
             }
+            Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
+            cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
             currentCell.setStyle(styleColumn, styleColumnFlag);
+
             if (header.getChildren() != null && !header.getChildren().isEmpty()) {
                 int childRowIndex = currentCell.getRow() + 1;
                 int childColIndex = currentCell.getColumn();
@@ -365,27 +371,25 @@ public class ExcelAccountingProcessor {
         return styleFlag;
     }
 
-    public Style getCustomStyle(Map<String, Object> config) {
-        Style style = null;
-        if (config != null && !config.isEmpty()) {
-            style = new Style();
-            style.setHorizontalAlignment(TextAlignmentType.CENTER);
-            style.setVerticalAlignment(TextAlignmentType.CENTER);
-            if (config.containsKey(Constants.BACKGROUND_COLOR_KEY)) {
-                Color color = hex2Rgb(config.get(Constants.BACKGROUND_COLOR_KEY).toString());
-                style.setPattern(BackgroundType.VERTICAL_STRIPE);
-                style.setForegroundColor(color);
-                style.setBackgroundColor(color);
-            }
-            style.setBorder(BorderType.TOP_BORDER, CellBorderType.THIN, Color.getBlack());
-            style.setBorder(BorderType.BOTTOM_BORDER, CellBorderType.THIN, Color.getBlack());
-            style.setBorder(BorderType.LEFT_BORDER, CellBorderType.THIN, Color.getBlack());
-            style.setBorder(BorderType.RIGHT_BORDER, CellBorderType.THIN, Color.getBlack());
-            style.setTextWrapped(true);
-            Font font = style.getFont();
-            font.setName(Constants.DEFAULT_FONT_NAME);
-            font.setSize(Constants.DEFAULT_FONT_SIZE);
+    public Style getCustomStyle(Style style,StyleFlag styleFlag,Map<String, Object> config) {
+        style = new Style();
+        style.setHorizontalAlignment(TextAlignmentType.CENTER);
+        style.setVerticalAlignment(TextAlignmentType.CENTER);
+        if (config.containsKey(Constants.BACKGROUND_COLOR_KEY)) {
+            Color color = hex2Rgb(config.get(Constants.BACKGROUND_COLOR_KEY).toString());
+            style.setPattern(BackgroundType.VERTICAL_STRIPE);
+            style.setForegroundColor(color);
+            style.setBackgroundColor(color);
         }
+        style.setBorder(BorderType.TOP_BORDER, CellBorderType.THIN, Color.getBlack());
+        style.setBorder(BorderType.BOTTOM_BORDER, CellBorderType.THIN, Color.getBlack());
+        style.setBorder(BorderType.LEFT_BORDER, CellBorderType.THIN, Color.getBlack());
+        style.setBorder(BorderType.RIGHT_BORDER, CellBorderType.THIN, Color.getBlack());
+        style.setTextWrapped(true);
+        styleFlag.setWrapText(true);
+        Font font = style.getFont();
+        font.setName(Constants.DEFAULT_FONT_NAME);
+        font.setSize(Constants.DEFAULT_FONT_SIZE);
         return style;
     }
 
@@ -535,6 +539,7 @@ public class ExcelAccountingProcessor {
                     }
                 }
             }
+
             if (mapStyle.get(Constants.FONT_COLOR_KEY) != null) {
                 String fontColor = mapStyle.get(Constants.FONT_COLOR_KEY).toString();
                 styleFlag.setFontColor(true);
