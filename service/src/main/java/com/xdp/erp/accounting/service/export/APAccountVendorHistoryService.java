@@ -124,9 +124,6 @@ public class APAccountVendorHistoryService {
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("level", dto.getLevel());
-                rowData.put("accountId", dto.getAccountId());
-                rowData.put("accountCode", accountDTO.getAccountCode());
-                rowData.put("accountName", accountDTO.getAccountName());
                 rowData.put("vendorId", dto.getVendorId());
                 rowData.put("vendorCode", vendorDTO.getVendorCode());
                 rowData.put("vendorName", vendorDTO.getVendorName());
@@ -298,7 +295,7 @@ public class APAccountVendorHistoryService {
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
-        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("vendorCode", new ExcelHeaderDTO("Mã nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
