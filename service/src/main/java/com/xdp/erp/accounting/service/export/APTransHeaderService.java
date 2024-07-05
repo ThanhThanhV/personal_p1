@@ -476,8 +476,8 @@ public class APTransHeaderService {
                     rowData.put("description", dto.getDescription());
                     rowData.put("inDueDate", getDateString(dto.getInDueDate()));
 
-                    BigDecimal currentInDueAmount = dto.getInDueAmount();
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "inDueAmount", currentInDueAmount);
+                    BigDecimal currentDueAmount = dto.getDueAmount();
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
 
@@ -1009,7 +1009,7 @@ public class APTransHeaderService {
         renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignLeft));
         renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignLeft));
         renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
-        renderHeaderExcel.put("inDueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
+        renderHeaderExcel.put("dueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
@@ -1062,7 +1062,7 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO(StringUtils.EMPTY, styleAlignLeft));
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
         renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
@@ -1091,7 +1091,7 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO(StringUtils.EMPTY, styleAlignLeft));
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
         renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
