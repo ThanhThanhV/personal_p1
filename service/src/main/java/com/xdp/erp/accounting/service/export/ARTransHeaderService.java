@@ -138,8 +138,8 @@ public class ARTransHeaderService {
                 rowData.put("documentNumber", dto.getDocumentNumber());
                 rowData.put("postingDate", getDateString(dto.getPostingDate()));
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
-                rowData.put("description", dto.getDescription());
-                rowData.put("explain", getExplain(dto.getDescription()));
+                // rowData.put("description", dto.getDescription());
+                rowData.put("explain", ObjectUtils.isEmpty(dto.getDocumentNumber()) ? getExplain(dto.getDescription()) : dto.getDescription());
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
@@ -233,8 +233,8 @@ public class ARTransHeaderService {
                 rowData.put("postingDate", getDateString(dto.getPostingDate()));
                 rowData.put("documentNumber", dto.getDocumentNumber());
                 rowData.put("documentDate", getDateString(dto.getDocumentDate()));
-                rowData.put("description", dto.getDescription());
-                rowData.put("explain", getExplain(dto.getDescription()));
+                // rowData.put("description", dto.getDescription());
+                rowData.put("explain", ObjectUtils.isEmpty(dto.getDocumentNumber()) ? getExplain(dto.getDescription()) : dto.getDescription());
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
@@ -322,11 +322,13 @@ public class ARTransHeaderService {
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("level", dto.getLevel());
+                rowData.put("invoiceFormat", dto.getInvoiceFormat());
+                rowData.put("invoiceSign", dto.getInvoiceSign());
+                rowData.put("invoiceNumber", dto.getInvoiceNumber());
+                rowData.put("invoiceDate", getDateString(dto.getInvoiceDate()));
                 rowData.put("customerId", dto.getCustomerId());
                 rowData.put("customerCode", customerDTO.getCustomerCode());
                 rowData.put("customerName", customerDTO.getCustomerName());
-                rowData.put("invoiceNumber", dto.getInvoiceNumber());
-                rowData.put("invoiceDate", getDateString(dto.getInvoiceDate()));
                 rowData.put("salesPersonName", dto.getSalesPersonName());
                 rowData.put("salesPersonTaxCode", dto.getSalesPersonTaxCode());
                 rowData.put("noted", dto.getNoted());
@@ -449,6 +451,9 @@ public class ARTransHeaderService {
                     rowData.put("invoiceNumber", dto.getInvoiceNumber());
                     rowData.put("description", dto.getDescription());
                     rowData.put("inDueDate", getDateString(dto.getInDueDate()));
+
+                    BigDecimal currentInDueAmount = dto.getInDueAmount();
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "inDueAmount", currentInDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
 
@@ -980,7 +985,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignLeft));
         renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignLeft));
         renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
-        // renderHeaderExcel.put("?", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
+        renderHeaderExcel.put("inDueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
@@ -1063,6 +1068,7 @@ public class ARTransHeaderService {
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO(StringUtils.EMPTY, styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
+        renderHeaderExcel.put("customerName", new ExcelHeaderDTO("Tên khách hàng", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
         renderHeaderExcel.put("printFormatNumber", new ExcelHeaderDTO("Số chứng từ in", styleAlignLeft));
