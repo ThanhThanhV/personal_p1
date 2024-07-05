@@ -101,7 +101,7 @@ public class ARClearingHeaderService {
                     rowData.put("dueDate", getDateString(item.getDueDate()));
                     rowData.put("description", item.getDescription());
                     rowData.put("currency", currencyDTO.getCurrencyCode());
-                    rowData.put("debitStatus", getDebitStatusName(item.getDebitStatus()));
+                    rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : getDebitStatusName(item.getDebitStatus()));
 
                     BigDecimal baseAmount = item.getBaseAmount();
                     ExcelHeaderConverter.putAmountToRowData(rowData, "baseAmount", baseAmount);

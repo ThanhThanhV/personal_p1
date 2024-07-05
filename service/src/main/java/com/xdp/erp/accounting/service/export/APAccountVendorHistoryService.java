@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.PaperSizeType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
@@ -251,6 +252,7 @@ public class APAccountVendorHistoryService {
         Map<String, Object> styleExcelSheet = new HashMap<>();
         Map<String, Object> paperSetup = new HashMap<>();
         paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
         styleExcelSheet.put("paperSetup", paperSetup);
         excelSheet.setStyle(styleExcelSheet);
 

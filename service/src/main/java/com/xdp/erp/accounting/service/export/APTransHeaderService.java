@@ -21,7 +21,6 @@ import com.xdp.erp.md.share.dto.TermDTO;
 import com.xdp.erp.md.share.dto.TransactionTypeDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.MapUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -142,8 +141,8 @@ public class APTransHeaderService {
                 rowData.put("documentNumber", dto.getDocumentNumber());
                 rowData.put("postingDate", getDateString(dto.getPostingDate()));
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
-                rowData.put("description", dto.getDescription());
-                rowData.put("explain", getExplain(dto.getDescription()));
+                // rowData.put("description", dto.getDescription());
+                rowData.put("explain", ObjectUtils.isEmpty(dto.getDocumentNumber()) ? getExplain(dto.getDescription()) : dto.getDescription());
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
@@ -245,8 +244,8 @@ public class APTransHeaderService {
                 rowData.put("postingDate", getDateString(dto.getPostingDate()));
                 rowData.put("documentNumber", dto.getDocumentNumber());
                 rowData.put("documentDate", getDateString(dto.getDocumentDate()));
-                rowData.put("description", dto.getDescription());
-                rowData.put("explain", getExplain(dto.getDescription()));
+                // rowData.put("description", dto.getDescription());
+                rowData.put("explain", ObjectUtils.isEmpty(dto.getDocumentNumber()) ? getExplain(dto.getDescription()) : dto.getDescription());
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
@@ -466,6 +465,9 @@ public class APTransHeaderService {
                     rowData.put("invoiceNumber", dto.getInvoiceNumber());
                     rowData.put("description", dto.getDescription());
                     rowData.put("inDueDate", getDateString(dto.getInDueDate()));
+
+                    BigDecimal currentInDueAmount = dto.getInDueAmount();
+                    ExcelHeaderConverter.putAmountToRowData(rowData, "inDueAmount", currentInDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
 
@@ -997,7 +999,7 @@ public class APTransHeaderService {
         renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignLeft));
         renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignLeft));
         renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
-        // renderHeaderExcel.put("?", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
+        renderHeaderExcel.put("inDueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignLeft));
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
@@ -1061,8 +1063,8 @@ public class APTransHeaderService {
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
         renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-        renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Trả trước nhà cung cấp", styleAlignLeft));
-        renderHeaderExcel.put("prepaidAmount", new ExcelHeaderDTO("Phải trả nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("prepaidAmount", new ExcelHeaderDTO("Trả trước nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Phải trả nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
@@ -1081,6 +1083,7 @@ public class APTransHeaderService {
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO(StringUtils.EMPTY, styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
+        renderHeaderExcel.put("vendorName", new ExcelHeaderDTO("Tên nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("printFormatNumber", new ExcelHeaderDTO("Số chứng từ in", styleAlignLeft));
@@ -1090,8 +1093,8 @@ public class APTransHeaderService {
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
         renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-        renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Trả trước nhà cung cấp", styleAlignLeft));
-        renderHeaderExcel.put("prepaidAmount", new ExcelHeaderDTO("Phải trả nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("prepaidAmount", new ExcelHeaderDTO("Trả trước nhà cung cấp", styleAlignLeft));
+        renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Phải trả nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
         return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
