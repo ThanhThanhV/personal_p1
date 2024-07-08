@@ -53,6 +53,9 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
     private Long destOrgId;
 
     @Column
+    private Long newAssetUserId;
+
+    @Column
     private String reason;
 
     @Column
