@@ -77,6 +77,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .reason(request.getReason())
                 .documentTypeId(request.getDocumentTypeId())
                 .transactionHeaderStage(request.getTransactionHeaderStage())
+                .newAssetUserId(request.getNewAssetUserId())
                 .build();
     }
 
@@ -101,6 +102,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .reason(request.getReason())
                 .documentTypeId(request.getDocumentTypeId())
                 .transactionHeaderStage(request.getTransactionHeaderStage())
+                .newAssetUserId(request.getNewAssetUserId())
                 .build();
     }
 
