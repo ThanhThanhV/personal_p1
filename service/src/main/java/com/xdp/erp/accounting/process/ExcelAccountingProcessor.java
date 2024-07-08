@@ -307,14 +307,15 @@ public class ExcelAccountingProcessor {
             Map<String,Object> styleConfig = header.getStyle();
             if (styleConfig != null && !styleConfig.isEmpty()) {
                 styleColumn = getCustomStyle(styleColumn,styleColumnFlag,styleConfig);
-            } else {
 
+                Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
+                cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
+            } else {
                 styleColumn = style;
                 styleColumnFlag.setWrapText(true);
                 styleColumn.setTextWrapped(true);
             }
-            Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
-            cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
+
             currentCell.setStyle(styleColumn, styleColumnFlag);
 
             if (header.getChildren() != null && !header.getChildren().isEmpty()) {
