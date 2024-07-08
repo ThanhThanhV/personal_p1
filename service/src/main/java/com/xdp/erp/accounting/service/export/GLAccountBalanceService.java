@@ -74,6 +74,7 @@ public class GLAccountBalanceService {
 
         reportDTOs.sort(Comparator.comparing(AccountBalanceDTO::getAccountCode));
 
+        AtomicReference<Double> lengthAccountName = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionDrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionCrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthOpeningBalanceCredit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
@@ -90,6 +91,7 @@ public class GLAccountBalanceService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
+                    lengthAccountName.updateAndGet(v -> Math.max(v, dto.getAccountName().length()));
 
                     BigDecimal transactionDrAmount = ObjectUtils.isNotEmpty(dto.getTransactionDrAmount())
                             ? dto.getTransactionDrAmount().abs()
@@ -160,6 +162,7 @@ public class GLAccountBalanceService {
                 .collect(Collectors.toList());
 
         Map<String, Object> styleWithRow = new LinkedHashMap<>();
+        styleWithRow.put("accountName", lengthAccountName.get());
         styleWithRow.put("transactionDrAmount", lengthTransactionDrAmount.get());
         styleWithRow.put("transactionCrAmount", lengthTransactionCrAmount.get());
         styleWithRow.put("openingBalanceCredit", lengthOpeningBalanceCredit.get());
