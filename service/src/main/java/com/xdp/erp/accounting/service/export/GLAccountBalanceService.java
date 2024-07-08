@@ -239,10 +239,11 @@ public class GLAccountBalanceService {
         paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
         paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
         styleExcelSheet.put("paperSetup", paperSetup);
-        excelSheet.setStyle(styleExcelSheet);
 
+        excelSheet.setStyle(styleExcelSheet);
         excelSheet.setHeaders(excelHeaders);
         excelSheet.setBody(excelRows);
+
         List<ExcelSheet> excelSheets = List.of(excelSheet);
 
         // Goi ham xu ly export

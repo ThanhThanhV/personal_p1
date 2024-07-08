@@ -82,14 +82,7 @@ public class ExcelHeaderConverter {
                 : StringUtils.EMPTY
         );
     }
-
-    public static void setupExcelSheet(ExcelSheet excelSheet,
-                                       List<ExcelHeader> excelHeaders,
-                                       List<ExcelRow> excelRows) {
-        excelSheet.setHeaders(excelHeaders);
-        excelSheet.setBody(excelRows);
-    }
-
+    
     public static void setupExcelSheet(ExcelSheet excelSheet,
                                        List<ExcelHeader> excelHeaders,
                                        List<Map<String, Object>> listResult,
