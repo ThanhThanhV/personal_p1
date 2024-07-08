@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.utils.excel_helper;
 
+import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
@@ -10,35 +11,62 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class ExcelHeaderConverter {
 
     public static List<ExcelHeader> convertToHeaders(Map<String, ExcelHeaderDTO> renderHeaderExcel) {
         List<ExcelHeader> listHeader = new LinkedList<>();
+
         for (Map.Entry<String, ExcelHeaderDTO> entry : renderHeaderExcel.entrySet()) {
             String key = entry.getKey();
             ExcelHeaderDTO dto = entry.getValue();
             String locate = MessageContext.getMessage(dto.getLocate());
-            List<ExcelHeader> children = new ArrayList<>();
 
+            // Process style alignment for parent header
+            Map<String, Object> styleAlign = new LinkedHashMap<>();
+            processStyleAlign(dto.getStyleAlign(), styleAlign, key);
+
+            // Process children headers
+            List<ExcelHeader> children = new ArrayList<>();
             if (dto.getChildren() != null) {
-                for (ExcelHeaderChildDTO childDto : dto.getChildren()) {
-                    String childKey = childDto.getKey();
-                    String childLocate = MessageContext.getMessage(childDto.getLocate());
-                    children.add(new ExcelHeader(childKey, childLocate, childDto.getStyleAlign()));
+                for (ExcelHeaderChildDTO childDTO : dto.getChildren()) {
+                    String childKey = childDTO.getKey();
+                    String childLocate = MessageContext.getMessage(childDTO.getLocate());
+
+                    // Process style alignment for child header
+                    Map<String, Object> childStyleAlign = new LinkedHashMap<>();
+                    processStyleAlign(childDTO.getStyleAlign(), childStyleAlign, childKey);
+
+                    children.add(new ExcelHeader(childKey, childLocate, childStyleAlign, childDTO.getTypeValue()));
                 }
             }
 
-            ExcelHeader header = new ExcelHeader(key, locate, dto.getStyleAlign());
+            ExcelHeader header = new ExcelHeader(key, locate, styleAlign, dto.getTypeValue());
             header.setChildren(children);
             listHeader.add(header);
         }
+
         return listHeader;
+    }
+
+    private static void processStyleAlign(Map<String, Object> styleAlign, Map<String, Object> newStyleAlign, String key) {
+        newStyleAlign.put("align", styleAlign.getOrDefault("align", StringUtils.EMPTY));
+
+        Double defaultWidth = (Double) styleAlign.getOrDefault("width", Constants.DEFAULT_COLUMN_WIDTH);
+        Object widthRow = styleAlign.getOrDefault("widthRow", Collections.emptyMap());
+        if (widthRow instanceof Map) {
+            Map<String, Double> widthRowMap = (Map<String, Double>) widthRow;
+            Double lengthWidth = widthRowMap.get(key);
+            if (lengthWidth != null) {
+                newStyleAlign.put("width", lengthWidth);
+            } else {
+                newStyleAlign.put("width", defaultWidth);
+            }
+        } else {
+            newStyleAlign.put("width", defaultWidth);
+        }
     }
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, double amount) {
