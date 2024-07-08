@@ -11,8 +11,5 @@ public class ApproveTransactionRequest {
     private Long transactionHeaderId;
     @NonNull
     private Integer transactionHeaderStage;
-    private Long newAssetUserId;
-    private Long destEmployeeId;
-    private Long destOrgId;
 }
 

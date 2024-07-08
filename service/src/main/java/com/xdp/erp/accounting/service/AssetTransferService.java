@@ -169,15 +169,12 @@ public class AssetTransferService {
             if(obj.get().getAssetId() == null){
                 throw new BusinessException(errorMessage("asset-not-existed"));
             }
-            if(request.getDestEmployeeId() == null || request.getDestOrgId() == null){
-                throw new BusinessException(errorMessage("dest-employee-id-dest-org-id-new-asset-user-id-required"));
-            }
 
             var asset = erpMdModuleService.getAssetById(cid, uid, obj.get().getAssetId());
             if (asset != null) {
-                asset.setAssetUserId(request.getNewAssetUserId());
-                asset.setInchargeUserId(request.getDestEmployeeId());
-                asset.setOrganizationId(request.getDestOrgId());
+                asset.setAssetUserId(obj.get().getNewAssetUserId());
+                asset.setInchargeUserId(obj.get().getDestEmployeeId());
+                asset.setOrganizationId(obj.get().getDestOrgId());
                 erpMdModuleService.putAssetDTOById(cid, uid, asset);
             }
         }
