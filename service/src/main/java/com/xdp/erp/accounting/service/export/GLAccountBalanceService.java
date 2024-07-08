@@ -8,6 +8,7 @@ import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.AccountBalanceService;
@@ -74,6 +75,10 @@ public class GLAccountBalanceService {
 
         reportDTOs.sort(Comparator.comparing(AccountBalanceDTO::getAccountCode));
 
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
         AtomicReference<Double> lengthAccountName = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionDrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionCrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
@@ -83,9 +88,10 @@ public class GLAccountBalanceService {
         AtomicReference<Double> lengthClosingBalanceCredit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
-        List<Map<String, Object>> listResult = reportDTOs
+        List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(dto -> {
+                    ExcelRow excelRow = new ExcelRow();
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -157,7 +163,10 @@ public class GLAccountBalanceService {
                             break;
                     }
 
-                    return rowData;
+                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setData(rowData);
+
+                    return excelRow;
                 })
                 .collect(Collectors.toList());
 
@@ -170,15 +179,15 @@ public class GLAccountBalanceService {
         styleWithRow.put("closingBalanceDebit", lengthClosingBalanceDebit.get());
         styleWithRow.put("closingBalanceCredit", lengthClosingBalanceCredit.get());
 
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWithRow);
+
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, styleWithRow, reportRequest.getExportType());
+        return processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private ResponseEntity<?> processExportData(MultipartFile file,
-                                                Map<String, Object> listDataFieldsTemplate,
-                                                List<Map<String, Object>> result,
-                                                Map<String, Object> styleWithRow,
+    private ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
+                                                List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
                                                 String type) throws Exception {
         InputStream inputStream = null;
         if (file != null && !file.isEmpty()) {
@@ -217,8 +226,6 @@ public class GLAccountBalanceService {
             inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
         }
 
-        List<Map<String, Object>> listResult = new ArrayList<>(result);
-
         // Tao format List ExcelSheet
         ExcelSheet excelSheet = new ExcelSheet();
 
@@ -234,18 +241,8 @@ public class GLAccountBalanceService {
         styleExcelSheet.put("paperSetup", paperSetup);
         excelSheet.setStyle(styleExcelSheet);
 
-        // Custom style align trai
-        Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
-
-        // Tao cac cot
-        // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
-        List<ExcelHeader> listHeader = renderExcelHeader(styleWithRow);
-        excelSheet.setHeaders(listHeader);
-        ExcelHeaderConverter.setupExcelSheet(
-                excelSheet, listHeader, listResult,
-                styleAlignLeft, ""
-        );
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(excelRows);
         List<ExcelSheet> excelSheets = List.of(excelSheet);
 
         // Goi ham xu ly export

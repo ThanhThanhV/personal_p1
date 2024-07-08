@@ -85,18 +85,35 @@ public class ExcelHeaderConverter {
 
     public static void setupExcelSheet(ExcelSheet excelSheet,
                                        List<ExcelHeader> excelHeaders,
+                                       List<ExcelRow> excelRows) {
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(excelRows);
+    }
+
+    public static void setupExcelSheet(ExcelSheet excelSheet,
+                                       List<ExcelHeader> excelHeaders,
                                        List<Map<String, Object>> listResult,
                                        Map<String, Object> styleAlign,
                                        String mergeColumnKey) {
         excelSheet.setHeaders(excelHeaders);
         excelSheet.setBody(
                 listResult.stream().map(item -> {
+                    List<String> fontStyles = ObjectUtils.isEmpty(item.get("fontStyle"))
+                            ? List.of()
+                            : Arrays.stream(MapUtils.getString(item, "fontStyle").split("\\s*,\\s*"))
+                            .map(String::trim)
+                            .collect(Collectors.toList());  // B, U, I
+
+                    Integer mergeColumn = MapUtils.getInteger(item, "mergeColumn", 1);
+
+                    Map<String, Object> style = Map.of(
+                            "mergeColumn", mergeColumn,
+                            "align", styleAlign,
+                            "fontStyle", fontStyles
+                    );
+
                     ExcelRow row = new ExcelRow();
-                    row.setStyle(Map.of(mergeColumnKey, Map.of(
-                            "mergeColumn", MapUtils.getInteger(item, "mergeColumn", 1),
-                            "align", styleAlign
-                            // "fontStyle", List.of("B") // B, U, I
-                    )));
+                    row.setStyle(Map.of(mergeColumnKey, style));
                     row.setData(item);
                     return row;
                 }).collect(Collectors.toList())

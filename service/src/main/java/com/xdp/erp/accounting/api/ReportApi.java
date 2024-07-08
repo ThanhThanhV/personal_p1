@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 import com.xdp.erp.accounting.service.*;
+import com.xdp.erp.accounting.service.export.GLTrialBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -22,10 +23,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("gl-report")
 @RequiredArgsConstructor
-@Tag(name = "Gl Report", description = "Gl Report API ")
+@Tag(name = "GL Report API", description = "GLReportAPI")
 public class ReportApi {
 
     private final TrialBalanceService service;
+    private final GLTrialBalanceService glService;
 
     private final BalanceSheetReportService balanceSheetService;
 
@@ -407,5 +409,29 @@ public class ReportApi {
         }
     }
 
+    @PostMapping("trial-balance/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Trial Balance Report - Export Data",
+            description = "ERP_GL - List By Trial Balance Report - Export Data",
+            tags = {"AccountBalanceAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataTrialBalance(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
 }

@@ -3,8 +3,6 @@ package com.xdp.erp.accounting.request.export;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.util.Set;
-
 @Setter
 @Getter
 @NoArgsConstructor
@@ -14,11 +12,14 @@ public class GLReportRequest extends ReportRequest {
 
     Long sobId;
 
-    // Ma khach hang
-    Long customerId;
+    Long fiscalYearId;
 
-    Set<Long> customerIds;
+    Long reportId;
 
-    Set<Long> arTranHeaderIds;
+    // Tu ky
+    Long fromPeriod;
+
+    // Den ky
+    Long toPeriod;
 
 }
