@@ -140,15 +140,15 @@ public class AssetTransferService {
 
     public AssetTransferDTO findByCompanyIdAndId(Long cid, String uid, Long id) {
         AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElse(new AssetTransfer());
-        var result = obj.toDTO();
-        if (obj.getAssetId() != null) {
-            var asset = erpMdModuleService.getAssetById(cid, uid, obj.getAssetId());
-            if (asset != null) {
-                result.setNewAssetUserId(asset.getAssetUserId());
-            }
-        }
+//        var result =
+//        if (obj.getAssetId() != null) {
+//            var asset = erpMdModuleService.getAssetById(cid, uid, obj.getAssetId());
+//            if (asset != null) {
+//                result.setNewAssetUserId(asset.getAssetUserId());
+//            }
+//        }
 
-        return result;
+        return obj.toDTO();
     }
 
     public List<Map<String, Object>> list(Long cid, String uid) {
