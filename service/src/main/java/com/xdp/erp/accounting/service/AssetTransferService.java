@@ -71,7 +71,7 @@ public class AssetTransferService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+//        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj = repo.save(obj);
 
         var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
@@ -85,13 +85,13 @@ public class AssetTransferService {
                 repo.save(obj);
             }
         }
-        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
-        if (asset != null) {
-            asset.setAssetUserId(request.getNewAssetUserId());
-            asset.setInchargeUserId(request.getDestEmployeeId());
-            asset.setOrganizationId(request.getDestOrgId());
-            erpMdModuleService.putAssetDTOById(cid, uid, asset);
-        }
+//        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
+//        if (asset != null) {
+//            asset.setAssetUserId(request.getNewAssetUserId());
+//            asset.setInchargeUserId(request.getDestEmployeeId());
+//            asset.setOrganizationId(request.getDestOrgId());
+//            erpMdModuleService.putAssetDTOById(cid, uid, asset);
+//        }
 //        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
 //        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
 //        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
@@ -110,13 +110,14 @@ public class AssetTransferService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
-        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
-        if (asset != null) {
-            asset.setAssetUserId(request.getNewAssetUserId());
-            asset.setInchargeUserId(request.getDestEmployeeId());
-            asset.setOrganizationId(request.getDestOrgId());
-            erpMdModuleService.putAssetDTOById(cid, uid, asset);
-        }
+//        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
+//        if (asset != null) {
+//            asset.setAssetUserId(request.getNewAssetUserId());
+//            asset.setInchargeUserId(request.getDestEmployeeId());
+//            asset.setOrganizationId(request.getDestOrgId());
+//            erpMdModuleService.putAssetDTOById(cid, uid, asset);
+//        }
+
 //        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
 //        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
 //        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
@@ -157,15 +158,30 @@ public class AssetTransferService {
 
     public AssetTransferDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) {
         Optional<AssetTransfer> obj = repo.findByIdAndCompanyIdAndStatus(request.getTransactionHeaderId(),cid,Constants.ENTITY_ACTIVE);
-        if(!obj.isPresent()){
+        if(obj.isEmpty()){
             throw new BusinessException("asset-transfer-not-found");
         }
-        if (request.getTransactionHeaderStage() == null) {
-            throw new BusinessException(errorMessage("transaction-header-stage-not-existed"));
-        }
-        obj.get().setTransactionHeaderStage(request.getTransactionHeaderStage());
-        AssetTransfer assetTransfer =repo.save(obj.get());
 
-        return assetTransfer.toDTO(assetTransfer);
+        obj.get().setTransactionHeaderStage(request.getTransactionHeaderStage());
+        AssetTransfer assetTransfer = repo.save(obj.get());
+
+        if(request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())){
+            if(obj.get().getAssetId() == null){
+                throw new BusinessException(errorMessage("asset-not-existed"));
+            }
+            if(request.getDestEmployeeId() == null || request.getDestOrgId() == null){
+                throw new BusinessException(errorMessage("dest-employee-id-dest-org-id-new-asset-user-id-required"));
+            }
+
+            var asset = erpMdModuleService.getAssetById(cid, uid, obj.get().getAssetId());
+            if (asset != null) {
+                asset.setAssetUserId(request.getNewAssetUserId());
+                asset.setInchargeUserId(request.getDestEmployeeId());
+                asset.setOrganizationId(request.getDestOrgId());
+                erpMdModuleService.putAssetDTOById(cid, uid, asset);
+            }
+        }
+
+        return AssetTransfer.toDTO(assetTransfer);
     }
 }
