@@ -4,8 +4,8 @@ import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
-import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
@@ -19,7 +19,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.repository.query.Param;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,9 +30,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("gl-trans-header")
 @RequiredArgsConstructor
-@Tag(name = "Gl Trans Header", description = "Gl Trans Header API ")
+@Tag(name = "GL Trans Header API", description = "GLTransHeaderAPI")
 public class GlTransHeaderApi {
     private final GlTransHeaderService service;
+    private final GLTransHeaderService glService;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -646,6 +646,31 @@ public class GlTransHeaderApi {
             return (ResponseEntity) service.ExportListGL(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("general-ledger/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By General Ledger Report - Export Data",
+            description = "ERP_GL - List By General Ledger Report - Export Data",
+            tags = {"GLTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataGeneralLedger(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataGeneralLedger(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

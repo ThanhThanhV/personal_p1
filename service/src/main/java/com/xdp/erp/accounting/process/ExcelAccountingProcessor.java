@@ -4,6 +4,7 @@ import com.aspose.cells.*;
 import com.xdp.document.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -70,8 +71,8 @@ public class ExcelAccountingProcessor {
                     sheet.setName(excelSheet.getName());
                 }
                 processTable(excelSheet, sheet, defaultCellStyle);
-//                sheet.autoFitRows();
-//                sheet.autoFitColumns();
+                sheet.autoFitRows();
+                // sheet.autoFitColumns();
             }
             wb.calculateFormula();
             wb.getWorksheets().setActiveSheetIndex(0);
@@ -304,18 +305,21 @@ public class ExcelAccountingProcessor {
             currentCell.setValue(header.getName());
             StyleFlag styleColumnFlag = getStyleFlag();
             Style styleColumn = null;
-            Map<String,Object> styleConfig = header.getStyle();
+            Map<String, Object> styleConfig = header.getStyle();
             if (styleConfig != null && !styleConfig.isEmpty()) {
-                styleColumn = getCustomStyle(styleColumn,styleColumnFlag,styleConfig);
+                styleColumn = getCustomStyle(styleColumn, styleColumnFlag, styleConfig);
 
-                Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
-                cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
             } else {
                 styleColumn = style;
                 styleColumnFlag.setWrapText(true);
                 styleColumn.setTextWrapped(true);
             }
 
+            Double columnValueWidth = ObjectUtils.isNotEmpty(styleConfig)
+                    && ObjectUtils.isNotEmpty(styleConfig.get(Constants.WIDTH_KEY))
+                    ? (Double) styleConfig.get(Constants.WIDTH_KEY)
+                    : Constants.DEFAULT_COLUMN_WIDTH;
+            cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
             currentCell.setStyle(styleColumn, styleColumnFlag);
 
             if (header.getChildren() != null && !header.getChildren().isEmpty()) {
@@ -372,7 +376,7 @@ public class ExcelAccountingProcessor {
         return styleFlag;
     }
 
-    public Style getCustomStyle(Style style,StyleFlag styleFlag,Map<String, Object> config) {
+    public Style getCustomStyle(Style style, StyleFlag styleFlag, Map<String, Object> config) {
         style = new Style();
         style.setHorizontalAlignment(TextAlignmentType.CENTER);
         style.setVerticalAlignment(TextAlignmentType.CENTER);
@@ -478,9 +482,12 @@ public class ExcelAccountingProcessor {
             styleCellFlag.setWrapText(true);
             styleCell.setTextWrapped(true);
 
-            currentCell.setStyle(styleCell, styleCellFlag);
-            Double columnValueWidth = (Double) styleConfig.getOrDefault(Constants.WIDTH_KEY, Constants.DEFAULT_COLUMN_WIDTH);
+            Double columnValueWidth = ObjectUtils.isNotEmpty(styleConfig)
+                    && ObjectUtils.isNotEmpty(styleConfig.get(Constants.WIDTH_KEY))
+                    ? (Double) styleConfig.get(Constants.WIDTH_KEY)
+                    : Constants.DEFAULT_COLUMN_WIDTH;
             cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
+            currentCell.setStyle(styleCell, styleCellFlag);
         }
         Integer mergeRow = MapUtils.getInteger(mapStyle, "mergeRow", 1);
         Integer mergeColumn = MapUtils.getInteger(mapStyle, "mergeColumn", 1);

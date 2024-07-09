@@ -1,10 +1,10 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
+import com.xdp.erp.accounting.service.export.GLPrePaymentService;
 import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -25,10 +25,11 @@ import java.util.Date;
 @RestController
 @RequestMapping("prepayment")
 @RequiredArgsConstructor
-@Tag(name = "PrePayment", description = "Prepayment API ")
+@Tag(name = "PrePaymentAPI", description = "Pre Payment API")
 public class PrePaymentApi {
 
     private final PrePaymentService service;
+    private final GLPrePaymentService glService;
 
     @PostMapping(value = "/create",produces = "application/json")
     @ActionMapping(action = Permission.CREATE)
@@ -250,6 +251,31 @@ public class PrePaymentApi {
             return (ResponseEntity) service.exportListPrepaymen(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("prepaid-allocation/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Prepaid Allocation Report - Export Data",
+            description = "ERP_GL - List By Prepaid Allocation Report - Export Data",
+            tags = {"PrePaymentAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataPrepaidAllocation(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataPrepaidAllocation(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
