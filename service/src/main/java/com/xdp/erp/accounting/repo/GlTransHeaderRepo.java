@@ -303,7 +303,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " erp_md_service.bank b   on b.id  = hb.bank_id  where a.account_code=:accountCode and b.company_id=:cid",nativeQuery = true)
     String findBankNameByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
 
-    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id  where gth.id =:id and cc.company_id=:cid ",nativeQuery = true)
+    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc " +
+            "left join erp_accounting_service.gl_trans_header gth  on cc.company_id =gth.company_id " +
+            " where gth.id =:id and cc.company_id=:cid and cc.status=1",nativeQuery = true)
     Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
 
     GlTransHeader findByCompanyIdAndStatusAndCancelFromIdAndTransactionStageEquals(Long cid, Integer status, Long cancelFromId , Integer transactionStage);
@@ -356,7 +358,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " left join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = 1 " +
             " where th.status = 1 " +
             " and th.companyId = :companyId and  th.id in :ids" +
-            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType ,th.currencyId,thc.documentNumber"
+            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId, th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId, thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType ,th.currencyId,thc.documentNumber" +
+            " order by th.printFormatNumber desc "
     )
     List<Map<String, Object>> exportListGL(
             @Param("companyId") Long cid,

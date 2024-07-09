@@ -33,7 +33,7 @@ public class AccountVendorHistoryApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by Trial Balance Report"
             , description = "List by Trial Balance Report"
-            , tags = { "AccountVendortHistory"  }
+            , tags = {"AccountVendortHistory"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -45,7 +45,7 @@ public class AccountVendorHistoryApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, vendorIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
@@ -57,7 +57,7 @@ public class AccountVendorHistoryApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Re Update Account Vendor History"
             , description = "Re Update Account Vendor History"
-            , tags = { "AccountVendorHistory" }
+            , tags = {"AccountVendorHistory"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))

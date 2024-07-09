@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 import com.xdp.erp.inv.share.dto.PoPostingDTO;
+import com.xdp.erp.md.share.dto.VendorDTO;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -60,5 +61,7 @@ public class ErpInvService {
 
         restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
     }
+
+
 
 }
