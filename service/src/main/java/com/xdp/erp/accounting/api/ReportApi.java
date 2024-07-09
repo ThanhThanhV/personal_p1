@@ -2,6 +2,9 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 import com.xdp.erp.accounting.service.*;
+import com.xdp.erp.accounting.service.export.GLBalanceSheetService;
+import com.xdp.erp.accounting.service.export.GLCashFlowService;
+import com.xdp.erp.accounting.service.export.GLStatementIncomeService;
 import com.xdp.erp.accounting.service.export.GLTrialBalanceService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -27,16 +30,16 @@ import java.util.Map;
 public class ReportApi {
 
     private final TrialBalanceService service;
-    private final GLTrialBalanceService glService;
-
     private final BalanceSheetReportService balanceSheetService;
-
     private final StatementIncomeReportService statementIncomeService;
-
     private final ReportDetailAccountService reportDetailAccountService;
-
     private final ReportCashFlowService reportCashFlowService;
     private final ReportAssetDeprService reportAssetDeprService;
+
+    private final GLTrialBalanceService glService;
+    private final GLBalanceSheetService glBalanceSheetService;
+    private final GLStatementIncomeService glStatementIncomeService;
+    private final GLCashFlowService glCashFlowService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -453,7 +456,7 @@ public class ReportApi {
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glService.exportDataBalanceSheet(cid, uid, file, jsonData);
+            return glBalanceSheetService.exportDataBalanceSheet(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -478,7 +481,32 @@ public class ReportApi {
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glService.exportDataStatementIncome(cid, uid, file, jsonData);
+            return glStatementIncomeService.exportDataStatementIncome(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("cash-flow/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Cash Flow Report - Export Data",
+            description = "ERP_GL - List By Cash Flow Report - Export Data",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataCashFlow(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glCashFlowService.exportDataCashFlow(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

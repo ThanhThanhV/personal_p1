@@ -13,7 +13,7 @@ import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
@@ -140,28 +140,28 @@ public class APAccountVendorHistoryService {
                 rowData.put("closeCreditAmount", dto.getCloseCreditAmount());
 
                 BigDecimal currentOpenDebitAmount = dto.getOpenDebitAmount();
-                ExcelHeaderConverter.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "openDebitAmount", currentOpenDebitAmount);
 
                 BigDecimal currentOpenCreditAmount = ObjectUtils.isNotEmpty(dto.getOpenCreditAmount())
                         ? dto.getOpenCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "openCreditAmount", currentOpenCreditAmount);
 
                 BigDecimal currentDebitAmount = dto.getDebitAmount();
-                ExcelHeaderConverter.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
 
                 BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                         ? dto.getCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
 
                 BigDecimal currentCloseDebitAmount = dto.getCloseDebitAmount();
-                ExcelHeaderConverter.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "closeDebitAmount", currentCloseDebitAmount);
 
                 BigDecimal currentCloseCreditAmount = ObjectUtils.isNotEmpty(dto.getCloseCreditAmount())
                         ? dto.getCloseCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "closeCreditAmount", currentCloseCreditAmount);
 
                 int level = MapUtils.getInteger(rowData, "level", null);
                 if (ObjectUtils.isNotEmpty(level) && level == 0) {
@@ -184,12 +184,12 @@ public class APAccountVendorHistoryService {
         sumRow.put("stt", "Tổng cộng");
         sumRow.put("mergeColumn", 3);
 
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "openCreditAmount", totalOpenCreditAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "debitAmount", totalDebitAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "creditAmount", totalCreditAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "openDebitAmount", totalOpenDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "openCreditAmount", totalOpenCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "debitAmount", totalDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "creditAmount", totalCreditAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "closeDebitAmount", totalCloseDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "closeCreditAmount", totalCloseCreditAmount);
 
         listResult.add(sumRow);
 
@@ -264,7 +264,7 @@ public class APAccountVendorHistoryService {
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
         List<ExcelHeader> listHeader = renderExcelHeader();
         excelSheet.setHeaders(listHeader);
-        ExcelHeaderConverter.setupExcelSheet(
+        ExcelUtils.setupExcelSheet(
                 excelSheet, listHeader, listResult,
                 styleAlignLeft, "stt"
         );
@@ -328,7 +328,7 @@ public class APAccountVendorHistoryService {
                 styleAlignLeft
         ));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     private APReportRequest convertJsonToRequest(String jsonData) {

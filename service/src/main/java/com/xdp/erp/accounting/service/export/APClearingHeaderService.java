@@ -12,7 +12,7 @@ import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
@@ -104,10 +104,10 @@ public class APClearingHeaderService {
                     rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : getDebitStatusName(item.getDebitStatus()));
 
                     BigDecimal baseAmount = item.getBaseAmount();
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "baseAmount", baseAmount);
+                    ExcelUtils.putAmountToRowData(rowData, "baseAmount", baseAmount);
 
                     BigDecimal localAmount = item.getLocalAmount();
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "localAmount", localAmount);
+                    ExcelUtils.putAmountToRowData(rowData, "localAmount", localAmount);
 
                     totalBaseAmount.updateAndGet(v -> v + baseAmount.doubleValue());
                     totalLocalAmount.updateAndGet(v -> v + localAmount.doubleValue());
@@ -120,8 +120,8 @@ public class APClearingHeaderService {
         sumRow.put("clearingStatus", "Tổng cộng");
         sumRow.put("mergeColumn", 8);
 
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "baseAmount", totalBaseAmount.get());
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "localAmount", totalLocalAmount.get());
+        ExcelUtils.putAmountToRowData(sumRow, "baseAmount", totalBaseAmount.get());
+        ExcelUtils.putAmountToRowData(sumRow, "localAmount", totalLocalAmount.get());
 
         listResult.add(sumRow);
 
@@ -195,7 +195,7 @@ public class APClearingHeaderService {
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
         List<ExcelHeader> listHeader = renderExcelHeader();
         excelSheet.setHeaders(listHeader);
-        ExcelHeaderConverter.setupExcelSheet(
+        ExcelUtils.setupExcelSheet(
                 excelSheet, listHeader, listResult,
                 styleAlignLeft, "clearingStatus"
         );
@@ -245,7 +245,7 @@ public class APClearingHeaderService {
         renderHeaderExcel.put("currency", new ExcelHeaderDTO("Loại tiền tệ", styleAlignLeft));
         renderHeaderExcel.put("debitStatus", new ExcelHeaderDTO("Tình trạng nợ", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     private APClearingHeaderRequest convertJsonToRequest(String jsonData) {

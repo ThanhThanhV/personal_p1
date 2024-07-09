@@ -14,7 +14,7 @@ import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.lib.exceptions.BusinessException;
@@ -149,12 +149,12 @@ public class ARTransHeaderService {
                 rowData.put("noted", dto.getNoted());
 
                 BigDecimal currentDebitAmount = dto.getDebitAmount();
-                ExcelHeaderConverter.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
 
                 BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                         ? dto.getCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
 
                 listResult.add(rowData);
             }
@@ -249,22 +249,22 @@ public class ARTransHeaderService {
                 BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
                         ? dto.getAccountDebitBalance().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "accountDebitBalance", currentAccountDebitBalance);
+                ExcelUtils.putAmountToRowData(rowData, "accountDebitBalance", currentAccountDebitBalance);
 
                 BigDecimal currentAccountCreditBalance = ObjectUtils.isNotEmpty(dto.getAccountCreditBalance())
                         ? dto.getAccountCreditBalance().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
+                ExcelUtils.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
 
                 BigDecimal currentLocalDebitAmount = ObjectUtils.isNotEmpty(dto.getLocalDebitAmount())
                         ? dto.getLocalDebitAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
 
                 BigDecimal currentLocalCreditAmount = ObjectUtils.isNotEmpty(dto.getLocalCreditAmount())
                         ? dto.getLocalCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "localCreditAmount", currentLocalCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "localCreditAmount", currentLocalCreditAmount);
 
                 listResult.add(rowData);
             }
@@ -345,8 +345,8 @@ public class ARTransHeaderService {
                 rowData.put("taxId", dto.getTaxId());
                 rowData.put("taxName", taxDTO.getTaxName());
 
-                ExcelHeaderConverter.putAmountToRowData(rowData, "revenueNonTax", dto.getRevenueNonTax());
-                ExcelHeaderConverter.putAmountToRowData(rowData, "gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+                ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", dto.getRevenueNonTax());
+                ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", dto.getGtgtHaveDeducted());
 
                 if (ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == 0) {
                     rowData.put("stt", "Tổng cộng");
@@ -463,16 +463,16 @@ public class ARTransHeaderService {
                     rowData.put("inDueDate", getDateString(dto.getInDueDate()));
 
                     BigDecimal currentDueAmount = dto.getDueAmount();
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
+                    ExcelUtils.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
 
-                ExcelHeaderConverter.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "overDue1To30Amount", currentOverDue1To30Amount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "overDue31To60Amount", currentOverDue31To60Amount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "overDueOver60Amount", currentOverDueOver60Amount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "totalDebitDueAmount", currentTotalDebitDueAmount);
+                ExcelUtils.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
+                ExcelUtils.putAmountToRowData(rowData, "overDue1To30Amount", currentOverDue1To30Amount);
+                ExcelUtils.putAmountToRowData(rowData, "overDue31To60Amount", currentOverDue31To60Amount);
+                ExcelUtils.putAmountToRowData(rowData, "overDueOver60Amount", currentOverDueOver60Amount);
+                ExcelUtils.putAmountToRowData(rowData, "totalDebitDueAmount", currentTotalDebitDueAmount);
 
                 listResult.add(rowData);
             }
@@ -482,12 +482,12 @@ public class ARTransHeaderService {
         sumRow.put("documentNumber", "Tổng cộng");
         sumRow.put("mergeColumn", 4);
 
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "totalDebitAmount", sumTotalDebitAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "nonDueAmount", sumNonDueAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "overDue1To30Amount", sumOverDue1To30Amount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "overDue31To60Amount", sumOverDue31To60Amount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "overDueOver60Amount", sumOverDueOver60Amount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "totalDebitAmount", sumTotalDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "nonDueAmount", sumNonDueAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "overDue1To30Amount", sumOverDue1To30Amount);
+        ExcelUtils.putAmountToRowData(sumRow, "overDue31To60Amount", sumOverDue31To60Amount);
+        ExcelUtils.putAmountToRowData(sumRow, "overDueOver60Amount", sumOverDueOver60Amount);
+        ExcelUtils.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
@@ -540,9 +540,9 @@ public class ARTransHeaderService {
                     rowData.put("contactPhone", item.getContactPhone());
                     rowData.put("contactEmail", item.getContactEmail());
 
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "downPayment", item.getDownPayment());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "dept", item.getDept());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "deptRemain", item.getDeptRemain());
+                    ExcelUtils.putAmountToRowData(rowData, "downPayment", item.getDownPayment());
+                    ExcelUtils.putAmountToRowData(rowData, "dept", item.getDept());
+                    ExcelUtils.putAmountToRowData(rowData, "deptRemain", item.getDeptRemain());
 
                     return rowData;
                 })
@@ -632,8 +632,8 @@ public class ARTransHeaderService {
                     rowData.put("description", item.getDescription());
                     rowData.put("termName", termDTO.getTermName());
 
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
 
                     return rowData;
                 })
@@ -705,8 +705,8 @@ public class ARTransHeaderService {
                     rowData.put("description", item.getDescription());
                     rowData.put("termName", termDTO.getTermName());
 
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
 
                     return rowData;
                 })
@@ -785,7 +785,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_1:
                 listHeader = renderExcelHeaderTrialBalance();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "documentNumber"
                 );
@@ -793,7 +793,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_2:
                 listHeader = renderExcelHeaderAccountPayablePayments();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "postingDate"
                 );
@@ -801,7 +801,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_3:
                 listHeader = renderExcelHeaderInvoiceSales();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -809,7 +809,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_4:
                 listHeader = renderExcelHeaderAgedTrialBalance();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "documentNumber"
                 );
@@ -817,7 +817,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_5:
                 listHeader = renderExcelHeaderCustomers();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -825,7 +825,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_6:
                 listHeader = renderExcelHeaderCustomerDetail();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -833,7 +833,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_7:
                 listHeader = renderExcelHeaderDocument();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -900,7 +900,7 @@ public class ARTransHeaderService {
 
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -944,7 +944,7 @@ public class ARTransHeaderService {
                 styleAlignLeft
         ));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -974,7 +974,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT", styleAlignLeft));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1008,7 +1008,7 @@ public class ARTransHeaderService {
                 styleAlignLeft
         ));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1033,7 +1033,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("dept", new ExcelHeaderDTO("Công nợ phải thu", styleAlignLeft));
         renderHeaderExcel.put("deptRemain", new ExcelHeaderDTO("Công nợ còn lại", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1062,7 +1062,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Công nợ phải thu", styleAlignLeft));
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1092,7 +1092,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Công nợ phải thu", styleAlignLeft));
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     private ARReportRequest convertJsonToRequest(String jsonData) {
