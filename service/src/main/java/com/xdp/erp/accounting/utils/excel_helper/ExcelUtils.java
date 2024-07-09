@@ -101,10 +101,7 @@ public class ExcelUtils {
     }
 
     public static void putAmountToRowData(Map<String, Object> rowData, String key, BigDecimal amount) {
-        rowData.put(key, ObjectUtils.isNotEmpty(amount) && amount.doubleValue() != 0
-                ? CommonUtils.formatAmount(amount)
-                : BigDecimal.ZERO
-        );
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
     }
 
     public static String formatAmountWithParentheses1(BigDecimal amount) {

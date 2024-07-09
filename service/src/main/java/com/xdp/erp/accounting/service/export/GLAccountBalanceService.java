@@ -167,14 +167,14 @@ public class GLAccountBalanceService {
         styleWithRow.put("closingBalanceDebit", lengthClosingBalanceDebit.get());
         styleWithRow.put("closingBalanceCredit", lengthClosingBalanceCredit.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderAccountBalance(styleWithRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderAccountBalance(Map<String, Object> styleWithRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai

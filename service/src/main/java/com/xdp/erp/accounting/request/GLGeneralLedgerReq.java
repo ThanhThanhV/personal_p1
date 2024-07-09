@@ -20,4 +20,7 @@ public class GLGeneralLedgerReq {
     private Date reportDate;
     private Long fiscalYear;
     private Boolean cancelDoc;
+
+    private String exportType; // (pdf || excel)
+
 }
