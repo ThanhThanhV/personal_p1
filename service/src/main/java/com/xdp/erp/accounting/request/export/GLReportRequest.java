@@ -3,6 +3,8 @@ package com.xdp.erp.accounting.request.export;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.Set;
+
 @Setter
 @Getter
 @NoArgsConstructor
@@ -39,5 +41,7 @@ public class GLReportRequest extends ReportRequest {
 
     // Den ky nam truoc
     Long toPeriodPrevYear;
+
+    Set<Long> glTransHeaderIds;
 
 }
