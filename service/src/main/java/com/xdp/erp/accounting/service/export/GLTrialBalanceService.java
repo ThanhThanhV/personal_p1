@@ -131,22 +131,22 @@ public class GLTrialBalanceService {
         excelRows.add(excelRow);
 
         // Style Width Header
-        Map<String, Object> styleWithRow = new LinkedHashMap<>();
-        styleWithRow.put("debitAmount", (double) valueTotalDebitAmount.length());
-        styleWithRow.put("creditAmount", (double) valueTotalCreditAmount.length());
-        styleWithRow.put("ptdDebitAmount", (double) valueTotalPtdDebitAmount.length());
-        styleWithRow.put("ptdCreditAmount", (double) valueTotalPtdCreditAmount.length());
-        styleWithRow.put("endDebitAmount", (double) valueTotalEndDebitAmount.length());
-        styleWithRow.put("endCreditAmount", (double) valueTotalEndCreditAmount.length());
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("debitAmount", (double) valueTotalDebitAmount.length());
+        styleWidthRow.put("creditAmount", (double) valueTotalCreditAmount.length());
+        styleWidthRow.put("ptdDebitAmount", (double) valueTotalPtdDebitAmount.length());
+        styleWidthRow.put("ptdCreditAmount", (double) valueTotalPtdCreditAmount.length());
+        styleWidthRow.put("endDebitAmount", (double) valueTotalEndDebitAmount.length());
+        styleWidthRow.put("endCreditAmount", (double) valueTotalEndCreditAmount.length());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderTrialBalance(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderTrialBalance(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderTrialBalance(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderTrialBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -154,33 +154,33 @@ public class GLTrialBalanceService {
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         // Custom style align phai
-        Map<String, Object> styleWithAlignRight = new HashMap<>();
-        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
-        styleWithAlignRight.put("widthRow", styleWithRow);
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("ptdDebitAmount", "debit", styleWithAlignRight),
-                        new ExcelHeaderChildDTO("ptdCreditAmount", "credit", styleWithAlignRight)
+                        new ExcelHeaderChildDTO("ptdDebitAmount", "debit", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("ptdCreditAmount", "credit", styleWidthAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("Số phát sinh trong kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("debitAmount", "debit", styleWithAlignRight),
-                        new ExcelHeaderChildDTO("creditAmount", "credit", styleWithAlignRight)
+                        new ExcelHeaderChildDTO("debitAmount", "debit", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("creditAmount", "credit", styleWidthAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("Số dư cuối kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("endDebitAmount", "debit", styleWithAlignRight),
-                        new ExcelHeaderChildDTO("endCreditAmount", "credit", styleWithAlignRight)
+                        new ExcelHeaderChildDTO("endDebitAmount", "debit", styleWidthAlignRight),
+                        new ExcelHeaderChildDTO("endCreditAmount", "credit", styleWidthAlignRight)
                 ),
                 styleAlignLeft
         ));

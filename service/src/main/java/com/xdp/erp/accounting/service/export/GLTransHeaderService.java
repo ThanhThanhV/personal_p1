@@ -92,12 +92,12 @@ public class GLTransHeaderService {
                 .collect(Collectors.toList());
 
         // Style Width Header
-        Map<String, Object> styleWithRow = new LinkedHashMap<>();
-        styleWithRow.put("generalDescription", 45D);
-        styleWithRow.put("amountOwed", lengthAmountOwed.get());
-        styleWithRow.put("amountOwned", lengthAmountOwned.get());
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("generalDescription", 45D);
+        styleWidthRow.put("amountOwed", lengthAmountOwed.get());
+        styleWidthRow.put("amountOwned", lengthAmountOwned.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderGeneralLedger(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderGeneralLedger(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
@@ -168,18 +168,18 @@ public class GLTransHeaderService {
                 .collect(Collectors.toList());
 
         // Style Width Header
-        Map<String, Object> styleWithRow = new LinkedHashMap<>();
-        styleWithRow.put("description", 45D);
-        styleWithRow.put("totalLocalAmount", lengthTotalLocalAmount.get());
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("description", 45D);
+        styleWidthRow.put("totalLocalAmount", lengthTotalLocalAmount.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderTransactionHeader(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderTransactionHeader(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderGeneralLedger(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderGeneralLedger(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -189,12 +189,12 @@ public class GLTransHeaderService {
         // Custom style align trai
         Map<String, Object> styleWithAlignLeft = new HashMap<>();
         styleWithAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
-        styleWithAlignLeft.put("widthRow", styleWithRow);
+        styleWithAlignLeft.put("widthRow", styleWidthRow);
 
         // Custom style align phai
-        Map<String, Object> styleWithAlignRight = new HashMap<>();
-        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
-        styleWithAlignRight.put("widthRow", styleWithRow);
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("accountingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
         renderHeaderExcel.put("documentDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
@@ -203,14 +203,14 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("generalDescription", new ExcelHeaderDTO("Diễn giải", styleWithAlignLeft));
         renderHeaderExcel.put("account", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccount", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
-        renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleWithAlignRight));
-        renderHeaderExcel.put("amountOwned", new ExcelHeaderDTO("Số tiền có", styleWithAlignRight));
+        renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleWidthAlignRight));
+        renderHeaderExcel.put("amountOwned", new ExcelHeaderDTO("Số tiền có", styleWidthAlignRight));
         renderHeaderExcel.put("managementEntity", new ExcelHeaderDTO("Đối tượng quản trị", styleAlignLeft));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
-    private List<ExcelHeader> renderExcelHeaderTransactionHeader(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderTransactionHeader(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -218,9 +218,9 @@ public class GLTransHeaderService {
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         // Custom style align phai
-        Map<String, Object> styleWithAlignRight = new HashMap<>();
-        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
-        styleWithAlignRight.put("widthRow", styleWithRow);
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("transactionStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
@@ -229,7 +229,7 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
         renderHeaderExcel.put("transactionType", new ExcelHeaderDTO("Loại giao dịch", styleAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-        renderHeaderExcel.put("totalLocalAmount", new ExcelHeaderDTO("Tổng phát sinh", styleWithAlignRight));
+        renderHeaderExcel.put("totalLocalAmount", new ExcelHeaderDTO("Tổng phát sinh", styleWidthAlignRight));
         renderHeaderExcel.put("currencyCode", new ExcelHeaderDTO("Loại tiền", styleAlignLeft));
         renderHeaderExcel.put("cancelFromDocNumber", new ExcelHeaderDTO("Số chứng từ bị hủy/điều chỉnh", styleAlignLeft));
         renderHeaderExcel.put("cancelStatusName", new ExcelHeaderDTO("Trạng thái chứng từ", styleAlignLeft));
