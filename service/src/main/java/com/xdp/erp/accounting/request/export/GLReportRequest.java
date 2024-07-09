@@ -22,4 +22,22 @@ public class GLReportRequest extends ReportRequest {
     // Den ky
     Long toPeriod;
 
+    // Nam nay
+    Long thisFiscalYearId;
+
+    // Tu ky nam nay
+    Long fromPeriodThisYear;
+
+    // Den ky nam nay
+    Long toPeriodThisYear;
+
+    // Nam truoc
+    Long prevFiscalYearId;
+
+    // Tu ky nam truoc
+    Long fromPeriodPrevYear;
+
+    // Den ky nam truoc
+    Long toPeriodPrevYear;
+
 }

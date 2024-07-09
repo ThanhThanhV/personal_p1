@@ -6,6 +6,7 @@ import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.balanceSheet.BalanceSheetDTO;
+import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -14,6 +15,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.BalanceSheetReportService;
+import com.xdp.erp.accounting.service.StatementIncomeReportService;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
@@ -59,6 +61,7 @@ public class GLTrialBalanceService {
 
     TrialBalanceService trialBalanceService;
     BalanceSheetReportService balanceSheetReportService;
+    StatementIncomeReportService statementIncomeReportService;
 
     public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -244,6 +247,100 @@ public class GLTrialBalanceService {
         return processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
+    public ResponseEntity<?> exportDataStatementIncome(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        GLReportRequest reportRequest = convertJsonToRequest(jsonData);
+
+        List<StatementIncomeDTO> reportDTOs = statementIncomeReportService.reportStatementIncome(
+                cid, uid, reportRequest.getReportId(),
+                reportRequest.getThisFiscalYearId(),
+                reportRequest.getFromPeriodThisYear(),
+                reportRequest.getToPeriodThisYear(),
+                reportRequest.getPrevFiscalYearId(),
+                reportRequest.getFromPeriodPrevYear(),
+                reportRequest.getToPeriodPrevYear()
+        );
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        List<StatementIncomeDTO> newReportDTOs = new ArrayList<>();
+        for (StatementIncomeDTO dto : reportDTOs) {
+            flatDataStatementIncomeDTO(dto, newReportDTOs);
+        }
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        AtomicReference<Double> lengthTotalThisYear = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalPreviousYear = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> excelRows = newReportDTOs
+                .stream()
+                .map(dto -> {
+                    ExcelRow excelRow = new ExcelRow();
+
+                    BigDecimal totalThisYear = dto.getTotalThisYear();
+                    String valueTotalThisYear = StringUtils.EMPTY;
+
+                    BigDecimal totalPreviousYear = dto.getTotalPreviousYear();
+                    String valueTotalPreviousYear = StringUtils.EMPTY;
+
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("criteriaCode", dto.getCriteriaCode());
+                    rowData.put("criteriaName", dto.getCriteriaName());
+                    rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
+
+                    switch (dto.getPnlType()) {
+                        case 1: // Doanh thu
+                            valueTotalThisYear = formatAmountWithParentheses1(totalThisYear);
+                            rowData.put("totalThisYear", valueTotalThisYear);
+
+                            valueTotalPreviousYear = formatAmountWithParentheses1(totalPreviousYear);
+                            rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                            break;
+
+                        case 2: // Chi phi
+                            // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
+                            valueTotalThisYear = formatAmountWithParentheses2(totalThisYear);
+                            rowData.put("totalThisYear", valueTotalThisYear);
+
+                            valueTotalPreviousYear = formatAmountWithParentheses2(totalPreviousYear);
+                            rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                            break;
+                    }
+
+                    String finalValueTotalThisYear = valueTotalThisYear;
+                    lengthTotalThisYear.updateAndGet(v -> Math.max(v, finalValueTotalThisYear.length()));
+                    String finalValueTotalPreviousYear = valueTotalPreviousYear;
+                    lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, finalValueTotalPreviousYear.length()));
+
+                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setData(rowData);
+                    return excelRow;
+                })
+                .collect(Collectors.toList());
+
+        // Style Width Header
+        Map<String, Object> styleWithRow = new LinkedHashMap<>();
+        styleWithRow.put("criteriaName", 45D);
+        styleWithRow.put("totalThisYear", lengthTotalThisYear.get());
+        styleWithRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderStatementIncome(styleWithRow);
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
     private ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
                                                 List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
                                                 String type) throws Exception {
@@ -332,36 +429,36 @@ public class GLTrialBalanceService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
-        // Custom style align trai
-        Map<String, Object> styleWithAlignLeft = new HashMap<>();
-        styleWithAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
-        styleWithAlignLeft.put("widthRow", styleWithRow);
+        // Custom style align phai
+        Map<String, Object> styleWithAlignRight = new HashMap<>();
+        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWithAlignRight.put("widthRow", styleWithRow);
 
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("ptdDebitAmount", "debit", styleWithAlignLeft),
-                        new ExcelHeaderChildDTO("ptdCreditAmount", "credit", styleWithAlignLeft)
+                        new ExcelHeaderChildDTO("ptdDebitAmount", "debit", styleWithAlignRight),
+                        new ExcelHeaderChildDTO("ptdCreditAmount", "credit", styleWithAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("Số phát sinh trong kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("debitAmount", "debit", styleWithAlignLeft),
-                        new ExcelHeaderChildDTO("creditAmount", "credit", styleWithAlignLeft)
+                        new ExcelHeaderChildDTO("debitAmount", "debit", styleWithAlignRight),
+                        new ExcelHeaderChildDTO("creditAmount", "credit", styleWithAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("Số dư cuối kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("endDebitAmount", "debit", styleWithAlignLeft),
-                        new ExcelHeaderChildDTO("endCreditAmount", "credit", styleWithAlignLeft)
+                        new ExcelHeaderChildDTO("endDebitAmount", "debit", styleWithAlignRight),
+                        new ExcelHeaderChildDTO("endCreditAmount", "credit", styleWithAlignRight)
                 ),
                 styleAlignLeft
         ));
@@ -374,12 +471,17 @@ public class GLTrialBalanceService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         // Custom style align trai
         Map<String, Object> styleWithAlignLeft = new HashMap<>();
-        styleWithAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleWithAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
         styleWithAlignLeft.put("widthRow", styleWithRow);
+
+        // Custom style align phai
+        Map<String, Object> styleWithAlignRight = new HashMap<>();
+        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWithAlignRight.put("widthRow", styleWithRow);
 
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlignLeft)),
@@ -387,22 +489,67 @@ public class GLTrialBalanceService {
         ));
 
         renderHeaderExcel.put("criteriaCode", new ExcelHeaderDTO("Mã số",
-                List.of(new ExcelHeaderChildDTO("criteriaCode", "2", styleWithAlignLeft)),
+                List.of(new ExcelHeaderChildDTO("criteriaCode", "2", styleAlignLeft)),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("criteriaDisclosure", new ExcelHeaderDTO("Thuyết minh",
-                List.of(new ExcelHeaderChildDTO("criteriaDisclosure", "3", styleWithAlignLeft)),
+                List.of(new ExcelHeaderChildDTO("criteriaDisclosure", "3", styleAlignLeft)),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("openBalance", new ExcelHeaderDTO("Số đầu năm",
-                List.of(new ExcelHeaderChildDTO("openBalance", "4", styleWithAlignLeft)),
+                List.of(new ExcelHeaderChildDTO("openBalance", "4", styleWithAlignRight)),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("endBalance", new ExcelHeaderDTO("Số cuối năm",
-                List.of(new ExcelHeaderChildDTO("endBalance", "5", styleWithAlignLeft)),
+                List.of(new ExcelHeaderChildDTO("endBalance", "5", styleWithAlignRight)),
+                styleAlignLeft
+        ));
+
+        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderStatementIncome(Map<String, Object> styleWithRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        // Custom style align trai
+        Map<String, Object> styleWithAlignLeft = new HashMap<>();
+        styleWithAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleWithAlignLeft.put("widthRow", styleWithRow);
+
+        // Custom style align phai
+        Map<String, Object> styleWithAlignRight = new HashMap<>();
+        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWithAlignRight.put("widthRow", styleWithRow);
+
+        renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
+                List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("criteriaCode", new ExcelHeaderDTO("Mã số",
+                List.of(new ExcelHeaderChildDTO("criteriaCode", "2", styleAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("criteriaDisclosure", new ExcelHeaderDTO("Thuyết minh",
+                List.of(new ExcelHeaderChildDTO("criteriaDisclosure", "3", styleAlignLeft)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("totalThisYear", new ExcelHeaderDTO("Kỳ này",
+                List.of(new ExcelHeaderChildDTO("totalThisYear", "4", styleWithAlignRight)),
+                styleAlignLeft
+        ));
+
+        renderHeaderExcel.put("totalPreviousYear", new ExcelHeaderDTO("Kỳ trước",
+                List.of(new ExcelHeaderChildDTO("totalPreviousYear", "5", styleWithAlignRight)),
                 styleAlignLeft
         ));
 
@@ -427,11 +574,42 @@ public class GLTrialBalanceService {
         return reportRequest;
     }
 
+    private String formatAmountWithParentheses1(BigDecimal amount) {
+        // So am moi co ngoac
+        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+            return CommonUtils.formatAmount(amount);
+        } else if (amount.compareTo(BigDecimal.ZERO) < 0) {
+            return "(" + CommonUtils.formatAmount(amount.abs()) + ")";
+        } else {
+            return "0";
+        }
+    }
+
+    private String formatAmountWithParentheses2(BigDecimal amount) {
+        // So am moi co ngoac
+        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+            return "(" + CommonUtils.formatAmount(amount) + ")";
+        } else if (amount.compareTo(BigDecimal.ZERO) < 0) {
+            return CommonUtils.formatAmount(amount.abs());
+        } else {
+            return "0";
+        }
+    }
+
     private static void flatDataBalanceSheetDTO(BalanceSheetDTO dto, List<BalanceSheetDTO> DTOs) {
         DTOs.add(dto);
         if (ObjectUtils.isNotEmpty(dto.getChildBalanceSheetDTO())) {
             for (BalanceSheetDTO child : dto.getChildBalanceSheetDTO()) {
                 flatDataBalanceSheetDTO(child, DTOs);
+            }
+        }
+    }
+
+    private static void flatDataStatementIncomeDTO(StatementIncomeDTO dto, List<StatementIncomeDTO> DTOs) {
+        DTOs.add(dto);
+        if (ObjectUtils.isNotEmpty(dto.getChildStatementIncomeDTO())) {
+            for (StatementIncomeDTO child : dto.getChildStatementIncomeDTO()) {
+                flatDataStatementIncomeDTO(child, DTOs);
             }
         }
     }

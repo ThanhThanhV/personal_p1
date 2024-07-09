@@ -124,7 +124,6 @@ public class GLAccountBalanceService {
                     rowData.put("transactionDrAmount", valueTransactionDrAmount);
                     rowData.put("transactionCrAmount", valueTransactionCrAmount);
 
-
                     switch (dto.getObType()) {
                         case 0:
                             rowData.put("openingBalanceDebit", 0);
@@ -274,36 +273,36 @@ public class GLAccountBalanceService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
-        // Custom style align trai
-        Map<String, Object> styleWithAlignLeft = new HashMap<>();
-        styleWithAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
-        styleWithAlignLeft.put("widthRow", styleWithRow);
+        // Custom style align phai
+        Map<String, Object> styleWithAlignRight = new HashMap<>();
+        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWithAlignRight.put("widthRow", styleWithRow);
 
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 
         renderHeaderExcel.put("openingBalance", new ExcelHeaderDTO("Số dư đầu kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("openingBalanceDebit", "debit", styleWithAlignLeft),
-                        new ExcelHeaderChildDTO("openingBalanceCredit", "credit", styleWithAlignLeft)
+                        new ExcelHeaderChildDTO("openingBalanceDebit", "debit", styleWithAlignRight),
+                        new ExcelHeaderChildDTO("openingBalanceCredit", "credit", styleWithAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("inBalance", new ExcelHeaderDTO("Số phát sinh trong kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("transactionDrAmount", "debit", styleWithAlignLeft),
-                        new ExcelHeaderChildDTO("transactionCrAmount", "credit", styleWithAlignLeft)
+                        new ExcelHeaderChildDTO("transactionDrAmount", "debit", styleWithAlignRight),
+                        new ExcelHeaderChildDTO("transactionCrAmount", "credit", styleWithAlignRight)
                 ),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("closingBalance", new ExcelHeaderDTO("Số dư cuối kỳ",
                 List.of(
-                        new ExcelHeaderChildDTO("closingBalanceDebit", "debit", styleWithAlignLeft),
-                        new ExcelHeaderChildDTO("closingBalanceCredit", "credit", styleWithAlignLeft)
+                        new ExcelHeaderChildDTO("closingBalanceDebit", "debit", styleWithAlignRight),
+                        new ExcelHeaderChildDTO("closingBalanceCredit", "credit", styleWithAlignRight)
                 ),
                 styleAlignLeft
         ));
