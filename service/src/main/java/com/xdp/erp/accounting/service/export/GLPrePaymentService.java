@@ -118,22 +118,22 @@ public class GLPrePaymentService {
                 .collect(Collectors.toList());
 
         // Style Width Header
-        Map<String, Object> styleWithRow = new LinkedHashMap<>();
-        styleWithRow.put("generalDescription", 45D);
-        styleWithRow.put("prepaymentSum", lengthPrepaymentSum.get());
-        styleWithRow.put("preValue", lengthPreValue.get());
-        styleWithRow.put("valueEachMonth", lengthValueEachMonth.get());
-        styleWithRow.put("totalValueMonths", lengthTotalValueMonths.get());
-        styleWithRow.put("residualValue", lengthResidualValue.get());
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("generalDescription", 45D);
+        styleWidthRow.put("prepaymentSum", lengthPrepaymentSum.get());
+        styleWidthRow.put("preValue", lengthPreValue.get());
+        styleWidthRow.put("valueEachMonth", lengthValueEachMonth.get());
+        styleWidthRow.put("totalValueMonths", lengthTotalValueMonths.get());
+        styleWidthRow.put("residualValue", lengthResidualValue.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderPrepaidAllocation(styleWithRow, months);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderPrepaidAllocation(styleWidthRow, months);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderPrepaidAllocation(Map<String, Object> styleWithRow, Set<String> months) {
+    private List<ExcelHeader> renderExcelHeaderPrepaidAllocation(Map<String, Object> styleWidthRow, Set<String> months) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -141,29 +141,29 @@ public class GLPrePaymentService {
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         // Custom style align phai
-        Map<String, Object> styleWithAlignRight = new HashMap<>();
-        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
-        styleWithAlignRight.put("widthRow", styleWithRow);
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("code", new ExcelHeaderDTO("Mã CTPB", styleAlignLeft));
         renderHeaderExcel.put("name", new ExcelHeaderDTO("Tên CTPB", styleAlignLeft));
         renderHeaderExcel.put("unitName", new ExcelHeaderDTO("Loại tiền", styleAlignLeft));
-        renderHeaderExcel.put("prepaymentSum", new ExcelHeaderDTO("Tổng giá trị PB", styleWithAlignRight));
+        renderHeaderExcel.put("prepaymentSum", new ExcelHeaderDTO("Tổng giá trị PB", styleWidthAlignRight));
         renderHeaderExcel.put("startDate", new ExcelHeaderDTO("Ngày bắt đầu phân bổ", styleAlignLeft));
         renderHeaderExcel.put("endDate", new ExcelHeaderDTO("Ngày Kết thúc phân bổ", styleAlignLeft));
         renderHeaderExcel.put("numPeriod", new ExcelHeaderDTO("Số kỳ phân bổ", styleAlignLeft));
-        renderHeaderExcel.put("preValue", new ExcelHeaderDTO("Giá trị đã phân bổ đầu kỳ", styleWithAlignRight));
-        renderHeaderExcel.put("valueEachMonth", new ExcelHeaderDTO("Giá trị phân bổ hàng tháng", styleWithAlignRight));
+        renderHeaderExcel.put("preValue", new ExcelHeaderDTO("Giá trị đã phân bổ đầu kỳ", styleWidthAlignRight));
+        renderHeaderExcel.put("valueEachMonth", new ExcelHeaderDTO("Giá trị phân bổ hàng tháng", styleWidthAlignRight));
 
         List<ExcelHeaderChildDTO> excelHeaderChildDTOs = months
                 .stream()
                 .sorted()
-                .map(x -> new ExcelHeaderChildDTO(x, x, styleWithAlignRight))
+                .map(x -> new ExcelHeaderChildDTO(x, x, styleWidthAlignRight))
                 .collect(Collectors.toList());
         renderHeaderExcel.put("allocatedValueEachMonth", new ExcelHeaderDTO("Giá trị phân bổ từng tháng", excelHeaderChildDTOs, styleAlignLeft));
 
-        renderHeaderExcel.put("totalValueMonths", new ExcelHeaderDTO("Tổng giá trị đã phân bổ cuối kỳ", styleWithAlignRight));
-        renderHeaderExcel.put("residualValue", new ExcelHeaderDTO("Giá trị còn lại", styleWithAlignRight));
+        renderHeaderExcel.put("totalValueMonths", new ExcelHeaderDTO("Tổng giá trị đã phân bổ cuối kỳ", styleWidthAlignRight));
+        renderHeaderExcel.put("residualValue", new ExcelHeaderDTO("Giá trị còn lại", styleWidthAlignRight));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }

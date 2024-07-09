@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateExRateEvaluate;
 import com.xdp.erp.accounting.service.ExRateEvaluateService;
+import com.xdp.erp.accounting.service.export.GLExRateEvaluateService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -19,16 +20,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
 @RequestMapping("ex-rate-evaluate")
 @RequiredArgsConstructor
-@Tag(name = "Exchange Rate Evaluate", description = "Exchange Rate Evaluate API ")
+@Tag(name = "GLExchangeRateEvaluateAPI", description = "GL Exchange Rate Evaluate API")
 public class ExchangeRateEvaluateApi {
     private final ExRateEvaluateService service;
+    private final GLExRateEvaluateService glService;
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
@@ -244,6 +245,31 @@ public class ExchangeRateEvaluateApi {
             return (ResponseEntity) service.ExportListERE(cid, uid, attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("list/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Exchange Rate Evaluate Report - Export Data",
+            description = "ERP_GL - List By Exchange Rate Evaluate Report - Export Data",
+            tags = {"GLExchangeRateEvaluateAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataExchangeRateEvaluate(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataExchangeRateEvaluate(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

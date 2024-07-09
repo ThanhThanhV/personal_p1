@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDeclaration, Long> {
     Optional<EREAccountingDeclaration> findByCompanyIdAndId(long cid, Long id);
@@ -107,4 +108,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
 
     @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+
+    Optional<List<EREAccountingDeclaration>> findAllByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
 }

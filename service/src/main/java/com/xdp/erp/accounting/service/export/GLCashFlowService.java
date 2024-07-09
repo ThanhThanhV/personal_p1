@@ -108,19 +108,19 @@ public class GLCashFlowService {
                 .collect(Collectors.toList());
 
         // Style Width Header
-        Map<String, Object> styleWithRow = new LinkedHashMap<>();
-        styleWithRow.put("criteriaName", 45D);
-        styleWithRow.put("totalThisYear", lengthTotalThisYear.get());
-        styleWithRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("criteriaName", 45D);
+        styleWidthRow.put("totalThisYear", lengthTotalThisYear.get());
+        styleWidthRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderCashFlow(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderCashFlow(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderCashFlow(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderCashFlow(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -130,12 +130,12 @@ public class GLCashFlowService {
         // Custom style align trai
         Map<String, Object> styleWithAlignLeft = new HashMap<>();
         styleWithAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
-        styleWithAlignLeft.put("widthRow", styleWithRow);
+        styleWithAlignLeft.put("widthRow", styleWidthRow);
 
         // Custom style align phai
-        Map<String, Object> styleWithAlignRight = new HashMap<>();
-        styleWithAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
-        styleWithAlignRight.put("widthRow", styleWithRow);
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlignLeft)),
@@ -153,12 +153,12 @@ public class GLCashFlowService {
         ));
 
         renderHeaderExcel.put("totalThisYear", new ExcelHeaderDTO("Kỳ này",
-                List.of(new ExcelHeaderChildDTO("totalThisYear", "4", styleWithAlignRight)),
+                List.of(new ExcelHeaderChildDTO("totalThisYear", "4", styleWidthAlignRight)),
                 styleAlignLeft
         ));
 
         renderHeaderExcel.put("totalPreviousYear", new ExcelHeaderDTO("Kỳ trước",
-                List.of(new ExcelHeaderChildDTO("totalPreviousYear", "5", styleWithAlignRight)),
+                List.of(new ExcelHeaderChildDTO("totalPreviousYear", "5", styleWidthAlignRight)),
                 styleAlignLeft
         ));
 

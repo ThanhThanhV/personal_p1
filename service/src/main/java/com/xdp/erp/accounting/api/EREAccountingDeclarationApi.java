@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.api;
+
 import com.xdp.erp.accounting.request.CreateEREAccountingDeclarationDTO;
 import com.xdp.erp.accounting.service.EREAccountingDeclarationService;
+import com.xdp.erp.accounting.service.export.GLAccountingDeclarationService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -15,18 +17,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @RestController
 @RequestMapping("accounting-declaration")
 @RequiredArgsConstructor
-@Tag(name = "AccountingDeclaration", description = "EREAccountingDeclarationApi ")
+@Tag(name = "GLEREAccountingDeclarationAPI", description = "GL ERE Accounting Declaration API")
 public class EREAccountingDeclarationApi {
     private final EREAccountingDeclarationService service;
+    private final GLAccountingDeclarationService glService;
 
     @PostMapping()
     @ActionMapping(action = Permission.CREATE)
@@ -165,5 +164,29 @@ public class EREAccountingDeclarationApi {
         }
     }
 
+    @PostMapping("list/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Accounting Declaration Report - Export Data",
+            description = "ERP_GL - List By Accounting Declaration Report - Export Data",
+            tags = {"GLEREAccountingDeclarationAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataAccountingDeclaration(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataAccountingDeclaration(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
 }
