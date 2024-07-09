@@ -92,14 +92,14 @@ public class GLTransHeaderService {
         styleWithRow.put("amountOwed", lengthAmountOwed.get());
         styleWithRow.put("amountOwned", lengthAmountOwned.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderStatementIncome(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderGeneralLedger(styleWithRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderStatementIncome(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderGeneralLedger(Map<String, Object> styleWithRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai

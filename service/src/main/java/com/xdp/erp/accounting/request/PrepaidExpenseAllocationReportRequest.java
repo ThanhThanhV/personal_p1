@@ -17,4 +17,7 @@ public class PrepaidExpenseAllocationReportRequest {
     private Long sobId; // id sổ kế toán
     private Long companyId; // Công Ty
     private String type;
+
+    private String exportType; // (pdf || excel)
+
 }

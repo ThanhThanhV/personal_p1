@@ -2,12 +2,10 @@ package com.xdp.erp.accounting.service.export;
 
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.reportCashFlow.ReportCashFlowDTO;
-import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.ReportCashFlowService;
-import com.xdp.erp.accounting.service.StatementIncomeReportService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -115,14 +113,14 @@ public class GLCashFlowService {
         styleWithRow.put("totalThisYear", lengthTotalThisYear.get());
         styleWithRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderStatementIncome(styleWithRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderCashFlow(styleWithRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderStatementIncome(Map<String, Object> styleWithRow) {
+    private List<ExcelHeader> renderExcelHeaderCashFlow(Map<String, Object> styleWithRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai

@@ -652,7 +652,7 @@ public class GlTransHeaderApi {
     @Operation(
             summary = "ERP_GL - List By General Ledger Report - Export Data",
             description = "ERP_GL - List By General Ledger Report - Export Data",
-            tags = {"GLReportAPI"}
+            tags = {"GLTransHeaderAPI"}
     )
     @Parameter(
             in = ParameterIn.HEADER,
