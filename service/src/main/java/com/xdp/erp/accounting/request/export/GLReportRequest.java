@@ -42,6 +42,13 @@ public class GLReportRequest extends ReportRequest {
     // Den ky nam truoc
     Long toPeriodPrevYear;
 
+    // ID giao dich
     Set<Long> glTransHeaderIds;
+
+    // ID ty gia
+    Set<Long> glExRateEvaluateIds;
+
+    // ID but toan
+    Set<Long> glAccountingDeclarationIds;
 
 }
