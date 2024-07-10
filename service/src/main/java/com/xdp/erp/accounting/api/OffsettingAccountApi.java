@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.OffsettingDocumentRequest;
 import com.xdp.erp.accounting.service.OffsettingAccountService;
+import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -18,15 +19,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("offsetting-account")
 @RequiredArgsConstructor
-@Tag(name = "Offsetting Account Determination", description = "Offsetting Account Determination")
+@Tag(name = "OffsettingAccountAPI", description = "Offsetting Account API")
 public class OffsettingAccountApi {
 
     private final OffsettingAccountService service;
+    private final GLTransHeaderService glService;
 
     @GetMapping("/view-document-offsetting")
     @ActionMapping(action = Permission.VIEW)
@@ -146,6 +147,31 @@ public class OffsettingAccountApi {
             return (ResponseEntity)service.exportDocumentOffsetting(cid, uid,attachment,file,type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("list/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Document Offsetting - Export Data",
+            description = "ERP_GL - List By Document Offsetting - Export Data",
+            tags = {"GLExchangeRateEvaluateAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataDocumentOffsetting(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataDocumentOffsetting(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

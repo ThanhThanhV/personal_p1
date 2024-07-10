@@ -41,7 +41,7 @@ public class GLCashFlowService {
      * Báo cáo lưu chuyển tiền tệ phương pháp trực tiếp
      * Báo cáo lưu chuyển tiền tệ phương pháp gián tiếp
      */
-    public ResponseEntity<?> exportDataCashFlow(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataReportCashFlow(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
@@ -113,14 +113,14 @@ public class GLCashFlowService {
         styleWidthRow.put("totalThisYear", lengthTotalThisYear.get());
         styleWidthRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderCashFlow(styleWidthRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportCashFlow(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderCashFlow(Map<String, Object> styleWidthRow) {
+    private List<ExcelHeader> renderExcelHeaderReportCashFlow(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai

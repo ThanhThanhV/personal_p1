@@ -13,10 +13,9 @@ import com.xdp.erp.accounting.request.export.ARReportRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -137,11 +136,11 @@ public class ARTransHeaderService {
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("documentNumber", dto.getDocumentNumber());
-                rowData.put("postingDate", getDateString(dto.getPostingDate()));
+                rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
                 // rowData.put("description", dto.getDescription());
                 rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
-                        ? getExplain(dto.getDescription())
+                        ? ExcelUtils.getExplain(dto.getDescription())
                         : dto.getDescription()
                 );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
@@ -234,18 +233,18 @@ public class ARTransHeaderService {
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
-                rowData.put("postingDate", getDateString(dto.getPostingDate()));
+                rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 rowData.put("documentNumber", dto.getDocumentNumber());
-                rowData.put("documentDate", getDateString(dto.getDocumentDate()));
+                rowData.put("documentDate", ExcelUtils.getDateString(dto.getDocumentDate()));
                 // rowData.put("description", dto.getDescription());
                 rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
-                        ? getExplain(dto.getDescription())
+                        ? ExcelUtils.getExplain(dto.getDescription())
                         : dto.getDescription()
                 );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
-                rowData.put("discountDueDate", getDateString(dto.getDiscountDueDate()));
+                rowData.put("discountDueDate", ExcelUtils.getDateString(dto.getDiscountDueDate()));
 
                 BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
                         ? dto.getAccountDebitBalance().abs()
@@ -336,7 +335,7 @@ public class ARTransHeaderService {
                 rowData.put("invoiceFormat", dto.getInvoiceFormat());
                 rowData.put("invoiceSign", dto.getInvoiceSign());
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
-                rowData.put("invoiceDate", getDateString(dto.getInvoiceDate()));
+                rowData.put("invoiceDate", ExcelUtils.getDateString(dto.getInvoiceDate()));
                 rowData.put("customerId", dto.getCustomerId());
                 rowData.put("customerCode", customerDTO.getCustomerCode());
                 rowData.put("customerName", customerDTO.getCustomerName());
@@ -458,10 +457,10 @@ public class ARTransHeaderService {
                     rowData.put("customerName", customerDTO.getCustomerName());
 
                     rowData.put("documentNumber", dto.getDocumentNumber());
-                    rowData.put("postingDate", getDateString(dto.getPostingDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                     rowData.put("invoiceNumber", dto.getInvoiceNumber());
                     rowData.put("description", dto.getDescription());
-                    rowData.put("inDueDate", getDateString(dto.getInDueDate()));
+                    rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
 
                     BigDecimal currentDueAmount = dto.getDueAmount();
                     ExcelUtils.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
@@ -619,16 +618,16 @@ public class ARTransHeaderService {
                     rowData.put("customerId", item.getCustomerId());
                     rowData.put("customerCode", customerDTO.getCustomerCode());
                     rowData.put("customerName", customerDTO.getCustomerName());
-                    rowData.put("transStageName", getStatusTransStage(item.getTransStage()));
+                    rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType",
                             transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
                     );
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("printFormatNumber", item.getPrintFormatNumber());
-                    rowData.put("cancelStatus", getStatusCancel(item.getCancelStatus()));
+                    rowData.put("cancelStatus", ExcelUtils.getStatusCancel(item.getCancelStatus()));
                     rowData.put("rootDocumentNumber", item.getRootDocumentNumber());
-                    rowData.put("docDate", getDateString(item.getDocDate()));
-                    rowData.put("postingDate", getDateString(item.getPostingDate()));
+                    rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("invoiceNumber", item.getInvoiceNumber());
                     rowData.put("description", item.getDescription());
                     rowData.put("termName", termDTO.getTermName());
@@ -692,16 +691,16 @@ public class ARTransHeaderService {
                     rowData.put("customerId", item.getCustomerId());
                     rowData.put("customerCode", customerDTO.getCustomerCode());
                     rowData.put("customerName", customerDTO.getCustomerName());
-                    rowData.put("transStageName", getStatusTransStage(item.getTransStage()));
+                    rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType",
                             transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
                     );
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("printFormatNumber", item.getPrintFormatNumber());
-                    rowData.put("cancelStatus", getStatusCancel(item.getCancelStatus()));
+                    rowData.put("cancelStatus", ExcelUtils.getStatusCancel(item.getCancelStatus()));
                     rowData.put("rootDocumentNumber", item.getRootDocumentNumber());
-                    rowData.put("docDate", getDateString(item.getDocDate()));
-                    rowData.put("postingDate", getDateString(item.getPostingDate()));
+                    rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("invoiceNumber", item.getInvoiceNumber());
                     rowData.put("description", item.getDescription());
                     rowData.put("termName", termDTO.getTermName());
@@ -1130,78 +1129,6 @@ public class ARTransHeaderService {
         }
 
         return request;
-    }
-
-    private String getStatusTransStage(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Nháp";
-                break;
-            case 2:
-                name = "Chờ phê duyệt";
-                break;
-            case 3:
-                name = "Duyệt";
-                break;
-            case 4:
-                name = "Từ chối";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getStatusCancel(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 0:
-                name = "Chứng từ bình thường";
-                break;
-            case 1:
-                name = "Chứng từ hủy";
-                break;
-            case 2:
-                name = "Chứng từ bị hủy";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getExplain(String value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case "1":
-                name = "Số dư đầu tháng";
-                break;
-            case "2":
-                name = "Tổng số phát sinh";
-                break;
-            case "3":
-                name = "Số dư cuối tháng";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getDateString(Date date) {
-        return ObjectUtils.isNotEmpty(date)
-                ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
-                : null;
     }
 
     private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {

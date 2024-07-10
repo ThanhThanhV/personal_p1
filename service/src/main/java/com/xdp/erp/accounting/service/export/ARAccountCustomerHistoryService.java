@@ -11,10 +11,11 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.export.ARReportRequest;
 import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.lib.exceptions.BusinessException;
@@ -42,7 +43,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -88,10 +88,10 @@ public class ARAccountCustomerHistoryService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         Map<Long, List<ARTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -345,26 +345,6 @@ public class ARAccountCustomerHistoryService {
         }
 
         return reportRequest;
-    }
-
-    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        return CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, CustomerDTO> getCustomerDTOByMap(Long cid, String uid) {
-        List<CustomerDTO> customerDTOs = erpMdModuleService.getAllCustomerByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                customerDTOs,
-                CustomerDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CustomerDTO::getCreateDate).reversed()
-        );
     }
 
 }

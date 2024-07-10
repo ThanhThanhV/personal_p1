@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.service.export.GLAccountBalanceService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
@@ -252,6 +253,174 @@ public class ExcelUtils {
                     return row;
                 }).collect(Collectors.toList())
         );
+    }
+
+    public static String getStateName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Nháp";
+                break;
+            case 2:
+                name = "Chờ phê duyệt";
+                break;
+            case 3:
+                name = "Duyệt";
+                break;
+            case 4:
+                name = "Từ chối";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getExchangeRateTypeName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Tỉ giá mua vào";
+                break;
+            case 2:
+                name = "Tỉ giá bán ra";
+                break;
+            case 3:
+                name = "Tỉ giá bình quân";
+                break;
+            case 4:
+                name = "Tỉ giá tham chiếu";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getStatusName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 0:
+                name = "Không hoạt động";
+                break;
+            case 1:
+                name = "Hoạt động";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getStatusCancel(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 0:
+                name = "Chứng từ bình thường";
+                break;
+            case 1:
+                name = "Chứng từ hủy";
+                break;
+            case 2:
+                name = "Chứng từ bị hủy";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getClearingStatusName(Integer value) {
+        // Trang thai can tru (-1: Tat ca; 0: Dong; 1: Mo)
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 0:
+                name = "Đóng";
+                break;
+            case 1:
+                name = "Mở";
+                break;
+        }
+        return name;
+    }
+
+    public static String getRecordTypeName(Integer value) {
+        // Hach toan (1: No; 2: Co)
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Nợ";
+                break;
+            case 2:
+                name = "Có";
+                break;
+        }
+        return name;
+    }
+
+    public static String getDebitStatusName(Integer value) {
+        // Tinh trang no (1: No truoc han; 2: No den han; 3: No qua han)
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Nợ trước hạn";
+                break;
+            case 2:
+                name = "Nợ đến hạn";
+                break;
+            case 3:
+                name = "Nợ quá hạn";
+                break;
+        }
+        return name;
+    }
+
+    public static String getExplain(String value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case "1":
+                name = "Số dư đầu tháng";
+                break;
+            case "2":
+                name = "Tổng số phát sinh";
+                break;
+            case "3":
+                name = "Số dư cuối tháng";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getDateString(Date date) {
+        return ObjectUtils.isNotEmpty(date)
+                ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
+                : null;
     }
 
 }

@@ -422,13 +422,13 @@ public class ReportApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> exportDataTrialBalance(
+    ResponseEntity<?> exportDataReportTrialBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glService.exportDataTrialBalance(cid, uid, file, jsonData);
+            return glService.exportDataReportTrialBalance(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -447,13 +447,13 @@ public class ReportApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> exportDataBalanceSheet(
+    ResponseEntity<?> exportDataReportBalanceSheet(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glBalanceSheetService.exportDataBalanceSheet(cid, uid, file, jsonData);
+            return glBalanceSheetService.exportDataReportBalanceSheet(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -472,13 +472,13 @@ public class ReportApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> exportDataStatementIncome(
+    ResponseEntity<?> exportDataReportStatementIncome(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glStatementIncomeService.exportDataStatementIncome(cid, uid, file, jsonData);
+            return glStatementIncomeService.exportDataReportStatementIncome(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -497,13 +497,13 @@ public class ReportApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> exportDataCashFlow(
+    ResponseEntity<?> exportDataReportCashFlow(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glCashFlowService.exportDataCashFlow(cid, uid, file, jsonData);
+            return glCashFlowService.exportDataReportCashFlow(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

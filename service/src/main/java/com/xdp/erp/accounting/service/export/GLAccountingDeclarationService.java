@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.repo.EREAccountRepo;
 import com.xdp.erp.accounting.repo.EREAccountingDeclarationRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -45,35 +46,35 @@ public class GLAccountingDeclarationService {
     /**
      * Đánh giá tỷ giá cuối kỳ ---> Khai báo bút toán
      */
-    public ResponseEntity<?> exportDataAccountingDeclaration(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataReportAccountingDeclaration(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
 
-        List<EREAccountingDeclaration> listData = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlAccountingDeclarationIds())
+        List<EREAccountingDeclaration> listEntities = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlAccountingDeclarationIds())
                 .orElse(Collections.emptyList());
 
-        if (ObjectUtils.isEmpty(listData)) {
+        if (ObjectUtils.isEmpty(listEntities)) {
             throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         // Lay du lieu Tai khoan Map theo ID
         Map<Long, EREAccount> ereAccountByMap = getEREAccountByMap(cid);
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountChartDTO> accountChartDTOMap = getAccountChartDTOByMap(cid, uid);
+        Map<Long, AccountChartDTO> accountChartDTOMap = CommonDataUtils.getAccountChartDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
-        List<ExcelRow> excelRows = listData
+        List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
                     AccountDTO postingAccountDTO = accountDTOByMap.getOrDefault(item.getPostingAccountId(), new AccountDTO());
@@ -94,9 +95,9 @@ public class GLAccountingDeclarationService {
                     rowData.put("accountCode", accountDTO.getAccountCode());
                     rowData.put("postingAccountCode", postingAccountDTO.getAccountCode());
                     rowData.put("reEvaluateAccountCode", reEvaluateAccountDTO.getAccountCode());
-                    rowData.put("exchangeRateTypeName", getExchangeRateTypeName(item.getExchangeRateTypeId().intValue()));
+                    rowData.put("exchangeRateTypeName", ExcelUtils.getExchangeRateTypeName(item.getExchangeRateTypeId().intValue()));
                     rowData.put("description", item.getDescription());
-                    rowData.put("statusName", getStatusName(item.getStatus()));
+                    rowData.put("statusName", ExcelUtils.getStatusName(item.getStatus()));
 
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
@@ -105,15 +106,14 @@ public class GLAccountingDeclarationService {
                 .collect(Collectors.toList());
 
         // Style Width Header
-        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        List<ExcelHeader> excelHeaders = renderExcelHeaderAccountingDeclaration(styleWidthRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportAccountingDeclaration();
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderAccountingDeclaration(Map<String, Object> styleWidthRow) {
+    private List<ExcelHeader> renderExcelHeaderReportAccountingDeclaration() {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -144,16 +144,6 @@ public class GLAccountingDeclarationService {
         return reportRequest;
     }
 
-    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        return CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
-    }
-
     private Map<Long, EREAccount> getEREAccountByMap(Long cid) {
         List<EREAccount> ereAccounts = ereAccountRepo.getDataByCompanyId(cid).orElse(Collections.emptyList());
         return CommonUtils.collectToMap(
@@ -162,58 +152,6 @@ public class GLAccountingDeclarationService {
                 Function.identity(),
                 Comparator.comparing(EREAccount::getCreateDate).reversed()
         );
-    }
-
-    private Map<Long, AccountChartDTO> getAccountChartDTOByMap(Long cid, String uid) {
-        List<AccountChartDTO> accountChartDTOs = erpMdModuleService.getAccountChartDTOs(cid, uid);
-        return CommonUtils.collectToMap(
-                accountChartDTOs,
-                AccountChartDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountChartDTO::getCreateDate).reversed()
-        );
-    }
-
-    private String getExchangeRateTypeName(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Tỉ giá mua vào";
-                break;
-            case 2:
-                name = "Tỉ giá bán ra";
-                break;
-            case 3:
-                name = "Tỉ giá bình quân";
-                break;
-            case 4:
-                name = "Tỉ giá tham chiếu";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getStatusName(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 0:
-                name = "Không hoạt động";
-                break;
-            case 1:
-                name = "Hoạt động";
-                break;
-            default:
-                break;
-        }
-        return name;
     }
 
 }

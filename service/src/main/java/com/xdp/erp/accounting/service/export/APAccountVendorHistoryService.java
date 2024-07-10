@@ -12,10 +12,11 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.lib.exceptions.BusinessException;
@@ -43,7 +44,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -89,10 +89,10 @@ public class APAccountVendorHistoryService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         // Lay du lieu Nha cung cap Map theo ID
-        Map<Long, VendorDTO> vendorDTOByMap = getVendorDTOByMap(cid, uid);
+        Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
 
         Map<Long, List<APTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -348,26 +348,6 @@ public class APAccountVendorHistoryService {
         }
 
         return reportRequest;
-    }
-
-    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        return CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, VendorDTO> getVendorDTOByMap(Long cid, String uid) {
-        List<VendorDTO> vendorDTOs = erpMdModuleService.getAllVendorByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                vendorDTOs,
-                VendorDTO::getId,
-                Function.identity(),
-                Comparator.comparing(VendorDTO::getCreateDate).reversed()
-        );
     }
 
 }

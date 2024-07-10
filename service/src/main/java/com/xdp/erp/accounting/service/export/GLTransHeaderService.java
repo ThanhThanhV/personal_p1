@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.xdp.document.utils.Constants;
+import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
@@ -8,11 +9,11 @@ import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.CurrencyDTO;
-import com.xdp.erp.md.share.dto.TransactionTypeDTO;
+import com.xdp.erp.md.share.dto.*;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import lombok.AccessLevel;
@@ -30,7 +31,6 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,7 +47,7 @@ public class GLTransHeaderService {
     /**
      * Sổ nhật ký chung
      */
-    public ResponseEntity<?> exportDataGeneralLedger(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataReportGeneralLedger(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
@@ -97,7 +97,7 @@ public class GLTransHeaderService {
         styleWidthRow.put("amountOwed", lengthAmountOwed.get());
         styleWidthRow.put("amountOwned", lengthAmountOwned.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderGeneralLedger(styleWidthRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportGeneralLedger(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
@@ -121,10 +121,10 @@ public class GLTransHeaderService {
         }
 
         // Lay du lieu Loai giao dich Map theo ID
-        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Loai tien Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = getCurrencyDTOByMap(cid, uid);
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -149,8 +149,8 @@ public class GLTransHeaderService {
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
-                    rowData.put("transactionStageName", getStatusTransStage(MapUtils.getInteger(rowData, "transactionStage", null)));
-                    rowData.put("cancelStatusName", getStatusCancel(MapUtils.getInteger(rowData, "cancelStatus", null)));
+                    rowData.put("transactionStageName", ExcelUtils.getStateName(MapUtils.getInteger(rowData, "transactionStage", null)));
+                    rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(MapUtils.getInteger(rowData, "cancelStatus", null)));
                     rowData.put("transactionType",
                             transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
                     );
@@ -179,7 +179,75 @@ public class GLTransHeaderService {
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderGeneralLedger(Map<String, Object> styleWidthRow) {
+    public ResponseEntity<?> exportDataDocumentOffsetting(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        GLReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        List<DocumentOffsettingDTO> listDTOs = repo.findAllByCompanyIdAndIds(cid, reportRequest.getGlTransHeaderIds())
+                .orElse(Collections.emptyList());
+
+        if (ObjectUtils.isEmpty(listDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        // Lay du lieu Loai tien Map theo ID
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+
+        // Lay du lieu Ky hach toan Map theo ID
+        Map<Long, PeriodDTO> periodDTOByMap = CommonDataUtils.getPeriodDTOByMap(cid, uid);
+
+        // Lay du lieu Loai tai lieu Map theo ID
+        Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonDataUtils.getDocumentTypeDTOByMap(cid, uid);
+
+        // Lay du lieu nam tai chinh Map theo ID
+        Set<Long> fiscalYearIds = CommonUtils.extractSetValues(listDTOs, DocumentOffsettingDTO::getFiscalYearId);
+        Map<Long, FiscalYearDTO> fiscalYearDTOByMap = CommonDataUtils.getFiscalYearDTOByMap(cid, uid, fiscalYearIds);
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> excelRows = listDTOs
+                .stream()
+                .map(item -> {
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new CurrencyDTO());
+                    PeriodDTO periodDTO = periodDTOByMap.getOrDefault(item.getPeriodId(), new PeriodDTO());
+                    DocumentTypeDTO documentTypeDTO = documentTypeDTOByMap.getOrDefault(item.getDocumentTypeId(), new DocumentTypeDTO());
+                    FiscalYearDTO fiscalYearDTO = fiscalYearDTOByMap.getOrDefault(item.getFiscalYearId(), new FiscalYearDTO());
+
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("documentNumber", item.getDocumentNumber());
+                    rowData.put("fiscalYear", fiscalYearDTO.getFiscalYear());
+                    rowData.put("periodName", periodDTO.getPeriodName());
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
+                    rowData.put("documentTypeName", documentTypeDTO.getTypeName());
+                    rowData.put("description", item.getDescription());
+                    rowData.put("currencyName", currencyDTO.getCurrencyCode());
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setData(rowData);
+                    return excelRow;
+                })
+                .collect(Collectors.toList());
+
+        // Style Width Header
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("description", 50D);
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderDocumentOffsetting(styleWidthRow);
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
+    private List<ExcelHeader> renderExcelHeaderReportGeneralLedger(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -238,6 +306,31 @@ public class GLTransHeaderService {
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
+
+    private List<ExcelHeader> renderExcelHeaderDocumentOffsetting(Map<String, Object> styleWidthRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        // Custom style align trai
+        Map<String, Object> styleWithAlignLeft = new HashMap<>();
+        styleWithAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleWithAlignLeft.put("widthRow", styleWidthRow);
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("fiscalYear", new ExcelHeaderDTO("Năm tài chính", styleAlignLeft));
+        renderHeaderExcel.put("periodName", new ExcelHeaderDTO("Kỳ hạch toán", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hạch toán", styleAlignLeft));
+        renderHeaderExcel.put("documentTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleWithAlignLeft));
+        renderHeaderExcel.put("currencyName", new ExcelHeaderDTO("Loại tiền", styleAlignLeft));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
     private String getAmountInRowData(Map<String, Object> rowData, String key) {
         String value = MapUtils.getString(rowData, key, StringUtils.EMPTY);
         if (ObjectUtils.isNotEmpty(value)) {
@@ -265,72 +358,6 @@ public class GLTransHeaderService {
         }
 
         return reportRequest;
-    }
-
-    private Map<Long, TransactionTypeDTO> getTransactionTypeDTOByMap(Long cid, String uid) {
-        List<TransactionTypeDTO> transactionTypeDTOs = erpMdModuleService.getTransactionTypeDTOs(cid, uid);
-        return CommonUtils.collectToMap(
-                transactionTypeDTOs,
-                TransactionTypeDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TransactionTypeDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, CurrencyDTO> getCurrencyDTOByMap(Long cid, String uid) {
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getAllCurrencyByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                currencyDTOs,
-                CurrencyDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCreateDate).reversed()
-        );
-    }
-
-    private String getStatusTransStage(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Nháp";
-                break;
-            case 2:
-                name = "Chờ phê duyệt";
-                break;
-            case 3:
-                name = "Duyệt";
-                break;
-            case 4:
-                name = "Từ chối";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-
-    private String getStatusCancel(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 0:
-                name = "Chứng từ bình thường";
-                break;
-            case 1:
-                name = "Chứng từ hủy";
-                break;
-            case 2:
-                name = "Chứng từ bị hủy";
-                break;
-            default:
-                break;
-        }
-        return name;
     }
 
 }

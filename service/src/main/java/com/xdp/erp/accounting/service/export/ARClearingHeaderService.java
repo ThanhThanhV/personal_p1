@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -74,13 +75,13 @@ public class ARClearingHeaderService {
         Set<Long> currencyIds = CommonUtils.extractSetValues(reportDTOs, ClearingDocDTO::getFromCurrencyId);
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Loai tien te tu currencyIds va Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = getCurrencyDTOByMap(cid, uid, currencyIds);
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid, currencyIds);
 
         AtomicReference<Double> totalBaseAmount = new AtomicReference<>(0D);
         AtomicReference<Double> totalLocalAmount = new AtomicReference<>(0D);
@@ -92,17 +93,17 @@ public class ARClearingHeaderService {
                     CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), new CurrencyDTO());
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("clearingStatus", getClearingStatusName(item.getClearingStatus()));
+                    rowData.put("clearingStatus", ExcelUtils.getClearingStatusName(item.getClearingStatus()));
                     rowData.put("documentNumber", item.getDocumentNumber());
-                    rowData.put("postingDate", getDateString(item.getPostingDate()));
-                    rowData.put("recordType", getRecordTypeName(item.getRecordType()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
+                    rowData.put("recordType", ExcelUtils.getRecordTypeName(item.getRecordType()));
                     rowData.put("accountCode", accountDTO.getAccountCode());
                     rowData.put("documentNumberHeader", item.getDocumentNumberHeader());
                     rowData.put("customer", customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName());
-                    rowData.put("dueDate", getDateString(item.getDueDate()));
+                    rowData.put("dueDate", ExcelUtils.getDateString(item.getDueDate()));
                     rowData.put("description", item.getDescription());
                     rowData.put("currency", currencyDTO.getCurrencyCode());
-                    rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : getDebitStatusName(item.getDebitStatus()));
+                    rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : ExcelUtils.getDebitStatusName(item.getDebitStatus()));
 
                     BigDecimal baseAmount = item.getBaseAmount();
                     ExcelUtils.putAmountToRowData(rowData, "baseAmount", baseAmount);
@@ -265,96 +266,6 @@ public class ARClearingHeaderService {
         }
 
         return request;
-    }
-
-    private String getClearingStatusName(Integer value) {
-        // Trang thai can tru (-1: Tat ca; 0: Dong; 1: Mo)
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 0:
-                name = "Đóng";
-                break;
-            case 1:
-                name = "Mở";
-                break;
-        }
-        return name;
-    }
-
-    private String getRecordTypeName(Integer value) {
-        // Hach toan (1: No; 2: Co)
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Nợ";
-                break;
-            case 2:
-                name = "Có";
-                break;
-        }
-        return name;
-    }
-
-    private String getDebitStatusName(Integer value) {
-        // Tinh trang no (1: No truoc han; 2: No den han; 3: No qua han)
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Nợ trước hạn";
-                break;
-            case 2:
-                name = "Nợ đến hạn";
-                break;
-            case 3:
-                name = "Nợ quá hạn";
-                break;
-        }
-        return name;
-    }
-
-    private String getDateString(Date date) {
-        return ObjectUtils.isNotEmpty(date)
-                ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
-                : null;
-    }
-
-    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        return CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, CustomerDTO> getCustomerDTOByMap(Long cid, String uid) {
-        List<CustomerDTO> customerDTOs = erpMdModuleService.getAllCustomerByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                customerDTOs,
-                CustomerDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CustomerDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, CurrencyDTO> getCurrencyDTOByMap(Long cid, String uid, Set<Long> ids) {
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, List.copyOf(ids));
-        return CommonUtils.collectToMap(
-                currencyDTOs,
-                CurrencyDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCreateDate).reversed()
-        );
     }
 
 }
