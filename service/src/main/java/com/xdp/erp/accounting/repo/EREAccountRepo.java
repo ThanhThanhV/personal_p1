@@ -67,5 +67,9 @@ public interface EREAccountRepo extends BaseRepo<EREAccount, Long> {
 
     @Query(value = "select a.accountingDeclarationId as accountingDeclarationId ,a.accountId as accountId from EREAccount a where a.companyId=:cid")
     List<Map<String,Object>> findAllByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "SELECT ea FROM EREAccount ea WHERE ea.companyId = :cid ")
+    Optional<List<EREAccount>> getDataByCompanyId(@Param("cid") Long cid);
+
 }
 

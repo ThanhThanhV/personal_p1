@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 import com.xdp.erp.accounting.service.*;
+import com.xdp.erp.accounting.service.export.*;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -22,19 +23,20 @@ import java.util.Map;
 @RestController
 @RequestMapping("gl-report")
 @RequiredArgsConstructor
-@Tag(name = "Gl Report", description = "Gl Report API ")
+@Tag(name = "GL Report API", description = "GLReportAPI")
 public class ReportApi {
 
     private final TrialBalanceService service;
-
     private final BalanceSheetReportService balanceSheetService;
-
     private final StatementIncomeReportService statementIncomeService;
-
     private final ReportDetailAccountService reportDetailAccountService;
-
     private final ReportCashFlowService reportCashFlowService;
     private final ReportAssetDeprService reportAssetDeprService;
+
+    private final GLTrialBalanceService glService;
+    private final GLBalanceSheetService glBalanceSheetService;
+    private final GLStatementIncomeService glStatementIncomeService;
+    private final GLCashFlowService glCashFlowService;
 
     @GetMapping("/trial-balance")
     @ActionMapping(action = Permission.VIEW)
@@ -50,10 +52,10 @@ public class ReportApi {
                                              @RequestParam(value = "fromPeriod") Long fromPeriod,
                                              @RequestParam(value = "toPeriod") Long toPeriod,
                                              @RequestParam(value = "sobId") Long sobId,
-                                             @RequestParam(value = "reportId",defaultValue = "0") Long reportId
+                                             @RequestParam(value = "reportId", defaultValue = "0") Long reportId
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId));
+            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -94,9 +96,9 @@ public class ReportApi {
                                                       @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                       @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                       @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                      @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                      @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                      @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
+                                                      @RequestParam(value = "prevFiscalYearId", required = false) Long prevFiscalYearId,
+                                                      @RequestParam(value = "fromPeriodPrevYear", required = false) Long fromPeriodPrevYear,
+                                                      @RequestParam(value = "toPeriodPrevYear", required = false) Long toPeriodPrevYear,
                                                       @RequestParam(value = "reportId") Long reportId
     ) {
         try {
@@ -142,9 +144,9 @@ public class ReportApi {
                                          @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                          @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                          @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                         @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                         @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                         @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
+                                         @RequestParam(value = "prevFiscalYearId", required = false) Long prevFiscalYearId,
+                                         @RequestParam(value = "fromPeriodPrevYear", required = false) Long fromPeriodPrevYear,
+                                         @RequestParam(value = "toPeriodPrevYear", required = false) Long toPeriodPrevYear,
                                          @RequestParam(value = "reportId") Long reportId
     ) {
         try {
@@ -169,9 +171,9 @@ public class ReportApi {
                                                  @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
                                                  @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
                                                  @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                 @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                 @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                 @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
+                                                 @RequestParam(value = "prevFiscalYearId", required = false) Long prevFiscalYearId,
+                                                 @RequestParam(value = "fromPeriodPrevYear", required = false) Long fromPeriodPrevYear,
+                                                 @RequestParam(value = "toPeriodPrevYear", required = false) Long toPeriodPrevYear,
                                                  @RequestParam(value = "reportId") Long reportId
     ) {
         try {
@@ -268,7 +270,7 @@ public class ReportApi {
     }
 
 
-    @PostMapping ("/trial-balance/export")
+    @PostMapping("/trial-balance/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View trial balance "
             , description = "View report trial-balance "
@@ -277,18 +279,18 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportTrialBalance(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                             @Parameter(description = "Id of User") @RequestHeader String uid,
-                                             @RequestParam Long fiscalYearId,
-                                             @RequestParam(value = "fromPeriod") Long fromPeriod,
-                                             @RequestParam(value = "toPeriod") Long toPeriod,
-                                             @RequestParam(value = "sobId") Long sobId,
-                                             @RequestParam(value = "reportId",defaultValue = "0") Long reportId,
-                                             @RequestParam(value = "file", required = false) MultipartFile file,
-                                             @RequestParam(value = "type") String type
+                                                @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                @RequestParam Long fiscalYearId,
+                                                @RequestParam(value = "fromPeriod") Long fromPeriod,
+                                                @RequestParam(value = "toPeriod") Long toPeriod,
+                                                @RequestParam(value = "sobId") Long sobId,
+                                                @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
+                                                @RequestParam(value = "file", required = false) MultipartFile file,
+                                                @RequestParam(value = "type") String type
     ) {
         try {
 
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId,reportId,file,type);
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -303,17 +305,17 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportBalanceSheetReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                   @RequestParam Long fiscalYearId,
-                                                   @RequestParam(value = "fromPeriod") Long fromPeriod,
-                                                   @RequestParam(value = "toPeriod") Long toPeriod,
-                                                   @RequestParam(value = "reportId") Long reportId,
-                                                   @RequestParam(value = "file", required = false) MultipartFile file,
-                                                   @RequestParam(value = "type") String type
+                                                      @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                      @RequestParam Long fiscalYearId,
+                                                      @RequestParam(value = "fromPeriod") Long fromPeriod,
+                                                      @RequestParam(value = "toPeriod") Long toPeriod,
+                                                      @RequestParam(value = "reportId") Long reportId,
+                                                      @RequestParam(value = "file", required = false) MultipartFile file,
+                                                      @RequestParam(value = "type") String type
 
     ) {
         try {
-            return  (ResponseEntity) balanceSheetService.exportBalanceSheetReport(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId,file,type);
+            return (ResponseEntity) balanceSheetService.exportBalanceSheetReport(cid, uid, fiscalYearId, fromPeriod, toPeriod, reportId, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -329,21 +331,21 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportStatementIncomeReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                      @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                      @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                                      @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                                      @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                      @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                      @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                      @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
-                                                      @RequestParam(value = "reportId") Long reportId,
-                                                      @RequestParam(value = "file", required = false) MultipartFile file,
-                                                      @RequestParam(value = "type") String type
+                                                         @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                         @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                                         @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                                         @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                                         @RequestParam(value = "prevFiscalYearId", required = false) Long prevFiscalYearId,
+                                                         @RequestParam(value = "fromPeriodPrevYear", required = false) Long fromPeriodPrevYear,
+                                                         @RequestParam(value = "toPeriodPrevYear", required = false) Long toPeriodPrevYear,
+                                                         @RequestParam(value = "reportId") Long reportId,
+                                                         @RequestParam(value = "file", required = false) MultipartFile file,
+                                                         @RequestParam(value = "type") String type
     ) {
         try {
             return (ResponseEntity) statementIncomeService.exportStatementIncomeReport(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,file,type);
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -358,21 +360,21 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportCashFlowIndirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                 @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                 @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                                 @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                                 @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                 @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                 @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                 @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
-                                                 @RequestParam(value = "reportId") Long reportId,
-                                                 @RequestParam(value = "file", required = false) MultipartFile file,
-                                                 @RequestParam(value = "type") String type
+                                                    @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                    @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                                    @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                                    @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                                    @RequestParam(value = "prevFiscalYearId", required = false) Long prevFiscalYearId,
+                                                    @RequestParam(value = "fromPeriodPrevYear", required = false) Long fromPeriodPrevYear,
+                                                    @RequestParam(value = "toPeriodPrevYear", required = false) Long toPeriodPrevYear,
+                                                    @RequestParam(value = "reportId") Long reportId,
+                                                    @RequestParam(value = "file", required = false) MultipartFile file,
+                                                    @RequestParam(value = "type") String type
     ) {
         try {
             return (ResponseEntity) reportCashFlowService.exportCashFlow(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,file,type);
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -387,25 +389,124 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity exportCashFlowDirect(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                    @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                    @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
-                                                    @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
-                                                    @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
-                                                    @RequestParam(value = "prevFiscalYearId",required = false) Long prevFiscalYearId,
-                                                    @RequestParam(value = "fromPeriodPrevYear",required = false) Long fromPeriodPrevYear,
-                                                    @RequestParam(value = "toPeriodPrevYear",required = false) Long toPeriodPrevYear,
-                                                    @RequestParam(value = "reportId") Long reportId,
-                                                    @RequestParam(value = "file", required = false) MultipartFile file,
-                                                    @RequestParam(value = "type") String type
+                                                  @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                  @RequestParam(value = "thisFiscalYearId") Long thisFiscalYearId,
+                                                  @RequestParam(value = "fromPeriodThisYear") Long fromPeriodThisYear,
+                                                  @RequestParam(value = "toPeriodThisYear") Long toPeriodThisYear,
+                                                  @RequestParam(value = "prevFiscalYearId", required = false) Long prevFiscalYearId,
+                                                  @RequestParam(value = "fromPeriodPrevYear", required = false) Long fromPeriodPrevYear,
+                                                  @RequestParam(value = "toPeriodPrevYear", required = false) Long toPeriodPrevYear,
+                                                  @RequestParam(value = "reportId") Long reportId,
+                                                  @RequestParam(value = "file", required = false) MultipartFile file,
+                                                  @RequestParam(value = "type") String type
     ) {
         try {
             return (ResponseEntity) reportCashFlowService.exportCashFlow(cid, uid, reportId,
                     thisFiscalYearId, fromPeriodThisYear, toPeriodThisYear,
-                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear,file,type);
+                    prevFiscalYearId, fromPeriodPrevYear, toPeriodPrevYear, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
+    @PostMapping("trial-balance/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Trial Balance Report - Export Data",
+            description = "ERP_GL - List By Trial Balance Report - Export Data",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataReportTrialBalance(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataReportTrialBalance(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("balance-sheet/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Balance Sheet Report - Export Data",
+            description = "ERP_GL - List By Balance Sheet Report - Export Data",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataReportBalanceSheet(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glBalanceSheetService.exportDataReportBalanceSheet(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("statement-income/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Statement Income Report - Export Data",
+            description = "ERP_GL - List By Statement Income Report - Export Data",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataReportStatementIncome(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glStatementIncomeService.exportDataReportStatementIncome(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("cash-flow/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Cash Flow Report - Export Data",
+            description = "ERP_GL - List By Cash Flow Report - Export Data",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataReportCashFlow(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glCashFlowService.exportDataReportCashFlow(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
 
 }

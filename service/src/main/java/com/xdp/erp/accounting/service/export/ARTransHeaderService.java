@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service.export;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -10,12 +11,11 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.export.ARReportRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderConverter;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -44,7 +44,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,7 +64,6 @@ public class ARTransHeaderService {
     static final String TYPE_REPORT_7 = "document_report";
 
     ArTransHeaderService arTransHeaderService;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * TYPE_REPORT_1
@@ -105,7 +103,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         Map<Long, List<ArTrialBalanceDetailReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -136,11 +134,11 @@ public class ARTransHeaderService {
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("documentNumber", dto.getDocumentNumber());
-                rowData.put("postingDate", getDateString(dto.getPostingDate()));
+                rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
                 // rowData.put("description", dto.getDescription());
                 rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
-                        ? getExplain(dto.getDescription())
+                        ? ExcelUtils.getExplain(dto.getDescription())
                         : dto.getDescription()
                 );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
@@ -149,12 +147,12 @@ public class ARTransHeaderService {
                 rowData.put("noted", dto.getNoted());
 
                 BigDecimal currentDebitAmount = dto.getDebitAmount();
-                ExcelHeaderConverter.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
 
                 BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                         ? dto.getCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
 
                 listResult.add(rowData);
             }
@@ -203,7 +201,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         Map<Long, List<ArAccountsReceivablePaymentsReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -233,38 +231,38 @@ public class ARTransHeaderService {
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
-                rowData.put("postingDate", getDateString(dto.getPostingDate()));
+                rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 rowData.put("documentNumber", dto.getDocumentNumber());
-                rowData.put("documentDate", getDateString(dto.getDocumentDate()));
+                rowData.put("documentDate", ExcelUtils.getDateString(dto.getDocumentDate()));
                 // rowData.put("description", dto.getDescription());
                 rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
-                        ? getExplain(dto.getDescription())
+                        ? ExcelUtils.getExplain(dto.getDescription())
                         : dto.getDescription()
                 );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
                 rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
                 rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
-                rowData.put("discountDueDate", getDateString(dto.getDiscountDueDate()));
+                rowData.put("discountDueDate", ExcelUtils.getDateString(dto.getDiscountDueDate()));
 
                 BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
                         ? dto.getAccountDebitBalance().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "accountDebitBalance", currentAccountDebitBalance);
+                ExcelUtils.putAmountToRowData(rowData, "accountDebitBalance", currentAccountDebitBalance);
 
                 BigDecimal currentAccountCreditBalance = ObjectUtils.isNotEmpty(dto.getAccountCreditBalance())
                         ? dto.getAccountCreditBalance().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
+                ExcelUtils.putAmountToRowData(rowData, "accountCreditBalance", currentAccountCreditBalance);
 
                 BigDecimal currentLocalDebitAmount = ObjectUtils.isNotEmpty(dto.getLocalDebitAmount())
                         ? dto.getLocalDebitAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "localDebitAmount", currentLocalDebitAmount);
 
                 BigDecimal currentLocalCreditAmount = ObjectUtils.isNotEmpty(dto.getLocalCreditAmount())
                         ? dto.getLocalCreditAmount().abs()
                         : BigDecimal.ZERO;
-                ExcelHeaderConverter.putAmountToRowData(rowData, "localCreditAmount", currentLocalCreditAmount);
+                ExcelUtils.putAmountToRowData(rowData, "localCreditAmount", currentLocalCreditAmount);
 
                 listResult.add(rowData);
             }
@@ -297,11 +295,11 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Thue Map theo ID
         Set<Long> taxIds = CommonUtils.extractSetValues(reportDTOs, SalesInvoiceListReportDTO::getTaxId);
-        Map<Long, TaxDTO> taxDTOByMap = getTaxDTOs(cid, uid, taxIds);
+        Map<Long, TaxDTO> taxDTOByMap = CommonDataUtils.getTaxDTOs(cid, uid, taxIds);
 
         Map<Long, List<SalesInvoiceListReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -335,7 +333,7 @@ public class ARTransHeaderService {
                 rowData.put("invoiceFormat", dto.getInvoiceFormat());
                 rowData.put("invoiceSign", dto.getInvoiceSign());
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
-                rowData.put("invoiceDate", getDateString(dto.getInvoiceDate()));
+                rowData.put("invoiceDate", ExcelUtils.getDateString(dto.getInvoiceDate()));
                 rowData.put("customerId", dto.getCustomerId());
                 rowData.put("customerCode", customerDTO.getCustomerCode());
                 rowData.put("customerName", customerDTO.getCustomerName());
@@ -345,8 +343,8 @@ public class ARTransHeaderService {
                 rowData.put("taxId", dto.getTaxId());
                 rowData.put("taxName", taxDTO.getTaxName());
 
-                ExcelHeaderConverter.putAmountToRowData(rowData, "revenueNonTax", dto.getRevenueNonTax());
-                ExcelHeaderConverter.putAmountToRowData(rowData, "gtgtHaveDeducted", dto.getGtgtHaveDeducted());
+                ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", dto.getRevenueNonTax());
+                ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", dto.getGtgtHaveDeducted());
 
                 if (ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == 0) {
                     rowData.put("stt", "Tổng cộng");
@@ -395,7 +393,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         Map<Long, List<ArAgedTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs.stream()
                 .collect(Collectors.groupingBy(
@@ -457,22 +455,22 @@ public class ARTransHeaderService {
                     rowData.put("customerName", customerDTO.getCustomerName());
 
                     rowData.put("documentNumber", dto.getDocumentNumber());
-                    rowData.put("postingDate", getDateString(dto.getPostingDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                     rowData.put("invoiceNumber", dto.getInvoiceNumber());
                     rowData.put("description", dto.getDescription());
-                    rowData.put("inDueDate", getDateString(dto.getInDueDate()));
+                    rowData.put("inDueDate", ExcelUtils.getDateString(dto.getInDueDate()));
 
                     BigDecimal currentDueAmount = dto.getDueAmount();
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
+                    ExcelUtils.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
 
-                ExcelHeaderConverter.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "overDue1To30Amount", currentOverDue1To30Amount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "overDue31To60Amount", currentOverDue31To60Amount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "overDueOver60Amount", currentOverDueOver60Amount);
-                ExcelHeaderConverter.putAmountToRowData(rowData, "totalDebitDueAmount", currentTotalDebitDueAmount);
+                ExcelUtils.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
+                ExcelUtils.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
+                ExcelUtils.putAmountToRowData(rowData, "overDue1To30Amount", currentOverDue1To30Amount);
+                ExcelUtils.putAmountToRowData(rowData, "overDue31To60Amount", currentOverDue31To60Amount);
+                ExcelUtils.putAmountToRowData(rowData, "overDueOver60Amount", currentOverDueOver60Amount);
+                ExcelUtils.putAmountToRowData(rowData, "totalDebitDueAmount", currentTotalDebitDueAmount);
 
                 listResult.add(rowData);
             }
@@ -482,12 +480,12 @@ public class ARTransHeaderService {
         sumRow.put("documentNumber", "Tổng cộng");
         sumRow.put("mergeColumn", 4);
 
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "totalDebitAmount", sumTotalDebitAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "nonDueAmount", sumNonDueAmount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "overDue1To30Amount", sumOverDue1To30Amount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "overDue31To60Amount", sumOverDue31To60Amount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "overDueOver60Amount", sumOverDueOver60Amount);
-        ExcelHeaderConverter.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "totalDebitAmount", sumTotalDebitAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "nonDueAmount", sumNonDueAmount);
+        ExcelUtils.putAmountToRowData(sumRow, "overDue1To30Amount", sumOverDue1To30Amount);
+        ExcelUtils.putAmountToRowData(sumRow, "overDue31To60Amount", sumOverDue31To60Amount);
+        ExcelUtils.putAmountToRowData(sumRow, "overDueOver60Amount", sumOverDueOver60Amount);
+        ExcelUtils.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
@@ -522,7 +520,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -540,9 +538,9 @@ public class ARTransHeaderService {
                     rowData.put("contactPhone", item.getContactPhone());
                     rowData.put("contactEmail", item.getContactEmail());
 
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "downPayment", item.getDownPayment());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "dept", item.getDept());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "deptRemain", item.getDeptRemain());
+                    ExcelUtils.putAmountToRowData(rowData, "downPayment", item.getDownPayment());
+                    ExcelUtils.putAmountToRowData(rowData, "dept", item.getDept());
+                    ExcelUtils.putAmountToRowData(rowData, "deptRemain", item.getDeptRemain());
 
                     return rowData;
                 })
@@ -596,13 +594,13 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Loai giao dich Map theo ID
-        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Dieu khoan thanh toan Map theo ID
-        Map<Long, TermDTO> termDTOByMap = getTermDTOByMap(cid, uid, StringUtils.EMPTY);
+        Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, StringUtils.EMPTY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -618,22 +616,22 @@ public class ARTransHeaderService {
                     rowData.put("customerId", item.getCustomerId());
                     rowData.put("customerCode", customerDTO.getCustomerCode());
                     rowData.put("customerName", customerDTO.getCustomerName());
-                    rowData.put("transStageName", getStatusTransStage(item.getTransStage()));
+                    rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType",
                             transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
                     );
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("printFormatNumber", item.getPrintFormatNumber());
-                    rowData.put("cancelStatus", getStatusCancel(item.getCancelStatus()));
+                    rowData.put("cancelStatus", ExcelUtils.getStatusCancel(item.getCancelStatus()));
                     rowData.put("rootDocumentNumber", item.getRootDocumentNumber());
-                    rowData.put("docDate", getDateString(item.getDocDate()));
-                    rowData.put("postingDate", getDateString(item.getPostingDate()));
+                    rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("invoiceNumber", item.getInvoiceNumber());
                     rowData.put("description", item.getDescription());
                     rowData.put("termName", termDTO.getTermName());
 
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
 
                     return rowData;
                 })
@@ -669,13 +667,13 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Loai giao dich Map theo ID
-        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Dieu khoan thanh toan Map theo ID
-        Map<Long, TermDTO> termDTOByMap = getTermDTOByMap(cid, uid, StringUtils.EMPTY);
+        Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, StringUtils.EMPTY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -691,22 +689,22 @@ public class ARTransHeaderService {
                     rowData.put("customerId", item.getCustomerId());
                     rowData.put("customerCode", customerDTO.getCustomerCode());
                     rowData.put("customerName", customerDTO.getCustomerName());
-                    rowData.put("transStageName", getStatusTransStage(item.getTransStage()));
+                    rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType",
                             transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
                     );
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("printFormatNumber", item.getPrintFormatNumber());
-                    rowData.put("cancelStatus", getStatusCancel(item.getCancelStatus()));
+                    rowData.put("cancelStatus", ExcelUtils.getStatusCancel(item.getCancelStatus()));
                     rowData.put("rootDocumentNumber", item.getRootDocumentNumber());
-                    rowData.put("docDate", getDateString(item.getDocDate()));
-                    rowData.put("postingDate", getDateString(item.getPostingDate()));
+                    rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("invoiceNumber", item.getInvoiceNumber());
                     rowData.put("description", item.getDescription());
                     rowData.put("termName", termDTO.getTermName());
 
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
-                    ExcelHeaderConverter.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
+                    ExcelUtils.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());
 
                     return rowData;
                 })
@@ -776,7 +774,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         // Tao cac cot
         // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
@@ -785,7 +783,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_1:
                 listHeader = renderExcelHeaderTrialBalance();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "documentNumber"
                 );
@@ -793,7 +791,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_2:
                 listHeader = renderExcelHeaderAccountPayablePayments();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "postingDate"
                 );
@@ -801,7 +799,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_3:
                 listHeader = renderExcelHeaderInvoiceSales();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -809,7 +807,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_4:
                 listHeader = renderExcelHeaderAgedTrialBalance();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "documentNumber"
                 );
@@ -817,7 +815,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_5:
                 listHeader = renderExcelHeaderCustomers();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -825,7 +823,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_6:
                 listHeader = renderExcelHeaderCustomerDetail();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -833,7 +831,7 @@ public class ARTransHeaderService {
             case TYPE_REPORT_7:
                 listHeader = renderExcelHeaderDocument();
                 excelSheet.setHeaders(listHeader);
-                ExcelHeaderConverter.setupExcelSheet(
+                ExcelUtils.setupExcelSheet(
                         excelSheet, listHeader, listResult,
                         styleAlignLeft, "stt"
                 );
@@ -876,7 +874,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("document", new ExcelHeaderDTO("Chứng từ",
                 List.of(
@@ -900,7 +898,7 @@ public class ARTransHeaderService {
 
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -912,7 +910,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày, tháng ghi sổ", styleAlignLeft));
 
@@ -944,7 +942,7 @@ public class ARTransHeaderService {
                 styleAlignLeft
         ));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -956,7 +954,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("invoiceSales", new ExcelHeaderDTO("Hóa đơn, chứng từ bán",
@@ -974,7 +972,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT", styleAlignLeft));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -986,7 +984,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", styleAlignLeft));
@@ -1008,7 +1006,7 @@ public class ARTransHeaderService {
                 styleAlignLeft
         ));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1020,7 +1018,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("customerCode", new ExcelHeaderDTO("Mã khách hàng", styleAlignLeft));
@@ -1033,7 +1031,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("dept", new ExcelHeaderDTO("Công nợ phải thu", styleAlignLeft));
         renderHeaderExcel.put("deptRemain", new ExcelHeaderDTO("Công nợ còn lại", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1045,7 +1043,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
@@ -1062,7 +1060,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Công nợ phải thu", styleAlignLeft));
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     /**
@@ -1074,7 +1072,7 @@ public class ARTransHeaderService {
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("transStageName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
@@ -1092,7 +1090,7 @@ public class ARTransHeaderService {
         renderHeaderExcel.put("totalPaymentAmount", new ExcelHeaderDTO("Công nợ phải thu", styleAlignLeft));
         renderHeaderExcel.put("termName", new ExcelHeaderDTO("Điều khoản thanh toán", styleAlignLeft));
 
-        return ExcelHeaderConverter.convertToHeaders(renderHeaderExcel);
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     private ARReportRequest convertJsonToRequest(String jsonData) {
@@ -1129,128 +1127,6 @@ public class ARTransHeaderService {
         }
 
         return request;
-    }
-
-    private String getStatusTransStage(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Nháp";
-                break;
-            case 2:
-                name = "Chờ phê duyệt";
-                break;
-            case 3:
-                name = "Duyệt";
-                break;
-            case 4:
-                name = "Từ chối";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getStatusCancel(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 0:
-                name = "Chứng từ bình thường";
-                break;
-            case 1:
-                name = "Chứng từ hủy";
-                break;
-            case 2:
-                name = "Chứng từ bị hủy";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getExplain(String value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case "1":
-                name = "Số dư đầu tháng";
-                break;
-            case "2":
-                name = "Tổng số phát sinh";
-                break;
-            case "3":
-                name = "Số dư cuối tháng";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getDateString(Date date) {
-        return ObjectUtils.isNotEmpty(date)
-                ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
-                : null;
-    }
-
-    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        return CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, CustomerDTO> getCustomerDTOByMap(Long cid, String uid) {
-        List<CustomerDTO> customerDTOs = erpMdModuleService.getAllCustomerByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                customerDTOs,
-                CustomerDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CustomerDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, TransactionTypeDTO> getTransactionTypeDTOByMap(Long cid, String uid) {
-        List<TransactionTypeDTO> transactionTypeDTOs = erpMdModuleService.getTransactionTypeDTOs(cid, uid);
-        return CommonUtils.collectToMap(
-                transactionTypeDTOs,
-                TransactionTypeDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TransactionTypeDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, TaxDTO> getTaxDTOs(Long cid, String uid, Set<Long> ids) {
-        List<TaxDTO> taxDTOs = erpMdModuleService.getTaxDTOs(cid, uid, ids);
-        return CommonUtils.collectToMap(
-                taxDTOs,
-                TaxDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TaxDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, TermDTO> getTermDTOByMap(Long cid, String uid, String search) {
-        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid, search);
-        return CommonUtils.collectToMap(
-                termDTOs,
-                TermDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TermDTO::getCreateDate).reversed()
-        );
     }
 
 }

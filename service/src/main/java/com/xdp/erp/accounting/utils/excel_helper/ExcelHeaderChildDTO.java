@@ -20,6 +20,8 @@ public class ExcelHeaderChildDTO {
 
     Map<String, Object> styleAlign;
 
+    String typeValue;
+
     int orderNo;
 
     public ExcelHeaderChildDTO(String key, String locate) {
@@ -31,6 +33,13 @@ public class ExcelHeaderChildDTO {
         this.key = key;
         this.locate = locate;
         this.styleAlign = styleAlign;
+    }
+
+    public ExcelHeaderChildDTO(String key, String locate, Map<String, Object> styleAlign, String typeValue) {
+        this.key = key;
+        this.locate = locate;
+        this.styleAlign = styleAlign;
+        this.typeValue = typeValue;
     }
 
     public ExcelHeaderChildDTO(String key, String locate, Map<String, Object> styleAlign, int orderNo) {

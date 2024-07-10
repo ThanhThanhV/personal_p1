@@ -1,5 +1,8 @@
 package com.xdp.erp.accounting.utils;
 
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -14,6 +17,9 @@ import java.util.stream.Collectors;
 public class CommonUtils {
 
     public static String formatAmount(BigDecimal amount) {
+        if (ObjectUtils.isEmpty(amount)) {
+            return StringUtils.EMPTY;
+        }
         // Tạo DecimalFormat với Locale và DecimalFormatSymbols phù hợp
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.GERMANY); // Sử dụng Locale.GERMANY cho ví dụ này
         symbols.setGroupingSeparator('.');

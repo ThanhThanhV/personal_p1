@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
@@ -363,9 +364,50 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("ids") List<Long> ids
     );
 
+    @Query(value = "SELECT  th.id AS id, " +
+            "               th.transactionTypeId AS transactionTypeId, " +
+            "               th.postingDate AS postingDate, " +
+            "               th.documentNumber AS documentNumber, " +
+            "               th.printFormatNumber AS printFormatNumber, " +
+            "               th.description AS description, " +
+            "               th.currencyId AS currencyId, " +
+            "               th.transactionStage AS transactionStage, " +
+            "               th.cancelStatus AS cancelStatus, " +
+            "               thc.documentNumber AS cancelFromDocNumber, " +
+            "               th.referenceDocument AS referenceDocument, " +
+            "               th.docDate AS docDate, " +
+            "               th.exchangeRate AS exchangeRate, " +
+            "               th.postingType AS postingType, " +
+            "               SUM(ABS(ti.transactionAmount)) AS totalTransactionAmount, " +
+            "               SUM(ABS(ti.localAmount)) AS totalLocalAmount " +
+            "   FROM GlTransHeader th " +
+            "       LEFT JOIN GlTransHeader thc ON thc.id = th.cancelFromId AND thc.status = 1 " +
+            "       LEFT JOIN GlTransHeader thp ON thp.id = th.editFromId AND thp.status = 1 " +
+            "       LEFT JOIN GlTransDetails ti ON ti.glTransHeaderId = th.id AND ti.status = 1 AND ti.recordType = 1 " +
+            "   WHERE th.status = 1 " +
+            "       AND th.companyId = :cid " +
+            "       AND th.id IN :ids " +
+            "   GROUP BY th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.printFormatNumber, th.description, " +
+            "           th.currencyId, th.transactionStage, th.cancelStatus, thc.documentNumber, th.referenceDocument, " +
+            "           th.docDate, th.exchangeRate, th.postingType ")
+    List<Map<String, Object>> exportTransHeaderGL(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
+
     @Query(value = "select  * from erp_md_service.transaction_type tt  where tt.company_id=:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllTransactionTypeByCompanyId(@Param("cid") Long cid);
 
 
     @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);}
+    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "SELECT NEW com.xdp.erp.accounting.dto.DocumentOffsettingDTO(" +
+            "           th.id, th.documentNumber, th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, " +
+            "           th.description, th.currencyId, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, " +
+            "           th.createDate) " +
+            "   FROM GlTransHeader th " +
+            "   WHERE th.companyId = :cid " +
+            "       AND th.status = 1 " +
+            "       AND th.id IN (:ids) ")
+    Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
+}
