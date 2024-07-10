@@ -79,8 +79,6 @@ public class GLBalanceSheetService {
         List<ExcelRow> excelRows = newReportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     BigDecimal openBalance = dto.getOpenBalance();
                     String valueOpenBalance = StringUtils.EMPTY;
 
@@ -117,8 +115,10 @@ public class GLBalanceSheetService {
                     String finalValueTotalPreviousYear = valueEndBalance;
                     lengthEndBalance.updateAndGet(v -> Math.max(v, finalValueTotalPreviousYear.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

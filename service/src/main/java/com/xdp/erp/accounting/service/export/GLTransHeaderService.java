@@ -7,7 +7,6 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
@@ -42,7 +41,6 @@ public class GLTransHeaderService {
 
     GlTransHeaderRepo repo;
     GlTransHeaderService glTransHeaderService;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * Sổ nhật ký chung
@@ -71,8 +69,6 @@ public class GLTransHeaderService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(item -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
@@ -85,8 +81,10 @@ public class GLTransHeaderService {
                     lengthAmountOwed.updateAndGet(v -> Math.max(v, valueAmountOwed.length()));
                     lengthAmountOwned.updateAndGet(v -> Math.max(v, valueAmountOwned.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());
@@ -144,8 +142,6 @@ public class GLTransHeaderService {
                     CurrencyDTO currencyDTO = currencyDTOByMap
                             .getOrDefault(currencyId, new CurrencyDTO());
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
@@ -161,8 +157,10 @@ public class GLTransHeaderService {
 
                     lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, valueTotalLocalAmount.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());
@@ -232,6 +230,7 @@ public class GLTransHeaderService {
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

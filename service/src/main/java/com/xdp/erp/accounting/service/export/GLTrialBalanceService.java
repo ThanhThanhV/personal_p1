@@ -84,7 +84,6 @@ public class GLTrialBalanceService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
@@ -96,8 +95,10 @@ public class GLTrialBalanceService {
                     rowData.put("endDebitAmount", CommonUtils.formatAmount(dto.getEndDebitAmount().abs()));
                     rowData.put("endCreditAmount", CommonUtils.formatAmount(dto.getEndCreditAmount().abs()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

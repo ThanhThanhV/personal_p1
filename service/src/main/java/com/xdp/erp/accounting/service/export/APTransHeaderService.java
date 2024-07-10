@@ -11,13 +11,11 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.TermDTO;
 import com.xdp.erp.md.share.dto.TransactionTypeDTO;
@@ -49,7 +47,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -70,7 +67,6 @@ public class APTransHeaderService {
     static final String TYPE_REPORT_7 = "document_report";
 
     ApTransHeaderService apTransHeaderService;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * TYPE_REPORT_1
@@ -209,14 +205,8 @@ public class APTransHeaderService {
             throw new BusinessException("common.export.not_found.data");
         }
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-
-        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
+        // Lay du lieu Tai khoan Map theo ID
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         Map<Long, List<ApAccountsPayablePaymentsReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()

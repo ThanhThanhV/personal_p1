@@ -6,7 +6,6 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -35,7 +34,6 @@ import java.util.stream.Collectors;
 public class GLCarryForwardService {
 
     CarryForwardRepo repo;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * Danh sách kết chuyển
@@ -67,8 +65,6 @@ public class GLCarryForwardService {
                 .map(item -> {
                     SetOfBookDTO setOfBookDTO = setOfBookDTOByMap.getOrDefault(item.getSobId(), new SetOfBookDTO());
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("carryForwardStageName", ExcelUtils.getStateName(item.getCarryForwardStage()));
@@ -78,8 +74,10 @@ public class GLCarryForwardService {
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

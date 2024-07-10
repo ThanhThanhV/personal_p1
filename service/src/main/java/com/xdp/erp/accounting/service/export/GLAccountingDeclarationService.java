@@ -8,7 +8,6 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.EREAccountRepo;
 import com.xdp.erp.accounting.repo.EREAccountingDeclarationRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -41,7 +40,6 @@ public class GLAccountingDeclarationService {
 
     EREAccountingDeclarationRepo repo;
     EREAccountRepo ereAccountRepo;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * Đánh giá tỷ giá cuối kỳ ---> Khai báo bút toán
@@ -85,8 +83,6 @@ public class GLAccountingDeclarationService {
 
                     AccountChartDTO accountChartDTO = accountChartDTOMap.getOrDefault(item.getCoaId(), new AccountChartDTO());
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accDeclarationCode", item.getAccDeclarationCode());
@@ -99,8 +95,10 @@ public class GLAccountingDeclarationService {
                     rowData.put("description", item.getDescription());
                     rowData.put("statusName", ExcelUtils.getStatusName(item.getStatus()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

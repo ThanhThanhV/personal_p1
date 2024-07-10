@@ -80,8 +80,6 @@ public class GLAccountBalanceService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
@@ -151,6 +149,7 @@ public class GLAccountBalanceService {
                             break;
                     }
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
 

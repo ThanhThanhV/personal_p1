@@ -76,8 +76,6 @@ public class GLStatementIncomeService {
         List<ExcelRow> excelRows = newReportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     BigDecimal totalThisYear = dto.getTotalThisYear();
                     String valueTotalThisYear = StringUtils.EMPTY;
 
@@ -114,8 +112,10 @@ public class GLStatementIncomeService {
                     String finalValueTotalPreviousYear = valueTotalPreviousYear;
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, finalValueTotalPreviousYear.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

@@ -11,7 +11,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.export.ARReportRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -44,7 +44,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,7 +64,6 @@ public class ARTransHeaderService {
     static final String TYPE_REPORT_7 = "document_report";
 
     ArTransHeaderService arTransHeaderService;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * TYPE_REPORT_1
@@ -105,7 +103,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         Map<Long, List<ArTrialBalanceDetailReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -203,7 +201,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
 
         Map<Long, List<ArAccountsReceivablePaymentsReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -297,11 +295,11 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Thue Map theo ID
         Set<Long> taxIds = CommonUtils.extractSetValues(reportDTOs, SalesInvoiceListReportDTO::getTaxId);
-        Map<Long, TaxDTO> taxDTOByMap = getTaxDTOs(cid, uid, taxIds);
+        Map<Long, TaxDTO> taxDTOByMap = CommonDataUtils.getTaxDTOs(cid, uid, taxIds);
 
         Map<Long, List<SalesInvoiceListReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
@@ -395,7 +393,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         Map<Long, List<ArAgedTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs.stream()
                 .collect(Collectors.groupingBy(
@@ -522,7 +520,7 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -596,13 +594,13 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Loai giao dich Map theo ID
-        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Dieu khoan thanh toan Map theo ID
-        Map<Long, TermDTO> termDTOByMap = getTermDTOByMap(cid, uid, StringUtils.EMPTY);
+        Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, StringUtils.EMPTY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -669,13 +667,13 @@ public class ARTransHeaderService {
         }
 
         // Lay du lieu Khach hang Map theo ID
-        Map<Long, CustomerDTO> customerDTOByMap = getCustomerDTOByMap(cid, uid);
+        Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
 
         // Lay du lieu Loai giao dich Map theo ID
-        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = getTransactionTypeDTOByMap(cid, uid);
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Dieu khoan thanh toan Map theo ID
-        Map<Long, TermDTO> termDTOByMap = getTermDTOByMap(cid, uid, StringUtils.EMPTY);
+        Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, StringUtils.EMPTY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<Map<String, Object>> listResult = reportDTOs
@@ -1129,56 +1127,6 @@ public class ARTransHeaderService {
         }
 
         return request;
-    }
-
-    private Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-        return CommonUtils.collectToMap(
-                accountDTOs,
-                AccountDTO::getId,
-                Function.identity(),
-                Comparator.comparing(AccountDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, CustomerDTO> getCustomerDTOByMap(Long cid, String uid) {
-        List<CustomerDTO> customerDTOs = erpMdModuleService.getAllCustomerByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                customerDTOs,
-                CustomerDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CustomerDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, TransactionTypeDTO> getTransactionTypeDTOByMap(Long cid, String uid) {
-        List<TransactionTypeDTO> transactionTypeDTOs = erpMdModuleService.getTransactionTypeDTOs(cid, uid);
-        return CommonUtils.collectToMap(
-                transactionTypeDTOs,
-                TransactionTypeDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TransactionTypeDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, TaxDTO> getTaxDTOs(Long cid, String uid, Set<Long> ids) {
-        List<TaxDTO> taxDTOs = erpMdModuleService.getTaxDTOs(cid, uid, ids);
-        return CommonUtils.collectToMap(
-                taxDTOs,
-                TaxDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TaxDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, TermDTO> getTermDTOByMap(Long cid, String uid, String search) {
-        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid, search);
-        return CommonUtils.collectToMap(
-                termDTOs,
-                TermDTO::getId,
-                Function.identity(),
-                Comparator.comparing(TermDTO::getCreateDate).reversed()
-        );
     }
 
 }

@@ -6,10 +6,7 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.ExRateEvaluateRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
-import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.PeriodDTO;
@@ -28,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,7 +35,6 @@ import java.util.stream.Collectors;
 public class GLExRateEvaluateService {
 
     ExRateEvaluateRepo repo;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * Đánh giá tỷ giá cuối kỳ ---> Danh sách đánh giá tỷ giá
@@ -78,8 +73,6 @@ public class GLExRateEvaluateService {
                     PeriodDTO periodDTO = periodDTOByMap
                             .getOrDefault(item.getPeriodId(), new PeriodDTO());
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("exRateEvaluateStage", ExcelUtils.getStateName(item.getExRateEvaluateStage()));
@@ -90,8 +83,10 @@ public class GLExRateEvaluateService {
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

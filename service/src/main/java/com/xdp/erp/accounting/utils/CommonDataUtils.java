@@ -1,11 +1,13 @@
 package com.xdp.erp.accounting.utils;
 
-import com.xdp.erp.accounting.model.EREAccount;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.md.share.dto.*;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 @Component
@@ -134,6 +136,16 @@ public class CommonDataUtils {
                 SetOfBookDTO::getId,
                 Function.identity(),
                 Comparator.comparing(SetOfBookDTO::getCreateDate).reversed()
+        );
+    }
+
+    public static Map<Long, TaxDTO> getTaxDTOs(Long cid, String uid, Set<Long> ids) {
+        List<TaxDTO> taxDTOs = erpMdModuleService.getTaxDTOs(cid, uid, ids);
+        return CommonUtils.collectToMap(
+                taxDTOs,
+                TaxDTO::getId,
+                Function.identity(),
+                Comparator.comparing(TaxDTO::getCreateDate).reversed()
         );
     }
 

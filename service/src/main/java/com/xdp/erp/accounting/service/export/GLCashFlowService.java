@@ -81,8 +81,6 @@ public class GLCashFlowService {
         List<ExcelRow> excelRows = newReportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     BigDecimal totalThisYear = dto.getTotalThisYear();
                     String valueTotalThisYear = CommonUtils.formatAmount(totalThisYear.abs());
 
@@ -101,8 +99,10 @@ public class GLCashFlowService {
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());

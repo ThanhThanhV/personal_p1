@@ -9,8 +9,8 @@ import com.xdp.erp.accounting.repo.PrePaymentHisRepo;
 import com.xdp.erp.accounting.repo.PrePaymentRepo;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.PrePaymentService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -34,7 +34,6 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,7 +46,6 @@ public class GLPrePaymentService {
     PrePaymentRepo repo;
     PrePaymentHisRepo prePaymentHisRepo;
     PrePaymentService prePaymentService;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * Báo cáo phân bổ chi phí trả trước, doanh thu chưa thực hiện
@@ -83,8 +81,6 @@ public class GLPrePaymentService {
                 .map(item -> {
                     mergeData(item, months);
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
@@ -109,6 +105,7 @@ public class GLPrePaymentService {
                     lengthTotalValueMonths.updateAndGet(v -> Math.max(v, xTotalValueMonths.length()));
                     lengthResidualValue.updateAndGet(v -> Math.max(v, xResidualValue.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
 
                     String total = MapUtils.getString(rowData, "total", StringUtils.EMPTY);
@@ -165,7 +162,7 @@ public class GLPrePaymentService {
         Map<Long, List<PrePaymentHis>> prePaymentHisByMap = getPrePaymentHisByMap(cid, reportRequest.getGlPrePaymentIds());
 
         // Lay du lieu So ke toan Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = getCurrencyDTOByMap(cid, uid);
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -180,8 +177,6 @@ public class GLPrePaymentService {
                 .stream()
                 .map(item -> {
                     CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new CurrencyDTO());
-
-                    ExcelRow excelRow = new ExcelRow();
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -213,8 +208,10 @@ public class GLPrePaymentService {
                     lengthAllocationAmt.updateAndGet(v -> Math.max(v, xAllocationAmt.length()));
                     lengthAllocationRemain.updateAndGet(v -> Math.max(v, xAllocationRemain.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());
@@ -350,16 +347,6 @@ public class GLPrePaymentService {
             item.put(fieldName, newValue);
             months.add(fieldName);
         }
-    }
-
-    private Map<Long, CurrencyDTO> getCurrencyDTOByMap(Long cid, String uid) {
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getAllCurrencyByCid(cid, uid);
-        return CommonUtils.collectToMap(
-                currencyDTOs,
-                CurrencyDTO::getId,
-                Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCreateDate).reversed()
-        );
     }
 
     private Map<Long, List<PrePaymentHis>> getPrePaymentHisByMap(Long cid, Set<Long> ids) {

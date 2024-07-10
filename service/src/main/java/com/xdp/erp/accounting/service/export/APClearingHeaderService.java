@@ -1,16 +1,12 @@
 package com.xdp.erp.accounting.service.export;
 
-import com.aspose.cells.PageOrientationType;
-import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.ClearingDocDTO;
-import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
-import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.APClearingHeaderRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
@@ -25,21 +21,13 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -55,7 +43,6 @@ public class APClearingHeaderService {
     static Logger LOGGER = LoggerFactory.getLogger(APClearingHeaderService.class);
 
     ClearingHeaderService clearingHeaderService;
-    ErpMdModuleService erpMdModuleService;
 
     public ResponseEntity<?> exportDataVendors(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -81,9 +68,14 @@ public class APClearingHeaderService {
         // Lay du lieu Loai tien te tu currencyIds va Map theo ID
         Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid, currencyIds);
 
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
         AtomicReference<Double> totalBaseAmount = new AtomicReference<>(0D);
         AtomicReference<Double> totalLocalAmount = new AtomicReference<>(0D);
-        List<Map<String, Object>> listResult = reportDTOs
+
+        List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(item -> {
                     AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), new AccountDTO());
@@ -112,124 +104,55 @@ public class APClearingHeaderService {
                     totalBaseAmount.updateAndGet(v -> v + baseAmount.doubleValue());
                     totalLocalAmount.updateAndGet(v -> v + localAmount.doubleValue());
 
-                    return rowData;
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setData(rowData);
+
+                    return excelRow;
                 })
                 .collect(Collectors.toList());
 
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("clearingStatus", "Tổng cộng");
-        sumRow.put("mergeColumn", 8);
 
         ExcelUtils.putAmountToRowData(sumRow, "baseAmount", totalBaseAmount.get());
         ExcelUtils.putAmountToRowData(sumRow, "localAmount", totalLocalAmount.get());
 
-        listResult.add(sumRow);
+        // Style Column Row Sum
+        Map<String, Object> style = Map.of(
+                "mergeColumn", 8, // Danh dau Merge tu Column 1 den Column 8 cua dong
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                Constants.FONT_STYLE_KEY, List.of("") // B, U, I
+        );
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setStyle(Map.of("clearingStatus", style));
+        excelRow.setData(sumRow);
+        excelRows.add(excelRow);
+
+        // Style Width Header
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("baseAmount", 22D);
+        styleWidthRow.put("localAmount", 22D);
+
+        List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return processExportData(file, listDataFieldsTemplate, listResult, request.getExportType());
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, request.getExportType());
     }
 
-    private ResponseEntity<?> processExportData(MultipartFile file,
-                                                Map<String, Object> listDataFieldsTemplate,
-                                                List<Map<String, Object>> result,
-                                                String type) throws Exception {
-        InputStream inputStream = null;
-        if (file != null && !file.isEmpty()) {
-            try {
-                inputStream = file.getInputStream();
-            } catch (Exception e) {
-                LOGGER.error(e.getMessage());
-            }
-        }
-
-        if (inputStream != null) {
-            Workbook workbook = new XSSFWorkbook(inputStream);
-            Sheet sheet = workbook.getSheetAt(0);
-            for (Row row : sheet) {
-                for (Cell cell : row) {
-                    if (cell.getCellType() == CellType.STRING) {
-                        String cellValue = cell.getStringCellValue();
-                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
-                            String placeholder = "${" + entry.getKey() + "}";
-                            if (cellValue.contains(placeholder)) {
-                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
-                            }
-                        }
-                        cell.setCellValue(cellValue);
-                    }
-                }
-            }
-
-            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
-            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
-            workbook.write(updatedInputStream);
-            workbook.close();
-            inputStream.close();
-
-            // Đổi inputStream thành updatedInputStream
-            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
-        }
-
-        List<Map<String, Object>> listResult = new ArrayList<>(result);
-
-        // Tao format List ExcelSheet
-        ExcelSheet excelSheet = new ExcelSheet();
-
-        // Ten trung voi ten Sheet trong template hoac de trong
-        excelSheet.setName("Sheet1");
-        excelSheet.setCode("Sheet1");
-
-        // Tao Style cho Sheet, cau hinh In
-        Map<String, Object> styleExcelSheet = new HashMap<>();
-        Map<String, Object> paperSetup = new HashMap<>();
-        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
-        styleExcelSheet.put("paperSetup", paperSetup);
-        excelSheet.setStyle(styleExcelSheet);
-
-        // Custom style align trai
-        Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
-
-        // Tao cac cot
-        // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
-        List<ExcelHeader> listHeader = renderExcelHeader();
-        excelSheet.setHeaders(listHeader);
-        ExcelUtils.setupExcelSheet(
-                excelSheet, listHeader, listResult,
-                styleAlignLeft, "clearingStatus"
-        );
-        List<ExcelSheet> excelSheets = List.of(excelSheet);
-
-        // Goi ham xu ly export
-        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-
-        switch (type) {
-            case "pdf":
-                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
-                break;
-            case "excel":
-                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
-                break;
-            default:
-                throw new BusinessException("Type note found");
-        }
-
-        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
-    }
-
-    private List<ExcelHeader> renderExcelHeader() {
+    private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        // Custom style align phai
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
 
         renderHeaderExcel.put("clearingStatus", new ExcelHeaderDTO("Trạng thái cấn trừ", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
@@ -239,8 +162,8 @@ public class APClearingHeaderService {
         renderHeaderExcel.put("documentNumberHeader", new ExcelHeaderDTO("Số chứng từ gốc", styleAlignLeft));
         renderHeaderExcel.put("vendor", new ExcelHeaderDTO("Nhà cung cấp", styleAlignLeft));
         renderHeaderExcel.put("dueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
-        renderHeaderExcel.put("baseAmount", new ExcelHeaderDTO("Số tiền nguyên tệ", styleAlignLeft));
-        renderHeaderExcel.put("localAmount", new ExcelHeaderDTO("Số tiền quy đổi", styleAlignLeft));
+        renderHeaderExcel.put("baseAmount", new ExcelHeaderDTO("Số tiền nguyên tệ", styleWidthAlignRight));
+        renderHeaderExcel.put("localAmount", new ExcelHeaderDTO("Số tiền quy đổi", styleWidthAlignRight));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
         renderHeaderExcel.put("currency", new ExcelHeaderDTO("Loại tiền tệ", styleAlignLeft));
         renderHeaderExcel.put("debitStatus", new ExcelHeaderDTO("Tình trạng nợ", styleAlignLeft));
