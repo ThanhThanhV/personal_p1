@@ -74,6 +74,7 @@ public class GLPrePaymentService {
         AtomicReference<Double> lengthValueEachMonth = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTotalValueMonths = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthResidualValue = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalMonth = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<ExcelRow> excelRows = reportDTOs
@@ -99,11 +100,14 @@ public class GLPrePaymentService {
                     String xResidualValue = getAmountInRowData(rowData, "residualValue");
                     rowData.put("residualValue", xResidualValue);
 
+                    String xTotalMonth = MapUtils.getString(rowData, "totalMonth", StringUtils.EMPTY);
+
                     lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
                     lengthPreValue.updateAndGet(v -> Math.max(v, xPreValue.length()));
                     lengthValueEachMonth.updateAndGet(v -> Math.max(v, xValueEachMonth.length()));
                     lengthTotalValueMonths.updateAndGet(v -> Math.max(v, xTotalValueMonths.length()));
                     lengthResidualValue.updateAndGet(v -> Math.max(v, xResidualValue.length()));
+                    lengthTotalMonth.updateAndGet(v -> Math.max(v, xTotalMonth.length()));
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
@@ -133,6 +137,7 @@ public class GLPrePaymentService {
         styleWidthRow.put("valueEachMonth", lengthValueEachMonth.get());
         styleWidthRow.put("totalValueMonths", lengthTotalValueMonths.get());
         styleWidthRow.put("residualValue", lengthResidualValue.get());
+        styleWidthRow.put("totalMonth", lengthTotalMonth.get());
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportPrepaidAllocation(styleWidthRow, months);
 
@@ -255,7 +260,7 @@ public class GLPrePaymentService {
         List<ExcelHeaderChildDTO> excelHeaderChildDTOs = months
                 .stream()
                 .sorted()
-                .map(x -> new ExcelHeaderChildDTO(x, x, styleWidthAlignRight))
+                .map(x -> new ExcelHeaderChildDTO(x, x.equalsIgnoreCase("totalMonth") ? "Tổng cộng" : x, styleWidthAlignRight))
                 .collect(Collectors.toList());
         renderHeaderExcel.put("allocatedValueEachMonth", new ExcelHeaderDTO("Giá trị phân bổ từng tháng", excelHeaderChildDTOs, styleAlignLeft));
 
@@ -309,6 +314,8 @@ public class GLPrePaymentService {
     private void mergeData(Map<String, Object> item, Set<String> months) {
         Object monthsObject = item.get("months");
 
+        AtomicReference<Double> totalAmount = new AtomicReference<>(0D);
+
         if (monthsObject instanceof List<?>) {
             List<?> listMonth = (List<?>) monthsObject;
 
@@ -326,8 +333,10 @@ public class GLPrePaymentService {
 
                         String newValue = StringUtils.EMPTY;
                         if (ObjectUtils.isNotEmpty(value)) {
-                            BigDecimal amount = new BigDecimal(value.toString());
-                            newValue = CommonUtils.formatAmount(amount.abs());
+                            BigDecimal amount = new BigDecimal(value.toString()).abs();
+                            newValue = CommonUtils.formatAmount(amount);
+
+                            totalAmount.updateAndGet(v -> v + amount.doubleValue());
                         }
 
                         item.put(fieldName, newValue);
@@ -340,13 +349,19 @@ public class GLPrePaymentService {
 
             String newValue = StringUtils.EMPTY;
             if (ObjectUtils.isNotEmpty(value)) {
-                BigDecimal amount = new BigDecimal(value.toString());
-                newValue = CommonUtils.formatAmount(amount.abs());
+                BigDecimal amount = new BigDecimal(value.toString()).abs();
+                newValue = CommonUtils.formatAmount(amount);
+
+                totalAmount.updateAndGet(v -> v + amount.doubleValue());
             }
 
             item.put(fieldName, newValue);
             months.add(fieldName);
         }
+
+        String totalValue = CommonUtils.formatAmount(BigDecimal.valueOf(totalAmount.get()));
+        item.put("totalMonth", totalValue);
+        months.add("totalMonth");
     }
 
     private Map<Long, List<PrePaymentHis>> getPrePaymentHisByMap(Long cid, Set<Long> ids) {
