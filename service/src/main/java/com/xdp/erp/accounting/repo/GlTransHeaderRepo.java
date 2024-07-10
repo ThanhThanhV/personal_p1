@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
+import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
 import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
@@ -400,4 +401,16 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
 
     @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);}
+    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
+
+    @Query(value = "SELECT NEW com.xdp.erp.accounting.dto.DocumentOffsettingDTO(" +
+            "           th.id, th.documentNumber, th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, " +
+            "           th.description, th.currencyId, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, " +
+            "           th.createDate) " +
+            "   FROM GlTransHeader th " +
+            "   WHERE th.companyId = :cid " +
+            "       AND th.status = 1 " +
+            "       AND th.id IN (:ids) ")
+    Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
+
+}

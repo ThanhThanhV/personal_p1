@@ -251,8 +251,8 @@ public class ExchangeRateEvaluateApi {
     @PostMapping("list/export-data")
     @ActionMapping(action = Permission.VIEW)
     @Operation(
-            summary = "ERP_GL - List By Exchange Rate Evaluate Report - Export Data",
-            description = "ERP_GL - List By Exchange Rate Evaluate Report - Export Data",
+            summary = "ERP_GL - List By Exchange Rate Evaluate - Export Data",
+            description = "ERP_GL - List By Exchange Rate Evaluate - Export Data",
             tags = {"GLExchangeRateEvaluateAPI"}
     )
     @Parameter(

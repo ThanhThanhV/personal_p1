@@ -7,10 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
 
@@ -120,6 +117,8 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
     );
     @Query(value = "SELECT * FROM erp_md_service.set_of_book sob WHERE sob.company_id = :cid", nativeQuery = true)
     List<Map<String, Object>> findAllSobByCid(@Param("cid") Long cid);
+
+    Optional<List<CarryForward>> findAllByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
 
 }
 

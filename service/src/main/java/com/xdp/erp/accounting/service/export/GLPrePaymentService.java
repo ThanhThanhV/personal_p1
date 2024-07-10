@@ -1,14 +1,21 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.xdp.document.utils.Constants;
+import com.xdp.erp.accounting.model.PrePayment;
+import com.xdp.erp.accounting.model.PrePaymentHis;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.repo.PrePaymentHisRepo;
+import com.xdp.erp.accounting.repo.PrePaymentRepo;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
+import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import io.vertx.core.json.JsonObject;
@@ -36,17 +43,19 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class GLPrePaymentService {
 
+    PrePaymentRepo repo;
+    PrePaymentHisRepo prePaymentHisRepo;
     PrePaymentService prePaymentService;
 
     /**
      * Báo cáo phân bổ chi phí trả trước, doanh thu chưa thực hiện
      */
-    public ResponseEntity<?> exportDataPrepaidAllocation(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataReportPrepaidAllocation(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
 
-        PrepaidExpenseAllocationReportRequest reportRequest = convertJsonToDTO(jsonData);
+        PrepaidExpenseAllocationReportRequest reportRequest = convertJsonToRequest(jsonData);
 
         List<Map<String, Object>> reportDTOs = prePaymentService.prepaidExpenseAllocationReport(cid, uid, reportRequest);
 
@@ -72,8 +81,6 @@ public class GLPrePaymentService {
                 .map(item -> {
                     mergeData(item, months);
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
@@ -98,6 +105,7 @@ public class GLPrePaymentService {
                     lengthTotalValueMonths.updateAndGet(v -> Math.max(v, xTotalValueMonths.length()));
                     lengthResidualValue.updateAndGet(v -> Math.max(v, xResidualValue.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
 
                     String total = MapUtils.getString(rowData, "total", StringUtils.EMPTY);
@@ -126,14 +134,103 @@ public class GLPrePaymentService {
         styleWidthRow.put("totalValueMonths", lengthTotalValueMonths.get());
         styleWidthRow.put("residualValue", lengthResidualValue.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderPrepaidAllocation(styleWidthRow, months);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportPrepaidAllocation(styleWidthRow, months);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderPrepaidAllocation(Map<String, Object> styleWidthRow, Set<String> months) {
+    /**
+     * Danh sách phân bổ
+     */
+    public ResponseEntity<?> exportDataPrepaidAllocation(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        GLReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        List<PrePayment> listEntities = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlPrePaymentIds())
+                .orElse(Collections.emptyList());
+
+        if (ObjectUtils.isEmpty(listEntities)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        // Lay du lieu Lich su thanh toan Map theo ID
+        Map<Long, List<PrePaymentHis>> prePaymentHisByMap = getPrePaymentHisByMap(cid, reportRequest.getGlPrePaymentIds());
+
+        // Lay du lieu So ke toan Map theo ID
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        AtomicReference<Double> lengthPrepaymentSum = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthAllocationAmt = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthAllocationRemain = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> excelRows = listEntities
+                .stream()
+                .map(item -> {
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new CurrencyDTO());
+
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("statusName", ExcelUtils.getStatusName(item.getAllowStatus()));
+                    rowData.put("prepaymentCode", item.getPrepaymentCode());
+                    rowData.put("prepaymentName", item.getPrepaymentName());
+                    rowData.put("numPeriodAllo", item.getNumPeriodAllo());
+                    rowData.put("startDate", ExcelUtils.getDateString(item.getStartDate()));
+                    rowData.put("endDate", ExcelUtils.getDateString(item.getEndDate()));
+                    rowData.put("currencyCode", currencyDTO.getCurrencyCode());
+
+                    BigDecimal prepaymentSum = item.getPrepaymentSum().abs();
+                    String xPrepaymentSum = CommonUtils.formatAmount(prepaymentSum);
+                    rowData.put("prepaymentSum", xPrepaymentSum);
+
+                    // So tien da phan bo
+                    List<PrePaymentHis> prePaymentHis = prePaymentHisByMap.getOrDefault(item.getId(), new ArrayList<>());
+
+                    BigDecimal allocationAmt = BigDecimal.ZERO;
+                    allocationAmt = prePaymentHis.stream().map(PrePaymentHis::getAllowcationAmt).reduce(allocationAmt, BigDecimal::add);
+                    String xAllocationAmt = CommonUtils.formatAmount(allocationAmt.abs());
+                    rowData.put("allocationAmt", xAllocationAmt);
+
+                    // So tien con lai
+                    BigDecimal allocationRemain = prepaymentSum.subtract(allocationAmt);
+                    String xAllocationRemain = CommonUtils.formatAmount(allocationRemain.abs());
+
+                    lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
+                    lengthAllocationAmt.updateAndGet(v -> Math.max(v, xAllocationAmt.length()));
+                    lengthAllocationRemain.updateAndGet(v -> Math.max(v, xAllocationRemain.length()));
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setData(rowData);
+
+                    return excelRow;
+                })
+                .collect(Collectors.toList());
+
+        // Style Width Header
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("prepaymentName", 30D);
+        styleWidthRow.put("prepaymentSum", lengthPrepaymentSum.get());
+        styleWidthRow.put("allocationAmt", lengthAllocationAmt.get());
+        styleWidthRow.put("allocationRemain", lengthAllocationRemain.get());
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderPrepaidAllocation(styleWidthRow);
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
+    private List<ExcelHeader> renderExcelHeaderReportPrepaidAllocation(Map<String, Object> styleWidthRow, Set<String> months) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -164,6 +261,38 @@ public class GLPrePaymentService {
 
         renderHeaderExcel.put("totalValueMonths", new ExcelHeaderDTO("Tổng giá trị đã phân bổ cuối kỳ", styleWidthAlignRight));
         renderHeaderExcel.put("residualValue", new ExcelHeaderDTO("Giá trị còn lại", styleWidthAlignRight));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderPrepaidAllocation(Map<String, Object> styleWidthRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        // Custom style align phai
+        Map<String, Object> styleWidthAlignLeft = new HashMap<>();
+        styleWidthAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignLeft.put("widthRow", styleWidthRow);
+
+        // Custom style align phai
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
+        renderHeaderExcel.put("statusName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
+        renderHeaderExcel.put("prepaymentCode", new ExcelHeaderDTO("Mã CTPB", styleAlignLeft));
+        renderHeaderExcel.put("prepaymentName", new ExcelHeaderDTO("Tên công thức phân bổ", styleWidthAlignLeft));
+        renderHeaderExcel.put("numPeriodAllo", new ExcelHeaderDTO("Số kỳ phân bổ", styleAlignLeft));
+        renderHeaderExcel.put("startDate", new ExcelHeaderDTO("Ngày bắt đầu", styleAlignLeft));
+        renderHeaderExcel.put("endDate", new ExcelHeaderDTO("Ngày kết thúc", styleAlignLeft));
+        renderHeaderExcel.put("currencyCode", new ExcelHeaderDTO("Loại tiền", styleAlignLeft));
+        renderHeaderExcel.put("prepaymentSum", new ExcelHeaderDTO("Tổng giá trị phân bổ", styleWidthAlignRight));
+        renderHeaderExcel.put("allocationAmt", new ExcelHeaderDTO("Giá trị đã phân bổ", styleWidthAlignRight));
+        renderHeaderExcel.put("allocationRemain", new ExcelHeaderDTO("Giá trị còn lại", styleWidthAlignRight));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
@@ -220,8 +349,23 @@ public class GLPrePaymentService {
         }
     }
 
-    private PrepaidExpenseAllocationReportRequest convertJsonToDTO(String jsonData) {
+    private Map<Long, List<PrePaymentHis>> getPrePaymentHisByMap(Long cid, Set<Long> ids) {
+        List<PrePaymentHis> listPrePaymentHis = prePaymentHisRepo.findByCompanyIdAndIds(cid, ids).orElse(Collections.emptyList());
+        return CommonUtils.groupingBy(listPrePaymentHis, PrePaymentHis::getPrepaymentId);
+    }
+
+    private PrepaidExpenseAllocationReportRequest convertJsonToRequest(String jsonData) {
         PrepaidExpenseAllocationReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, PrepaidExpenseAllocationReportRequest.class);
+
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException("common.export.not_found.file");
+        }
+
+        return reportRequest;
+    }
+
+    private GLReportRequest convertJsonToDTO(String jsonData) {
+        GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
         if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
             throw new BusinessException("common.export.not_found.file");

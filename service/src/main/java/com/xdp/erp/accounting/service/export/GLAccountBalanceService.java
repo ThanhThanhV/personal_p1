@@ -44,7 +44,7 @@ public class GLAccountBalanceService {
     /**
      * Báo cáo số dư tài khoản
      */
-    public ResponseEntity<?> exportDataAccountBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataReportAccountBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
@@ -80,8 +80,6 @@ public class GLAccountBalanceService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
@@ -151,6 +149,7 @@ public class GLAccountBalanceService {
                             break;
                     }
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
 
@@ -167,14 +166,14 @@ public class GLAccountBalanceService {
         styleWidthRow.put("closingBalanceDebit", lengthClosingBalanceDebit.get());
         styleWidthRow.put("closingBalanceCredit", lengthClosingBalanceCredit.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderAccountBalance(styleWidthRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportAccountBalance(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderAccountBalance(Map<String, Object> styleWidthRow) {
+    private List<ExcelHeader> renderExcelHeaderReportAccountBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai

@@ -72,4 +72,6 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             @Param("cid") Long cid,
             @Param("ids") List<Long> ids);
 
+    Optional<List<PrePayment>> findAllByCompanyIdAndIdIn(Long cid, Set<Long> ids);
+
 }

@@ -6,9 +6,7 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.ExRateEvaluateRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
-import com.xdp.erp.accounting.service.ErpMdModuleService;
-import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.PeriodDTO;
@@ -27,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,7 +35,6 @@ import java.util.stream.Collectors;
 public class GLExRateEvaluateService {
 
     ExRateEvaluateRepo repo;
-    ErpMdModuleService erpMdModuleService;
 
     /**
      * Đánh giá tỷ giá cuối kỳ ---> Danh sách đánh giá tỷ giá
@@ -50,25 +46,25 @@ public class GLExRateEvaluateService {
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
 
-        List<ExRateEvaluate> listData = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlExRateEvaluateIds())
+        List<ExRateEvaluate> listEntities = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlExRateEvaluateIds())
                 .orElse(Collections.emptyList());
 
-        if (ObjectUtils.isEmpty(listData)) {
+        if (ObjectUtils.isEmpty(listEntities)) {
             throw new BusinessException("common.export.not_found.data");
         }
 
         // Lay du lieu So ke toan Map theo ID
-        Map<Long, SetOfBookDTO> setOfBookDTOByMap = getSetOfBookDTOByMap(cid, uid);
+        Map<Long, SetOfBookDTO> setOfBookDTOByMap = CommonDataUtils.getSetOfBookDTOByMap(cid, uid);
 
         // Lay du lieu Ky hach toan Map theo ID
-        Map<Long, PeriodDTO> periodDTOByMap = getPeriodDTOByMap(cid, uid);
+        Map<Long, PeriodDTO> periodDTOByMap = CommonDataUtils.getPeriodDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
-        List<ExcelRow> excelRows = listData
+        List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
                     SetOfBookDTO setOfBookDTO = setOfBookDTOByMap
@@ -77,20 +73,20 @@ public class GLExRateEvaluateService {
                     PeriodDTO periodDTO = periodDTOByMap
                             .getOrDefault(item.getPeriodId(), new PeriodDTO());
 
-                    ExcelRow excelRow = new ExcelRow();
-
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
-                    rowData.put("exRateEvaluateStage", getExRateEvaluateStage(item.getExRateEvaluateStage()));
+                    rowData.put("exRateEvaluateStage", ExcelUtils.getStateName(item.getExRateEvaluateStage()));
                     rowData.put("exRateEvaluateNumber", item.getExRateEvaluateNumber());
                     rowData.put("description", item.getDescription());
                     rowData.put("periodName", periodDTO.getPeriodName());
                     rowData.put("setOfBook", setOfBookDTO.getSobCode() + " - " + setOfBookDTO.getSobName());
-                    rowData.put("postingDate", getDateString(item.getPostingDate()));
-                    rowData.put("docDate", getDateString(item.getDocDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
+                    rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());
@@ -139,56 +135,6 @@ public class GLExRateEvaluateService {
         }
 
         return reportRequest;
-    }
-
-    private Map<Long, SetOfBookDTO> getSetOfBookDTOByMap(Long cid, String uid) {
-        List<SetOfBookDTO> setOfBookDTOs = erpMdModuleService.getSetOfBookDTOs(cid, uid);
-        return CommonUtils.collectToMap(
-                setOfBookDTOs,
-                SetOfBookDTO::getId,
-                Function.identity(),
-                Comparator.comparing(SetOfBookDTO::getCreateDate).reversed()
-        );
-    }
-
-    private Map<Long, PeriodDTO> getPeriodDTOByMap(Long cid, String uid) {
-        List<PeriodDTO> periodDTOs = erpMdModuleService.getAllPeriodDTO(cid, uid);
-        return CommonUtils.collectToMap(
-                periodDTOs,
-                PeriodDTO::getId,
-                Function.identity(),
-                Comparator.comparing(PeriodDTO::getCreateDate).reversed()
-        );
-    }
-
-    private String getExRateEvaluateStage(Integer value) {
-        String name = StringUtils.EMPTY;
-        if (ObjectUtils.isEmpty(value)) {
-            return name;
-        }
-        switch (value) {
-            case 1:
-                name = "Nháp";
-                break;
-            case 2:
-                name = "Chờ phê duyệt";
-                break;
-            case 3:
-                name = "Duyệt";
-                break;
-            case 4:
-                name = "Từ chối";
-                break;
-            default:
-                break;
-        }
-        return name;
-    }
-
-    private String getDateString(Date date) {
-        return ObjectUtils.isNotEmpty(date)
-                ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
-                : null;
     }
 
 }

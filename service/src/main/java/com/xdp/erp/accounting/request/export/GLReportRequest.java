@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.request.export;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.HashSet;
 import java.util.Set;
 
 @Setter
@@ -50,5 +51,11 @@ public class GLReportRequest extends ReportRequest {
 
     // ID but toan
     Set<Long> glAccountingDeclarationIds;
+
+    // ID giao dich ket chuyen
+    Set<Long> glCarryForwardIds;
+
+    // ID phan bo
+    Set<Long> glPrePaymentIds;
 
 }

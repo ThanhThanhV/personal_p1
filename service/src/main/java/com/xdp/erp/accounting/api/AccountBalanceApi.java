@@ -87,13 +87,13 @@ public class AccountBalanceApi {
             name = "key",
             schema = @Schema(implementation = String.class)
     )
-    ResponseEntity<?> exportDataAccountBalance(
+    ResponseEntity<?> exportDataReportAccountBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glService.exportDataAccountBalance(cid, uid, file, jsonData);
+            return glService.exportDataReportAccountBalance(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

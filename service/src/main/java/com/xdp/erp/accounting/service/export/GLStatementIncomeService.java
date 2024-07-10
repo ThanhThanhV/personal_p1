@@ -39,7 +39,7 @@ public class GLStatementIncomeService {
     /**
      * Báo cáo kết quả hoạt động kinh doanh
      */
-    public ResponseEntity<?> exportDataStatementIncome(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataReportStatementIncome(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
@@ -76,8 +76,6 @@ public class GLStatementIncomeService {
         List<ExcelRow> excelRows = newReportDTOs
                 .stream()
                 .map(dto -> {
-                    ExcelRow excelRow = new ExcelRow();
-
                     BigDecimal totalThisYear = dto.getTotalThisYear();
                     String valueTotalThisYear = StringUtils.EMPTY;
 
@@ -114,8 +112,10 @@ public class GLStatementIncomeService {
                     String finalValueTotalPreviousYear = valueTotalPreviousYear;
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, finalValueTotalPreviousYear.length()));
 
+                    ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());
@@ -126,14 +126,14 @@ public class GLStatementIncomeService {
         styleWidthRow.put("totalThisYear", lengthTotalThisYear.get());
         styleWidthRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
 
-        List<ExcelHeader> excelHeaders = renderExcelHeaderStatementIncome(styleWidthRow);
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportStatementIncome(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
-    private List<ExcelHeader> renderExcelHeaderStatementIncome(Map<String, Object> styleWidthRow) {
+    private List<ExcelHeader> renderExcelHeaderReportStatementIncome(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
