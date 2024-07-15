@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @Service
@@ -73,6 +74,13 @@ public class GLTrialBalanceService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
+        AtomicReference<Double> lengthTotalDebitAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalCreditAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalPtdDebitAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalPtdCreditAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalEndDebitAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalEndCreditAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
         BigDecimal totalDebitAmount = trialBalanceDTO.getTotalDebitAmount();
         BigDecimal totalCreditAmount = trialBalanceDTO.getTotalCreditAmount();
         BigDecimal totalPtdDebitAmount = trialBalanceDTO.getTotalPtdDebitAmount();
@@ -110,6 +118,13 @@ public class GLTrialBalanceService {
         String valueTotalEndDebitAmount = CommonUtils.formatAmount(totalEndDebitAmount.abs());
         String valueTotalEndCreditAmount = CommonUtils.formatAmount(totalEndCreditAmount.abs());
 
+        lengthTotalDebitAmount.updateAndGet(v -> Math.max(v, valueTotalDebitAmount.length()));
+        lengthTotalCreditAmount.updateAndGet(v -> Math.max(v, valueTotalCreditAmount.length()));
+        lengthTotalPtdDebitAmount.updateAndGet(v -> Math.max(v, valueTotalPtdDebitAmount.length()));
+        lengthTotalPtdCreditAmount.updateAndGet(v -> Math.max(v, valueTotalPtdCreditAmount.length()));
+        lengthTotalEndDebitAmount.updateAndGet(v -> Math.max(v, valueTotalEndDebitAmount.length()));
+        lengthTotalEndCreditAmount.updateAndGet(v -> Math.max(v, valueTotalEndCreditAmount.length()));
+
         ExcelRow excelRow = new ExcelRow();
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("accountCode", "Tổng cộng");
@@ -124,7 +139,7 @@ public class GLTrialBalanceService {
         Map<String, Object> style = Map.of(
                 "mergeColumn", 2,
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
-                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
+                Constants.FONT_STYLE_KEY, List.of("") // B, U, I
         );
 
         excelRow.setStyle(Map.of("accountCode", style));
@@ -133,12 +148,12 @@ public class GLTrialBalanceService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("debitAmount", (double) valueTotalDebitAmount.length());
-        styleWidthRow.put("creditAmount", (double) valueTotalCreditAmount.length());
-        styleWidthRow.put("ptdDebitAmount", (double) valueTotalPtdDebitAmount.length());
-        styleWidthRow.put("ptdCreditAmount", (double) valueTotalPtdCreditAmount.length());
-        styleWidthRow.put("endDebitAmount", (double) valueTotalEndDebitAmount.length());
-        styleWidthRow.put("endCreditAmount", (double) valueTotalEndCreditAmount.length());
+        styleWidthRow.put("debitAmount", lengthTotalDebitAmount.get());
+        styleWidthRow.put("creditAmount", lengthTotalCreditAmount.get());
+        styleWidthRow.put("ptdDebitAmount", lengthTotalPtdDebitAmount.get());
+        styleWidthRow.put("ptdCreditAmount", lengthTotalPtdCreditAmount.get());
+        styleWidthRow.put("endDebitAmount", lengthTotalEndDebitAmount.get());
+        styleWidthRow.put("endCreditAmount", lengthTotalEndCreditAmount.get());
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportTrialBalance(styleWidthRow);
 
