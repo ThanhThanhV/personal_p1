@@ -138,22 +138,22 @@ public class GLTransHeaderService {
                 .stream()
                 .map(item -> {
                     Long transactionTypeId = MapUtils.getLong(item, "transactionTypeId", 0L);
-                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap
-                            .getOrDefault(transactionTypeId, new TransactionTypeDTO());
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(transactionTypeId, null);
 
                     Long currencyId = MapUtils.getLong(item, "currencyId", 0L);
-                    CurrencyDTO currencyDTO = currencyDTOByMap
-                            .getOrDefault(currencyId, new CurrencyDTO());
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
                     rowData.put("transactionStageName", ExcelUtils.getStateName(MapUtils.getInteger(rowData, "transactionStage", null)));
                     rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(MapUtils.getInteger(rowData, "cancelStatus", null)));
-                    rowData.put("transactionType",
-                            transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
-                    );
-                    rowData.put("currencyCode", currencyDTO.getCurrencyCode());
+                    rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)
+                            ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
+                            : StringUtils.EMPTY);
+                    rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
 
                     String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount");
                     rowData.put("totalLocalAmount", valueTotalLocalAmount);

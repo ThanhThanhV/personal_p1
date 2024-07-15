@@ -78,21 +78,27 @@ public class ARClearingHeaderService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(item -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), new AccountDTO());
-                    CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), new CurrencyDTO());
+                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
+                    CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), null);
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("clearingStatus", ExcelUtils.getClearingStatusName(item.getClearingStatus()));
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("recordType", ExcelUtils.getRecordTypeName(item.getRecordType()));
-                    rowData.put("accountCode", accountDTO.getAccountCode());
+                    rowData.put("accountCode", ObjectUtils.isNotEmpty(accountDTO)
+                            ? accountDTO.getAccountCode()
+                            : StringUtils.EMPTY);
                     rowData.put("documentNumberHeader", item.getDocumentNumberHeader());
-                    rowData.put("customer", customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName());
+                    rowData.put("customer", ObjectUtils.isNotEmpty(customerDTO)
+                            ? (customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName())
+                            : StringUtils.EMPTY);
                     rowData.put("dueDate", ExcelUtils.getDateString(item.getDueDate()));
                     rowData.put("description", item.getDescription());
-                    rowData.put("currency", currencyDTO.getCurrencyCode());
+                    rowData.put("currency", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
                     rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : ExcelUtils.getDebitStatusName(item.getDebitStatus()));
 
                     BigDecimal baseAmount = item.getBaseAmount();

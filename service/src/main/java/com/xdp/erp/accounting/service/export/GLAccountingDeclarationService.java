@@ -75,23 +75,32 @@ public class GLAccountingDeclarationService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    AccountDTO postingAccountDTO = accountDTOByMap.getOrDefault(item.getPostingAccountId(), new AccountDTO());
-                    AccountDTO reEvaluateAccountDTO = accountDTOByMap.getOrDefault(item.getReEvaluateAccountId(), new AccountDTO());
+                    AccountDTO postingAccountDTO = accountDTOByMap.getOrDefault(item.getPostingAccountId(), null);
+                    AccountDTO reEvaluateAccountDTO = accountDTOByMap.getOrDefault(item.getReEvaluateAccountId(), null);
 
-                    EREAccount ereAccount = ereAccountByMap.getOrDefault(item.getId(), new EREAccount());
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(ereAccount.getAccountId(), new AccountDTO());
+                    EREAccount ereAccount = ereAccountByMap.getOrDefault(item.getId(), null);
+                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(ereAccount.getAccountId(), null);
 
-                    AccountChartDTO accountChartDTO = accountChartDTOMap.getOrDefault(item.getCoaId(), new AccountChartDTO());
+                    AccountChartDTO accountChartDTO = accountChartDTOMap.getOrDefault(item.getCoaId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accDeclarationCode", item.getAccDeclarationCode());
                     rowData.put("accDeclarationName", item.getAccDeclarationName());
-                    rowData.put("accountChart", accountChartDTO.getCoaCode() + " - " + accountChartDTO.getCoaName());
-                    rowData.put("accountCode", accountDTO.getAccountCode());
-                    rowData.put("postingAccountCode", postingAccountDTO.getAccountCode());
-                    rowData.put("reEvaluateAccountCode", reEvaluateAccountDTO.getAccountCode());
-                    rowData.put("exchangeRateTypeName", ExcelUtils.getExchangeRateTypeName(item.getExchangeRateTypeId().intValue()));
+                    rowData.put("accountChart", ObjectUtils.isNotEmpty(accountChartDTO)
+                            ? (accountChartDTO.getCoaCode() + " - " + accountChartDTO.getCoaName())
+                            : StringUtils.EMPTY);
+                    rowData.put("accountCode", ObjectUtils.isNotEmpty(accountDTO)
+                            ? accountDTO.getAccountCode()
+                            : StringUtils.EMPTY);
+                    rowData.put("postingAccountCode", ObjectUtils.isNotEmpty(postingAccountDTO)
+                            ? postingAccountDTO.getAccountCode()
+                            : StringUtils.EMPTY);
+                    rowData.put("reEvaluateAccountCode", ObjectUtils.isNotEmpty(reEvaluateAccountDTO)
+                            ? reEvaluateAccountDTO.getAccountCode()
+                            : StringUtils.EMPTY);
+                    rowData.put("exchangeRateTypeName",
+                            ExcelUtils.getExchangeRateTypeName(item.getExchangeRateTypeId().intValue()));
                     rowData.put("description", item.getDescription());
                     rowData.put("statusName", ExcelUtils.getStatusName(item.getStatus()));
 

@@ -181,7 +181,7 @@ public class GLPrePaymentService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new CurrencyDTO());
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -191,7 +191,9 @@ public class GLPrePaymentService {
                     rowData.put("numPeriodAllo", item.getNumPeriodAllo());
                     rowData.put("startDate", ExcelUtils.getDateString(item.getStartDate()));
                     rowData.put("endDate", ExcelUtils.getDateString(item.getEndDate()));
-                    rowData.put("currencyCode", currencyDTO.getCurrencyCode());
+                    rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
 
                     BigDecimal prepaymentSum = item.getPrepaymentSum().abs();
                     String xPrepaymentSum = CommonUtils.formatAmount(prepaymentSum);
