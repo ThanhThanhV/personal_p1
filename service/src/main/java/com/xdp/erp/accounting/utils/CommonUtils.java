@@ -32,6 +32,9 @@ public class CommonUtils {
     }
 
     public static boolean isNumeric(String str) {
+        if (str == null || str.isEmpty()) {
+            return false;
+        }
         return str.chars().allMatch(Character::isDigit);
     }
 
@@ -224,6 +227,27 @@ public class CommonUtils {
                 .filter(Objects::nonNull)
                 .map(Object::toString)
                 .collect(Collectors.joining(delimiter));
+    }
+
+    public static <T> void sortListByField(List<T> reportDTOs,
+                                           Function<T, String> keyExtractor,
+                                           boolean ascending) {
+        reportDTOs.sort(Comparator.comparing(keyExtractor, (s1, s2) -> {
+            boolean isS1Numeric = isNumeric(s1);
+            boolean isS2Numeric = isNumeric(s2);
+
+            if (ascending) {
+                if (isS1Numeric && isS2Numeric) {
+                    return Long.compare(Long.parseLong(s1), Long.parseLong(s2));
+                }
+                return isS1Numeric ? -1 : (isS2Numeric ? 1 : s1.compareTo(s2));
+            } else {
+                if (isS1Numeric && isS2Numeric) {
+                    return Long.compare(Long.parseLong(s2), Long.parseLong(s1));
+                }
+                return isS1Numeric ? -1 : (isS2Numeric ? 1 : s2.compareTo(s1));
+            }
+        }));
     }
 
 }
