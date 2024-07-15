@@ -13,12 +13,12 @@ import java.util.Date;
 @NoArgsConstructor
 public class GLGeneralLedgerReq {
 
-    private String fromDate;
-    private String toDate;
+    private Date fromDate;
+    private Date toDate;
     private Long sobId;
     private Long companyId;
     private Date reportDate;
-    private Long fiscalYear;
+    private Long fiscalYearId;
     private Boolean cancelDoc;
 
     private String exportType; // (pdf || excel)
