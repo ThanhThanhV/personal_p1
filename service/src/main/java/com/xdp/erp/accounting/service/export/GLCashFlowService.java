@@ -63,22 +63,13 @@ public class GLCashFlowService {
             throw new BusinessException("common.export.not_found.data");
         }
 
-
         List<ReportCashFlowDTO> newReportDTOs = new ArrayList<>();
         for (ReportCashFlowDTO dto : reportDTOs) {
             flatDataReportCashFlowDTO(dto, newReportDTOs);
         }
 
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang tang dan
-        newReportDTOs.sort(Comparator.comparing(ReportCashFlowDTO::getCriteriaCode, (s1, s2) -> {
-            boolean isS1Numeric = CommonUtils.isNumeric(s1);
-            boolean isS2Numeric = CommonUtils.isNumeric(s2);
-
-            if (isS1Numeric && isS2Numeric) {
-                return Integer.compare(Integer.parseInt(s1), Integer.parseInt(s2));
-            }
-            return isS1Numeric ? -1 : (isS2Numeric ? 1 : s1.compareTo(s2));
-        }));
+        CommonUtils.sortListByField(newReportDTOs, ReportCashFlowDTO::getCriteriaCode, true);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();

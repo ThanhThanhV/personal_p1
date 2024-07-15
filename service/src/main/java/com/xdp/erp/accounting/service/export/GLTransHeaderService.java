@@ -118,6 +118,9 @@ public class GLTransHeaderService {
             throw new BusinessException("common.export.not_found.data");
         }
 
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
+        CommonUtils.sortListByField(reportDTOs, item -> MapUtils.getString(item, "documentNumber", StringUtils.EMPTY), false);
+
         // Lay du lieu Loai giao dich Map theo ID
         Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
