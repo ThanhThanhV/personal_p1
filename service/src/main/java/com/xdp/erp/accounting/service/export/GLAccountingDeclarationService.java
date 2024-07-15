@@ -44,7 +44,7 @@ public class GLAccountingDeclarationService {
     /**
      * Đánh giá tỷ giá cuối kỳ ---> Khai báo bút toán
      */
-    public ResponseEntity<?> exportDataReportAccountingDeclaration(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+    public ResponseEntity<?> exportDataAccountingDeclaration(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
