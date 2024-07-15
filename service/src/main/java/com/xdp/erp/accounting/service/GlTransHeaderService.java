@@ -1715,10 +1715,12 @@ public class GlTransHeaderService {
         if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
         if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
         if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
-        Date fromDate = DateTimeUtils.convertStringToDate(req.getFromDate(), "yyyy/MM/dd");
-        fromDate = DateTimeUtils.truncMonth(fromDate);
-        Date toDate = DateTimeUtils.convertStringToDate(req.getToDate(), "yyyy/MM/dd");
-        toDate = DateTimeUtils.getLastDayOfMonth(toDate);
+
+        // Date fromDate = DateTimeUtils.convertStringToDate(req.getFromDate(), "yyyy/MM/dd");
+        Date fromDate = DateTimeUtils.truncMonth(req.getFromDate());
+        // Date toDate = DateTimeUtils.convertStringToDate(req.getToDate(), "yyyy/MM/dd");
+        Date toDate = DateTimeUtils.getLastDayOfMonth(req.getToDate());
+
         List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
         List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL));
