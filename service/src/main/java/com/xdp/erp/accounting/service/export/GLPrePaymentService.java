@@ -163,6 +163,9 @@ public class GLPrePaymentService {
             throw new BusinessException("common.export.not_found.data");
         }
 
+        // Sap xep du lieu tang dan theo ma Code
+        listEntities.sort(Comparator.comparing(PrePayment::getPrepaymentCode, Comparator.nullsLast(String::compareTo)));
+
         // Lay du lieu Lich su thanh toan Map theo ID
         Map<Long, List<PrePaymentHis>> prePaymentHisByMap = getPrePaymentHisByMap(cid, reportRequest.getGlPrePaymentIds());
 

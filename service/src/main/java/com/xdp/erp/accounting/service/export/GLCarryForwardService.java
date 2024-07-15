@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.CarryForwardRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.SetOfBookDTO;
@@ -51,6 +52,9 @@ public class GLCarryForwardService {
         if (ObjectUtils.isEmpty(listEntities)) {
             throw new BusinessException("common.export.not_found.data");
         }
+
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
+        CommonUtils.sortListByField(listEntities, CarryForward::getCarryForwardNumber, false);
 
         // Lay du lieu So ke toan Map theo ID
         Map<Long, SetOfBookDTO> setOfBookDTOByMap = CommonDataUtils.getSetOfBookDTOByMap(cid, uid);

@@ -180,6 +180,9 @@ public class GLTransHeaderService {
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
+    /**
+     * Quản lý giao dịch kế toán tổng hợp ---> Tách đối ứng
+     */
     public ResponseEntity<?> exportDataDocumentOffsetting(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
