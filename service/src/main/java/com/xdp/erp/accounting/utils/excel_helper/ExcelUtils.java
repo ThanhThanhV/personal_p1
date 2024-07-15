@@ -324,7 +324,7 @@ public class ExcelUtils {
     public static String getStatusCancel(Integer value) {
         String name = StringUtils.EMPTY;
         if (ObjectUtils.isEmpty(value)) {
-            return name;
+            return "Chứng từ bình thường";
         }
         switch (value) {
             case 0:
