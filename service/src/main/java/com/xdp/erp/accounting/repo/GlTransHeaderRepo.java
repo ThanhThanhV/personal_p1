@@ -407,7 +407,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "   FROM GlTransHeader th " +
             "   WHERE th.companyId = :cid " +
             "       AND th.status = 1 " +
-            "       AND th.id IN (:ids) ")
+            "       AND th.id IN (:ids) " +
+            "   ORDER BY th.documentNumber DESC ")
     Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
 }
