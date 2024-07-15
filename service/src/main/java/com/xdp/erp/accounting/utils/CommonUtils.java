@@ -31,6 +31,10 @@ public class CommonUtils {
         return decimalFormat.format(amount);
     }
 
+    public static boolean isNumeric(String str) {
+        return str.chars().allMatch(Character::isDigit);
+    }
+
     public static double round(double number, int decimals) {
         double multiplier = Math.pow(10, decimals);
         return Math.round(number * multiplier) / multiplier;
