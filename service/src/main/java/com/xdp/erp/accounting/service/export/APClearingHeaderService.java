@@ -78,21 +78,27 @@ public class APClearingHeaderService {
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(item -> {
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), new AccountDTO());
-                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), new VendorDTO());
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), new CurrencyDTO());
+                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
+                    VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), null);
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("clearingStatus", ExcelUtils.getClearingStatusName(item.getClearingStatus()));
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("recordType", ExcelUtils.getRecordTypeName(item.getRecordType()));
-                    rowData.put("accountCode", accountDTO.getAccountCode());
+                    rowData.put("accountCode", ObjectUtils.isNotEmpty(accountDTO)
+                            ? accountDTO.getAccountCode()
+                            : StringUtils.EMPTY);
                     rowData.put("documentNumberHeader", item.getDocumentNumberHeader());
-                    rowData.put("vendor", vendorDTO.getVendorCode() + " - " + vendorDTO.getVendorName());
+                    rowData.put("vendor", ObjectUtils.isNotEmpty(vendorDTO)
+                            ? (vendorDTO.getVendorCode() + " - " + vendorDTO.getVendorName())
+                            : StringUtils.EMPTY);
                     rowData.put("dueDate", ExcelUtils.getDateString(item.getDueDate()));
                     rowData.put("description", item.getDescription());
-                    rowData.put("currency", currencyDTO.getCurrencyCode());
+                    rowData.put("currency", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
                     rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : ExcelUtils.getDebitStatusName(item.getDebitStatus()));
 
                     BigDecimal baseAmount = item.getBaseAmount();

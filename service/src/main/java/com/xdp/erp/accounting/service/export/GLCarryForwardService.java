@@ -63,14 +63,16 @@ public class GLCarryForwardService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    SetOfBookDTO setOfBookDTO = setOfBookDTOByMap.getOrDefault(item.getSobId(), new SetOfBookDTO());
+                    SetOfBookDTO setOfBookDTO = setOfBookDTOByMap.getOrDefault(item.getSobId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("carryForwardStageName", ExcelUtils.getStateName(item.getCarryForwardStage()));
                     rowData.put("carryForwardNumber", item.getCarryForwardNumber());
                     rowData.put("description", item.getDescription());
-                    rowData.put("setOfBook", setOfBookDTO.getSobCode() + " - " + setOfBookDTO.getSobName());
+                    rowData.put("setOfBook", ObjectUtils.isNotEmpty(setOfBookDTO)
+                            ? (setOfBookDTO.getSobCode() + " - " + setOfBookDTO.getSobName())
+                            : StringUtils.EMPTY);
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
 

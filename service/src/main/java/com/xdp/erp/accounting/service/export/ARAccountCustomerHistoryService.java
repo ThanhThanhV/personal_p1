@@ -104,12 +104,15 @@ public class ARAccountCustomerHistoryService {
         for (Map.Entry<Long, List<ARTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
             AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            String accountName = ObjectUtils.isNotEmpty(accountDTO)
+                    ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
+                    : StringUtils.EMPTY;
 
             List<ARTrialBalanceReportDTO> DTOs = entry.getValue();
 
             // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
-            accountRow.put("stt", "Tài khoản: " + accountDTO.getAccountCode() + " - " + accountDTO.getAccountName());
+            accountRow.put("stt", "Tài khoản: " + accountName);
 
             // Style Column Row Sum
             Map<String, Object> style = Map.of(
@@ -125,14 +128,18 @@ public class ARAccountCustomerHistoryService {
 
             int rowIndex = 1;
             for (ARTrialBalanceReportDTO dto : DTOs) {
-                CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
+                CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), null);
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("level", dto.getLevel());
                 rowData.put("customerId", dto.getCustomerId());
-                rowData.put("customerCode", customerDTO.getCustomerCode());
-                rowData.put("customerName", customerDTO.getCustomerName());
+                rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
+                        ? customerDTO.getCustomerCode()
+                        : StringUtils.EMPTY);
+                rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
+                        ? customerDTO.getCustomerName()
+                        : StringUtils.EMPTY);
                 rowData.put("openCreditAmount", dto.getOpenCreditAmount());
                 rowData.put("debitAmount", dto.getDebitAmount());
                 rowData.put("creditAmount", dto.getCreditAmount());
