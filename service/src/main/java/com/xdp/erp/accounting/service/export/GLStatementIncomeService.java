@@ -122,7 +122,7 @@ public class GLStatementIncomeService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("criteriaName", 45D);
+        styleWidthRow.put("criteriaName", 40D);
         styleWidthRow.put("totalThisYear", lengthTotalThisYear.get());
         styleWidthRow.put("totalPreviousYear", lengthTotalPreviousYear.get());
 

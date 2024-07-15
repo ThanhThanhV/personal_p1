@@ -94,7 +94,7 @@ public class GLExRateEvaluateService {
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
         styleWidthRow.put("setOfBook", 25D);
-        styleWidthRow.put("description", 45D);
+        styleWidthRow.put("description", 40D);
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderExchangeRateEvaluate(styleWidthRow);
 

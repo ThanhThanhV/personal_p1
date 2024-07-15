@@ -131,7 +131,7 @@ public class GLPrePaymentService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("generalDescription", 45D);
+        styleWidthRow.put("generalDescription", 40D);
         styleWidthRow.put("prepaymentSum", lengthPrepaymentSum.get());
         styleWidthRow.put("preValue", lengthPreValue.get());
         styleWidthRow.put("valueEachMonth", lengthValueEachMonth.get());

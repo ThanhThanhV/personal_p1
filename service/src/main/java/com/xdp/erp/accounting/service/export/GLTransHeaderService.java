@@ -91,7 +91,7 @@ public class GLTransHeaderService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("generalDescription", 45D);
+        styleWidthRow.put("generalDescription", 40D);
         styleWidthRow.put("amountOwed", lengthAmountOwed.get());
         styleWidthRow.put("amountOwned", lengthAmountOwned.get());
 
@@ -167,7 +167,7 @@ public class GLTransHeaderService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("description", 45D);
+        styleWidthRow.put("description", 40D);
         styleWidthRow.put("totalLocalAmount", lengthTotalLocalAmount.get());
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderTransactionHeader(styleWidthRow);
