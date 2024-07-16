@@ -1,0 +1,202 @@
+package com.xdp.erp.accounting.api;
+
+import com.xdp.erp.accounting.dto.InvoiceDTO;
+import com.xdp.erp.accounting.service.EInvoiceService;
+import com.xdp.erp.accounting.service.InvoiceService;
+import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.InvoiceDataWS;
+import com.xdp.lib.annotation.ActionMapping;
+import com.xdp.lib.utils.ResponseUtils;
+import com.xdp.policy.utils.Permission;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("e-invoice")
+@RequiredArgsConstructor
+@Tag(name = "E Invoice", description = "E Invoice API ")
+public class EInvoiceApi {
+    private final EInvoiceService service;
+
+//    @PutMapping("/{id}")
+//    @ActionMapping(action = Permission.UPDATE)
+//    @Operation(summary = "Update Invoice by Id "
+//            , description = "Update single Invoice, path param is InvoiceId"
+//            , tags = { "Invoice" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity update(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
+//            , @RequestBody InvoiceDTO dto) {
+//        try {
+//            return ResponseUtils.handlerSuccess(service.update(cid, uid, id, dto));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+
+    @PostMapping("create")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity create(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "commandType") int commandType
+            , @RequestBody List<InvoiceDataWS> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createEInvoice(request, commandType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("update")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity update(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "commandType") int commandType
+            , @RequestBody List<InvoiceDataWS> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.updateEInvoice(request, commandType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("sign")
+    @ActionMapping(action = Permission.SIGNATURE)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity sign(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.signEInvoice(request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("cancel")
+    @ActionMapping(action = Permission.SIGNATURE)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity cancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.cancelEInvoice(request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("get-invoice")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getInvoiceWS(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getInvoiceDataWS(payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("get-invoice-by-date-range")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getInvoiceWSByDateRange(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getListInvoiceDataWSByDateRange(payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+//    @DeleteMapping("{id}")
+//    @ActionMapping(action = Permission.DELETE)
+//    @Operation(summary = "Delete Invoice by Id "
+//            , description = "Delete single Invoice, path param is InvoiceId"
+//            , tags = { "Invoice" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity deleteById(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+//        try {
+//            return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+//
+//    @GetMapping("{id}")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "View Invoice Item by Id "
+//            , description = "View single Invoice item, path param is InvoiceItemId"
+//            , tags = { "Invoice" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity getById(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+//        try {
+//            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+}
