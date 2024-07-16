@@ -7,8 +7,10 @@ import com.xdp.erp.accounting.utils.bkav_helper.base.StringEx;
 import com.xdp.erp.accounting.utils.bkav_helper.security.AES;
 import com.xdp.erp.accounting.utils.bkav_helper.security.Zip;
 import com.xdp.erp.accounting.utils.bkav_helper.tempuri.WSPublicEHoaDonSoapProxy;
+import com.xdp.lib.utils.MapperUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 public class RemoteCommand {
 	String partnerGUID, partnerToken;
@@ -17,7 +19,7 @@ public class RemoteCommand {
 		this.partnerToken = partnerToken;
 	}
 
-	public String TransferData(int cmdType, Object data, RefData refResult) {
+	public String TransferData(int cmdType, Object data, RefData refResult, Integer isList) {
 		if (refResult == null)
 			return "RefResult is null";
 		RefData refData = refResult;
@@ -34,8 +36,11 @@ public class RemoteCommand {
 			return ex.toString();
 		} finally {
 		}
+		if(cmdType == CommandTypes.GetInvoiceDataWS || cmdType == CommandTypes.GetInvoiceDataWSByDateRange) {
+			return processResponseData(resData, refResult, new InvoiceDataWS(), isList);
+		}
 
-		return processResponseData(resData, refResult);
+		return processResponseData(resData, refResult, new InvoiceResult(), isList);
 	}
 
 	String prepareData(int cmdType, Object data, RefData refData) {
@@ -69,7 +74,7 @@ public class RemoteCommand {
 		return msg;
 	}
 
-	String processResponseData(String resData, RefData refResult) {
+	String processResponseData(String resData, RefData refResult, Object classType, Integer isList) {
 		if (StringEx.isNullOrWhiteSpace(resData))
 			return "Response data is empty";
 
@@ -84,7 +89,7 @@ public class RemoteCommand {
 
 		String jsonData = new String((byte[]) refData.data, StandardCharsets.UTF_8);
 		Result result = new Result();
-		msg = Convertor.fromJson(jsonData, result, refData);
+		msg = Convertor.fromJson(jsonData, result.getClass(), refData);
 		if (msg != null)
 			return msg;
 		result = (Result) refData.data;
@@ -92,12 +97,38 @@ public class RemoteCommand {
 			return result.Object.toString();
 
 		//List<InvoiceResult> lsInvResult = new ArrayList<InvoiceResult>();
-		InvoiceResult[] lsInvResult = new InvoiceResult[0];
-		msg = Convertor.fromJson(result.Object.toString(), lsInvResult, refData);
-		if (msg != null)
-			return msg;
 
-		refResult.data = refData.data;
+        if (classType.getClass() == InvoiceResult.class) {
+			if(isList == BkavConstant.RESULT_LIST) {
+				InvoiceResult[] lsInvResult = new InvoiceResult[0];
+				msg = Convertor.fromJson(result.Object.toString(), lsInvResult.getClass(), refData);
+				if (msg != null)
+					return msg;
+				refResult.data = refData.data;
+			} else {
+				InvoiceResult invResult = new InvoiceResult();
+				msg = Convertor.fromJson(result.Object.toString(), invResult.getClass(), refData);
+				if (msg != null)
+					return msg;
+				refResult.data = refData.data;
+			}
+        } else if (classType.getClass().equals(InvoiceDataWS.class)) {
+			if(isList == BkavConstant.RESULT_LIST) {
+//				InvoiceDataWS[] lsInvDataWS = new InvoiceDataWS[0];
+//				msg = Convertor.fromJson(result.Object.toString(), lsInvDataWS.getClass(), refData);
+//				if (msg != null)
+//					return msg;
+
+				refResult.data = result.Object;
+			} else {
+				InvoiceDataWS invDataWS = new InvoiceDataWS();
+				msg = Convertor.fromJson(result.Object.toString(), invDataWS.getClass(), refData);
+				if (msg != null)
+					return msg;
+				refResult.data = refData.data;
+			}
+		}
+
 		return msg;
 
 	}

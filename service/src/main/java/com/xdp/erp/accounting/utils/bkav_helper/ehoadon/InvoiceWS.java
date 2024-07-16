@@ -36,7 +36,7 @@ public class InvoiceWS
     public String ReceiverMobile;
     public String ReceiverName;
     public int ReceiveTypeID;
-    public Date SignedDate;
+    public String SignedDate;
     public String UserDefine;
     public String UserDefineDetails;
 

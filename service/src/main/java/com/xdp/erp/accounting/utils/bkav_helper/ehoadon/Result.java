@@ -9,4 +9,7 @@ public class Result {
 	
 	// data
 	public Object Object;
+	public String Code;
+	public Boolean isOk;
+	public Boolean isError;
 }

@@ -29,6 +29,9 @@ public final class CommandTypes
     public static final int CancelInvoiceByInvoiceGUID = 201; // Hủy hóa đơn
     public static final int CancelInvoiceByPartnerInvoiceID = 202; // Hủy hóa đơn
                                                             // 3xx: Xóa
+    public static final int SignInvoiceByHSM = 205; // Ký hóa đơn bằng HSM
+    public static final int SignInvoicesByHSM = 206; // Ký nhiều hóa đơn bằng HSM
+
     public static final int DeleteInvoice = 301; // Xoá hóa đơn chưa phát hành
     public static final int DeleteInvoiceByInvoiceGUID = 303; // Xoá hóa đơn chưa phát hành
 
@@ -38,6 +41,8 @@ public final class CommandTypes
     public static final int ViewInvoiceConversion = 601;//Trả về cho Partner file PDF chuyển đổi
 
     public static final int GetInvoiceDataWS = 800; // Lấy thông tin của tờ Hóa đơn
+    public static final int GetInvoiceDataWSAdvance = 810; // Lấy thông tin của tờ Hóa đơn bằng mẫu số, ký hiệu, số hóa đơn
+    public static final int GetInvoiceDataWSByDateRange = 853; // Lấy thông tin của tờ Hóa đơn theo ngày
     public static final int GetInvoiceStatusID = 801; // Lấy trạng thái của tờ Hóa đơn
     public static final int GetInvoiceHistory = 802; // Lấy lịch sử thay đổi của 1 tờ Hóa đơn
     public static final int GetInvoiceLink = 804;//Lấy link để tải file hóa đơn in chuyển đổi
