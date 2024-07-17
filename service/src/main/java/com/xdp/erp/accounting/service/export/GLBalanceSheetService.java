@@ -6,9 +6,10 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.BalanceSheetReportService;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AccessLevel;
@@ -68,6 +69,9 @@ public class GLBalanceSheetService {
             flatDataBalanceSheetDTO(dto, newReportDTOs);
         }
 
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang tang dan
+        CommonUtils.sortListByField(newReportDTOs, BalanceSheetDTO::getCriteriaCode, true);
+
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
@@ -91,23 +95,28 @@ public class GLBalanceSheetService {
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    switch (dto.getBsType()) {
-                        case 1: // Tai san
-                            valueOpenBalance = ExcelUtils.formatAmountWithParentheses1(openBalance);
-                            rowData.put("openBalance", valueOpenBalance);
+                    if (ObjectUtils.isNotEmpty(dto.getBsType())) {
+                        switch (dto.getBsType()) {
+                            case 1: // Tai san
+                                valueOpenBalance = ExcelUtils.formatAmountWithParentheses1(openBalance);
+                                rowData.put("openBalance", valueOpenBalance);
 
-                            valueEndBalance = ExcelUtils.formatAmountWithParentheses1(endBalance);
-                            rowData.put("endBalance", valueEndBalance);
-                            break;
+                                valueEndBalance = ExcelUtils.formatAmountWithParentheses1(endBalance);
+                                rowData.put("endBalance", valueEndBalance);
+                                break;
 
-                        case 2: // Nguon von
-                            // Neu la loai Nguon von thi so am chuyen thanh duong, so duong chuyen thanh am
-                            valueOpenBalance = ExcelUtils.formatAmountWithParentheses2(openBalance);
-                            rowData.put("openBalance", valueOpenBalance);
+                            case 2: // Nguon von
+                                // Neu la loai Nguon von thi so am chuyen thanh duong, so duong chuyen thanh am
+                                valueOpenBalance = ExcelUtils.formatAmountWithParentheses2(openBalance);
+                                rowData.put("openBalance", valueOpenBalance);
 
-                            valueEndBalance = ExcelUtils.formatAmountWithParentheses2(endBalance);
-                            rowData.put("endBalance", valueEndBalance);
-                            break;
+                                valueEndBalance = ExcelUtils.formatAmountWithParentheses2(endBalance);
+                                rowData.put("endBalance", valueEndBalance);
+                                break;
+                        }
+                    } else {
+                        rowData.put("openBalance", BigDecimal.ZERO);
+                        rowData.put("endBalance", BigDecimal.ZERO);
                     }
 
                     String finalValueOpenBalance = valueOpenBalance;

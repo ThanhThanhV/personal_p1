@@ -83,10 +83,10 @@ public class GLCashFlowService {
                 .stream()
                 .map(dto -> {
                     BigDecimal totalThisYear = dto.getTotalThisYear();
-                    String valueTotalThisYear = CommonUtils.formatAmount(totalThisYear.abs());
+                    String valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
 
                     BigDecimal totalPreviousYear = dto.getTotalPreviousYear();
-                    String valueTotalPreviousYear = CommonUtils.formatAmount(totalPreviousYear.abs());
+                    String valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
