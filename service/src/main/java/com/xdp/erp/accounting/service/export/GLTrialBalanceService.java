@@ -139,7 +139,7 @@ public class GLTrialBalanceService {
         Map<String, Object> style = Map.of(
                 "mergeColumn", 2,
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
-                Constants.FONT_STYLE_KEY, List.of("") // B, U, I
+                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
         );
 
         excelRow.setStyle(Map.of("accountCode", style));
