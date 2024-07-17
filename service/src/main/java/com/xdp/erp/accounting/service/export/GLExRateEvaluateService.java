@@ -1,12 +1,14 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.xdp.document.utils.Constants;
+import com.xdp.erp.accounting.model.CarryForward;
 import com.xdp.erp.accounting.model.ExRateEvaluate;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.ExRateEvaluateRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.PeriodDTO;
@@ -37,7 +39,7 @@ public class GLExRateEvaluateService {
     ExRateEvaluateRepo repo;
 
     /**
-     * Đánh giá tỷ giá cuối kỳ ---> Danh sách đánh giá tỷ giá
+     * Quản lý giao dịch kế toán tổng hợp ---> Đánh giá tỷ giá cuối kỳ ---> Danh sách đánh giá tỷ giá
      */
     public ResponseEntity<?> exportDataExchangeRateEvaluate(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -46,12 +48,15 @@ public class GLExRateEvaluateService {
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
 
-        List<ExRateEvaluate> listEntities = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlExRateEvaluateIds())
+        List<ExRateEvaluate> listEntities = repo.findAllByCompanyIdAndIds(cid, reportRequest.getGlExRateEvaluateIds())
                 .orElse(Collections.emptyList());
 
         if (ObjectUtils.isEmpty(listEntities)) {
             throw new BusinessException("common.export.not_found.data");
         }
+
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
+        // CommonUtils.sortListByField(listEntities, ExRateEvaluate::getExRateEvaluateNumber, false);
 
         // Lay du lieu So ke toan Map theo ID
         Map<Long, SetOfBookDTO> setOfBookDTOByMap = CommonDataUtils.getSetOfBookDTOByMap(cid, uid);

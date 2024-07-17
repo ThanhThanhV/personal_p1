@@ -96,8 +96,8 @@ public class GLTrialBalanceService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
-                    rowData.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount().abs()));
-                    rowData.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount().abs()));
+                    rowData.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount())); // .abs()
+                    rowData.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount())); // .abs()
                     rowData.put("ptdDebitAmount", CommonUtils.formatAmount(dto.getPtdDebitAmount().abs()));
                     rowData.put("ptdCreditAmount", CommonUtils.formatAmount(dto.getPtdCreditAmount().abs()));
                     rowData.put("endDebitAmount", CommonUtils.formatAmount(dto.getEndDebitAmount().abs()));

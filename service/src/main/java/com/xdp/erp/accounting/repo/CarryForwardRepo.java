@@ -118,7 +118,12 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
     @Query(value = "SELECT * FROM erp_md_service.set_of_book sob WHERE sob.company_id = :cid", nativeQuery = true)
     List<Map<String, Object>> findAllSobByCid(@Param("cid") Long cid);
 
-    Optional<List<CarryForward>> findAllByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
+    @Query(value = "SELECT cf FROM CarryForward cf " +
+            "   WHERE cf.companyId = :cid " +
+            "       AND cf.id IN (:ids) " +
+            "   ORDER BY cf.createDate DESC ")
+    Optional<List<CarryForward>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
+                                                          @Param("ids") Set<Long> ids);
 
 }
 
