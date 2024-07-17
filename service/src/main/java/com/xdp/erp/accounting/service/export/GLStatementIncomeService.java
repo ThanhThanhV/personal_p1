@@ -112,8 +112,11 @@ public class GLStatementIncomeService {
                                 break;
                         }
                     } else {
-                        rowData.put("totalThisYear", BigDecimal.ZERO);
-                        rowData.put("totalPreviousYear", BigDecimal.ZERO);
+                        valueTotalThisYear = CommonUtils.formatAmount(totalThisYear);
+                        valueTotalPreviousYear = CommonUtils.formatAmount(totalPreviousYear);
+
+                        rowData.put("totalThisYear", valueTotalThisYear);
+                        rowData.put("totalPreviousYear", valueTotalPreviousYear);
                     }
 
                     String finalValueTotalThisYear = valueTotalThisYear;
