@@ -98,10 +98,10 @@ public class GLTrialBalanceService {
                     rowData.put("accountName", dto.getAccountName());
                     rowData.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount())); // .abs()
                     rowData.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount())); // .abs()
-                    rowData.put("ptdDebitAmount", CommonUtils.formatAmount(dto.getPtdDebitAmount())); // .abs()
-                    rowData.put("ptdCreditAmount", CommonUtils.formatAmount(dto.getPtdCreditAmount())); // .abs()
-                    rowData.put("endDebitAmount", CommonUtils.formatAmount(dto.getEndDebitAmount())); // .abs()
-                    rowData.put("endCreditAmount", CommonUtils.formatAmount(dto.getEndCreditAmount())); // .abs()
+                    rowData.put("ptdDebitAmount", CommonUtils.formatAmount(dto.getPtdDebitAmount().abs()));
+                    rowData.put("ptdCreditAmount", CommonUtils.formatAmount(dto.getPtdCreditAmount().abs()));
+                    rowData.put("endDebitAmount", CommonUtils.formatAmount(dto.getEndDebitAmount().abs()));
+                    rowData.put("endCreditAmount", CommonUtils.formatAmount(dto.getEndCreditAmount().abs()));
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);

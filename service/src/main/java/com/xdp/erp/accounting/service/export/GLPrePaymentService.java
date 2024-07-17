@@ -213,6 +213,7 @@ public class GLPrePaymentService {
                     // So tien con lai
                     BigDecimal allocationRemain = prepaymentSum.subtract(allocationAmt);
                     String xAllocationRemain = CommonUtils.formatAmount(allocationRemain.abs());
+                    rowData.put("allocationRemain", allocationRemain);
 
                     lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
                     lengthAllocationAmt.updateAndGet(v -> Math.max(v, xAllocationAmt.length()));
