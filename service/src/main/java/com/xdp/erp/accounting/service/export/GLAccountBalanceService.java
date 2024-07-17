@@ -87,24 +87,24 @@ public class GLAccountBalanceService {
                     lengthAccountName.updateAndGet(v -> Math.max(v, dto.getAccountName().length()));
 
                     BigDecimal transactionDrAmount = ObjectUtils.isNotEmpty(dto.getTransactionDrAmount())
-                            ? dto.getTransactionDrAmount().abs()
+                            ? dto.getTransactionDrAmount() //.abs()
                             : BigDecimal.ZERO;
                     String valueTransactionDrAmount = CommonUtils.formatAmount(transactionDrAmount);
                     lengthTransactionDrAmount.updateAndGet(v -> Math.max(v, valueTransactionDrAmount.length()));
 
                     BigDecimal transactionCrAmount = ObjectUtils.isNotEmpty(dto.getTransactionCrAmount())
-                            ? dto.getTransactionCrAmount().abs()
+                            ? dto.getTransactionCrAmount() //.abs()
                             : BigDecimal.ZERO;
                     String valueTransactionCrAmount = CommonUtils.formatAmount(transactionCrAmount);
                     lengthTransactionCrAmount.updateAndGet(v -> Math.max(v, valueTransactionCrAmount.length()));
 
                     BigDecimal openingBalance = ObjectUtils.isNotEmpty(dto.getOpeningBalance())
-                            ? dto.getOpeningBalance().abs()
+                            ? dto.getOpeningBalance() //.abs()
                             : BigDecimal.ZERO;
                     String valueOpeningBalance = CommonUtils.formatAmount(openingBalance);
 
                     BigDecimal closingBalance = ObjectUtils.isNotEmpty(dto.getClosingBalance())
-                            ? dto.getClosingBalance().abs()
+                            ? dto.getClosingBalance() //.abs()
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
