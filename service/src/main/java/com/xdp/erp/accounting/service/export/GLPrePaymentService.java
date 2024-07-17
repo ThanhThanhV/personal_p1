@@ -147,7 +147,7 @@ public class GLPrePaymentService {
     }
 
     /**
-     * Danh sách phân bổ
+     * Quản lý giao dịch kế toán tổng hợp ---> Phân bổ
      */
     public ResponseEntity<?> exportDataPrepaidAllocation(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -156,7 +156,7 @@ public class GLPrePaymentService {
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
 
-        List<PrePayment> listEntities = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlPrePaymentIds())
+        List<PrePayment> listEntities = repo.findAllByCompanyIdAndIds(cid, reportRequest.getGlPrePaymentIds())
                 .orElse(Collections.emptyList());
 
         if (ObjectUtils.isEmpty(listEntities)) {
@@ -164,7 +164,7 @@ public class GLPrePaymentService {
         }
 
         // Sap xep du lieu tang dan theo ma Code
-        listEntities.sort(Comparator.comparing(PrePayment::getPrepaymentCode, Comparator.nullsLast(String::compareTo)));
+        // listEntities.sort(Comparator.comparing(PrePayment::getPrepaymentCode, Comparator.nullsLast(String::compareTo)));
 
         // Lay du lieu Lich su thanh toan Map theo ID
         Map<Long, List<PrePaymentHis>> prePaymentHisByMap = getPrePaymentHisByMap(cid, reportRequest.getGlPrePaymentIds());

@@ -37,7 +37,7 @@ public class GLCarryForwardService {
     CarryForwardRepo repo;
 
     /**
-     * Danh sách kết chuyển
+     * Quản lý giao dịch kế toán tổng hợp ---> Kết chuyển
      */
     public ResponseEntity<?> exportDataCarryForward(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -46,7 +46,7 @@ public class GLCarryForwardService {
 
         GLReportRequest reportRequest = convertJsonToDTO(jsonData);
 
-        List<CarryForward> listEntities = repo.findAllByCompanyIdAndIdIn(cid, reportRequest.getGlCarryForwardIds())
+        List<CarryForward> listEntities = repo.findAllByCompanyIdAndIds(cid, reportRequest.getGlCarryForwardIds())
                 .orElse(Collections.emptyList());
 
         if (ObjectUtils.isEmpty(listEntities)) {
@@ -54,7 +54,7 @@ public class GLCarryForwardService {
         }
 
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
-        CommonUtils.sortListByField(listEntities, CarryForward::getCarryForwardNumber, false);
+        // CommonUtils.sortListByField(listEntities, CarryForward::getCarryForwardNumber, false);
 
         // Lay du lieu So ke toan Map theo ID
         Map<Long, SetOfBookDTO> setOfBookDTOByMap = CommonDataUtils.getSetOfBookDTOByMap(cid, uid);

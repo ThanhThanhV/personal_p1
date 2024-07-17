@@ -103,7 +103,7 @@ public class GLTransHeaderService {
     }
 
     /**
-     * Danh sách giao dịch kế toán tổng hợp
+     * Quản lý giao dịch kế toán tổng hợp ---> Danh sách giao dịch
      */
     public ResponseEntity<?> exportDataTransactionHeader(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -119,7 +119,7 @@ public class GLTransHeaderService {
         }
 
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
-        CommonUtils.sortListByField(reportDTOs, item -> MapUtils.getString(item, "documentNumber", StringUtils.EMPTY), false);
+        // CommonUtils.sortListByField(reportDTOs, item -> MapUtils.getString(item, "printFormatNumber", StringUtils.EMPTY), false);
 
         // Lay du lieu Loai giao dich Map theo ID
         Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);

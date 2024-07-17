@@ -42,7 +42,7 @@ public class GLAccountingDeclarationService {
     EREAccountRepo ereAccountRepo;
 
     /**
-     * Đánh giá tỷ giá cuối kỳ ---> Khai báo bút toán
+     * Quản lý giao dịch kế toán tổng hợp ---> Đánh giá tỷ giá cuối kỳ ---> Khai báo bút toán
      */
     public ResponseEntity<?> exportDataAccountingDeclaration(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
