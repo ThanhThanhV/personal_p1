@@ -25,7 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -62,7 +65,8 @@ public class GLAccountBalanceService {
             throw new BusinessException("common.export.not_found.data");
         }
 
-        reportDTOs.sort(Comparator.comparing(AccountBalanceDTO::getAccountCode));
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang tang dan
+        CommonUtils.sortListByField(reportDTOs, AccountBalanceDTO::getAccountCode, true);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
