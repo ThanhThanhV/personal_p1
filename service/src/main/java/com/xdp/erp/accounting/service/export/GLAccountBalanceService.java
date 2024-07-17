@@ -111,42 +111,52 @@ public class GLAccountBalanceService {
                     rowData.put("transactionDrAmount", valueTransactionDrAmount);
                     rowData.put("transactionCrAmount", valueTransactionCrAmount);
 
-                    switch (dto.getObType()) {
-                        case 0:
-                            rowData.put("openingBalanceDebit", 0);
-                            rowData.put("openingBalanceCredit", 0);
-                            break;
-                        case 1:
-                            rowData.put("openingBalanceDebit", valueOpeningBalance);
-                            rowData.put("openingBalanceCredit", 0);
-                            lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
-                            break;
-                        case 2:
-                            rowData.put("openingBalanceDebit", 0);
-                            rowData.put("openingBalanceCredit", valueOpeningBalance);
-                            lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
-                            break;
-                        default:
-                            break;
+                    if (ObjectUtils.isNotEmpty(dto.getObType())) {
+                        switch (dto.getObType()) {
+                            case 0:
+                                rowData.put("openingBalanceDebit", BigDecimal.ZERO);
+                                rowData.put("openingBalanceCredit", BigDecimal.ZERO);
+                                break;
+                            case 1:
+                                rowData.put("openingBalanceDebit", valueOpeningBalance);
+                                rowData.put("openingBalanceCredit", BigDecimal.ZERO);
+                                lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
+                                break;
+                            case 2:
+                                rowData.put("openingBalanceDebit", BigDecimal.ZERO);
+                                rowData.put("openingBalanceCredit", valueOpeningBalance);
+                                lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
+                                break;
+                            default:
+                                break;
+                        }
+                    } else {
+                        rowData.put("openingBalanceDebit", BigDecimal.ZERO);
+                        rowData.put("openingBalanceCredit", BigDecimal.ZERO);
                     }
 
-                    switch (dto.getCbType()) {
-                        case 0:
-                            rowData.put("closingBalanceDebit", 0);
-                            rowData.put("closingBalanceCredit", 0);
-                            break;
-                        case 1:
-                            rowData.put("closingBalanceDebit", valueClosingBalance);
-                            rowData.put("closingBalanceCredit", 0);
-                            lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
-                            break;
-                        case 2:
-                            rowData.put("closingBalanceDebit", 0);
-                            rowData.put("closingBalanceCredit", valueClosingBalance);
-                            lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
-                            break;
-                        default:
-                            break;
+                    if (ObjectUtils.isNotEmpty(dto.getCbType())) {
+                        switch (dto.getCbType()) {
+                            case 0:
+                                rowData.put("closingBalanceDebit", 0);
+                                rowData.put("closingBalanceCredit", 0);
+                                break;
+                            case 1:
+                                rowData.put("closingBalanceDebit", valueClosingBalance);
+                                rowData.put("closingBalanceCredit", 0);
+                                lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
+                                break;
+                            case 2:
+                                rowData.put("closingBalanceDebit", 0);
+                                rowData.put("closingBalanceCredit", valueClosingBalance);
+                                lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
+                                break;
+                            default:
+                                break;
+                        }
+                    } else {
+                        rowData.put("closingBalanceDebit", BigDecimal.ZERO);
+                        rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                     }
 
                     ExcelRow excelRow = new ExcelRow();

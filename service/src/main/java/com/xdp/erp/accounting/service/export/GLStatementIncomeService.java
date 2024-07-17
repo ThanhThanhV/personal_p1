@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.StatementIncomeReportService;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -65,6 +66,9 @@ public class GLStatementIncomeService {
             flatDataStatementIncomeDTO(dto, newReportDTOs);
         }
 
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang tang dan
+        CommonUtils.sortListByField(newReportDTOs, StatementIncomeDTO::getCriteriaCode, true);
+
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
@@ -88,23 +92,28 @@ public class GLStatementIncomeService {
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    switch (dto.getPnlType()) {
-                        case 1: // Doanh thu
-                            valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
-                            rowData.put("totalThisYear", valueTotalThisYear);
+                    if (ObjectUtils.isNotEmpty(dto.getPnlType())) {
+                        switch (dto.getPnlType()) {
+                            case 1: // Doanh thu
+                                valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
+                                rowData.put("totalThisYear", valueTotalThisYear);
 
-                            valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
-                            rowData.put("totalPreviousYear", valueTotalPreviousYear);
-                            break;
+                                valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
+                                rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                                break;
 
-                        case 2: // Chi phi
-                            // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
-                            valueTotalThisYear = ExcelUtils.formatAmountWithParentheses2(totalThisYear);
-                            rowData.put("totalThisYear", valueTotalThisYear);
+                            case 2: // Chi phi
+                                // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
+                                valueTotalThisYear = ExcelUtils.formatAmountWithParentheses2(totalThisYear);
+                                rowData.put("totalThisYear", valueTotalThisYear);
 
-                            valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses2(totalPreviousYear);
-                            rowData.put("totalPreviousYear", valueTotalPreviousYear);
-                            break;
+                                valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses2(totalPreviousYear);
+                                rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                                break;
+                        }
+                    } else {
+                        rowData.put("totalThisYear", BigDecimal.ZERO);
+                        rowData.put("totalPreviousYear", BigDecimal.ZERO);
                     }
 
                     String finalValueTotalThisYear = valueTotalThisYear;
