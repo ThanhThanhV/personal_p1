@@ -99,12 +99,12 @@ public class GLAccountBalanceService {
                     lengthTransactionCrAmount.updateAndGet(v -> Math.max(v, valueTransactionCrAmount.length()));
 
                     BigDecimal openingBalance = ObjectUtils.isNotEmpty(dto.getOpeningBalance())
-                            ? dto.getOpeningBalance() //.abs()
+                            ? dto.getOpeningBalance().abs()
                             : BigDecimal.ZERO;
                     String valueOpeningBalance = CommonUtils.formatAmount(openingBalance);
 
                     BigDecimal closingBalance = ObjectUtils.isNotEmpty(dto.getClosingBalance())
-                            ? dto.getClosingBalance() //.abs()
+                            ? dto.getClosingBalance().abs()
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
