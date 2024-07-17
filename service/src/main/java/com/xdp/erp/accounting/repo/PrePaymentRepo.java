@@ -75,7 +75,7 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     @Query(value = "SELECT pp FROM PrePayment pp " +
             "   WHERE pp.companyId = :cid " +
             "       AND pp.id IN (:ids) " +
-            "   GROUP BY pp.createDate DESC ")
+            "   ORDER BY pp.createDate DESC ")
     Optional<List<PrePayment>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
                                                         @Param("ids") Set<Long> ids);
 

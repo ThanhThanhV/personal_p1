@@ -121,7 +121,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
     @Query(value = "SELECT cf FROM CarryForward cf " +
             "   WHERE cf.companyId = :cid " +
             "       AND cf.id IN (:ids) " +
-            "   GROUP BY cf.createDate DESC ")
+            "   ORDER BY cf.createDate DESC ")
     Optional<List<CarryForward>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
                                                           @Param("ids") Set<Long> ids);
 

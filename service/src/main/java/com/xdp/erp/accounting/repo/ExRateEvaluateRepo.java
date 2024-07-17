@@ -163,7 +163,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     @Query(value = "SELECT ere FROM ExRateEvaluate ere " +
             "   WHERE ere.companyId = :cid " +
             "       AND ere.id IN (:ids) " +
-            "   GROUP BY ere.createDate DESC ")
+            "   ORDER BY ere.createDate DESC ")
     Optional<List<ExRateEvaluate>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
                                                             @Param("ids") Set<Long> ids);
 
