@@ -125,7 +125,7 @@ public class GLBalanceSheetService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("criteriaName", 45D);
+        styleWidthRow.put("criteriaName", 40D);
         styleWidthRow.put("openBalance", lengthOpenBalance.get());
         styleWidthRow.put("endBalance", lengthEndBalance.get());
 

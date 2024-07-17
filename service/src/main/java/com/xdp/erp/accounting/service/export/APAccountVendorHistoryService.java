@@ -103,13 +103,16 @@ public class APAccountVendorHistoryService {
 
         for (Map.Entry<Long, List<APTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+            String accountName = ObjectUtils.isNotEmpty(accountDTO)
+                    ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
+                    : StringUtils.EMPTY;
 
             List<APTrialBalanceReportDTO> DTOs = entry.getValue();
 
             // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
-            accountRow.put("stt", "Tài khoản: " + accountDTO.getAccountCode() + " - " + accountDTO.getAccountName());
+            accountRow.put("stt", "Tài khoản: " + accountName);
 
             // Style Column Row Account
             Map<String, Object> style = Map.of(
@@ -125,14 +128,18 @@ public class APAccountVendorHistoryService {
 
             int rowIndex = 1;
             for (APTrialBalanceReportDTO dto : DTOs) {
-                VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), new VendorDTO());
+                VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(dto.getVendorId(), null);
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
                 rowData.put("level", dto.getLevel());
                 rowData.put("vendorId", dto.getVendorId());
-                rowData.put("vendorCode", vendorDTO.getVendorCode());
-                rowData.put("vendorName", vendorDTO.getVendorName());
+                rowData.put("vendorCode", ObjectUtils.isNotEmpty(vendorDTO)
+                        ? vendorDTO.getVendorCode()
+                        : StringUtils.EMPTY);
+                rowData.put("vendorName", ObjectUtils.isNotEmpty(vendorDTO)
+                        ? vendorDTO.getVendorName()
+                        : StringUtils.EMPTY);
                 rowData.put("openDebitAmount", dto.getOpenDebitAmount());
                 rowData.put("openCreditAmount", dto.getOpenCreditAmount());
                 rowData.put("debitAmount", dto.getDebitAmount());

@@ -183,7 +183,7 @@ public class EREAccountingDeclarationApi {
             @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
-            return glService.exportDataReportAccountingDeclaration(cid, uid, file, jsonData);
+            return glService.exportDataAccountingDeclaration(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

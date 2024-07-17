@@ -67,19 +67,20 @@ public class GLExRateEvaluateService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    SetOfBookDTO setOfBookDTO = setOfBookDTOByMap
-                            .getOrDefault(item.getSobId(), new SetOfBookDTO());
-
-                    PeriodDTO periodDTO = periodDTOByMap
-                            .getOrDefault(item.getPeriodId(), new PeriodDTO());
+                    SetOfBookDTO setOfBookDTO = setOfBookDTOByMap.getOrDefault(item.getSobId(), null);
+                    PeriodDTO periodDTO = periodDTOByMap.getOrDefault(item.getPeriodId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("exRateEvaluateStage", ExcelUtils.getStateName(item.getExRateEvaluateStage()));
                     rowData.put("exRateEvaluateNumber", item.getExRateEvaluateNumber());
                     rowData.put("description", item.getDescription());
-                    rowData.put("periodName", periodDTO.getPeriodName());
-                    rowData.put("setOfBook", setOfBookDTO.getSobCode() + " - " + setOfBookDTO.getSobName());
+                    rowData.put("periodName", ObjectUtils.isNotEmpty(periodDTO)
+                            ? periodDTO.getPeriodName()
+                            : StringUtils.EMPTY);
+                    rowData.put("setOfBook", ObjectUtils.isNotEmpty(setOfBookDTO)
+                            ? (setOfBookDTO.getSobCode() + " - " + setOfBookDTO.getSobName())
+                            : StringUtils.EMPTY);
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("docDate", ExcelUtils.getDateString(item.getDocDate()));
 
@@ -94,7 +95,7 @@ public class GLExRateEvaluateService {
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
         styleWidthRow.put("setOfBook", 25D);
-        styleWidthRow.put("description", 45D);
+        styleWidthRow.put("description", 40D);
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderExchangeRateEvaluate(styleWidthRow);
 

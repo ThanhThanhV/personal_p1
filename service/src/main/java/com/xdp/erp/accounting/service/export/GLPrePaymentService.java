@@ -131,7 +131,7 @@ public class GLPrePaymentService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("generalDescription", 45D);
+        styleWidthRow.put("generalDescription", 40D);
         styleWidthRow.put("prepaymentSum", lengthPrepaymentSum.get());
         styleWidthRow.put("preValue", lengthPreValue.get());
         styleWidthRow.put("valueEachMonth", lengthValueEachMonth.get());
@@ -163,6 +163,9 @@ public class GLPrePaymentService {
             throw new BusinessException("common.export.not_found.data");
         }
 
+        // Sap xep du lieu tang dan theo ma Code
+        listEntities.sort(Comparator.comparing(PrePayment::getPrepaymentCode, Comparator.nullsLast(String::compareTo)));
+
         // Lay du lieu Lich su thanh toan Map theo ID
         Map<Long, List<PrePaymentHis>> prePaymentHisByMap = getPrePaymentHisByMap(cid, reportRequest.getGlPrePaymentIds());
 
@@ -181,7 +184,7 @@ public class GLPrePaymentService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new CurrencyDTO());
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -191,7 +194,9 @@ public class GLPrePaymentService {
                     rowData.put("numPeriodAllo", item.getNumPeriodAllo());
                     rowData.put("startDate", ExcelUtils.getDateString(item.getStartDate()));
                     rowData.put("endDate", ExcelUtils.getDateString(item.getEndDate()));
-                    rowData.put("currencyCode", currencyDTO.getCurrencyCode());
+                    rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
 
                     BigDecimal prepaymentSum = item.getPrepaymentSum().abs();
                     String xPrepaymentSum = CommonUtils.formatAmount(prepaymentSum);

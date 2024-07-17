@@ -117,19 +117,22 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<ArTrialBalanceDetailReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+            String accountName = ObjectUtils.isNotEmpty(accountDTO)
+                    ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
+                    : StringUtils.EMPTY;
 
             List<ArTrialBalanceDetailReportDTO> DTOs = entry.getValue();
 
             // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
-            accountRow.put("documentNumber", "Tài khoản: " + accountDTO.getAccountCode() + " - " + accountDTO.getAccountName());
+            accountRow.put("documentNumber", "Tài khoản: " + accountName);
             accountRow.put("mergeColumn", 8); // Danh dau Merge tu Column 1 den Column 8 cua dong
             listResult.add(accountRow);
 
             int rowIndex = 1;
             for (ArTrialBalanceDetailReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -142,8 +145,12 @@ public class ARTransHeaderService {
                         : dto.getDescription()
                 );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
-                rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
-                rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
+                rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(offsetAccountDTO)
+                        ? offsetAccountDTO.getAccountCode()
+                        : StringUtils.EMPTY);
+                rowData.put("offsetAccountName", ObjectUtils.isNotEmpty(offsetAccountDTO)
+                        ? offsetAccountDTO.getAccountName()
+                        : StringUtils.EMPTY);
                 rowData.put("noted", dto.getNoted());
 
                 BigDecimal currentDebitAmount = dto.getDebitAmount();
@@ -215,19 +222,22 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<ArAccountsReceivablePaymentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+            String accountName = ObjectUtils.isNotEmpty(accountDTO)
+                    ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
+                    : StringUtils.EMPTY;
 
             List<ArAccountsReceivablePaymentsReportDTO> DTOs = entry.getValue();
 
             // Tao dong Tai khoan
             Map<String, Object> accountRow = new LinkedHashMap<>();
-            accountRow.put("postingDate", "Tài khoản: " + accountDTO.getAccountCode() + " - " + accountDTO.getAccountName());
+            accountRow.put("postingDate", "Tài khoản: " + accountName);
             accountRow.put("mergeColumn", 8); // Danh dau Merge tu Column 1 den Column 8 cua dong
             listResult.add(accountRow);
 
             int rowIndex = 1;
             for (ArAccountsReceivablePaymentsReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -240,8 +250,12 @@ public class ARTransHeaderService {
                         : dto.getDescription()
                 );
                 rowData.put("offsetAccountId", dto.getOffsetAccountId());
-                rowData.put("offsetAccountCode", offsetAccountDTO.getAccountCode());
-                rowData.put("offsetAccountName", offsetAccountDTO.getAccountName());
+                rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(offsetAccountDTO)
+                        ? offsetAccountDTO.getAccountCode()
+                        : StringUtils.EMPTY);
+                rowData.put("offsetAccountName", ObjectUtils.isNotEmpty(offsetAccountDTO)
+                        ? offsetAccountDTO.getAccountName()
+                        : StringUtils.EMPTY);
                 rowData.put("discountDueDate", ExcelUtils.getDateString(dto.getDiscountDueDate()));
 
                 BigDecimal currentAccountDebitBalance = ObjectUtils.isNotEmpty(dto.getAccountDebitBalance())
@@ -313,19 +327,19 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<SalesInvoiceListReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long taxId = entry.getKey();
-            TaxDTO taxDTO = taxDTOByMap.getOrDefault(taxId, new TaxDTO());
+            TaxDTO taxDTO = taxDTOByMap.getOrDefault(taxId, null);
 
             List<SalesInvoiceListReportDTO> DTOs = entry.getValue();
 
             // Tao dong Tax
             Map<String, Object> taxRow = new LinkedHashMap<>();
-            taxRow.put("stt", taxDTO.getTaxName());
+            taxRow.put("stt", ObjectUtils.isNotEmpty(taxDTO) ? taxDTO.getTaxName() : StringUtils.EMPTY);
             taxRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 8 cua dong
             listResult.add(taxRow);
 
             int rowIndex = 1;
             for (SalesInvoiceListReportDTO dto : DTOs) {
-                CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
+                CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), null);
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -335,8 +349,12 @@ public class ARTransHeaderService {
                 rowData.put("invoiceNumber", dto.getInvoiceNumber());
                 rowData.put("invoiceDate", ExcelUtils.getDateString(dto.getInvoiceDate()));
                 rowData.put("customerId", dto.getCustomerId());
-                rowData.put("customerCode", customerDTO.getCustomerCode());
-                rowData.put("customerName", customerDTO.getCustomerName());
+                rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
+                        ? customerDTO.getCustomerCode()
+                        : StringUtils.EMPTY);
+                rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
+                        ? customerDTO.getCustomerName()
+                        : StringUtils.EMPTY);
                 rowData.put("salesPersonName", dto.getSalesPersonName());
                 rowData.put("salesPersonTaxCode", dto.getSalesPersonTaxCode());
                 rowData.put("noted", dto.getNoted());
@@ -414,14 +432,17 @@ public class ARTransHeaderService {
         int index = 1;
         for (Map.Entry<Long, List<ArAgedTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long customerId = entry.getKey();
-            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(customerId, new CustomerDTO());
+            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(customerId, null);
+            String customerName = ObjectUtils.isNotEmpty(customerDTO)
+                    ? (customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName())
+                    : StringUtils.EMPTY;
 
             List<ArAgedTrialBalanceReportDTO> DTOs = entry.getValue();
 
             // Tao dong Nhom cac dong con
             Map<String, Object> groupByRow = new LinkedHashMap<>();
             groupByRow.put("stt", index);
-            groupByRow.put("documentNumber", "Nhà cung cấp: " + customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName());
+            groupByRow.put("documentNumber", "Nhà cung cấp: " + customerName);
             groupByRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 8 cua dong
             listResult.add(groupByRow);
             index++;
@@ -526,13 +547,17 @@ public class ARTransHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
+                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("taxCode", item.getTaxCode());
-                    rowData.put("customerCode", customerDTO.getCustomerCode());
-                    rowData.put("customerName", customerDTO.getCustomerName());
+                    rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
+                            ? customerDTO.getCustomerCode()
+                            : StringUtils.EMPTY);
+                    rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
+                            ? customerDTO.getCustomerName()
+                            : StringUtils.EMPTY);
                     rowData.put("address1", item.getAddress1());
                     rowData.put("contactName", item.getContactName());
                     rowData.put("contactPhone", item.getContactPhone());
@@ -606,16 +631,19 @@ public class ARTransHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
-                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap
-                            .getOrDefault(item.getTransactionTypeId(), new TransactionTypeDTO());
-                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), new TermDTO());
+                    CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), null);
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(item.getTransactionTypeId(), null);
+                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("customerId", item.getCustomerId());
-                    rowData.put("customerCode", customerDTO.getCustomerCode());
-                    rowData.put("customerName", customerDTO.getCustomerName());
+                    rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
+                            ? customerDTO.getCustomerCode()
+                            : StringUtils.EMPTY);
+                    rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
+                            ? customerDTO.getCustomerName()
+                            : StringUtils.EMPTY);
                     rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
                     rowData.put("transactionType",
                             transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
@@ -679,19 +707,23 @@ public class ARTransHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
-                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap
-                            .getOrDefault(item.getTransactionTypeId(), new TransactionTypeDTO());
-                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), new TermDTO());
+                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), null);
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(item.getTransactionTypeId(), null);
+                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("customerId", item.getCustomerId());
-                    rowData.put("customerCode", customerDTO.getCustomerCode());
-                    rowData.put("customerName", customerDTO.getCustomerName());
+                    rowData.put("customerCode", ObjectUtils.isNotEmpty(customerDTO)
+                            ? customerDTO.getCustomerCode()
+                            : StringUtils.EMPTY);
+                    rowData.put("customerName", ObjectUtils.isNotEmpty(customerDTO)
+                            ? customerDTO.getCustomerName()
+                            : StringUtils.EMPTY);
                     rowData.put("transStageName", ExcelUtils.getStateName(item.getTransStage()));
-                    rowData.put("transactionType",
-                            transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
+                    rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)
+                            ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
+                            : StringUtils.EMPTY
                     );
                     rowData.put("documentNumber", item.getDocumentNumber());
                     rowData.put("printFormatNumber", item.getPrintFormatNumber());

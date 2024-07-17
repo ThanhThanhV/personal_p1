@@ -91,7 +91,7 @@ public class GLTransHeaderService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("generalDescription", 45D);
+        styleWidthRow.put("generalDescription", 40D);
         styleWidthRow.put("amountOwed", lengthAmountOwed.get());
         styleWidthRow.put("amountOwned", lengthAmountOwned.get());
 
@@ -118,6 +118,9 @@ public class GLTransHeaderService {
             throw new BusinessException("common.export.not_found.data");
         }
 
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
+        CommonUtils.sortListByField(reportDTOs, item -> MapUtils.getString(item, "documentNumber", StringUtils.EMPTY), false);
+
         // Lay du lieu Loai giao dich Map theo ID
         Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
@@ -135,22 +138,22 @@ public class GLTransHeaderService {
                 .stream()
                 .map(item -> {
                     Long transactionTypeId = MapUtils.getLong(item, "transactionTypeId", 0L);
-                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap
-                            .getOrDefault(transactionTypeId, new TransactionTypeDTO());
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(transactionTypeId, null);
 
                     Long currencyId = MapUtils.getLong(item, "currencyId", 0L);
-                    CurrencyDTO currencyDTO = currencyDTOByMap
-                            .getOrDefault(currencyId, new CurrencyDTO());
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
                     rowData.put("transactionStageName", ExcelUtils.getStateName(MapUtils.getInteger(rowData, "transactionStage", null)));
                     rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(MapUtils.getInteger(rowData, "cancelStatus", null)));
-                    rowData.put("transactionType",
-                            transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName()
-                    );
-                    rowData.put("currencyCode", currencyDTO.getCurrencyCode());
+                    rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)
+                            ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
+                            : StringUtils.EMPTY);
+                    rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
 
                     String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount");
                     rowData.put("totalLocalAmount", valueTotalLocalAmount);
@@ -167,7 +170,7 @@ public class GLTransHeaderService {
 
         // Style Width Header
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
-        styleWidthRow.put("description", 45D);
+        styleWidthRow.put("description", 40D);
         styleWidthRow.put("totalLocalAmount", lengthTotalLocalAmount.get());
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderTransactionHeader(styleWidthRow);
@@ -177,6 +180,9 @@ public class GLTransHeaderService {
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
+    /**
+     * Quản lý giao dịch kế toán tổng hợp ---> Tách đối ứng
+     */
     public ResponseEntity<?> exportDataDocumentOffsetting(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
