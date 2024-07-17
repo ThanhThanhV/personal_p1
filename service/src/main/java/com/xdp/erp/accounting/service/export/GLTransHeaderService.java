@@ -72,10 +72,10 @@ public class GLTransHeaderService {
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
-                    String valueAmountOwed = getAmountInRowData(rowData, "amountOwed");
+                    String valueAmountOwed = getAmountInRowData(rowData, "amountOwed", false);
                     rowData.put("amountOwed", valueAmountOwed);
 
-                    String valueAmountOwned = getAmountInRowData(rowData, "amountOwned");
+                    String valueAmountOwned = getAmountInRowData(rowData, "amountOwned", false);
                     rowData.put("amountOwned", valueAmountOwned);
 
                     lengthAmountOwed.updateAndGet(v -> Math.max(v, valueAmountOwed.length()));
@@ -155,7 +155,7 @@ public class GLTransHeaderService {
                             ? currencyDTO.getCurrencyCode()
                             : StringUtils.EMPTY);
 
-                    String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount");
+                    String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
                     rowData.put("totalLocalAmount", valueTotalLocalAmount);
 
                     lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, valueTotalLocalAmount.length()));
@@ -336,11 +336,11 @@ public class GLTransHeaderService {
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
-    private String getAmountInRowData(Map<String, Object> rowData, String key) {
+    private String getAmountInRowData(Map<String, Object> rowData, String key, boolean isAbs) {
         String value = MapUtils.getString(rowData, key, StringUtils.EMPTY);
         if (ObjectUtils.isNotEmpty(value)) {
             BigDecimal amount = new BigDecimal(value);
-            value = CommonUtils.formatAmount(amount.abs());
+            value = CommonUtils.formatAmount(isAbs ? amount.abs() : amount);
         }
         return value;
     }
