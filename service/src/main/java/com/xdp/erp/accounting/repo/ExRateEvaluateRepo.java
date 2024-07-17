@@ -160,7 +160,12 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     @Query(value = "SELECT * FROM erp_md_service.set_of_book sob WHERE sob.company_id = :cid", nativeQuery = true)
     List<Map<String, Object>> findAllSobByCid(@Param("cid") Long cid);
 
-    Optional<List<ExRateEvaluate>> findAllByCompanyIdAndIdIn(Long companyId, Set<Long> ids);
+    @Query(value = "SELECT ere FROM ExRateEvaluate ere " +
+            "   WHERE ere.companyId = :cid " +
+            "       AND ere.id IN (:ids) " +
+            "   GROUP BY ere.createDate DESC ")
+    Optional<List<ExRateEvaluate>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
+                                                            @Param("ids") Set<Long> ids);
 
 }
 

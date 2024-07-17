@@ -389,7 +389,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "       AND th.id IN :ids " +
             "   GROUP BY th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.printFormatNumber, th.description, " +
             "           th.currencyId, th.transactionStage, th.cancelStatus, thc.documentNumber, th.referenceDocument, " +
-            "           th.docDate, th.exchangeRate, th.postingType ")
+            "           th.docDate, th.exchangeRate, th.postingType " +
+            "   ORDER BY th.createDate DESC ")
     List<Map<String, Object>> exportTransHeaderGL(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
 
@@ -408,7 +409,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "   WHERE th.companyId = :cid " +
             "       AND th.status = 1 " +
             "       AND th.id IN (:ids) " +
-            "   ORDER BY th.documentNumber DESC ")
+            "   ORDER BY th.createDate DESC ")
     Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
 }
