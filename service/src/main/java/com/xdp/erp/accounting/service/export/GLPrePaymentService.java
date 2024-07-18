@@ -12,8 +12,8 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.lib.exceptions.BusinessException;
@@ -117,7 +117,7 @@ public class GLPrePaymentService {
                         Map<String, Object> customStyle = Map.of(
                                 "mergeColumn", 3,
                                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
-                                Constants.FONT_STYLE_KEY, List.of("") // B, U, I
+                                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
                         );
                         excelRow.setStyle(Map.of("code", customStyle));
 

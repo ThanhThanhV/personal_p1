@@ -9,7 +9,7 @@ import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
 import com.xdp.erp.accounting.service.ClearingHeaderService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;

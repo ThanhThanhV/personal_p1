@@ -8,8 +8,8 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -139,7 +139,7 @@ public class GLTrialBalanceService {
         Map<String, Object> style = Map.of(
                 "mergeColumn", 2,
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
-                Constants.FONT_STYLE_KEY, List.of("") // B, U, I
+                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
         );
 
         excelRow.setStyle(Map.of("accountCode", style));
