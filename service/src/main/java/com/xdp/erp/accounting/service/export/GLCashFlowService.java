@@ -7,9 +7,11 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.ReportCashFlowService;
 import com.xdp.erp.accounting.utils.CommonUtils;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderChildDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelHeaderDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.*;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -71,9 +73,14 @@ public class GLCashFlowService {
         // Sap xep theo thu tu So truoc Chu sau, theo dinh dang tang dan
         CommonUtils.sortListByField(newReportDTOs, ReportCashFlowDTO::getCriteriaCode, true);
 
-        // Custom style align trai
-        Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        // Custom style field row
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("criteriaName", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("criteriaCode", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("criteriaDisclosure", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("totalThisYear", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("totalPreviousYear", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0))
+        );
 
         AtomicReference<Double> lengthTotalThisYear = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTotalPreviousYear = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
@@ -100,8 +107,17 @@ public class GLCashFlowService {
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));
 
+                    List<String> fontStyles = new ArrayList<>();
+                    if (dto.getIsBold()) {
+                        fontStyles.add(Constants.BOLD_STYLE_KEY);
+                    }
+                    if (dto.getIsItalic()) {
+                        fontStyles.add(Constants.ITALIC_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+
                     ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setStyle(styleCustomMap);
                     excelRow.setData(rowData);
 
                     return excelRow;
