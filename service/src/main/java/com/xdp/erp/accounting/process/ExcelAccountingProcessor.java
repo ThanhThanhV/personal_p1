@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.process;
 
 import com.aspose.cells.*;
 import com.xdp.document.utils.Constants;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelProcessor;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -110,7 +111,7 @@ public class ExcelAccountingProcessor {
                 rootColumnIndex = root.getColumn();
             }
             StyleFlag unlockFlag = new StyleFlag();
-            unlockFlag.setLocked(true);
+            unlockFlag.setLocked(false);
             Style unlockStyle = sheet.getCells().getStyle();
             unlockStyle.setLocked(false);
             sheet.getCells().applyStyle(unlockStyle, unlockFlag);
@@ -147,12 +148,12 @@ public class ExcelAccountingProcessor {
                 Integer rowCount = (Integer) result.get(ROWCOUNT);
                 Range contentRange = cells.createRange(rootContent.getRow(), rootContent.getColumn(), rowCount, excelHeaders.size());
                 contentRange.setName(Constants.CONTENT_KEY + "_" + sheet.getIndex());
-                StyleFlag styleFlag = new StyleFlag();
+                /*StyleFlag styleFlag = new StyleFlag();
                 styleFlag.setBorders(true);
                 styleFlag.setFont(true);
                 styleFlag.setFontSize(true);
                 styleFlag.setWrapText(true);
-                contentRange.applyStyle(defaultCellStyle, styleFlag);
+                contentRange.applyStyle(defaultCellStyle, styleFlag);*/
 //                if (excelSheet.getProps().containsKey(Constants.FREEZE_KEY)) {
 //                    String freeze = excelSheet.getProps().get(Constants.FREEZE_KEY).toString();
 //                    if (freeze.equalsIgnoreCase(Constants.INTERSECT_KEY)) {
@@ -451,16 +452,18 @@ public class ExcelAccountingProcessor {
     protected Map<String, Object> createRow(Cell currentCell, Map<String, Object> mapData,
                                             ExcelHeader header, Object dataCell, Map<String, Object> mapStyle, Cells cells, Style defaultStyle) throws Exception {
         Map<String, Object> styleConfig = new ConcurrentHashMap<>();
-        Style styleCell = defaultStyle;
+        Style styleCell = new Style();
         StyleFlag styleCellFlag = new StyleFlag();
         if (header.getStyle() != null && !header.getStyle().isEmpty()) {
             styleConfig = header.getStyle();
+            styleCell = defaultStyle;
             getStyle(styleConfig, styleCell, styleCellFlag);
         }
         mapData.put(Constants.ROW_KEY, currentCell.getName());
 
         if (mapStyle != null && !mapStyle.isEmpty()) {
-            getStyle(mapStyle, styleCell, styleCellFlag);
+            styleCell = defaultStyle;
+            ExcelProcessor.getStyle(mapStyle, styleCell, styleCellFlag);
         }
         if (dataCell != null) {
             if (header.getTypeValue() != null && header.getTypeValue().equals("number")) {
@@ -487,8 +490,10 @@ public class ExcelAccountingProcessor {
                     ? (Double) styleConfig.get(Constants.WIDTH_KEY)
                     : Constants.DEFAULT_COLUMN_WIDTH;
             cells.setColumnWidth(currentCell.getColumn(), columnValueWidth);
-            currentCell.setStyle(styleCell, styleCellFlag);
         }
+        // Set cau hinh style cho Cell
+        currentCell.setStyle(styleCell, styleCellFlag);
+
         Integer mergeRow = MapUtils.getInteger(mapStyle, "mergeRow", 1);
         Integer mergeColumn = MapUtils.getInteger(mapStyle, "mergeColumn", 1);
         if (mergeRow != 1 || mergeColumn != 1) {
@@ -503,9 +508,20 @@ public class ExcelAccountingProcessor {
     }
 
     public void getStyle(Map<String, Object> mapStyle, Style style, StyleFlag styleFlag) {
-        styleFlag.setWrapText(true);
         style.setTextWrapped(true);
+        style.getFont().setBold(false);
+        style.getFont().setUnderline(FontUnderlineType.NONE);
+        style.getFont().setItalic(false);
+
+        styleFlag.setFontBold(false);
+        styleFlag.setFontUnderline(false);
+        styleFlag.setFontItalic(false);
+        styleFlag.setBorders(true);
+        styleFlag.setFont(true);
+        styleFlag.setFontSize(true);
+        styleFlag.setWrapText(true);
         styleFlag.setIndent(true);
+
         Integer fontSize = Constants.DEFAULT_FONT_SIZE;
 
         if (mapStyle != null && !mapStyle.isEmpty()) {

@@ -12,6 +12,9 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.service.export.GLAccountBalanceService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
@@ -253,6 +256,22 @@ public class ExcelUtils {
                     return row;
                 }).collect(Collectors.toList())
         );
+    }
+
+    public static Map<String, Object> customFontStyles(List<String> fontStyles, List<ExcelRowDTO> excelRowDTOs) {
+        Map<String, Object> styleMap = new LinkedHashMap<>();
+        if (ObjectUtils.isNotEmpty(excelRowDTOs)) {
+            excelRowDTOs.forEach(row -> {
+                Map<String, Object> customStyle = new HashMap<>();
+                customStyle.put(Constants.ALIGN_KEY, row.getExcelStyleDTO().getAlign());
+                if (ObjectUtils.isNotEmpty(fontStyles)) {
+                    customStyle.put(Constants.FONT_STYLE_KEY, new ArrayList<>(fontStyles));
+                }
+                styleMap.put(row.getCode(), customStyle);
+            });
+        }
+
+        return styleMap;
     }
 
     public static String getStateName(Integer value) {
