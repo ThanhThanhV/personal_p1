@@ -98,4 +98,29 @@ public class AccountBalanceApi {
         }
     }
 
+    @PostMapping("detail/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Account Balance Report - Export Data",
+            description = "ERP_GL - List By Account Balance Report - Export Data",
+            tags = {"AccountBalanceAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataReportAccountBalanceDetail(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataReportAccountBalanceDetail(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }
