@@ -394,17 +394,46 @@ public class GLAccountBalanceService {
                             ? accountDTO.getAccountCode()
                             : StringUtils.EMPTY);
 
-                    BigDecimal debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
-                            ? dto.getDebitAmount()
-                            : BigDecimal.ZERO;
-                    String valueDebitAmount = CommonUtils.formatAmount(debitAmount);
-                    lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
+                    if (ObjectUtils.isNotEmpty(dto.getPostingType())) {
+                        BigDecimal creditAmount;
+                        BigDecimal debitAmount;
 
-                    BigDecimal creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                            ? dto.getCreditAmount()
-                            : BigDecimal.ZERO;
-                    String valueCreditAmount = CommonUtils.formatAmount(creditAmount);
-                    lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
+                        switch (dto.getPostingType()) {
+                            case 1:
+                            case 2:
+                                creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                        ? dto.getCreditAmount().abs()
+                                        : BigDecimal.ZERO;
+                                debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                        ? dto.getDebitAmount()
+                                        : BigDecimal.ZERO;
+                                break;
+                            case 3:
+                                creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                        ? dto.getCreditAmount().negate()
+                                        : BigDecimal.ZERO;
+                                debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                        ? dto.getDebitAmount()
+                                        : BigDecimal.ZERO;
+                                break;
+                            default:
+                                creditAmount = BigDecimal.ZERO;
+                                debitAmount = BigDecimal.ZERO;
+                                break;
+                        }
+
+                        String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
+                        String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
+
+                        rowData.put("debitAmount", valueDebitAmount);
+                        rowData.put("creditAmount", valueCreditAmount);
+
+                        lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
+                        lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
+                    } else {
+                        rowData.put("debitAmount", BigDecimal.ZERO);
+                        rowData.put("creditAmount", BigDecimal.ZERO);
+                    }
 
                     BigDecimal amountBalance = ObjectUtils.isNotEmpty(dto.getOutstandingBalance())
                             ? dto.getOutstandingBalance()
@@ -423,9 +452,6 @@ public class GLAccountBalanceService {
                         rowData.put("outstandingBalance", StringUtils.EMPTY);
                         rowData.put("redundantBalance", StringUtils.EMPTY);
                     }
-
-                    rowData.put("debitAmount", valueDebitAmount);
-                    rowData.put("creditAmount", valueCreditAmount);
 
                     ExcelRow childExcelRow = new ExcelRow();
                     childExcelRow.setStyle(styleAlignLeft);
