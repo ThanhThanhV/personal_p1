@@ -145,10 +145,12 @@ public class GLTransHeaderService {
 
                     Integer cancelStatus = MapUtils.getInteger(item, "cancelStatus", null);
                     Long editFromId = MapUtils.getLong(item, "editFromId", null);
+                    String cancelFromDocNumber = MapUtils.getString(item, "cancelFromDocNumber", null);
+                    String editFromDocNumber = MapUtils.getString(item, "editFromDocNumber", null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
-
+                    rowData.put("cancelFromDocNumber", ObjectUtils.isNotEmpty(cancelFromDocNumber) ? cancelFromDocNumber : editFromDocNumber);
                     rowData.put("transactionStageName", ExcelUtils.getStateName(MapUtils.getInteger(rowData, "transactionStage", null)));
                     rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(cancelStatus, editFromId));
                     rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)
