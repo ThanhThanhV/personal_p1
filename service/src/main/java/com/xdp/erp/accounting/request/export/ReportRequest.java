@@ -18,6 +18,8 @@ public class ReportRequest {
 
     String search;
 
+    Long accountId;
+
     Set<Long> accountIds;
 
     Set<Integer> transStageIds;
