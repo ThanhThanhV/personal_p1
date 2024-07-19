@@ -143,11 +143,14 @@ public class GLTransHeaderService {
                     Long currencyId = MapUtils.getLong(item, "currencyId", 0L);
                     CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
 
+                    Integer cancelStatus = MapUtils.getInteger(item, "cancelStatus", null);
+                    Long editFromId = MapUtils.getLong(item, "editFromId", null);
+
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
                     rowData.put("transactionStageName", ExcelUtils.getStateName(MapUtils.getInteger(rowData, "transactionStage", null)));
-                    rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(MapUtils.getInteger(rowData, "cancelStatus", null)));
+                    rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(cancelStatus, editFromId));
                     rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)
                             ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
                             : StringUtils.EMPTY);
