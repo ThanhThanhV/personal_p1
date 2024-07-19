@@ -373,7 +373,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "               th.currencyId AS currencyId, " +
             "               th.transactionStage AS transactionStage, " +
             "               th.cancelStatus AS cancelStatus, " +
-            "               thc.documentNumber AS cancelFromDocNumber, " +
+            "               thp.documentNumber as editFromDocNumber, " +
+            "               thc.documentNumber as cancelFromDocNumber, " +
             "               th.referenceDocument AS referenceDocument, " +
             "               th.docDate AS docDate, " +
             "               th.exchangeRate AS exchangeRate, " +
@@ -389,8 +390,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "       AND th.companyId = :cid " +
             "       AND th.id IN :ids " +
             "   GROUP BY th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.printFormatNumber, th.description, " +
-            "           th.currencyId, th.transactionStage, th.cancelStatus, thc.documentNumber, th.referenceDocument, " +
-            "           th.docDate, th.exchangeRate, th.postingType " +
+            "           th.currencyId, th.transactionStage, th.cancelStatus, thp.documentNumber, thc.documentNumber, " +
+            "           th.referenceDocument, th.docDate, th.exchangeRate, th.postingType " +
             "   ORDER BY th.createDate DESC ")
     List<Map<String, Object>> exportTransHeaderGL(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
