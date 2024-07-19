@@ -247,9 +247,11 @@ public class GLAccountBalanceService {
         addBalanceRow(
                 excelRows,
                 lengthOutstandingBalance,
+                lengthRedundantBalance,
                 "Số dư đầu kỳ",
                 reportDetailDTO.getPtdOpenAmount(),
                 "outstandingBalance",
+                "redundantBalance",
                 styleFontLeft,
                 styleFontRight
         );
@@ -271,9 +273,11 @@ public class GLAccountBalanceService {
         // Thêm dòng Số dư cuối kỳ
         addBalanceRow(
                 excelRows,
+                lengthOutstandingBalance,
                 lengthRedundantBalance,
                 "Số dư cuối kỳ",
                 reportDetailDTO.getPtdEndAmount(),
+                "outstandingBalance",
                 "redundantBalance",
                 styleFontLeft,
                 styleFontRight
@@ -393,13 +397,13 @@ public class GLAccountBalanceService {
                     BigDecimal debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
                             ? dto.getDebitAmount()
                             : BigDecimal.ZERO;
-                    String valueDebitAmount = ExcelUtils.formattedValueAmount(debitAmount);
+                    String valueDebitAmount = CommonUtils.formatAmount(debitAmount);
                     lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
 
                     BigDecimal creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                             ? dto.getCreditAmount()
                             : BigDecimal.ZERO;
-                    String valueCreditAmount = ExcelUtils.formattedValueAmount(creditAmount);
+                    String valueCreditAmount = CommonUtils.formatAmount(creditAmount);
                     lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
 
                     BigDecimal amountBalance = ObjectUtils.isNotEmpty(dto.getOutstandingBalance())
@@ -556,20 +560,35 @@ public class GLAccountBalanceService {
         excelRows.add(excelRow);
     }
 
-    private void addBalanceRow(List<ExcelRow> excelRows, AtomicReference<Double> maxLengthRef,
-                               String description, BigDecimal amount, String dataKey,
+    private void addBalanceRow(List<ExcelRow> excelRows,
+                               AtomicReference<Double> maxLengthRef1,
+                               AtomicReference<Double> maxLengthRef2,
+                               String description, BigDecimal amount, String dataKey1, String dataKey2,
                                Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
-        BigDecimal formattedAmount = (amount != null) ? amount : BigDecimal.ZERO;
-        String formattedValue = ExcelUtils.formattedValueAmount(formattedAmount);
-        maxLengthRef.updateAndGet(v -> Math.max(v, formattedValue.length()));
-
         Map<String, Object> mapRow = new LinkedHashMap<>();
-        mapRow.put("description", description);
-        mapRow.put(dataKey, formattedValue);
-
         Map<String, Object> mapStyle = new LinkedHashMap<>();
+
+        BigDecimal formattedAmount = (amount != null) ? amount : BigDecimal.ZERO;
+        String formattedValue;
+        if (formattedAmount.doubleValue() > 0) {
+            formattedValue = CommonUtils.formatAmount(formattedAmount);
+            mapRow.put(dataKey1, formattedValue);
+            mapStyle.put(dataKey1, styleKeyRight);
+        } else if (formattedAmount.doubleValue() < 0) {
+            formattedValue = CommonUtils.formatAmount(formattedAmount.abs());
+            mapRow.put(dataKey2, formattedValue);
+            mapStyle.put(dataKey2, styleKeyRight);
+        } else {
+            formattedValue = StringUtils.EMPTY;
+            mapRow.put(dataKey1, formattedValue);
+            mapRow.put(dataKey2, formattedValue);
+        }
+
+        maxLengthRef1.updateAndGet(v -> Math.max(v, formattedValue.length()));
+        maxLengthRef2.updateAndGet(v -> Math.max(v, formattedValue.length()));
+
+        mapRow.put("description", description);
         mapStyle.put("description", styleKeyLeft);
-        mapStyle.put(dataKey, styleKeyRight);
 
         ExcelRow excelRow = new ExcelRow();
         excelRow.setStyle(mapStyle);
