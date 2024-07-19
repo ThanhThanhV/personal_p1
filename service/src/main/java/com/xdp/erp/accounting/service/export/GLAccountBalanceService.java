@@ -464,6 +464,7 @@ public class GLAccountBalanceService {
         excelRows.addAll(1, childExcelRows);
 
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("description", 40D);
         styleWidthRow.put("debitAmount", lengthDebitAmount.get());
         styleWidthRow.put("creditAmount", lengthCreditAmount.get());
         styleWidthRow.put("outstandingBalance", lengthOutstandingBalance.get());
@@ -525,6 +526,11 @@ public class GLAccountBalanceService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
+        // Custom style align trai
+        Map<String, Object> styleWidthAlignLeft = new HashMap<>();
+        styleWidthAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleWidthAlignLeft.put("widthRow", styleWidthRow);
+
         // Custom style align phai
         Map<String, Object> styleWidthAlignRight = new HashMap<>();
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
@@ -534,7 +540,7 @@ public class GLAccountBalanceService {
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
         renderHeaderExcel.put("docTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
-        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleWidthAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("debitAmount", new ExcelHeaderDTO("Phát sinh nợ", styleWidthAlignRight));
         renderHeaderExcel.put("creditAmount", new ExcelHeaderDTO("Phát sinh có", styleWidthAlignRight));
