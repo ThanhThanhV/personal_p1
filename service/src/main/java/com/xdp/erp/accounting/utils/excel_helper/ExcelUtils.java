@@ -371,6 +371,27 @@ public class ExcelUtils {
         return name;
     }
 
+    public static String getStatusCancel(Integer value, Long editFormId) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            if (ObjectUtils.isNotEmpty(editFormId)) {
+                return MessageContext.getMessage("report.text.document.adjustment");
+            }
+            return MessageContext.getMessage("report.text.document.normal");
+        }
+        switch (value) {
+            case 1:
+                name = MessageContext.getMessage("report.text.document.cancel");
+                break;
+            case 2:
+                name = MessageContext.getMessage("report.text.document.cancelled");
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
     public static String getClearingStatusName(Integer value) {
         // Trang thai can tru (-1: Tat ca; 0: Dong; 1: Mo)
         String name = StringUtils.EMPTY;
