@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.EREAccountRepo;
 import com.xdp.erp.accounting.repo.EREAccountingDeclarationRepo;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
@@ -41,6 +42,8 @@ public class GLAccountingDeclarationService {
     EREAccountingDeclarationRepo repo;
     EREAccountRepo ereAccountRepo;
 
+    ErpMdModuleService erpMdModuleService;
+
     /**
      * Quản lý giao dịch kế toán tổng hợp ---> Đánh giá tỷ giá cuối kỳ ---> Khai báo bút toán
      */
@@ -59,10 +62,16 @@ public class GLAccountingDeclarationService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
+                accountDTOs,
+                AccountDTO::getId,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, EREAccount> ereAccountByMap = getEREAccountByMap(cid);
+        Map<Long, List<EREAccount>> ereAccountsByMap = getEREAccountGroupByMap(cid);
 
         // Lay du lieu Tai khoan Map theo ID
         Map<Long, AccountChartDTO> accountChartDTOMap = CommonDataUtils.getAccountChartDTOByMap(cid, uid);
@@ -78,8 +87,12 @@ public class GLAccountingDeclarationService {
                     AccountDTO postingAccountDTO = accountDTOByMap.getOrDefault(item.getPostingAccountId(), null);
                     AccountDTO reEvaluateAccountDTO = accountDTOByMap.getOrDefault(item.getReEvaluateAccountId(), null);
 
-                    EREAccount ereAccount = ereAccountByMap.getOrDefault(item.getId(), null);
-                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(ereAccount.getAccountId(), null);
+                    List<EREAccount> ereAccounts = ereAccountsByMap.getOrDefault(item.getId(), null);
+                    Set<Long> accountIds = CommonUtils.extractSetValues(ereAccounts, EREAccount::getAccountId);
+                    String accountCodes = accountDTOs.stream()
+                            .filter(o -> accountIds.contains(o.getId()))
+                            .map(AccountDTO::getAccountCode)
+                            .collect(Collectors.joining(","));
 
                     AccountChartDTO accountChartDTO = accountChartDTOMap.getOrDefault(item.getCoaId(), null);
 
@@ -90,9 +103,7 @@ public class GLAccountingDeclarationService {
                     rowData.put("accountChart", ObjectUtils.isNotEmpty(accountChartDTO)
                             ? (accountChartDTO.getCoaCode() + " - " + accountChartDTO.getCoaName())
                             : StringUtils.EMPTY);
-                    rowData.put("accountCode", ObjectUtils.isNotEmpty(accountDTO)
-                            ? accountDTO.getAccountCode()
-                            : StringUtils.EMPTY);
+                    rowData.put("accountCode", ObjectUtils.isNotEmpty(accountCodes) ? accountCodes : StringUtils.EMPTY);
                     rowData.put("postingAccountCode", ObjectUtils.isNotEmpty(postingAccountDTO)
                             ? postingAccountDTO.getAccountCode()
                             : StringUtils.EMPTY);
@@ -151,13 +162,11 @@ public class GLAccountingDeclarationService {
         return reportRequest;
     }
 
-    private Map<Long, EREAccount> getEREAccountByMap(Long cid) {
+    private Map<Long, List<EREAccount>> getEREAccountGroupByMap(Long cid) {
         List<EREAccount> ereAccounts = ereAccountRepo.getDataByCompanyId(cid).orElse(Collections.emptyList());
-        return CommonUtils.collectToMap(
+        return CommonUtils.groupingBy(
                 ereAccounts,
-                EREAccount::getAccountingDeclarationId,
-                Function.identity(),
-                Comparator.comparing(EREAccount::getCreateDate).reversed()
+                EREAccount::getAccountingDeclarationId
         );
     }
 
