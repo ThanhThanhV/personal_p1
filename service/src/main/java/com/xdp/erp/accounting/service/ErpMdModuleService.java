@@ -1784,6 +1784,30 @@ public class ErpMdModuleService {
         }
     }
 
+    public List<FiscalYearDTO> getFiscalYearDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/fiscal-year/list";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<FiscalYearDTO>>>() {
+                    });
+
+            BaseResponse<List<FiscalYearDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
     public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();

@@ -79,6 +79,16 @@ public class CommonDataUtils {
         );
     }
 
+    public static Map<Long, FiscalYearDTO> getFiscalYearDTOByMap(Long cid, String uid) {
+        List<FiscalYearDTO> fiscalYearDTOs = erpMdModuleService.getFiscalYearDTOs(cid, uid);
+        return CommonUtils.collectToMap(
+                fiscalYearDTOs,
+                FiscalYearDTO::getId,
+                Function.identity(),
+                Comparator.comparing(FiscalYearDTO::getCreateDate).reversed()
+        );
+    }
+
     public static Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
         List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
         return CommonUtils.collectToMap(

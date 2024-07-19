@@ -291,16 +291,16 @@ public class ExcelUtils {
         }
         switch (value) {
             case 1:
-                name = "Nháp";
+                name = MessageContext.getMessage("report.text.state.draft");
                 break;
             case 2:
-                name = "Chờ phê duyệt";
+                name = MessageContext.getMessage("report.text.state.pending_approve");
                 break;
             case 3:
-                name = "Duyệt";
+                name = MessageContext.getMessage("report.text.state.approve");
                 break;
             case 4:
-                name = "Từ chối";
+                name = MessageContext.getMessage("report.text.state.refuse");
                 break;
             default:
                 break;
@@ -315,16 +315,16 @@ public class ExcelUtils {
         }
         switch (value) {
             case 1:
-                name = "Tỉ giá mua vào";
+                name = MessageContext.getMessage("report.text.exchange_rate.buy_in");
                 break;
             case 2:
-                name = "Tỉ giá bán ra";
+                name = MessageContext.getMessage("report.text.exchange_rate.sold");
                 break;
             case 3:
-                name = "Tỉ giá bình quân";
+                name = MessageContext.getMessage("report.text.exchange_rate.average");
                 break;
             case 4:
-                name = "Tỉ giá tham chiếu";
+                name = MessageContext.getMessage("report.text.exchange_rate.reference");
                 break;
             default:
                 break;
@@ -339,10 +339,10 @@ public class ExcelUtils {
         }
         switch (value) {
             case 0:
-                name = "Không hoạt động";
+                name = MessageContext.getMessage("report.text.status.inactive");
                 break;
             case 1:
-                name = "Hoạt động";
+                name = MessageContext.getMessage("report.text.status.active");
                 break;
             default:
                 break;
@@ -353,17 +353,17 @@ public class ExcelUtils {
     public static String getStatusCancel(Integer value) {
         String name = StringUtils.EMPTY;
         if (ObjectUtils.isEmpty(value)) {
-            return "Chứng từ bình thường";
+            return MessageContext.getMessage("report.text.document.normal");
         }
         switch (value) {
             case 0:
-                name = "Chứng từ bình thường";
+                name = MessageContext.getMessage("report.text.document.adjustment");
                 break;
             case 1:
-                name = "Chứng từ hủy";
+                name = MessageContext.getMessage("report.text.document.cancel");
                 break;
             case 2:
-                name = "Chứng từ bị hủy";
+                name = MessageContext.getMessage("report.text.document.cancelled");
                 break;
             default:
                 break;
@@ -379,10 +379,10 @@ public class ExcelUtils {
         }
         switch (value) {
             case 0:
-                name = "Đóng";
+                name = MessageContext.getMessage("report.text.status.clearing.close");
                 break;
             case 1:
-                name = "Mở";
+                name = MessageContext.getMessage("report.text.status.clearing.open");
                 break;
         }
         return name;
@@ -396,10 +396,10 @@ public class ExcelUtils {
         }
         switch (value) {
             case 1:
-                name = "Nợ";
+                name = MessageContext.getMessage("report.text.debt");
                 break;
             case 2:
-                name = "Có";
+                name = MessageContext.getMessage("report.text.have");
                 break;
         }
         return name;
@@ -413,13 +413,13 @@ public class ExcelUtils {
         }
         switch (value) {
             case 1:
-                name = "Nợ trước hạn";
+                name = MessageContext.getMessage("report.text.debt.early");
                 break;
             case 2:
-                name = "Nợ đến hạn";
+                name = MessageContext.getMessage("report.text.debt.due");
                 break;
             case 3:
-                name = "Nợ quá hạn";
+                name = MessageContext.getMessage("report.text.debt.overdue");
                 break;
         }
         return name;
@@ -432,13 +432,13 @@ public class ExcelUtils {
         }
         switch (value) {
             case "1":
-                name = "Số dư đầu tháng";
+                name = MessageContext.getMessage("report.text.explain.remainder.first_month");
                 break;
             case "2":
-                name = "Tổng số phát sinh";
+                name = MessageContext.getMessage("report.text.explain.total_arising");
                 break;
             case "3":
-                name = "Số dư cuối tháng";
+                name = MessageContext.getMessage("report.text.explain.remainder.last_month");
                 break;
             default:
                 break;
