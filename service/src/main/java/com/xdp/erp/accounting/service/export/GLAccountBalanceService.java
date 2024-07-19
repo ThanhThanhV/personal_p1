@@ -247,9 +247,11 @@ public class GLAccountBalanceService {
         addBalanceRow(
                 excelRows,
                 lengthOutstandingBalance,
+                lengthRedundantBalance,
                 "Số dư đầu kỳ",
                 reportDetailDTO.getPtdOpenAmount(),
                 "outstandingBalance",
+                "redundantBalance",
                 styleFontLeft,
                 styleFontRight
         );
@@ -271,9 +273,11 @@ public class GLAccountBalanceService {
         // Thêm dòng Số dư cuối kỳ
         addBalanceRow(
                 excelRows,
+                lengthOutstandingBalance,
                 lengthRedundantBalance,
                 "Số dư cuối kỳ",
                 reportDetailDTO.getPtdEndAmount(),
+                "outstandingBalance",
                 "redundantBalance",
                 styleFontLeft,
                 styleFontRight
@@ -390,17 +394,46 @@ public class GLAccountBalanceService {
                             ? accountDTO.getAccountCode()
                             : StringUtils.EMPTY);
 
-                    BigDecimal debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
-                            ? dto.getDebitAmount()
-                            : BigDecimal.ZERO;
-                    String valueDebitAmount = ExcelUtils.formattedValueAmount(debitAmount);
-                    lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
+                    if (ObjectUtils.isNotEmpty(dto.getPostingType())) {
+                        BigDecimal creditAmount;
+                        BigDecimal debitAmount;
 
-                    BigDecimal creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                            ? dto.getCreditAmount()
-                            : BigDecimal.ZERO;
-                    String valueCreditAmount = ExcelUtils.formattedValueAmount(creditAmount);
-                    lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
+                        switch (dto.getPostingType()) {
+                            case 1:
+                            case 2:
+                                creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                        ? dto.getCreditAmount().abs()
+                                        : BigDecimal.ZERO;
+                                debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                        ? dto.getDebitAmount()
+                                        : BigDecimal.ZERO;
+                                break;
+                            case 3:
+                                creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                        ? dto.getCreditAmount().negate()
+                                        : BigDecimal.ZERO;
+                                debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                        ? dto.getDebitAmount()
+                                        : BigDecimal.ZERO;
+                                break;
+                            default:
+                                creditAmount = BigDecimal.ZERO;
+                                debitAmount = BigDecimal.ZERO;
+                                break;
+                        }
+
+                        String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
+                        String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
+
+                        rowData.put("debitAmount", valueDebitAmount);
+                        rowData.put("creditAmount", valueCreditAmount);
+
+                        lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
+                        lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
+                    } else {
+                        rowData.put("debitAmount", BigDecimal.ZERO);
+                        rowData.put("creditAmount", BigDecimal.ZERO);
+                    }
 
                     BigDecimal amountBalance = ObjectUtils.isNotEmpty(dto.getOutstandingBalance())
                             ? dto.getOutstandingBalance()
@@ -420,9 +453,6 @@ public class GLAccountBalanceService {
                         rowData.put("redundantBalance", StringUtils.EMPTY);
                     }
 
-                    rowData.put("debitAmount", valueDebitAmount);
-                    rowData.put("creditAmount", valueCreditAmount);
-
                     ExcelRow childExcelRow = new ExcelRow();
                     childExcelRow.setStyle(styleAlignLeft);
                     childExcelRow.setData(rowData);
@@ -434,6 +464,7 @@ public class GLAccountBalanceService {
         excelRows.addAll(1, childExcelRows);
 
         Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("description", 40D);
         styleWidthRow.put("debitAmount", lengthDebitAmount.get());
         styleWidthRow.put("creditAmount", lengthCreditAmount.get());
         styleWidthRow.put("outstandingBalance", lengthOutstandingBalance.get());
@@ -495,6 +526,11 @@ public class GLAccountBalanceService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
+        // Custom style align trai
+        Map<String, Object> styleWidthAlignLeft = new HashMap<>();
+        styleWidthAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleWidthAlignLeft.put("widthRow", styleWidthRow);
+
         // Custom style align phai
         Map<String, Object> styleWidthAlignRight = new HashMap<>();
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
@@ -504,7 +540,7 @@ public class GLAccountBalanceService {
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
         renderHeaderExcel.put("docTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
-        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleWidthAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("debitAmount", new ExcelHeaderDTO("Phát sinh nợ", styleWidthAlignRight));
         renderHeaderExcel.put("creditAmount", new ExcelHeaderDTO("Phát sinh có", styleWidthAlignRight));
@@ -556,20 +592,35 @@ public class GLAccountBalanceService {
         excelRows.add(excelRow);
     }
 
-    private void addBalanceRow(List<ExcelRow> excelRows, AtomicReference<Double> maxLengthRef,
-                               String description, BigDecimal amount, String dataKey,
+    private void addBalanceRow(List<ExcelRow> excelRows,
+                               AtomicReference<Double> maxLengthRef1,
+                               AtomicReference<Double> maxLengthRef2,
+                               String description, BigDecimal amount, String dataKey1, String dataKey2,
                                Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
-        BigDecimal formattedAmount = (amount != null) ? amount : BigDecimal.ZERO;
-        String formattedValue = ExcelUtils.formattedValueAmount(formattedAmount);
-        maxLengthRef.updateAndGet(v -> Math.max(v, formattedValue.length()));
-
         Map<String, Object> mapRow = new LinkedHashMap<>();
-        mapRow.put("description", description);
-        mapRow.put(dataKey, formattedValue);
-
         Map<String, Object> mapStyle = new LinkedHashMap<>();
+
+        BigDecimal formattedAmount = (amount != null) ? amount : BigDecimal.ZERO;
+        String formattedValue;
+        if (formattedAmount.doubleValue() > 0) {
+            formattedValue = CommonUtils.formatAmount(formattedAmount);
+            mapRow.put(dataKey1, formattedValue);
+            mapStyle.put(dataKey1, styleKeyRight);
+        } else if (formattedAmount.doubleValue() < 0) {
+            formattedValue = CommonUtils.formatAmount(formattedAmount.abs());
+            mapRow.put(dataKey2, formattedValue);
+            mapStyle.put(dataKey2, styleKeyRight);
+        } else {
+            formattedValue = StringUtils.EMPTY;
+            mapRow.put(dataKey1, formattedValue);
+            mapRow.put(dataKey2, formattedValue);
+        }
+
+        maxLengthRef1.updateAndGet(v -> Math.max(v, formattedValue.length()));
+        maxLengthRef2.updateAndGet(v -> Math.max(v, formattedValue.length()));
+
+        mapRow.put("description", description);
         mapStyle.put("description", styleKeyLeft);
-        mapStyle.put(dataKey, styleKeyRight);
 
         ExcelRow excelRow = new ExcelRow();
         excelRow.setStyle(mapStyle);
