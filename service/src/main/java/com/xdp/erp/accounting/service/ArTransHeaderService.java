@@ -254,6 +254,30 @@ public class ArTransHeaderService {
         return result;
     }
 
+    public List<ArTransHeaderDTO> getListApproveCustomerInvoiceByCustomerIdsAndDateRange(Long cid, String uid, ArTransHeaderFilterReq request) {
+        List<ArTransHeaderDTO> result = new ArrayList<>();
+
+        List<ArTransHeader> arTransHeaders = repo.listApproveByCustomerIdsAndDateRange(cid, request.getCustomerIds(), request.getFromDate(), request.getToDate());
+        if(arTransHeaders.isEmpty()) {
+            throw new BusinessException("ar-trans-headers-not-found");
+        }
+        List<Long> arTransHeaderIds = arTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toList());
+        List<ArTransDetails> arTransDetails = new ArrayList<>();
+        arTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdInAndStatus(cid, arTransHeaderIds, Constants.ENTITY_ACTIVE);
+        if(!arTransDetails.isEmpty()) {
+            for (ArTransHeader arTransHeader : arTransHeaders) {
+                ArTransHeaderDTO arTransHeaderDTO = arTransHeader.toDTO();
+                List<ArTransDetailsDTO> arTransDetailsDTO = MapperUtils.map(arTransDetails.stream().filter(arTransDetail
+                        -> arTransDetail.getArTransHeaderId().equals(arTransHeader.getId())).collect(Collectors.toList()), ArTransDetailsDTO.class);
+                arTransHeaderDTO.setArTransDetails(arTransDetailsDTO);
+                result.add(arTransHeaderDTO);
+            }
+        }
+
+
+        return result;
+    }
+
     /**
      * update Account
      * cid : id of company update

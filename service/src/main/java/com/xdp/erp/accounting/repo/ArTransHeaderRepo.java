@@ -409,4 +409,19 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
     @Query(value = "select  * from  erp_md_service.customer t  where t.company_id =:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllCustomerByCompanyId(@Param("cid") Long cid);
 
+    //list in customerIds and fromDate and toDate and transStage
+    @Query(value = "select ath from ArTransHeader ath " +
+                " where ath.companyId = :cid" +
+            " and ath.customerId in (:customerIds) " +
+            " and ath.transStage = 3 " +
+            " and ath.arDocType in (1, 5) " +
+            " and ath.status = 1 " +
+            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+    )
+    List<ArTransHeader> listApproveByCustomerIdsAndDateRange(@Param("cid") Long cid,
+                                                             @Param("customerIds") List<Long> customerIds,
+                                                             @Param("fromDate") Date fromDate,
+                                                             @Param("toDate") Date toDate);
+
 }
