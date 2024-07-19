@@ -2,14 +2,20 @@ package com.xdp.erp.accounting.service.export;
 
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
+import com.xdp.erp.accounting.dto.reportDetailAccount.ReportDetailAccountDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.AccountBalanceService;
+import com.xdp.erp.accounting.service.ReportDetailAccountService;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -43,6 +46,7 @@ public class GLAccountBalanceService {
     static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
 
     AccountBalanceService accountBalanceService;
+    ReportDetailAccountService reportDetailAccountService;
 
     /**
      * Báo cáo số dư tài khoản
@@ -187,6 +191,261 @@ public class GLAccountBalanceService {
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
+    /**
+     * Báo cáo số dư tài khoản chi tiết
+     */
+    public ResponseEntity<?> exportDataReportAccountBalanceDetail(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        GLReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        ReportDetailAccountDTO reportDetailDTO = reportDetailAccountService.reportDetailAccount(
+                cid, uid,
+                reportRequest.getFromDate(),
+                reportRequest.getToDate(),
+                reportRequest.getAccountId()
+        );
+
+        List<DetailAccountDTO> reportDTOs = reportDetailDTO.getDetailAccountDTOs();
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        // Lay du lieu Tai khoan Map theo ID
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
+
+        // Lay du lieu Loai tai lieu Map theo ID
+        Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonDataUtils.getDocumentTypeDTOByMap(cid, uid);
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        AtomicReference<Double> lengthDebitAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthCreditAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthOutstandingBalance = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthRedundantBalance = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
+        List<ExcelRow> excelRows = new ArrayList<>();
+
+        Map<String, Object> styleFontLeft = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
+                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
+        );
+        Map<String, Object> styleFontRight = Map.of(
+                Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
+        );
+
+        // Map<String, Object> mapRow = new LinkedHashMap<>();
+        // Map<String, Object> mapStyle = new LinkedHashMap<>();
+
+        // Thêm dòng Số dư đầu kỳ
+        addBalanceRow(
+                excelRows,
+                lengthOutstandingBalance,
+                "Số dư đầu kỳ",
+                reportDetailDTO.getPtdOpenAmount(),
+                "outstandingBalance",
+                styleFontLeft,
+                styleFontRight
+        );
+
+        // Thêm dòng Cộng số phát sinh
+        addBalanceRow(
+                excelRows,
+                lengthDebitAmount,
+                lengthCreditAmount,
+                "Cộng số phát sinh",
+                reportDetailDTO.getTotalDebitAmount(),
+                reportDetailDTO.getTotalCreditAmount(),
+                "debitAmount",
+                "creditAmount",
+                styleFontLeft,
+                styleFontRight
+        );
+
+        // Thêm dòng Số dư cuối kỳ
+        addBalanceRow(
+                excelRows,
+                lengthRedundantBalance,
+                "Số dư cuối kỳ",
+                reportDetailDTO.getPtdEndAmount(),
+                "redundantBalance",
+                styleFontLeft,
+                styleFontRight
+        );
+
+        /*
+        // Xử lý dòng đầu tiên ---> Số dư đầu kì
+        BigDecimal ptdOpenAmount = ObjectUtils.isNotEmpty(reportDetailDTO.getPtdOpenAmount())
+                ? reportDetailDTO.getPtdOpenAmount()
+                : BigDecimal.ZERO;
+        String valuePtdOpenAmount;
+
+        if (ptdOpenAmount.doubleValue() > 0) {
+            valuePtdOpenAmount = CommonUtils.formatAmount(ptdOpenAmount);
+        } else if (ptdOpenAmount.doubleValue() < 0) {
+            valuePtdOpenAmount = CommonUtils.formatAmount(ptdOpenAmount.abs());
+        } else {
+            valuePtdOpenAmount = StringUtils.EMPTY;
+        }
+        lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valuePtdOpenAmount.length()));
+
+        mapRow.put("description", "Số dư đầu kỳ");
+        mapRow.put("outstandingBalance", valuePtdOpenAmount);
+
+        mapStyle.put("description", styleFontLeft);
+        mapStyle.put("outstandingBalance", styleFontRight);
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setStyle(mapStyle);
+        excelRow.setData(mapRow);
+        excelRows.add(excelRow);
+        // Kết thúc ---> Xử lý dòng đầu tiên ---> Số dư đầu kì
+
+        // Xử lý dòng giữa ---> Cộng số phát sinh
+        BigDecimal totalDebitAmount = ObjectUtils.isNotEmpty(reportDetailDTO.getTotalDebitAmount())
+                ? reportDetailDTO.getTotalDebitAmount().abs()
+                : BigDecimal.ZERO;
+        String valueTotalDebitAmount = totalDebitAmount.doubleValue() != 0
+                ? CommonUtils.formatAmount(totalDebitAmount)
+                : StringUtils.EMPTY;
+        lengthDebitAmount.updateAndGet(v -> Math.max(v, valueTotalDebitAmount.length()));
+
+        BigDecimal totalCreditAmount = ObjectUtils.isNotEmpty(reportDetailDTO.getTotalCreditAmount())
+                ? reportDetailDTO.getTotalCreditAmount().abs()
+                : BigDecimal.ZERO;
+        String valueTotalCreditAmount = totalCreditAmount.doubleValue() != 0
+                ? CommonUtils.formatAmount(totalCreditAmount)
+                : StringUtils.EMPTY;
+        lengthCreditAmount.updateAndGet(v -> Math.max(v, valueTotalCreditAmount.length()));
+
+        mapRow = new LinkedHashMap<>();
+        mapRow.put("description", "Cộng số phát sinh");
+        mapRow.put("debitAmount", valueTotalDebitAmount);
+        mapRow.put("creditAmount", valueTotalCreditAmount);
+
+        mapStyle = new LinkedHashMap<>();
+        mapStyle.put("description", styleFontLeft);
+        mapStyle.put("debitAmount", styleFontRight);
+        mapStyle.put("creditAmount", styleFontRight);
+
+        excelRow = new ExcelRow();
+        excelRow.setStyle(mapStyle);
+        excelRow.setData(mapRow);
+        excelRows.add(excelRow);
+        // Kết thúc ---> Xử lý dòng giữa ---> Cộng số phát sinh
+
+        // Xử lý dòng cuối ---> Số dư cuối kì
+        BigDecimal ptdEndAmount = ObjectUtils.isNotEmpty(reportDetailDTO.getPtdEndAmount())
+                ? reportDetailDTO.getPtdEndAmount()
+                : BigDecimal.ZERO;
+        String valuePtdEndAmount;
+
+        if (ptdEndAmount.doubleValue() > 0) {
+            valuePtdEndAmount = CommonUtils.formatAmount(ptdEndAmount);
+        } else if (ptdEndAmount.doubleValue() < 0) {
+            valuePtdEndAmount = CommonUtils.formatAmount(ptdEndAmount.abs());
+        } else {
+            valuePtdEndAmount = StringUtils.EMPTY;
+        }
+        lengthRedundantBalance.updateAndGet(v -> Math.max(v, valuePtdEndAmount.length()));
+
+        mapRow = new LinkedHashMap<>();
+        mapRow.put("description", "Số dư cuối kì");
+        mapRow.put("redundantBalance", valuePtdEndAmount);
+
+        mapStyle = new LinkedHashMap<>();
+        mapStyle.put("description", styleFontLeft);
+        mapStyle.put("redundantBalance", styleFontRight);
+
+        excelRow = new ExcelRow();
+        excelRow.setStyle(mapStyle);
+        excelRow.setData(mapRow);
+        excelRows.add(excelRow);
+        // Kết thúc ---> Xử lý dòng cuối ---> Số dư cuối kì
+        */
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> childExcelRows = reportDTOs
+                .stream()
+                .map(dto -> {
+                    AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
+                    DocumentTypeDTO documentTypeDTO = documentTypeDTOByMap.getOrDefault(dto.getDocTypeId(), null);
+
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("docDate", ExcelUtils.getDateString(dto.getDocDate()));
+                    rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                    rowData.put("docTypeName", ObjectUtils.isNotEmpty(documentTypeDTO)
+                            ? documentTypeDTO.getTypeName()
+                            : StringUtils.EMPTY);
+                    rowData.put("documentNumber", dto.getDocumentNumber());
+                    rowData.put("description", dto.getDescription());
+                    rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(accountDTO)
+                            ? accountDTO.getAccountCode()
+                            : StringUtils.EMPTY);
+
+                    BigDecimal debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                            ? dto.getDebitAmount()
+                            : BigDecimal.ZERO;
+                    String valueDebitAmount = ExcelUtils.formattedValueAmount(debitAmount);
+                    lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
+
+                    BigDecimal creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                            ? dto.getCreditAmount()
+                            : BigDecimal.ZERO;
+                    String valueCreditAmount = ExcelUtils.formattedValueAmount(creditAmount);
+                    lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
+
+                    BigDecimal amountBalance = ObjectUtils.isNotEmpty(dto.getOutstandingBalance())
+                            ? dto.getOutstandingBalance()
+                            : BigDecimal.ZERO;
+                    String valueBalance;
+
+                    if (amountBalance.doubleValue() > 0) {
+                        valueBalance = CommonUtils.formatAmount(amountBalance);
+                        rowData.put("outstandingBalance", valueBalance);
+                        lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
+                    } else if (amountBalance.doubleValue() < 0) {
+                        valueBalance = CommonUtils.formatAmount(amountBalance.abs());
+                        rowData.put("redundantBalance", valueBalance);
+                        lengthRedundantBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
+                    } else {
+                        rowData.put("outstandingBalance", StringUtils.EMPTY);
+                        rowData.put("redundantBalance", StringUtils.EMPTY);
+                    }
+
+                    rowData.put("debitAmount", valueDebitAmount);
+                    rowData.put("creditAmount", valueCreditAmount);
+
+                    ExcelRow childExcelRow = new ExcelRow();
+                    childExcelRow.setStyle(styleAlignLeft);
+                    childExcelRow.setData(rowData);
+
+                    return childExcelRow;
+                })
+                .collect(Collectors.toList());
+
+        excelRows.addAll(1, childExcelRows);
+
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("debitAmount", lengthDebitAmount.get());
+        styleWidthRow.put("creditAmount", lengthCreditAmount.get());
+        styleWidthRow.put("outstandingBalance", lengthOutstandingBalance.get());
+        styleWidthRow.put("redundantBalance", lengthRedundantBalance.get());
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderReportAccountBalanceDetail(styleWidthRow);
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
     private List<ExcelHeader> renderExcelHeaderReportAccountBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
@@ -229,6 +488,32 @@ public class GLAccountBalanceService {
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
+    private List<ExcelHeader> renderExcelHeaderReportAccountBalanceDetail(Map<String, Object> styleWidthRow) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        // Custom style align phai
+        Map<String, Object> styleWidthAlignRight = new HashMap<>();
+        styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleWidthAlignRight.put("widthRow", styleWidthRow);
+
+        renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày ghi sổ", styleAlignLeft));
+        renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("docTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
+        renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("debitAmount", new ExcelHeaderDTO("Phát sinh nợ", styleWidthAlignRight));
+        renderHeaderExcel.put("creditAmount", new ExcelHeaderDTO("Phát sinh có", styleWidthAlignRight));
+        renderHeaderExcel.put("outstandingBalance", new ExcelHeaderDTO("Số dư nợ", styleWidthAlignRight));
+        renderHeaderExcel.put("redundantBalance", new ExcelHeaderDTO("Số dư có", styleWidthAlignRight));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
     private GLReportRequest convertJsonToDTO(String jsonData) {
         GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
 
@@ -237,6 +522,59 @@ public class GLAccountBalanceService {
         }
 
         return reportRequest;
+    }
+
+    private void addBalanceRow(List<ExcelRow> excelRows,
+                               AtomicReference<Double> maxLength1,
+                               AtomicReference<Double> maxLength2,
+                               String description,
+                               BigDecimal value1, BigDecimal value2,
+                               String dataKey1, String dataKey2,
+                               Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
+        BigDecimal formattedValue1 = (value1 != null) ? value1.abs() : BigDecimal.ZERO;
+        BigDecimal formattedValue2 = (value2 != null) ? value2.abs() : BigDecimal.ZERO;
+
+        String formattedString1 = (formattedValue1.doubleValue() != 0) ? CommonUtils.formatAmount(formattedValue1) : StringUtils.EMPTY;
+        String formattedString2 = (formattedValue2.doubleValue() != 0) ? CommonUtils.formatAmount(formattedValue2) : StringUtils.EMPTY;
+
+        maxLength1.updateAndGet(v -> Math.max(v, formattedString1.length()));
+        maxLength2.updateAndGet(v -> Math.max(v, formattedString2.length()));
+
+        Map<String, Object> mapRow = new LinkedHashMap<>();
+        mapRow.put("description", description);
+        mapRow.put(dataKey1, formattedString1);
+        mapRow.put(dataKey2, formattedString2);
+
+        Map<String, Object> mapStyle = new LinkedHashMap<>();
+        mapStyle.put("description", styleKeyLeft);
+        mapStyle.put(dataKey1, styleKeyRight);
+        mapStyle.put(dataKey2, styleKeyRight);
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setStyle(mapStyle);
+        excelRow.setData(mapRow);
+        excelRows.add(excelRow);
+    }
+
+    private void addBalanceRow(List<ExcelRow> excelRows, AtomicReference<Double> maxLengthRef,
+                               String description, BigDecimal amount, String dataKey,
+                               Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
+        BigDecimal formattedAmount = (amount != null) ? amount : BigDecimal.ZERO;
+        String formattedValue = ExcelUtils.formattedValueAmount(formattedAmount);
+        maxLengthRef.updateAndGet(v -> Math.max(v, formattedValue.length()));
+
+        Map<String, Object> mapRow = new LinkedHashMap<>();
+        mapRow.put("description", description);
+        mapRow.put(dataKey, formattedValue);
+
+        Map<String, Object> mapStyle = new LinkedHashMap<>();
+        mapStyle.put("description", styleKeyLeft);
+        mapStyle.put(dataKey, styleKeyRight);
+
+        ExcelRow excelRow = new ExcelRow();
+        excelRow.setStyle(mapStyle);
+        excelRow.setData(mapRow);
+        excelRows.add(excelRow);
     }
 
 }

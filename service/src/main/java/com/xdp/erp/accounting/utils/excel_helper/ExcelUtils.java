@@ -130,6 +130,16 @@ public class ExcelUtils {
         }
     }
 
+    public static String formattedValueAmount(BigDecimal amount) {
+        if (amount.doubleValue() > 0) {
+            return CommonUtils.formatAmount(amount);
+        } else if (amount.doubleValue() < 0) {
+            return CommonUtils.formatAmount(amount.abs());
+        } else {
+            return StringUtils.EMPTY;
+        }
+    }
+
     public static <T> T convertJsonToDTO(String jsonData, Class<T> clazz) {
         T dto;
 
