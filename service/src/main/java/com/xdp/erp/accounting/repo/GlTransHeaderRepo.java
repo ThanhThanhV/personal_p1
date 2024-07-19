@@ -378,6 +378,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "               th.docDate AS docDate, " +
             "               th.exchangeRate AS exchangeRate, " +
             "               th.postingType AS postingType, " +
+            "               th.editFromId AS editFromId, " +
             "               SUM(ABS(ti.transactionAmount)) AS totalTransactionAmount, " +
             "               SUM(ABS(ti.localAmount)) AS totalLocalAmount " +
             "   FROM GlTransHeader th " +
