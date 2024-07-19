@@ -770,7 +770,7 @@ public class PrePaymentService {
         mapTotal.put("prepaymentSum", totalPrepaymentSum.get());
         mapTotal.put("preValue", totalPreValue);
         mapTotal.put("valueEachMonth", totalValueEachMonth.get());
-        mapTotal.put("months", mapMonthTotal.values());
+        mapTotal.put("months", List.copyOf(mapMonthTotal.values()));
         mapTotal.put("totalValueMonths", totalValueTotalMonth.get());
         mapTotal.put("endValue", totalValueEndMonth.get());
         mapTotal.put("residualValue", totalResidualValue.get());

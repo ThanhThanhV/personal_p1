@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.request;
+package com.xdp.erp.accounting.request.export;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
@@ -16,15 +16,13 @@ import java.util.Set;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class ReportRequest {
 
-    Long vendorId;
+    String search;
 
-    String accountIds;
+    Long accountId;
 
-    String vendorIds;
+    Set<Long> accountIds;
 
-    String transStageIds;
-
-    Set<Long> apTranHeaderIds;
+    Set<Integer> transStageIds;
 
     @Temporal(TemporalType.TIMESTAMP)
     @JsonFormat(

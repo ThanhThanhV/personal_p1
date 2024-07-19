@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.request;
+package com.xdp.erp.accounting.request.export;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -17,9 +17,6 @@ public class ClearingHeaderRequest {
 
     // Ma tai khoan
     Set<Long> accountIds;
-
-    // Ma nha cung cap
-    Set<Long> vendorIds;
 
     // Ma tien te
     Set<Long> currencyIds;

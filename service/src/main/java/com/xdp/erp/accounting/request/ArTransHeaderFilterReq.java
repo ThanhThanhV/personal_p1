@@ -1,19 +1,20 @@
 package com.xdp.erp.accounting.request;
 
-import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
-@Data
+@Setter
+@Getter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class ArTransHeaderFilterReq extends ArTransHeaderDTO {
 
     private List<Long> customerIds;
@@ -21,4 +22,9 @@ public class ArTransHeaderFilterReq extends ArTransHeaderDTO {
     private Date fromDate;
     private Date toDate;
     private String search;
+
+    Set<Long> arTranHeaderIds;
+
+    String exportType; // (pdf || excel)
+
 }

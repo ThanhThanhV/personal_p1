@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.request.CreateCarryForwardDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.CarryForwardService;
+import com.xdp.erp.accounting.service.export.GLCarryForwardService;
 import com.xdp.erp.md.share.dto.CarryForwardDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -26,9 +27,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("carry-forward")
 @RequiredArgsConstructor
-@Tag(name = "Carry Forward", description = "Carry Forward API ")
+@Tag(name = "CarryForwardAPI", description = "Carry Forward API")
 public class CarryForwardApi {
+
     private final CarryForwardService service;
+    private final GLCarryForwardService glService;
 
     @PostMapping("")
     @ActionMapping(action = Permission.CREATE)
@@ -269,4 +272,30 @@ public class CarryForwardApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("list/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - List By Carry Forward - Export Data",
+            description = "ERP_GL - List By Carry Forward - Export Data",
+            tags = {"CarryForwardAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataCarryForward(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return glService.exportDataCarryForward(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }

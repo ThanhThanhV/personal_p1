@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
+import com.xdp.erp.accounting.response.RestResponsePage;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
@@ -10,6 +11,7 @@ import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -1646,6 +1648,82 @@ public class ErpMdModuleService {
                 return new ArrayList<>();
             }
             return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<TaxDTO> getTaxDTOs(Long cid, String uid, Set<Long> ids) {
+        String url = ErpMDServiceURL + "/tax/list-by-ids";
+        try {
+            HttpMethod method = HttpMethod.POST;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("ids", ids);
+
+            var request = new HttpEntity<>(payload, headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<TaxDTO>>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<SetOfBookDTO> getSetOfBookDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/set-of-book/search-all";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<SetOfBookDTO>>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<AccountChartDTO> getAccountChartDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/account-chart/search";
+        try {
+            HttpMethod method = HttpMethod.POST;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("page", 0);
+            params.put("pageSize", 999);
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("search", StringUtils.EMPTY);
+
+            var request = new HttpEntity<>(payload, headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<RestResponsePage<AccountChartDTO>>>() {
+                    }, params);
+
+            BaseResponse<RestResponsePage<AccountChartDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData().getContent();
         } catch (Exception e) {
             log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
             throw new RuntimeException(e.getMessage());

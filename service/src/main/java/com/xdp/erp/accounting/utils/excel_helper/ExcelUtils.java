@@ -1,0 +1,455 @@
+package com.xdp.erp.accounting.utils.excel_helper;
+
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.PaperSizeType;
+import com.aspose.cells.SaveFormat;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.document.utils.Constants;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.erp.accounting.service.export.GLAccountBalanceService;
+import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapUtils;
+import com.xdp.lib.utils.MessageContext;
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.stream.Collectors;
+
+public class ExcelUtils {
+
+    static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
+
+    static final String FILE_PDF = "pdf";
+    static final String FILE_EXCEL = "excel";
+
+    public static List<ExcelHeader> convertToHeaders(Map<String, ExcelHeaderDTO> renderHeaderExcel) {
+        List<ExcelHeader> listHeader = new LinkedList<>();
+
+        for (Map.Entry<String, ExcelHeaderDTO> entry : renderHeaderExcel.entrySet()) {
+            String key = entry.getKey();
+            ExcelHeaderDTO dto = entry.getValue();
+            String locate = MessageContext.getMessage(dto.getLocate());
+
+            // Xu ly style cua thang Header cha
+            Map<String, Object> styleAlign = new LinkedHashMap<>();
+            processStyleAlign(dto.getStyleAlign(), styleAlign, key);
+
+            // Xu ly du lieu Header con
+            List<ExcelHeader> children = new ArrayList<>();
+            if (dto.getChildren() != null) {
+                for (ExcelHeaderChildDTO childDTO : dto.getChildren()) {
+                    String childKey = childDTO.getKey();
+                    String childLocate = MessageContext.getMessage(childDTO.getLocate());
+
+                    // Xu ly style cua thang Header con
+                    Map<String, Object> childStyleAlign = new LinkedHashMap<>();
+                    processStyleAlign(childDTO.getStyleAlign(), childStyleAlign, childKey);
+
+                    children.add(new ExcelHeader(childKey, childLocate, childStyleAlign, childDTO.getTypeValue()));
+                }
+            }
+
+            ExcelHeader header = new ExcelHeader(key, locate, styleAlign, dto.getTypeValue());
+            header.setChildren(children);
+            listHeader.add(header);
+        }
+
+        return listHeader;
+    }
+
+    private static void processStyleAlign(Map<String, Object> styleAlign, Map<String, Object> newStyleAlign, String key) {
+        newStyleAlign.put("align", styleAlign.getOrDefault("align", StringUtils.EMPTY));
+
+        Double defaultWidth = (Double) styleAlign.getOrDefault("width", Constants.DEFAULT_COLUMN_WIDTH);
+        Object widthRow = styleAlign.getOrDefault("widthRow", Collections.emptyMap());
+        if (widthRow instanceof Map) {
+            Map<String, Double> widthRowMap = (Map<String, Double>) widthRow;
+            Double lengthWidth = widthRowMap.get(key);
+            if (lengthWidth != null) {
+                newStyleAlign.put("width", lengthWidth);
+            } else {
+                newStyleAlign.put("width", defaultWidth);
+            }
+        } else {
+            newStyleAlign.put("width", defaultWidth);
+        }
+    }
+
+    public static void putAmountToRowData(Map<String, Object> rowData, String key, double amount) {
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) && amount != 0
+                ? CommonUtils.formatAmount(BigDecimal.valueOf(amount))
+                : BigDecimal.ZERO
+        );
+    }
+
+    public static void putAmountToRowData(Map<String, Object> rowData, String key, BigDecimal amount) {
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
+    }
+
+    public static String formatAmountWithParentheses1(BigDecimal amount) {
+        // So am moi co ngoac
+        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+            return CommonUtils.formatAmount(amount);
+        } else if (amount.compareTo(BigDecimal.ZERO) < 0) {
+            return "(" + CommonUtils.formatAmount(amount.abs()) + ")";
+        } else {
+            return "0";
+        }
+    }
+
+    public static String formatAmountWithParentheses2(BigDecimal amount) {
+        // So am moi co ngoac
+        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+            return "(" + CommonUtils.formatAmount(amount) + ")";
+        } else if (amount.compareTo(BigDecimal.ZERO) < 0) {
+            return CommonUtils.formatAmount(amount.abs());
+        } else {
+            return "0";
+        }
+    }
+
+    public static String formattedValueAmount(BigDecimal amount) {
+        if (amount.doubleValue() > 0) {
+            return CommonUtils.formatAmount(amount);
+        } else if (amount.doubleValue() < 0) {
+            return CommonUtils.formatAmount(amount.abs());
+        } else {
+            return StringUtils.EMPTY;
+        }
+    }
+
+    public static <T> T convertJsonToDTO(String jsonData, Class<T> clazz) {
+        T dto;
+
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+            jsonData = jsonData.replace("\n", StringUtils.EMPTY).replace(" ", StringUtils.EMPTY);
+            dto = objectMapper.readValue(jsonData, clazz);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage());
+            throw new BusinessException("Error converting JSON to DTO");
+        }
+
+        return dto;
+    }
+
+    public static ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
+                                                      List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
+                                                      String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null && !file.isEmpty()) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        // Tao format List ExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+
+        // Ten trung voi ten Sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+
+        // Tao Style cho Sheet, cau hinh In
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
+        styleExcelSheet.put("paperSetup", paperSetup);
+
+        excelSheet.setStyle(styleExcelSheet);
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(excelRows);
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        // Goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        switch (type) {
+            case FILE_PDF:
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case FILE_EXCEL:
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type note found");
+        }
+
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    public static void setupExcelSheet(ExcelSheet excelSheet,
+                                       List<ExcelHeader> excelHeaders,
+                                       List<Map<String, Object>> listResult,
+                                       Map<String, Object> styleAlign,
+                                       String mergeColumnKey) {
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(
+                listResult.stream().map(item -> {
+                    List<String> fontStyles = ObjectUtils.isEmpty(item.get("fontStyle"))
+                            ? List.of()
+                            : Arrays.stream(MapUtils.getString(item, "fontStyle").split("\\s*,\\s*"))
+                            .map(String::trim)
+                            .collect(Collectors.toList());  // B, U, I
+
+                    Integer mergeColumn = MapUtils.getInteger(item, "mergeColumn", 1);
+
+                    Map<String, Object> style = Map.of(
+                            "mergeColumn", mergeColumn,
+                            "align", styleAlign,
+                            "fontStyle", fontStyles
+                    );
+
+                    ExcelRow row = new ExcelRow();
+                    row.setStyle(Map.of(mergeColumnKey, style));
+                    row.setData(item);
+                    return row;
+                }).collect(Collectors.toList())
+        );
+    }
+
+    public static Map<String, Object> customFontStyles(List<String> fontStyles, List<ExcelRowDTO> excelRowDTOs) {
+        Map<String, Object> styleMap = new LinkedHashMap<>();
+        if (ObjectUtils.isNotEmpty(excelRowDTOs)) {
+            excelRowDTOs.forEach(row -> {
+                Map<String, Object> customStyle = new HashMap<>();
+                customStyle.put(Constants.ALIGN_KEY, row.getExcelStyleDTO().getAlign());
+                if (ObjectUtils.isNotEmpty(fontStyles)) {
+                    customStyle.put(Constants.FONT_STYLE_KEY, new ArrayList<>(fontStyles));
+                }
+                styleMap.put(row.getCode(), customStyle);
+            });
+        }
+
+        return styleMap;
+    }
+
+    public static String getStateName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Nháp";
+                break;
+            case 2:
+                name = "Chờ phê duyệt";
+                break;
+            case 3:
+                name = "Duyệt";
+                break;
+            case 4:
+                name = "Từ chối";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getExchangeRateTypeName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Tỉ giá mua vào";
+                break;
+            case 2:
+                name = "Tỉ giá bán ra";
+                break;
+            case 3:
+                name = "Tỉ giá bình quân";
+                break;
+            case 4:
+                name = "Tỉ giá tham chiếu";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getStatusName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 0:
+                name = "Không hoạt động";
+                break;
+            case 1:
+                name = "Hoạt động";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getStatusCancel(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return "Chứng từ bình thường";
+        }
+        switch (value) {
+            case 0:
+                name = "Chứng từ bình thường";
+                break;
+            case 1:
+                name = "Chứng từ hủy";
+                break;
+            case 2:
+                name = "Chứng từ bị hủy";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getClearingStatusName(Integer value) {
+        // Trang thai can tru (-1: Tat ca; 0: Dong; 1: Mo)
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 0:
+                name = "Đóng";
+                break;
+            case 1:
+                name = "Mở";
+                break;
+        }
+        return name;
+    }
+
+    public static String getRecordTypeName(Integer value) {
+        // Hach toan (1: No; 2: Co)
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Nợ";
+                break;
+            case 2:
+                name = "Có";
+                break;
+        }
+        return name;
+    }
+
+    public static String getDebitStatusName(Integer value) {
+        // Tinh trang no (1: No truoc han; 2: No den han; 3: No qua han)
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 1:
+                name = "Nợ trước hạn";
+                break;
+            case 2:
+                name = "Nợ đến hạn";
+                break;
+            case 3:
+                name = "Nợ quá hạn";
+                break;
+        }
+        return name;
+    }
+
+    public static String getExplain(String value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case "1":
+                name = "Số dư đầu tháng";
+                break;
+            case "2":
+                name = "Tổng số phát sinh";
+                break;
+            case "3":
+                name = "Số dư cuối tháng";
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
+    public static String getDateString(Date date) {
+        return ObjectUtils.isNotEmpty(date)
+                ? DateTimeUtils.formatDate(date, DateTimeUtils.FORMAT_4)
+                : null;
+    }
+
+}
