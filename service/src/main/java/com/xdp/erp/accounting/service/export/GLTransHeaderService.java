@@ -207,8 +207,7 @@ public class GLTransHeaderService {
         Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonDataUtils.getDocumentTypeDTOByMap(cid, uid);
 
         // Lay du lieu nam tai chinh Map theo ID
-        Set<Long> fiscalYearIds = CommonUtils.extractSetValues(listDTOs, DocumentOffsettingDTO::getFiscalYearId);
-        Map<Long, FiscalYearDTO> fiscalYearDTOByMap = CommonDataUtils.getFiscalYearDTOByMap(cid, uid, fiscalYearIds);
+        Map<Long, FiscalYearDTO> fiscalYearDTOByMap = CommonDataUtils.getFiscalYearDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
