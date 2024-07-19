@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.EInvoiceDTO;
 import com.xdp.erp.accounting.dto.InvoiceDTO;
 import com.xdp.erp.accounting.service.EInvoiceService;
 import com.xdp.erp.accounting.service.InvoiceService;
@@ -58,9 +59,9 @@ public class EInvoiceApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "commandType") int commandType
-            , @RequestBody List<InvoiceDataWS> request) {
+            , @RequestBody List<EInvoiceDTO> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createEInvoice(request, commandType));
+            return ResponseUtils.handlerSuccess(service.createEInvoice(cid, uid, request, commandType));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

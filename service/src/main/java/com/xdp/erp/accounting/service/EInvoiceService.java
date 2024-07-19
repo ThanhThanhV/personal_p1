@@ -1,10 +1,16 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.EInvoiceDTO;
+import com.xdp.erp.accounting.model.EInvoice;
+import com.xdp.erp.accounting.repo.EInvoiceRepo;
 import com.xdp.erp.accounting.repo.InvoiceRepo;
 import com.xdp.erp.accounting.utils.bkav_helper.base.RefData;
 import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.*;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.Constants;
+import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.apache.tomcat.util.bcel.Const;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,14 +19,15 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
 @Log4j2
 public class EInvoiceService {
-    private final InvoiceRepo repo;
+    private final EInvoiceRepo repo;
 
-    public EInvoiceService(InvoiceRepo repo) {
+    public EInvoiceService(EInvoiceRepo repo) {
         this.repo = repo;
     }
 
@@ -28,10 +35,39 @@ public class EInvoiceService {
     String partnerGUID = "44fdbc5f-2f46-4585-b6df-694ae941ee6f";
     String partnerToken = "W3VcqgSRAZvlyUgOzgSbWt+XoY9YzDgUfgVry663yxE=:oXNEtOoflsVyzHd/en7FhA==";
 
-    public InvoiceResult[] createEInvoice(List<InvoiceDataWS> payload, int commandType) {
-        String msg = null;
+    public void validate(Long cid, List<EInvoiceDTO> dtos, String action) {
+        // validate something here if needed :3
+        List<EInvoice> eInvoices = repo.findByCompanyIdAndRefIdIn(cid, dtos.stream().map(EInvoiceDTO::getId).collect(Collectors.toList()));
+        if(action.equals(Constants.CMD_CREATE)) {
+            if(!eInvoices.isEmpty()) {
+                throw new BusinessException("e-invoice-is-already-existed");
 
-        List<InvoiceDataWS> request = prepareInvoiceDataWS(payload, commandType);
+            }
+        } else if (action.equals(Constants.CMD_UPDATE)) {
+            if(eInvoices.isEmpty()) {
+                throw new BusinessException("e-invoice-not-found");
+            }
+        }
+    }
+
+    public EInvoiceDTO[] createEInvoice(Long cid, String uid, List<EInvoiceDTO> payload, int commandType) {
+        String msg = null;
+        List<InvoiceDataWS> invoiceDataWSList = new ArrayList<>();
+        validate(cid, payload, Constants.CMD_CREATE);
+        if(!payload.isEmpty()) {
+            for (EInvoiceDTO eInvoiceDTO : payload) {
+                InvoiceDataWS invoiceDataWS = new InvoiceDataWS();
+                invoiceDataWS.Invoice = eInvoiceDTO.getInvoice().Invoice;
+                invoiceDataWS.ListInvoiceAttachFileWS = eInvoiceDTO.getInvoice().ListInvoiceAttachFileWS;
+                invoiceDataWS.ListInvoiceDetailsWS = eInvoiceDTO.getInvoice().ListInvoiceDetailsWS;
+                invoiceDataWSList.add(invoiceDataWS);
+            }
+        }
+        List<InvoiceDataWS> request = prepareInvoiceDataWS(invoiceDataWSList, commandType);
+        EInvoiceDTO[] result = new EInvoiceDTO[payload.size()];
+        payload.forEach(x -> {
+            result[payload.indexOf(x)] = x;
+        });
 
         RefData refResult = new RefData();
         RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
@@ -40,26 +76,48 @@ public class EInvoiceService {
             throw new BusinessException(msg);
 
         InvoiceResult[] lsInvResult = (InvoiceResult[]) refResult.data;
+        List<EInvoice> eInvoices = new ArrayList<>();
         for (int i = 0; i < lsInvResult.length; i++) {
             InvoiceResult invResult = lsInvResult[i];
             if (invResult.Status == Result.SUCCESSFUL) {
                 // this invoice pushed sucessfully
-                // invResult.PartnerInvoiceID
-                // invResult.PartnerInvoiceStringID
+                EInvoiceDTO eInvoiceDTO = result[i];
+                eInvoiceDTO.setInvoiceNo(invResult.InvoiceNo);
+                eInvoiceDTO.setInvoiceForm(invResult.InvoiceForm);
+                eInvoiceDTO.setInvoiceSerial(invResult.InvoiceSerial);
+                eInvoiceDTO.setInvoiceGuid(invResult.InvoiceGUID);
+                eInvoices.add(EInvoice.of(cid, uid, eInvoiceDTO));
+                result[i].setResult(invResult);
             } else {
                 // failed
                 // invResult.MessLog is error content
                 System.out.println(invResult.MessLog);
-                throw new BusinessException(invResult.MessLog);
+                result[i].setResult(invResult);
             }
         }
-        return lsInvResult;
+
+        repo.saveAll(eInvoices);
+        return result;
     }
 
-    public InvoiceResult[] updateEInvoice(List<InvoiceDataWS> payload, int commandType) {
+    public EInvoiceDTO[] updateEInvoice(Long cid, String uid, List<EInvoiceDTO> payload, int commandType) {
         String msg = null;
-
-        List<InvoiceDataWS> request = prepareInvoiceDataWS(payload, commandType);
+        List<InvoiceDataWS> invoiceDataWSList = new ArrayList<>();
+        validate(cid, payload, Constants.CMD_UPDATE);
+        if(!payload.isEmpty()) {
+            for (EInvoiceDTO eInvoiceDTO : payload) {
+                InvoiceDataWS invoiceDataWS = new InvoiceDataWS();
+                invoiceDataWS.Invoice = eInvoiceDTO.getInvoice().Invoice;
+                invoiceDataWS.ListInvoiceAttachFileWS = eInvoiceDTO.getInvoice().ListInvoiceAttachFileWS;
+                invoiceDataWS.ListInvoiceDetailsWS = eInvoiceDTO.getInvoice().ListInvoiceDetailsWS;
+                invoiceDataWSList.add(invoiceDataWS);
+            }
+        }
+        List<InvoiceDataWS> request = prepareInvoiceDataWS(invoiceDataWSList, commandType);
+        EInvoiceDTO[] result = new EInvoiceDTO[payload.size()];
+        payload.forEach(x -> {
+            result[payload.indexOf(x)] = x;
+        });
 
         RefData refResult = new RefData();
         RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
@@ -68,20 +126,30 @@ public class EInvoiceService {
             throw new BusinessException(msg);
 
         InvoiceResult[] lsInvResult = (InvoiceResult[]) refResult.data;
+
+        List<EInvoice> eInvoices = repo.findByCompanyIdAndIdIn(cid, payload.stream().map(EInvoiceDTO::getId).collect(Collectors.toList()));
         for (int i = 0; i < lsInvResult.length; i++) {
             InvoiceResult invResult = lsInvResult[i];
             if (invResult.Status == Result.SUCCESSFUL) {
                 // this invoice pushed sucessfully
-                // invResult.PartnerInvoiceID
-                // invResult.PartnerInvoiceStringID
+                EInvoiceDTO eInvoiceDTO = result[i];
+
+                eInvoiceDTO.setInvoiceNo(invResult.InvoiceNo);
+                eInvoiceDTO.setInvoiceForm(invResult.InvoiceForm);
+                eInvoiceDTO.setInvoiceSerial(invResult.InvoiceSerial);
+                eInvoiceDTO.setInvoiceGuid(invResult.InvoiceGUID);
+
+                result[i].setResult(invResult);
             } else {
                 // failed
                 // invResult.MessLog is error content
                 System.out.println(invResult.MessLog);
-                throw new BusinessException(invResult.MessLog);
+                result[i].setResult(invResult);
             }
         }
-        return lsInvResult;
+
+        repo.saveAll(eInvoices);
+        return result;
     }
 
 

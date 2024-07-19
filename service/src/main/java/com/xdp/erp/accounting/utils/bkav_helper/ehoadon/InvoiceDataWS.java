@@ -19,4 +19,5 @@ public class InvoiceDataWS
     
     public long PartnerInvoiceID;
     public String PartnerInvoiceStringID;
+
 }
