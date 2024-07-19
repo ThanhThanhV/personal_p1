@@ -12,6 +12,7 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.SortUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -72,9 +73,9 @@ public class GLPrePaymentService {
         AtomicReference<Double> lengthPrepaymentSum = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthPreValue = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthValueEachMonth = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
-        AtomicReference<Double> lengthTotalValueMonths = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthEndValue = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthResidualValue = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
-        AtomicReference<Double> lengthTotalMonth = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalValueMonths = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<ExcelRow> excelRows = reportDTOs
@@ -94,37 +95,43 @@ public class GLPrePaymentService {
                     String xValueEachMonth = getAmountInRowData(rowData, "valueEachMonth");
                     rowData.put("valueEachMonth", xValueEachMonth);
 
-                    String xTotalValueMonths = getAmountInRowData(rowData, "totalValueMonths");
-                    rowData.put("totalValueMonths", xTotalValueMonths);
+                    String xEndValue = getAmountInRowData(rowData, "endValue");
+                    rowData.put("endValue", xEndValue);
 
                     String xResidualValue = getAmountInRowData(rowData, "residualValue");
                     rowData.put("residualValue", xResidualValue);
 
-                    String xTotalMonth = MapUtils.getString(rowData, "totalMonth", StringUtils.EMPTY);
+                    String xTotalValueMonths = MapUtils.getString(rowData, "totalValueMonths", StringUtils.EMPTY);
 
                     lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
                     lengthPreValue.updateAndGet(v -> Math.max(v, xPreValue.length()));
                     lengthValueEachMonth.updateAndGet(v -> Math.max(v, xValueEachMonth.length()));
-                    lengthTotalValueMonths.updateAndGet(v -> Math.max(v, xTotalValueMonths.length()));
+                    lengthEndValue.updateAndGet(v -> Math.max(v, xEndValue.length()));
                     lengthResidualValue.updateAndGet(v -> Math.max(v, xResidualValue.length()));
-                    lengthTotalMonth.updateAndGet(v -> Math.max(v, xTotalMonth.length()));
-
-                    ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
+                    lengthTotalValueMonths.updateAndGet(v -> Math.max(v, xTotalValueMonths.length()));
 
                     String total = MapUtils.getString(rowData, "total", StringUtils.EMPTY);
+                    Map<String, Object> mapStyle = new LinkedHashMap<>();
                     if (ObjectUtils.isNotEmpty(total)) {
                         Map<String, Object> customStyle = Map.of(
                                 "mergeColumn", 3,
                                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY,
                                 Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
                         );
-                        excelRow.setStyle(Map.of("code", customStyle));
-
+                        mapStyle.put("code", customStyle);
                         rowData.put("code", total);
                     }
 
+                    Map<String, Object> customStyle = Map.of(
+                            Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                            Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
+                    );
+                    mapStyle.put("endValue", customStyle);
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(mapStyle);
                     excelRow.setData(rowData);
+
                     return excelRow;
                 })
                 .collect(Collectors.toList());
@@ -135,9 +142,9 @@ public class GLPrePaymentService {
         styleWidthRow.put("prepaymentSum", lengthPrepaymentSum.get());
         styleWidthRow.put("preValue", lengthPreValue.get());
         styleWidthRow.put("valueEachMonth", lengthValueEachMonth.get());
-        styleWidthRow.put("totalValueMonths", lengthTotalValueMonths.get());
+        styleWidthRow.put("endValue", lengthEndValue.get());
         styleWidthRow.put("residualValue", lengthResidualValue.get());
-        styleWidthRow.put("totalMonth", lengthTotalMonth.get());
+        styleWidthRow.put("totalMonth", lengthTotalValueMonths.get());
 
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportPrepaidAllocation(styleWidthRow, months);
 
@@ -213,7 +220,7 @@ public class GLPrePaymentService {
                     // So tien con lai
                     BigDecimal allocationRemain = prepaymentSum.subtract(allocationAmt);
                     String xAllocationRemain = CommonUtils.formatAmount(allocationRemain.abs());
-                    rowData.put("allocationRemain", allocationRemain);
+                    rowData.put("allocationRemain", xAllocationRemain);
 
                     lengthPrepaymentSum.updateAndGet(v -> Math.max(v, xPrepaymentSum.length()));
                     lengthAllocationAmt.updateAndGet(v -> Math.max(v, xAllocationAmt.length()));
@@ -263,14 +270,17 @@ public class GLPrePaymentService {
         renderHeaderExcel.put("preValue", new ExcelHeaderDTO("Giá trị đã phân bổ đầu kỳ", styleWidthAlignRight));
         renderHeaderExcel.put("valueEachMonth", new ExcelHeaderDTO("Giá trị phân bổ hàng tháng", styleWidthAlignRight));
 
-        List<ExcelHeaderChildDTO> excelHeaderChildDTOs = months
+        // Sắp xếp mảng dates và đẩy các chuỗi không phải ngày tháng xuống cuối
+        List<String> newMonths = new ArrayList<>(months);
+        SortUtils.sortAndMoveNonDates(newMonths);
+
+        List<ExcelHeaderChildDTO> excelHeaderChildDTOs = newMonths
                 .stream()
-                .sorted()
                 .map(x -> new ExcelHeaderChildDTO(x, x.equalsIgnoreCase("totalMonth") ? "Tổng cộng" : x, styleWidthAlignRight))
                 .collect(Collectors.toList());
         renderHeaderExcel.put("allocatedValueEachMonth", new ExcelHeaderDTO("Giá trị phân bổ từng tháng", excelHeaderChildDTOs, styleAlignLeft));
 
-        renderHeaderExcel.put("totalValueMonths", new ExcelHeaderDTO("Tổng giá trị đã phân bổ cuối kỳ", styleWidthAlignRight));
+        renderHeaderExcel.put("endValue", new ExcelHeaderDTO("Tổng giá trị đã phân bổ cuối kỳ", styleWidthAlignRight));
         renderHeaderExcel.put("residualValue", new ExcelHeaderDTO("Giá trị còn lại", styleWidthAlignRight));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
