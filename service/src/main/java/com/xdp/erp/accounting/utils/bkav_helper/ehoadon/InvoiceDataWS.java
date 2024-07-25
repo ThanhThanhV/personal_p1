@@ -9,7 +9,7 @@ public class InvoiceDataWS
         Invoice = null;
         ListInvoiceDetailsWS = null;
         ListInvoiceAttachFileWS = null;
-        PartnerInvoiceID = 0;
+        PartnerInvoiceID = 0L;
         PartnerInvoiceStringID = null;
     }
 
@@ -17,6 +17,7 @@ public class InvoiceDataWS
     public List<InvoiceDetailsWS> ListInvoiceDetailsWS;
     public List<InvoiceAttachFileWS> ListInvoiceAttachFileWS;
     
-    public long PartnerInvoiceID;
+    public Long PartnerInvoiceID;
     public String PartnerInvoiceStringID;
+
 }

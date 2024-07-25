@@ -10,7 +10,7 @@ public class InvoiceResult {
 
 	public String InvoiceForm;
 	public String InvoiceSerial;
-	public int InvoiceNo;
+	public Integer InvoiceNo;
 
 	/// <summary>
 	/// 0 - successful, 1 - failed

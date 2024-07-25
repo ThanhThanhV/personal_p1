@@ -1,6 +1,8 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.EInvoiceDTO;
 import com.xdp.erp.accounting.dto.InvoiceDTO;
+import com.xdp.erp.accounting.request.EInvoiceFilter;
 import com.xdp.erp.accounting.service.EInvoiceService;
 import com.xdp.erp.accounting.service.InvoiceService;
 import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.InvoiceDataWS;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -58,9 +61,49 @@ public class EInvoiceApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "commandType") int commandType
-            , @RequestBody List<InvoiceDataWS> request) {
+            , @RequestBody List<EInvoiceDTO> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createEInvoice(request, commandType));
+            return ResponseUtils.handlerSuccess(service.createEInvoice(cid, uid, request, commandType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("replace")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity replace(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "commandType") int commandType
+            , @RequestBody List<EInvoiceDTO> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.replaceEInvoice(cid, uid, request, commandType));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("adjust")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity adjust(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "commandType") int commandType
+            , @RequestBody List<EInvoiceDTO> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.adjustEInvoice(cid, uid, request, commandType));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -78,9 +121,9 @@ public class EInvoiceApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "commandType") int commandType
-            , @RequestBody List<InvoiceDataWS> request) {
+            , @RequestBody List<EInvoiceDTO> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.updateEInvoice(request, commandType));
+            return ResponseUtils.handlerSuccess(service.updateEInvoice(cid, uid, request, commandType));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -99,7 +142,7 @@ public class EInvoiceApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody Map<String, Object> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.signEInvoice(request));
+            return ResponseUtils.handlerSuccess(service.signEInvoice(cid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -118,7 +161,7 @@ public class EInvoiceApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody Map<String, Object> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.cancelEInvoice(request));
+            return ResponseUtils.handlerSuccess(service.cancelEInvoice(cid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -135,15 +178,15 @@ public class EInvoiceApi {
     protected ResponseEntity getInvoiceWS(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody Map<String, Object> payload) {
+            , @RequestBody EInvoiceDTO payload) {
         try {
-            return ResponseUtils.handlerSuccess(service.getInvoiceDataWS(payload));
+            return ResponseUtils.handlerSuccess(service.getInvoiceDataWS(cid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
 
-    @PostMapping("get-invoice-by-date-range")
+    @PostMapping("get-signed-invoice-by-date-range")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Create E Invoice "
             , description = "Create E Invoice"
@@ -156,7 +199,47 @@ public class EInvoiceApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody Map<String, Object> payload) {
         try {
-            return ResponseUtils.handlerSuccess(service.getListInvoiceDataWSByDateRange(payload));
+            return ResponseUtils.handlerSuccess(service.getListSignedInvoiceDataWSByDateRange(cid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("search")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity search(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody EInvoiceFilter filter
+            , Pageable pageable) {
+        try {
+            return ResponseUtils.handlerSuccess(service.search(cid, filter, pageable));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("list-with-filter")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Create E Invoice "
+            , description = "Create E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listWithFilter(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody EInvoiceFilter filter
+            ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getListWithFilter(cid, filter));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
