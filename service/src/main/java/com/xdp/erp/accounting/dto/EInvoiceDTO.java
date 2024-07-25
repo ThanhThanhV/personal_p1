@@ -23,7 +23,8 @@ public class EInvoiceDTO extends XDPBaseDTO {
     private Long id;
     private String srcApp;
     private Long refId;
-    private UUID invoiceGuid;
+    private String invoiceGuid;
+    private Long partnerInvoiceID;
     private Integer invoiceStatus;
     private Integer taxStatus;
     private String invoiceSerial;
@@ -35,7 +36,9 @@ public class EInvoiceDTO extends XDPBaseDTO {
     private Long customerId;
     private BigDecimal beforeTaxAmount;
     private BigDecimal taxAmount;
-    private UUID relatedInvoiceGuid;
+    private String relatedInvoiceGuid;
+    private String invoiceIdentify;
+    private String originalInvoiceIdentify;
 
     private InvoiceDataWS invoice;
     private InvoiceResult result;

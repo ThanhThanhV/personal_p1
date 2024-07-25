@@ -41,6 +41,7 @@ public final class CommandTypes
     public static final int ViewInvoiceConversion = 601;//Trả về cho Partner file PDF chuyển đổi
 
     public static final int GetInvoiceDataWS = 800; // Lấy thông tin của tờ Hóa đơn
+    public static final int GetStatusInvoiceDataWS = 801; // Lấy thông tin trạng thái của tờ Hóa đơn
     public static final int GetInvoiceDataWSAdvance = 810; // Lấy thông tin của tờ Hóa đơn bằng mẫu số, ký hiệu, số hóa đơn
     public static final int GetInvoiceDataWSByDateRange = 853; // Lấy thông tin của tờ Hóa đơn theo ngày
     public static final int GetInvoiceStatusID = 801; // Lấy trạng thái của tờ Hóa đơn

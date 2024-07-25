@@ -33,7 +33,8 @@ public class EInvoice extends XDPBasePersistModel<Long> {
     private Long id;
     private Long refId;
     private String srcApp;
-    private UUID invoiceGuid;
+    private String invoiceGuid;
+    private Long partnerInvoiceID;
     private Integer invoiceStatus;
     private Integer taxStatus;
     private String invoiceSerial;
@@ -45,7 +46,9 @@ public class EInvoice extends XDPBasePersistModel<Long> {
     private Long customerId;
     private BigDecimal beforeTaxAmount;
     private BigDecimal taxAmount;
-    private UUID relatedInvoiceGuid;
+    private String relatedInvoiceGuid;
+    private String invoiceIdentify;
+    private String originalInvoiceIdentify;
 
 
 
@@ -62,6 +65,7 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .srcApp(request.getSrcApp())
                 .refId(request.getRefId())
                 .invoiceGuid(request.getInvoiceGuid())
+                .partnerInvoiceID(request.getPartnerInvoiceID())
                 .invoiceStatus(request.getInvoiceStatus())
                 .taxStatus(request.getTaxStatus())
                 .invoiceSerial(request.getInvoiceSerial())
@@ -74,6 +78,8 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .beforeTaxAmount(request.getBeforeTaxAmount())
                 .taxAmount(request.getTaxAmount())
                 .relatedInvoiceGuid(request.getRelatedInvoiceGuid())
+                .originalInvoiceIdentify(request.getOriginalInvoiceIdentify())
+                .invoiceIdentify(request.getInvoiceIdentify())
                 .build();
 
     }
@@ -89,6 +95,7 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .srcApp(request.getSrcApp())
                 .refId(request.getRefId())
                 .invoiceGuid(request.getInvoiceGuid())
+                .partnerInvoiceID(request.getPartnerInvoiceID())
                 .invoiceStatus(request.getInvoiceStatus())
                 .taxStatus(request.getTaxStatus())
                 .invoiceSerial(request.getInvoiceSerial())
@@ -101,6 +108,8 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .beforeTaxAmount(request.getBeforeTaxAmount())
                 .taxAmount(request.getTaxAmount())
                 .relatedInvoiceGuid(request.getRelatedInvoiceGuid())
+                .originalInvoiceIdentify(request.getOriginalInvoiceIdentify())
+                .invoiceIdentify(request.getInvoiceIdentify())
                 .build();
     }
 

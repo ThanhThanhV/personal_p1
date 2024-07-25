@@ -23,8 +23,8 @@ public class InvoiceWS
     public String InvoiceCode;
     public String InvoiceDate;
     public String InvoiceForm;
-    public UUID InvoiceGUID;
-    public int InvoiceNo;
+    public String InvoiceGUID;
+    public Integer InvoiceNo;
     public String InvoiceSerial;
     public int InvoiceStatusID;
     public int InvoiceTypeID;
