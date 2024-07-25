@@ -13,6 +13,7 @@ import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -603,6 +604,24 @@ public class GlTransHeaderApi {
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
+    }
+
+    @PostMapping("/update-cancel-import-or-export")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Print for Gl Trans Ap"
+            , description = "Print for Gl Trans Ap"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected void updateCancelImportExport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "Path Variable") @RequestBody Map<String, Object> request
+    ) {
+        Long cancelId = (Long) request.get("cancelId");
+        Long canceledId = (Long) request.get("canceledId");
+        service.updateCancelImportExport(cid, uid, cancelId , canceledId);
     }
 
     @PostMapping("/trans-print/export/{id}")

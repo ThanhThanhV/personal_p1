@@ -120,6 +120,21 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
+    public void updateCancelImportExport(Long cid , String uid , Long cancelId , Long canceledId){
+        var glCanceled = repo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE , canceledId);
+        var glCancel = repo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE , cancelId);
+
+        glCanceled.get().setCancelStatus(CANCELED);
+        glCanceled.get().setCancelFromId(glCancel.get().getId());
+
+        glCancel.get().setCancelFromId(glCanceled.get().getId());
+        glCancel.get().setCancelStatus(CANCEL);
+
+        repo.save(glCancel.get());
+        repo.save(glCanceled.get());
+
+    }
+
     public GlTransHeaderDTO createSingleTransactionHeader(Long cid, String uid, GlTransHeaderDTO request) {
 
 
