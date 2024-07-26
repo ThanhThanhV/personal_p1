@@ -350,6 +350,24 @@ public class ExcelUtils {
         return name;
     }
 
+    public static String getStatusOffsettingName(Integer value) {
+        String name = StringUtils.EMPTY;
+        if (ObjectUtils.isEmpty(value)) {
+            return name;
+        }
+        switch (value) {
+            case 0:
+                name = MessageContext.getMessage("report.text.status.offsetting.inactive");
+                break;
+            case 1:
+                name = MessageContext.getMessage("report.text.status.offsetting.active");
+                break;
+            default:
+                break;
+        }
+        return name;
+    }
+
     public static String getStatusCancel(Integer value) {
         String name = StringUtils.EMPTY;
         if (ObjectUtils.isEmpty(value)) {
