@@ -1,4 +1,4 @@
-package com.xdp.erp.accounting.utils.excel_helper;
+package com.xdp.erp.accounting.utils.excel_helper.dto;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -18,6 +18,8 @@ public class ExcelHeaderDTO {
 
     Map<String, Object> styleAlign;
 
+    String typeValue;
+
     int orderNo;
 
     public ExcelHeaderDTO(String locate, List<ExcelHeaderChildDTO> children) {
@@ -34,6 +36,13 @@ public class ExcelHeaderDTO {
         this.locate = locate;
         this.children = children;
         this.styleAlign = styleAlign;
+    }
+
+    public ExcelHeaderDTO(String locate, List<ExcelHeaderChildDTO> children, Map<String, Object> styleAlign, String typeValue) {
+        this.locate = locate;
+        this.children = children;
+        this.styleAlign = styleAlign;
+        this.typeValue = typeValue;
     }
 
     public ExcelHeaderDTO(String locate, List<ExcelHeaderChildDTO> children,

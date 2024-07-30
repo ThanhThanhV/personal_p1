@@ -1,5 +1,8 @@
 package com.xdp.erp.accounting.utils;
 
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -14,14 +17,25 @@ import java.util.stream.Collectors;
 public class CommonUtils {
 
     public static String formatAmount(BigDecimal amount) {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
-        symbols.setGroupingSeparator(',');
-        symbols.setDecimalSeparator('.');
+        if (ObjectUtils.isEmpty(amount)) {
+            return StringUtils.EMPTY;
+        }
+        // Tạo DecimalFormat với Locale và DecimalFormatSymbols phù hợp
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.GERMANY); // Sử dụng Locale.GERMANY cho ví dụ này
+        symbols.setGroupingSeparator('.');
+        symbols.setDecimalSeparator(',');
 
-        String pattern = "#,##0";
+        String pattern = "#,##0.##";
         DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
 
         return decimalFormat.format(amount);
+    }
+
+    public static boolean isNumeric(String str) {
+        if (str == null || str.isEmpty()) {
+            return false;
+        }
+        return str.chars().allMatch(Character::isDigit);
     }
 
     public static double round(double number, int decimals) {
@@ -195,6 +209,45 @@ public class CommonUtils {
                 .reduce(minMaxFunction)
                 .map(LocalTime.class::cast)
                 .orElse(null);
+    }
+
+    public static <H, B, Z extends Collection<B>> Z arrayTo(H[] array,
+                                                            Function<H, B> mapper,
+                                                            Supplier<Z> collectionFactory) {
+        return Arrays.stream(array)
+                .map(mapper)
+                .collect(Collectors.toCollection(collectionFactory));
+    }
+
+    public static <T> String arrayToString(T[] array, String delimiter) {
+        if (array == null || array.length == 0) {
+            return null;
+        }
+        return Arrays.stream(array)
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .collect(Collectors.joining(delimiter));
+    }
+
+    public static <T> void sortListByField(List<T> reportDTOs,
+                                           Function<T, String> keyExtractor,
+                                           boolean ascending) {
+        reportDTOs.sort(Comparator.comparing(keyExtractor, (s1, s2) -> {
+            boolean isS1Numeric = isNumeric(s1);
+            boolean isS2Numeric = isNumeric(s2);
+
+            if (ascending) {
+                if (isS1Numeric && isS2Numeric) {
+                    return Long.compare(Long.parseLong(s1), Long.parseLong(s2));
+                }
+                return isS1Numeric ? -1 : (isS2Numeric ? 1 : s1.compareTo(s2));
+            } else {
+                if (isS1Numeric && isS2Numeric) {
+                    return Long.compare(Long.parseLong(s2), Long.parseLong(s1));
+                }
+                return isS1Numeric ? -1 : (isS2Numeric ? 1 : s2.compareTo(s1));
+            }
+        }));
     }
 
 }

@@ -7,9 +7,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.util.*;
 
+@Repository
 public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
     Optional<ExRateEvaluate> findByCompanyIdAndId(Long cid, Long id);
 
@@ -157,5 +159,13 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
 
     @Query(value = "SELECT * FROM erp_md_service.set_of_book sob WHERE sob.company_id = :cid", nativeQuery = true)
     List<Map<String, Object>> findAllSobByCid(@Param("cid") Long cid);
+
+    @Query(value = "SELECT ere FROM ExRateEvaluate ere " +
+            "   WHERE ere.companyId = :cid " +
+            "       AND ere.id IN (:ids) " +
+            "   ORDER BY ere.createDate DESC ")
+    Optional<List<ExRateEvaluate>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
+                                                            @Param("ids") Set<Long> ids);
+
 }
 

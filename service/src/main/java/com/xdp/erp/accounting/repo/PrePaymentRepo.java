@@ -15,7 +15,8 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "AND (:searchKey = '#' " +
             "   OR LOWER(p.prepaymentCode) LIKE LOWER(CONCAT('%', :searchKey, '%')) " +
             "   OR LOWER(p.prepaymentName) LIKE LOWER(CONCAT('%', :searchKey, '%'))) " +
-            "AND (COALESCE(:toDate, null) IS NULL OR p.endDate <= :toDate) order by p.prepaymentCode asc")
+            "AND (COALESCE(:toDate, null) IS NULL OR p.endDate <= :toDate) " +
+            "   ORDER BY p.createDate DESC ")
     Page<PrePayment> searchPrepayment(@Param("cid") Long cid,
                                       @Param("searchKey") String searchKey,
                                       @Param("toDate") Date toDate,
@@ -71,5 +72,12 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
     List<PrePayment> findAllByCompanyIdAndIds(
             @Param("cid") Long cid,
             @Param("ids") List<Long> ids);
+
+    @Query(value = "SELECT pp FROM PrePayment pp " +
+            "   WHERE pp.companyId = :cid " +
+            "       AND pp.id IN (:ids) " +
+            "   ORDER BY pp.createDate DESC ")
+    Optional<List<PrePayment>> findAllByCompanyIdAndIds(@Param("cid") Long cid,
+                                                        @Param("ids") Set<Long> ids);
 
 }
