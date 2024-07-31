@@ -506,6 +506,7 @@ public class ErpMdModuleService {
             customerDTO.setContactName((String) rs.get("contactName"));
             customerDTO.setContactPhone((String) rs.get("contactPhone"));
             customerDTO.setTaxCode((String) rs.get("taxCode"));
+            customerDTO.setBankAccount((String) rs.get("bankAccount"));
 
             customerDTOS.add(customerDTO);
         }
@@ -2096,6 +2097,58 @@ public class ErpMdModuleService {
         result = body.getData();
 
         return MapperUtils.map(result,CurrencyDTO.class);
+    }
+
+    public List<CompanyCodeDTO> getListCompanyCode(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/company/get-all?status=1");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<CompanyCodeDTO>>>() {
+        };
+
+        List<CompanyCodeDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return MapperUtils.map(result, CompanyCodeDTO.class);
+    }
+
+    public List<ExchangeRateDTO> getListExchangeRateByIds(Long cid, String uid, String ids) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/exchange-rate/searchByIds?ids=" + ids);
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ExchangeRateDTO>>>() {
+        };
+
+        List<ExchangeRateDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return MapperUtils.map(result, ExchangeRateDTO.class);
     }
 
 

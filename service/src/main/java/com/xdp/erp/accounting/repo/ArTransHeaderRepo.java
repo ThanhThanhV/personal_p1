@@ -417,7 +417,8 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and ath.arDocType in (1, 5) " +
             " and ath.status = 1 " +
             " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))"
+            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
+            " order by ath.createDate desc"
     )
     List<ArTransHeader> listApproveByCustomerIdsAndDateRange(@Param("cid") Long cid,
                                                              @Param("customerIds") List<Long> customerIds,
