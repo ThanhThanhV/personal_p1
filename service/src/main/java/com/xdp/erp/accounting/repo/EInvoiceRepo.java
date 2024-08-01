@@ -31,8 +31,8 @@ public interface EInvoiceRepo extends BaseRepo<EInvoice, Long> {
                     "and (e.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
                     "and (e.refId in :refIds or (COALESCE(:refIds, '1') = '1') ) " +
                     "and (e.invoiceStatus in :invoiceStatus or (COALESCE(:invoiceStatus, '1') = '1') ) " +
-                    "and ((COALESCE(:fromDate, '#') = '#') or (e.invoiceDate >= :fromDate)) " +
-                    "and ((COALESCE(:toDate, '#') = '#') or (e.invoiceDate < :toDate)) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') <= :toDate)) " +
                     "and (lower(concat(coalesce(e.documentNo, ''), ' ', coalesce(e.printNo, ''), ' ')) " +
                     "like lower(concat('%', :search, '%')) " +
                     "or COALESCE(:search, '#') = '#') " +
@@ -57,8 +57,8 @@ public interface EInvoiceRepo extends BaseRepo<EInvoice, Long> {
                     "and (e.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
                     "and (e.refId in :refIds or (COALESCE(:refIds, '1') = '1') ) " +
                     "and (e.invoiceStatus in :invoiceStatus or (COALESCE(:invoiceStatus, '1') = '1') ) " +
-                    "and ((COALESCE(:fromDate, '#') = '#') or (e.invoiceDate >= :fromDate)) " +
-                    "and ((COALESCE(:toDate, '#') = '#') or (e.invoiceDate < :toDate)) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') <= :toDate)) " +
                     "and (lower(concat(coalesce(e.documentNo, ''), ' ', coalesce(e.printNo, ''), ' ')) " +
                     "like lower(concat('%', :search, '%')) " +
                     "or COALESCE(:search, '#') = '#') " +
