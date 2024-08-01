@@ -411,7 +411,9 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
 
     //list in customerIds and fromDate and toDate and transStage
     @Query(value = "select ath from ArTransHeader ath " +
-                " where ath.companyId = :cid" +
+            " left join EInvoice e on ath.id = e.refId " +
+                " where e.id is null " +
+            " and ath.companyId = :cid" +
             " and ath.customerId in (:customerIds) " +
             " and ath.transStage = 3 " +
             " and ath.arDocType in (1, 5) " +
