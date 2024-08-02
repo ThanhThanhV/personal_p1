@@ -236,6 +236,7 @@ public class GLTransHeaderService {
                     rowData.put("documentTypeName", documentTypeDTO.getTypeName());
                     rowData.put("description", item.getDescription());
                     rowData.put("currencyName", currencyDTO.getCurrencyCode());
+                    rowData.put("statusOffsettingName", ExcelUtils.getStatusOffsettingName(item.getStatusOffsetting()));
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
@@ -336,6 +337,7 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("documentTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleWithAlignLeft));
         renderHeaderExcel.put("currencyName", new ExcelHeaderDTO("Loại tiền", styleAlignLeft));
+        renderHeaderExcel.put("statusOffsettingName", new ExcelHeaderDTO("Trạng thái", styleAlignLeft));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }

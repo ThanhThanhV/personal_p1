@@ -403,14 +403,16 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
 
-    @Query(value = "SELECT NEW com.xdp.erp.accounting.dto.DocumentOffsettingDTO(" +
+    @Query(value = "SELECT DISTINCT NEW com.xdp.erp.accounting.dto.DocumentOffsettingDTO(" +
             "           th.id, th.documentNumber, th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, " +
             "           th.description, th.currencyId, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, " +
-            "           th.createDate) " +
-            "   FROM GlTransHeader th " +
+            "           th.createDate, CASE WHEN COUNT(oah) > 0 THEN 1 ELSE 0 END) " +
+            "   FROM GlTransHeader th LEFT JOIN OffsettingAccountHeader oah ON oah.transHeaderId = th.id AND oah.offsetStatus = 1 " +
             "   WHERE th.companyId = :cid " +
             "       AND th.status = 1 " +
             "       AND th.id IN (:ids) " +
+            "   GROUP BY th.id, th.documentNumber, th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, " +
+            "            th.description, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, th.createDate " +
             "   ORDER BY th.createDate DESC ")
     Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
