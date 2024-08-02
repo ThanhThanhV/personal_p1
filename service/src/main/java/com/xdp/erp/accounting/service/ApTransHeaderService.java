@@ -907,6 +907,7 @@ public class ApTransHeaderService {
                         createApTransHeaderDTO.setCancelStatus(0);
                         createApTransHeaderDTO.setPostingType(1);
                         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
+                        createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
                         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
                             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
                         }
@@ -963,6 +964,8 @@ public class ApTransHeaderService {
                         createApTransHeaderDTO.setCancelStatus(0);
                         createApTransHeaderDTO.setPostingType(1);
                         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
+                        createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
+
                         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
                             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
                         }
@@ -982,7 +985,7 @@ public class ApTransHeaderService {
                             var apTransDetailDTO = new ApTransDetailDTO();
                             apTransDetailDTO.setDescription(request.getDescription());
                             apTransDetailDTO.setBaseAmount(request.getTotalAmount());
-                            apTransDetailDTO.setTransferAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                            apTransDetailDTO.setLocalAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
                             apTransDetailDTO.setRecordType(i);
                             apTransDetailDTO.setClearingStatus(1);
                             apTransDetailDTO.setBlockStatus(1);
