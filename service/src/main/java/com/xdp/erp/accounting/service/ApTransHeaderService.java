@@ -879,6 +879,143 @@ public class ApTransHeaderService {
         return repo.list(cid, vendorId);
     }
 
+    public ApTransHeaderDTO processCreate(Long cid, String uid, ProcessCreateApDTO request) {
+        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
+        List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
+
+        if(request.getCodeType() == null){
+            throw new BusinessException(errorMessage("Loại quy trình không tồn tại"));
+        }
+        var autoFieldDTO = erpMdModuleService.getByCodeType(cid , uid , request.getCodeType());
+        var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
+        VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, request.getVendorProcessDTO());
+        var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
+        if(autoFieldDTO.getId() == null) {
+            throw new BusinessException(errorMessage("Loại quy trình chưa được cấu hình"));
+        } else {
+
+            for(var item : autoFieldDTO.getItems()){
+                if(item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()){
+                    if(request.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1){ // 1 là âm, 2 là dương
+                        createApTransHeaderDTO.setTransactionTypeId(item.getTransactionTypeId());
+                        createApTransHeaderDTO.setSobId(item.getSobId());
+                        createApTransHeaderDTO.setDocumentTypeId(item.getDocumentTypeId());
+                        createApTransHeaderDTO.setDescription(request.getDescription());
+                        createApTransHeaderDTO.setPostingDate(new Date());
+                        createApTransHeaderDTO.setDocDate(new Date());
+                        createApTransHeaderDTO.setModuleId(item.getFunctionalTarget());
+                        createApTransHeaderDTO.setCancelStatus(0);
+                        createApTransHeaderDTO.setPostingType(1);
+                        createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
+                        if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
+                            createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
+                        }
+                        if (Constants.FUNC_TYPE.vendor_outgoing_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
+                            createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.outGoingPayment.v());
+                        }
+                        createApTransHeaderDTO.setFromCurrencyId(currency.getId());
+                        createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
+                        createApTransHeaderDTO.setVendorId(vendor.getId());
+                        createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+                        createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+                        createApTransHeaderDTO.setCreditAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                        createApTransHeaderDTO.setDebitAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                        createApTransHeaderDTO.setPeriodId(period.getId());
+                        List<ProcessAutoGetAccountDTO> listAccount = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(cid, uid, item.getSobId(), item.getTransactionTypeId());
+                        for(var i = 1 ; i < 3 ; i ++){
+                            var apTransDetailDTO = new ApTransDetailDTO();
+                            apTransDetailDTO.setDescription(request.getDescription());
+                            apTransDetailDTO.setBaseAmount(request.getTotalAmount());
+                            apTransDetailDTO.setTransferAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                            apTransDetailDTO.setRecordType(i);
+                            apTransDetailDTO.setClearingStatus(1);
+                            apTransDetailDTO.setBlockStatus(1);
+                            apTransDetailDTO.setVendorId(vendor.getId());
+                            if(listAccount.size() == 0){
+                                throw new BusinessException(errorMessage("Không có tài khoản theo sổ và loại giao dịch"));
+                            } else {
+                                if(listAccount.get(0).getAccountRefType() == null){ // nợ = 1 , có = 2
+                                    apTransDetailDTO.setAccountId(listAccount.get(0).getId());
+                                    break;
+                                } else {
+                                    for(var account : listAccount){
+                                        if(account.getAccountRefType() == i){ // nợ = 1 , có = 2
+                                            apTransDetailDTO.setAccountId(account.getId());
+                                            break;
+                                        }
+                                    }
+                                }
+
+                            }
+                            ListApTransDetailDTO.add(apTransDetailDTO);
+                        }
+                        createApTransHeaderDTO.setItems(ListApTransDetailDTO);
+
+                    }
+                    if(request.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2){ // 1 là âm, 2 là dương
+                        createApTransHeaderDTO.setTransactionTypeId(item.getTransactionTypeId());
+                        createApTransHeaderDTO.setSobId(item.getSobId());
+                        createApTransHeaderDTO.setDocumentTypeId(item.getDocumentTypeId());
+                        createApTransHeaderDTO.setDescription(request.getDescription());
+                        createApTransHeaderDTO.setPostingDate(new Date());
+                        createApTransHeaderDTO.setDocDate(new Date());
+                        createApTransHeaderDTO.setModuleId(item.getFunctionalTarget());
+                        createApTransHeaderDTO.setCancelStatus(0);
+                        createApTransHeaderDTO.setPostingType(1);
+                        createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
+                        if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
+                            createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
+                        }
+                        if (Constants.FUNC_TYPE.vendor_outgoing_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
+                            createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.outGoingPayment.v());
+                        }
+                        createApTransHeaderDTO.setFromCurrencyId(currency.getId());
+                        createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
+                        createApTransHeaderDTO.setVendorId(vendor.getId());
+                        createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+                        createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+                        createApTransHeaderDTO.setCreditAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                        createApTransHeaderDTO.setDebitAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                        createApTransHeaderDTO.setPeriodId(period.getId());
+                        List<ProcessAutoGetAccountDTO> listAccount = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(cid, uid, item.getSobId(), item.getTransactionTypeId());
+                        for(var i = 1 ; i < 3 ; i ++){
+                            var apTransDetailDTO = new ApTransDetailDTO();
+                            apTransDetailDTO.setDescription(request.getDescription());
+                            apTransDetailDTO.setBaseAmount(request.getTotalAmount());
+                            apTransDetailDTO.setTransferAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+                            apTransDetailDTO.setRecordType(i);
+                            apTransDetailDTO.setClearingStatus(1);
+                            apTransDetailDTO.setBlockStatus(1);
+                            apTransDetailDTO.setVendorId(vendor.getId());
+                            if(listAccount.size() == 0){
+                                throw new BusinessException(errorMessage("Không có tài khoản theo sổ và loại giao dịch"));
+                            } else {
+                                if(listAccount.get(0).getAccountRefType() == null){ // nợ = 1 , có = 2
+                                    apTransDetailDTO.setAccountId(listAccount.get(0).getId());
+                                    break;
+                                } else {
+                                    for(var account : listAccount){
+                                        if(account.getAccountRefType() == i){ // nợ = 1 , có = 2
+                                            apTransDetailDTO.setAccountId(account.getId());
+                                            break;
+                                        }
+                                    }
+                                }
+
+                            }
+                            ListApTransDetailDTO.add(apTransDetailDTO);
+                        }
+                        createApTransHeaderDTO.setItems(ListApTransDetailDTO);
+
+                    }
+                }
+            }
+
+
+        }
+        return create(cid, uid, createApTransHeaderDTO);
+    }
+
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
 
         List<Long> accountIds = request.getItems().stream()
