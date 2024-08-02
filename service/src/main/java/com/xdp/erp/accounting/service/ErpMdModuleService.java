@@ -31,9 +31,9 @@ import java.util.stream.Collectors;
 @Log4j2
 public class ErpMdModuleService {
 
-//    @Value("${nspace.service.erp-md.url}")
-//    public String ErpMDServiceURL;
-    public String ErpMDServiceURL = "http://localhost:8092";
+    @Value("${nspace.service.erp-md.url}")
+    public String ErpMDServiceURL;
+//    public String ErpMDServiceURL = "http://localhost:8092";
     @Value("${nspace.service.erp-md.key}")
     public String ErpMDServiceKey;
 
