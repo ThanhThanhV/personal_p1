@@ -10,6 +10,7 @@ import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +28,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
-@Log4j2
+@Slf4j
 public class ErpMdModuleService {
 
     @Value("${nspace.service.erp-md.url}")

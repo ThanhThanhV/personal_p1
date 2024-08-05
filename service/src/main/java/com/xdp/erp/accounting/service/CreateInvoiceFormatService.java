@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-@Log4j2
 public class CreateInvoiceFormatService {
 
     private final ErpMdModuleService erpMdModuleService;

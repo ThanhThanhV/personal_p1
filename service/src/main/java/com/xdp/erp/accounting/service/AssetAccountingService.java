@@ -32,7 +32,6 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
-@Log4j2
 public class AssetAccountingService {
 
     private final AssetAccountingRepo repo;

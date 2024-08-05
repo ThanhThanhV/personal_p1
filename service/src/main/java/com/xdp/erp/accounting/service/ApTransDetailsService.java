@@ -17,7 +17,6 @@ import java.util.List;
 
 @Service
 @Transactional
-@Log4j2
 public class ApTransDetailsService {
 
     private final ApTransDetailsRepo repo;

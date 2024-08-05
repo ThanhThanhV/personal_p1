@@ -68,7 +68,6 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
-@Log4j2
 public class AccountBalanceService {
 
     private final AccountBalanceRepo repo;
