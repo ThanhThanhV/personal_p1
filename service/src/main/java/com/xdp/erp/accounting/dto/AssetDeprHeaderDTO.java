@@ -5,11 +5,12 @@ import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.AssetDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
+import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -36,6 +37,7 @@ public class AssetDeprHeaderDTO extends XDPBaseDTO {
 
     private List<AssetDeprDetailDTO> items;
 
+    @Builder.Default
     private Map<String,Object> total = new HashMap<>();
 
     public AssetDeprHeaderDTO(XDPBaseDTOBuilder<?, ?> b, Long id, Date docDate, Date postingDate, String documentNumber, Long periodId, Long fiscalYearId, String description, Integer deprType, Integer method, Long sobId, Long documentTypeId) {

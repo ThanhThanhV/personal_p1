@@ -20,9 +20,10 @@ dependencies {
     implementation "com.xdp.erp:md-share"
     implementation project(":share")
 
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui"
     implementation "org.hibernate:hibernate-envers"
     implementation "org.springframework.boot:spring-boot-starter-validation"
-    implementation "com.vladmihalcea:hibernate-types-52"
+    implementation "com.vladmihalcea:hibernate-types-60"
     implementation "commons-lang:commons-lang"
     implementation "commons-io:commons-io:2.5"
     implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.12.3"
@@ -41,14 +42,14 @@ dependencies {
     implementation 'org.jetbrains:annotations:23.0.0'
     // https://mvnrepository.com/artifact/com.google.code.gson/gson
     implementation 'com.google.code.gson:gson:2.11.0'
-    // https://mvnrepository.com/artifact/javax.xml.rpc/javax.xml.rpc-api
-    implementation 'javax.xml.rpc:javax.xml.rpc-api:1.1.2'
+    // https://mvnrepository.com/artifact/jakarta.xml.rpc/jakarta.xml.rpc-api
+    implementation 'jakarta.xml.rpc:jakarta.xml.rpc-api:1.1.4'
     // https://mvnrepository.com/artifact/org.apache.axis/axis
     implementation 'org.apache.axis:axis:1.4'
     // https://mvnrepository.com/artifact/commons-discovery/commons-discovery
     implementation 'commons-discovery:commons-discovery:0.5'
-    // https://mvnrepository.com/artifact/javax.xml.soap/javax.xml.soap-api
-    implementation 'javax.xml.soap:javax.xml.soap-api:1.4.0'
+    // https://mvnrepository.com/artifact/jakarta.xml.soap/jakarta.xml.soap-api
+    implementation 'jakarta.xml.soap:jakarta.xml.soap-api:3.0.2'
     // https://mvnrepository.com/artifact/wsdl4j/wsdl4j
     implementation 'wsdl4j:wsdl4j:1.6.3'
 

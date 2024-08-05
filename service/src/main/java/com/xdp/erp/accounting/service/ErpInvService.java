@@ -23,7 +23,6 @@ import java.util.*;
 
 @Service
 @Transactional
-@Log4j2
 public class ErpInvService {
 
     @Value("${nspace.service.inv-service.url}")
