@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.validation.Payload;
+import jakarta.validation.Payload;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -41,7 +41,6 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
-@Log4j2
 public class GlTransDetailsService {
     private final GlTransDetailsRepo repo;
 

@@ -41,7 +41,6 @@ import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 
 @Service
 @Transactional
-@Log4j2
 public class ApTransHeaderService {
 
     private final ApTransHeaderRepo repo;

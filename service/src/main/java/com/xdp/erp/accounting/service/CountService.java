@@ -17,7 +17,6 @@ import java.util.Map;
 
 @Service
 @Transactional
-@Log4j2
 public class CountService {
 
     private final GlTransHeaderRepo glTransHeaderRepo;

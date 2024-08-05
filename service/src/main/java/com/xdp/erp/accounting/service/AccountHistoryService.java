@@ -24,7 +24,6 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
-@Log4j2
 public class AccountHistoryService {
 
     private final AccountHistoryRepo repo;

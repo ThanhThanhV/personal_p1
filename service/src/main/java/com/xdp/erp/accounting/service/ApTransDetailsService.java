@@ -11,13 +11,12 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
-import javax.transaction.Transactional;
+import jakarta.transaction.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
 @Transactional
-@Log4j2
 public class ApTransDetailsService {
 
     private final ApTransDetailsRepo repo;
