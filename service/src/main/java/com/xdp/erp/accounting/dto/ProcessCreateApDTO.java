@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -19,5 +20,5 @@ public class ProcessCreateApDTO extends XDPBaseDTO {
     private String currencyCode;
     private String description;
     private Integer paymentMethod;
-    private VendorDTO vendorProcessDTO;
+    private List<VendorDTO> vendorProcessDTOS;
 }
