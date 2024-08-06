@@ -907,7 +907,11 @@ public class ApTransHeaderService {
         if(request.getPaymentMethod() == null){
             createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
         } else {
-            createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+            if(request.getPaymentMethod().equals("banking")){
+                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_TRANSFER);
+            } else {
+                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            }
         }
 
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
@@ -949,6 +953,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO processCreate(Long cid, String uid, Map<String , Object> req) {
         var request = new ProcessCreateApDTO();
+
         request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
 
         CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
