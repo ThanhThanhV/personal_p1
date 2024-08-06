@@ -922,8 +922,14 @@ public class ApTransHeaderService {
         for (var i = 1; i < 3; i++) {
             var apTransDetailDTO = new ApTransDetailDTO();
             apTransDetailDTO.setDescription(request.getDescription());
-            apTransDetailDTO.setBaseAmount(vendor.getTotalAmount());
-            apTransDetailDTO.setLocalAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()));
+            if(i == 1){
+                apTransDetailDTO.setBaseAmount(vendor.getTotalAmount().abs().negate());
+                apTransDetailDTO.setLocalAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs().negate());
+            } else {
+                apTransDetailDTO.setBaseAmount(vendor.getTotalAmount().abs());
+                apTransDetailDTO.setLocalAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
+            }
+
             apTransDetailDTO.setRecordType(i);
             apTransDetailDTO.setClearingStatus(1);
             apTransDetailDTO.setBlockStatus(1);
