@@ -900,7 +900,12 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setFromCurrencyId(currency.getId());
         createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
         createApTransHeaderDTO.setVendorId(vendor.getId());
-        createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+        if(request.getPaymentMethod() == null){
+            request.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+        } else {
+            createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+        }
+
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         createApTransHeaderDTO.setCreditAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
         createApTransHeaderDTO.setDebitAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
