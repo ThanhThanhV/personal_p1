@@ -623,6 +623,32 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public CustomerDTO getCustomerById(Long cid, String uid, Long id) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/" + id.toString());
+        var responseType = new ParameterizedTypeReference<BaseResponse<CustomerDTO>>() {
+        };
+
+        CustomerDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
 
     //-------------------------------------------------Tax-------------------------------------------------
     public List<TaxCoaDTO> listTaxCoa(Long cid, String uid) {
