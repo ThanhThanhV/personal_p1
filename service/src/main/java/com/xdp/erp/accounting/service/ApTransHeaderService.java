@@ -112,7 +112,7 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
 //        valid(cid, request);
-        if (salePersonDTO == null) {
+        if (salePersonDTO == null && !uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
 
@@ -121,12 +121,16 @@ public class ApTransHeaderService {
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
-        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
+        if(salePersonDTO == null){
+            obj.setSalePersonId(1L); // uid = system
+        } else {
+            if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+                throw new BusinessException("company-code-is-inactive");
+            } else {
+                obj.setSalePersonId(salePersonDTO.getId());
+            }
         }
 
-        obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -901,21 +905,21 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
         createApTransHeaderDTO.setVendorId(vendor.getId());
         if(request.getPaymentMethod() == null){
-            request.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
         } else {
             createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
         }
 
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
-        createApTransHeaderDTO.setCreditAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
-        createApTransHeaderDTO.setDebitAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+        createApTransHeaderDTO.setCreditAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()));
+        createApTransHeaderDTO.setDebitAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()));
         createApTransHeaderDTO.setPeriodId(period.getId());
         List<ProcessAutoGetAccountDTO> listAccount = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(cid, uid, item.getSobId(), item.getTransactionTypeId());
         for (var i = 1; i < 3; i++) {
             var apTransDetailDTO = new ApTransDetailDTO();
             apTransDetailDTO.setDescription(request.getDescription());
-            apTransDetailDTO.setBaseAmount(request.getTotalAmount());
-            apTransDetailDTO.setTransferAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+            apTransDetailDTO.setBaseAmount(vendor.getTotalAmount());
+            apTransDetailDTO.setLocalAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()));
             apTransDetailDTO.setRecordType(i);
             apTransDetailDTO.setClearingStatus(1);
             apTransDetailDTO.setBlockStatus(1);
