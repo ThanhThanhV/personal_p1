@@ -2,19 +2,16 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import org.hibernate.annotations.GenericGenerator;
 
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.Id;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -159,6 +156,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Boolean isClearing;
 
+    @Builder.Default
     @Column
     private Boolean isPaymentBlock = false;
 

@@ -26,14 +26,14 @@ spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
-    username: xdp
-    password: gjEyCJRruMz28kw96OWXy5JBN9pOROXT
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   flyway:
     schemas:
       - erp_accounting_service
     enabled: false
   kafka:
-    bootstrap-servers: 172.16.101.36:9092
+    bootstrap-servers: ${KAFKA_URL}
     group: erp-accounting-service
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -41,7 +41,7 @@ spring:
 eventuatelocal:
   zookeeper:
     connection:
-      string: 172.16.101.36:2181
+      string: ${ZOOKEEPER_URL}
 management:
   endpoints:
     enabled-by-default: false

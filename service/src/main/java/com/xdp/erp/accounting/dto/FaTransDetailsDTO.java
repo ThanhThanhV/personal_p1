@@ -11,6 +11,7 @@ import com.xdp.erp.md.share.dto.AssetDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -42,25 +43,25 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
     private Boolean isAuto;
 
     private Integer indexItem;
-
+    @Builder.Default
     private Long segment01 = 0l;
-
+    @Builder.Default
     private Long segment02 = 0l;
-
+    @Builder.Default
     private Long segment03 = 0l;
-
+    @Builder.Default
     private Long segment04 = 0l;
-
+    @Builder.Default
     private Long segment05 = 0l;
-
+    @Builder.Default
     private Long segment06 = 0l;
-
+    @Builder.Default
     private Long segment07 = 0l;
-
+    @Builder.Default
     private Long segment08 = 0l;
-
+    @Builder.Default
     private Long segment09 = 0l;
-
+    @Builder.Default
     private Long segment10 = 0l;
 
     public static FaTransDetailsDTO setSegment(FaTransDetails faTransDetails, CoElement coElement){

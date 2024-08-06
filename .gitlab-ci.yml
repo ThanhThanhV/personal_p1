@@ -6,9 +6,9 @@ stages:
 dev-deploy:
   stage: dev-deploy
   tags:
-    - xdp-be
+    - xdp-v2
   script:
-    - gradle build
+    - gradle :application:build
     - docker build -t registry.xdp.vn:5000/erp-accounting-service:1.0.0 --rm=true  -f Dockerfile application/
     - docker push registry.xdp.vn:5000/erp-accounting-service:1.0.0
     - kubectl -n erp-accounting rollout restart deployment erp-accounting-service
@@ -18,9 +18,9 @@ dev-deploy:
 qas-deploy:
   stage: qas-deploy
   tags:
-    - xdp-be
+    - xdp-v2
   script:
-    - gradle build
+    - gradle :application:build
     - docker build -t registry.xdp.vn:5000/erp-accounting-service:qas-1.0.0 --rm=true  -f Dockerfile application/
     - docker push registry.xdp.vn:5000/erp-accounting-service:qas-1.0.0
   only:
@@ -31,10 +31,10 @@ qas-deploy:
 prod-deploy:
   stage: prod-deploy
   tags:
-    - xdp-be
+    - xdp-v2
   #when: manual
   script:
-    - gradle build
+    - gradle :application:build
     - docker build -t $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG --rm=true  -f Dockerfile application/
     - docker push $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG
   only:

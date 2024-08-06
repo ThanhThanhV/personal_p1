@@ -317,6 +317,8 @@ public class BalanceSheetReportService {
 
         List<BalanceSheetDTO> data = (List<BalanceSheetDTO>) MapperUtils.map(resultList,BalanceSheetDTO.class);
 
+        data.sort((a1, a2) -> a1.getCriteriaCode().compareTo(a2.getCriteriaCode()));
+
         List<BalanceSheetDTO> flatList = new ArrayList<>();
 
         for (BalanceSheetDTO dto : data) {
@@ -329,13 +331,20 @@ public class BalanceSheetReportService {
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaDisclosure",dto.getCriteriaDisclosure());
-                    if(dto.getOpenBalance().compareTo(BigDecimal.ZERO)!=0){
+                    if(dto.getOpenBalance().compareTo(BigDecimal.ZERO)>=0){
+                        map.put("openBalance",formatAmount( dto.getOpenBalance().abs()));
+                    }
+                    else if(dto.getOpenBalance().compareTo(BigDecimal.ZERO)<0){
                         map.put("openBalance","("+formatAmount( dto.getOpenBalance().abs())+")");
                     }
-                    else {
-                        map.put("openBalance",0);
+
+                    if(dto.getEndBalance().compareTo(BigDecimal.ZERO)>=0){
+                        map.put("endBalance",formatAmount( dto.getEndBalance().abs()));
                     }
-                    map.put("endBalance", formatAmount(dto.getEndBalance().abs()));
+                    else if(dto.getEndBalance().compareTo(BigDecimal.ZERO)<0){
+                        map.put("endBalance","("+formatAmount( dto.getEndBalance().abs())+")");
+                    }
+
                     return map;
                 })
                 .collect(Collectors.toList());

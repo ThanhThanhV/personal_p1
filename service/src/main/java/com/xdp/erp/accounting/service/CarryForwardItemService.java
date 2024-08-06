@@ -14,7 +14,6 @@ import java.util.Optional;
 
 @Service
 @Transactional
-@Log4j2
 public class CarryForwardItemService {
     private final CarryForwardItemRepo repo;
 
