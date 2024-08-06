@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -122,6 +123,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     private String printFormatNumber;
 
     private Long printFormatId;
+
+    private List<ArTransDetailsDTO> arTransDetails;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 

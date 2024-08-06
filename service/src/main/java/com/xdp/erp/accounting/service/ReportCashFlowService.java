@@ -417,7 +417,36 @@ public class ReportCashFlowService {
         for (ReportCashFlowDTO dto : data) {
             flattenReportCashFlowDTO(dto, flatList);
         }
-        flatList.sort((a1, a2) -> a1.getCriteriaCode().compareTo(a2.getCriteriaCode()));
+
+        flatList.sort((a1, a2) -> {
+            String criteria1 = a1.getCriteriaCode();
+            String criteria2 = a2.getCriteriaCode();
+            Integer num1;
+            Integer num2;
+            try {
+                num1= Integer.parseInt(criteria1);
+            }
+            catch (Exception exception){
+                num1=null;
+            }
+            try {
+                num2= Integer.parseInt(criteria2);
+            }
+            catch (Exception exception){
+               num2=null;
+            }
+
+            if (num1 != null && num2 != null) {
+                return num1.compareTo(num2);
+            } else if (num1 != null) {
+                return -1;
+            } else if (num2 != null) {
+                return 1;
+            } else {
+                return criteria1.compareTo(criteria2);
+            }
+        });
+
 
         List<Map<String, Object>> resultMapList = flatList.stream()
                 .map(dto -> {
@@ -425,8 +454,21 @@ public class ReportCashFlowService {
                     map.put("criteriaName", dto.getCriteriaName());
                     map.put("criteriaCode", dto.getCriteriaCode());
                     map.put("criteriaDisclosure", dto.getCriteriaDisclosure());
-                    map.put("totalThisYear",formatAmount( dto.getTotalThisYear().abs()));
-                    map.put("totalPreviousYear",formatAmount( dto.getTotalPreviousYear().abs()));
+
+                    if(dto.getTotalThisYear().compareTo(BigDecimal.ZERO)>=0){
+                        map.put("totalThisYear",formatAmount( dto.getTotalThisYear().abs()));
+                    }
+                    else if(dto.getTotalThisYear().compareTo(BigDecimal.ZERO)<0){
+                        map.put("totalThisYear","("+formatAmount( dto.getTotalThisYear().abs())+")");
+                    }
+
+                    if(dto.getTotalPreviousYear().compareTo(BigDecimal.ZERO)>=0){
+                        map.put("totalPreviousYear",formatAmount( dto.getTotalPreviousYear().abs()));
+                    }
+                    else if(dto.getTotalPreviousYear().compareTo(BigDecimal.ZERO)<0){
+                        map.put("totalPreviousYear","("+formatAmount( dto.getTotalPreviousYear().abs())+")");
+                    }
+
                     map.put("bsType", dto.getBsType());
                     map.put("pnlType", dto.getPnlType());
                     map.put("isBold",dto.getIsBold());

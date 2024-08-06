@@ -108,7 +108,7 @@ public interface CarryForwardRepo extends BaseRepo<CarryForward, Long> {
             " , c.fiscalYearId as fiscalYearId" +
             " from CarryForward c " +
             " where c.status = 1 " +
-            " and c.companyId = :companyId and  c.id in :ids")
+            " and c.companyId = :companyId and  c.id in :ids order by  c.carryForwardNumber desc ")
 
     List<Map<String, Object>> findAllByIdsAndCompanyId(
             @Param("companyId" ) Long cid

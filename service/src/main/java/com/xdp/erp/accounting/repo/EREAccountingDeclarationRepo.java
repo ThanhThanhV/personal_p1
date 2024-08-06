@@ -97,7 +97,7 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             ",t1.updateBy as updateBy" +
             ",t1.modifiedDate as modifiedDate" +
             " from EREAccountingDeclaration t1 " +
-            "WHERE t1.companyId = :cid AND t1.id IN :ids" )
+            "WHERE t1.companyId = :cid AND t1.id IN :ids order by t1.id asc " )
 
     List<Map<String,Object>> findAllByCompanyIdAndIds(
             @Param("cid") Long cid,
