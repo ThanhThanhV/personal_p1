@@ -58,7 +58,6 @@ import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @Service
 @Transactional
-@Log4j2
 public class ArTransHeaderService {
     private final ArTransHeaderRepo repo;
 

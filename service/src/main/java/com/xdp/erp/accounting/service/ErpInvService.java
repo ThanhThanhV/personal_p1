@@ -4,6 +4,7 @@ import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
 import com.xdp.erp.inv.share.dto.DoDetailsDTO;
 import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 import com.xdp.erp.inv.share.dto.PoPostingDTO;
+import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
@@ -22,7 +23,6 @@ import java.util.*;
 
 @Service
 @Transactional
-@Log4j2
 public class ErpInvService {
 
     @Value("${nspace.service.inv-service.url}")
@@ -89,5 +89,7 @@ public class ErpInvService {
 
             return MapperUtils.map(result, ARDoDetailDTO.class);
     }
+
+
 
 }

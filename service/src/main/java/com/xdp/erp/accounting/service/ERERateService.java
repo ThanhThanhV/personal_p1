@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-@Log4j2
 public class ERERateService extends XDPBaseService<ERERate, ERERateDTO, Long, ERERateRepo> {
 
 

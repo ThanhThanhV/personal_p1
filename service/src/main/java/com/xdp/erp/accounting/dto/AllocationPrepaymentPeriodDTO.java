@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.dto;
 
 import lombok.Data;
 
-import javax.persistence.Column;
+import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;

@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -63,26 +64,27 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
 
     private Boolean isExchangeRateDiff;
 
+    @Builder.Default
     private Integer indexItem = 0;
-
+    @Builder.Default
     private Long segment01 = 0L;
-
+    @Builder.Default
     private Long segment02 = 0L;
-
+    @Builder.Default
     private Long segment03 = 0L;
-
+    @Builder.Default
     private Long segment04 = 0L;
-
+    @Builder.Default
     private Long segment05 = 0L;
-
+    @Builder.Default
     private Long segment06 = 0L;
-
+    @Builder.Default
     private Long segment07 = 0L;
-
+    @Builder.Default
     private Long segment08 = 0L;
-
+    @Builder.Default
     private Long segment09 = 0L;
-
+    @Builder.Default
     private Long segment10 = 0L;
 
     private String printFormatNumberHeader;

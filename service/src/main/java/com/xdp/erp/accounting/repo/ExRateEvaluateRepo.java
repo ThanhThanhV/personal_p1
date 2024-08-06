@@ -148,7 +148,7 @@ public interface ExRateEvaluateRepo extends BaseRepo<ExRateEvaluate, Long> {
             ", e.approvedDate as approvedDate " +
             " from ExRateEvaluate e " +
             " where e.companyId = :companyId" +
-            " and  e.id in :ids")
+            " and  e.id in :ids order by exRateEvaluateNumber desc ")
 
   List<Map<String, Object>> findAllByIdsAndCompanyId(
             @Param("companyId") Long companyId

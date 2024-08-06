@@ -16,15 +16,17 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -32,7 +34,6 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
-@Log4j2
 public class AssetDeprHeaderService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AssetDeprHeaderService.class);
@@ -227,6 +228,14 @@ public class AssetDeprHeaderService {
                 var maxdepr = assetDeprDetail.stream().max(Comparator.comparing(AssetDeprDetail::getSequence)).orElse(null);
 
                 _item.setAssetDeprHeaderId(obj.getId());
+
+                int sequence = fromFA && ObjectUtils.isNotEmpty(maxdepr) ? maxdepr.getSequence() + 1 : 1;
+
+                BigDecimal deprAmount = _item.getDeprAmount();
+                total = total.add(sequence > 1 ? deprAmount : _item.getDeprAmount());
+
+                /*_item.setAssetDeprHeaderId(obj.getId());
+                int sequence = 1;
 
                 // Thay doi luong moi them huy chung tu len bo qua logic chan ben duoi
                 int sequence = fromFA && ObjectUtils.isNotEmpty(maxdepr) ? maxdepr.getSequence() + 1 : 1;

@@ -50,7 +50,6 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
-@Log4j2
 public class CarryForwardService {
 
     private final CarryForwardRepo repo;

@@ -37,7 +37,7 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
-@Log4j2
+
 public class FaTransHeaderService {
 
     public static final Integer CANCELED = 2;
@@ -175,10 +175,9 @@ public class FaTransHeaderService {
             }
         }
         int start = (int) pageable.getOffset();
-
         final int end = Math.min((start + pageable.getPageSize()), listFaDocument.size());
-
         var activeList = listFaDocument.subList(start, end);
+
         List<String> docNumbers = new ArrayList<>();
         for (FaDocumentDTO item : activeList) {
             if (Objects.equals(item.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v()) || Objects.equals(item.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v())) {
@@ -1537,8 +1536,8 @@ public class FaTransHeaderService {
         if (allocation == null || allocation.isEmpty()) {
             throw new BusinessException("allocation cannot be empty");
         }
-        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberById(prriodId);
-        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetId(assetId);
+        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId,cid,Constants.ENTITY_ACTIVE);
+        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetIdAndCompanyIdAndStatus(assetId,cid,Constants.ENTITY_ACTIVE);
 
         Integer fiscalYear = Integer.parseInt(String.valueOf(periodNumberMap.get("fiscal_year")));
         Integer periodNumber = Integer.parseInt(String.valueOf(periodNumberMap.get("period_number")));
@@ -1574,7 +1573,9 @@ public class FaTransHeaderService {
                 }
             }
         }
+
         return false;
+
     }
 
     public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
@@ -1692,10 +1693,8 @@ public class FaTransHeaderService {
         BigDecimal totalDepreciationLevel = BigDecimal.ZERO;
 
         for (Map<String, Object> map : listResult) {
-            String currentAssetCode = (String) map.get("assetCode");
             BigDecimal currentValue = (BigDecimal) map.get("currentValue");
             BigDecimal deprWhenReduce = (BigDecimal) map.get("deprWhenRecude");
-
             BigDecimal depreciationLevel = (BigDecimal) map.get("depreciationLevel");
 
             if (currentValue != null) {
