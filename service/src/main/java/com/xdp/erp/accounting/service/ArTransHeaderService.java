@@ -100,8 +100,10 @@ public class ArTransHeaderService {
     private final OffsettingItemRepo offsettingItemRepo;
     private final EInvoiceService eInvoiceService;
 
+    private final EInvoiceRepo eInvoiceRepo;
+
     public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService,
-                                    EInvoiceService eInvoiceService) {
+                                    EInvoiceService eInvoiceService, EInvoiceRepo eInvoiceRepo) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -123,6 +125,7 @@ public class ArTransHeaderService {
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
         this.eInvoiceService = eInvoiceService;
+        this.eInvoiceRepo = eInvoiceRepo;
     }
 
 
@@ -474,6 +477,36 @@ public class ArTransHeaderService {
         if(!updateInvoices.isEmpty()){
             invoiceRepo.saveAll(updateInvoices);
         }
+        return result;
+    }
+
+    public EInvoiceDTO[] updateEInvoice(Long cid, String uid, Map<String, Object> payload) {
+        EInvoiceDTO eInvoiceDTO = new EInvoiceDTO();
+        if(payload.get("id") != null) {
+            eInvoiceDTO.setId(Long.parseLong(payload.get("id").toString()));
+        }
+        EInvoiceDTO currentEInvoice = eInvoiceService.getInvoiceDataWSWithoutSync(cid, eInvoiceDTO);
+        if(currentEInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+        //get customer
+        CustomerDTO customerDTO = erpMdModuleService.getCustomerById(cid, uid, currentEInvoice.getCustomerId());
+        if(customerDTO == null) {
+            throw new BusinessException("customer-not-found");
+        }
+        EInvoiceDTO updateEInvoice = currentEInvoice;
+        InvoiceDataWS updateInvoiceDataWS = currentEInvoice.getInvoice();
+        updateInvoiceDataWS.Invoice.BuyerBankAccount = customerDTO.getBankAccount();
+        updateInvoiceDataWS.Invoice.BuyerName = customerDTO.getCustomerName();
+        updateInvoiceDataWS.Invoice.BuyerTaxCode = customerDTO.getTaxCode();
+        updateInvoiceDataWS.Invoice.BuyerUnitName = customerDTO.getCustomerName();
+        updateInvoiceDataWS.Invoice.BuyerAddress = customerDTO.getAddress1();
+        updateInvoiceDataWS.Invoice.BuyerBankAccount = customerDTO.getBankAccount();
+
+        updateEInvoice.setInvoice(updateInvoiceDataWS);
+        List<EInvoiceDTO> updateEInvoiceReq = new ArrayList<>();
+        updateEInvoiceReq.add(updateEInvoice);
+        EInvoiceDTO[] result = eInvoiceService.updateEInvoice(cid, uid, updateEInvoiceReq, CommandTypes.UpdateInvoiceByInvoiceGUID);
         return result;
     }
 

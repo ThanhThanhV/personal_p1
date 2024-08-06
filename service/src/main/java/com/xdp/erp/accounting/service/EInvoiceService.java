@@ -222,6 +222,8 @@ public class EInvoiceService {
         return result;
     }
 
+
+
     public EInvoiceDTO[] updateEInvoice(Long cid, String uid, List<EInvoiceDTO> payload, int commandType) {
         String msg = null;
         List<InvoiceDataWS> invoiceDataWSList = new ArrayList<>();
@@ -435,6 +437,33 @@ public class EInvoiceService {
         return eInvoiceDTO;
     }
 
+    public EInvoiceDTO getInvoiceDataWSWithoutSync(Long cid, EInvoiceDTO payload) {
+        String msg = null;
+
+        Long id = payload.getId();
+        EInvoice eInvoice = repo.findByCompanyIdAndId(cid, id);
+        if(eInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+
+        msg = remoteCmd.TransferData(CommandTypes.GetInvoiceDataWS, eInvoice.getInvoiceGuid(), refResult, BkavConstant.RESULT_OBJECT);
+        if (msg != null)
+            throw new BusinessException(msg);
+        eInvoice.setInvoiceStatus(((InvoiceDataWS) refResult.data).Invoice.InvoiceStatusID);
+        eInvoice.setInvoiceDate(((InvoiceDataWS) refResult.data).Invoice.InvoiceDate);
+        eInvoice.setInvoiceIdentify(prepareInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.InvoiceForm,
+                ((InvoiceDataWS) refResult.data).Invoice.InvoiceSerial,
+                ((InvoiceDataWS) refResult.data).Invoice.InvoiceNo.toString()));
+        eInvoice.setOriginalInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.OriginalInvoiceIdentify);
+        EInvoiceDTO eInvoiceDTO = EInvoice.toDTO(eInvoice);
+        eInvoiceDTO.setInvoice((InvoiceDataWS) refResult.data);
+
+        return eInvoiceDTO;
+    }
+
     public List<EInvoiceDTO> syncEInvoice(Long cid, List<EInvoiceDTO> payload) {
 
         List<Long> ids = payload.stream().map(EInvoiceDTO::getId).collect(Collectors.toList());
@@ -470,7 +499,8 @@ public class EInvoiceService {
         String search = filter.getSearch() == null ? "#" : filter.getSearch().toLowerCase();
         List<Long> customerIds = filter.getCustomerIds().isEmpty() ? null : filter.getCustomerIds();
         List<Long> refIds = filter.getRefIds().isEmpty() ? null : filter.getRefIds();
-        Page<EInvoice> page = repo.search(cid, filter.getSrcApp(), customerIds, refIds, filter.getInvoiceStatus(),
+        List<Integer> invoiceStatus = filter.getInvoiceStatus().isEmpty() ? null : filter.getInvoiceStatus();
+        Page<EInvoice> page = repo.search(cid, filter.getSrcApp(), customerIds, refIds, invoiceStatus,
                 filter.getFromDate(), filter.getToDate(), search, pageable);
         List<EInvoiceDTO> eInvoiceDTOS = MapperUtils.map(page.getContent(), EInvoiceDTO.class);
 
@@ -481,8 +511,9 @@ public class EInvoiceService {
         String search = filter.getSearch() == null ? "#" : filter.getSearch().toLowerCase();
         List<Long> customerIds = filter.getCustomerIds().isEmpty() ? null : filter.getCustomerIds();
         List<Long> refIds = filter.getRefIds().isEmpty() ? null : filter.getRefIds();
+        List<Integer> invoiceStatus = filter.getInvoiceStatus().isEmpty() ? null : filter.getInvoiceStatus();
         List<EInvoice> eInvoices = repo.listWithFilter(cid, filter.getSrcApp(), customerIds, refIds,
-                filter.getInvoiceStatus(), filter.getFromDate(), filter.getToDate(), search);
+                invoiceStatus, filter.getFromDate(), filter.getToDate(), search);
         return MapperUtils.map(eInvoices, EInvoiceDTO.class);
     }
 
