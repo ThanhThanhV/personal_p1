@@ -164,7 +164,8 @@ public class CarryForwardService {
         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new EntityNotFoundException(CarryForward.class, request.getId());
+            throw new BusinessException(errorMessage("Item-not-found"));
+
         }
 
         if (request.getItemDTOS().size() > 0) {
@@ -196,7 +197,7 @@ public class CarryForwardService {
         var result = carryForward.toCreateCarryForward();
 
         if (carryForward.isNew()) {
-            throw new EntityNotFoundException(CarryForward.class, carryForwardId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
 
         //get accF theo sob -> coa
@@ -250,7 +251,7 @@ public class CarryForwardService {
      **/
 
     public CarryForwardDTO markDelete(Long cid, String uid, Long id) {
-        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(AccountHistory.class, id));
+        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -270,7 +271,7 @@ public class CarryForwardService {
     }
 
     public CarryForwardDTO update(Long cid, String uid, Long id, CarryForwardDTO request) {
-        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new EntityNotFoundException(CarryForward.class, id));
+        CarryForward obj = repo.findByCompanyIdAndIdAndStatus(cid, id, Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         validCarryForward(cid, uid, request);
 
         if (obj.getCarryForwardStage().equals(Constants.TRANSACTION_HEADER_STATUS.draft.v())) {
