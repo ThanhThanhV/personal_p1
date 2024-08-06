@@ -115,7 +115,7 @@ public class EREAccountingDeclarationService {
 
 
 
-        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(EREAccountingDeclaration.class, id));
+        EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
 
         if (request.getStatus().equals(Constants.ENTITY_INACTIVE)) {
@@ -224,7 +224,8 @@ public class EREAccountingDeclarationService {
         EREAccountingDeclaration obj = repo.findByCompanyIdAndId(cid, id).orElse(new EREAccountingDeclaration());
 
         if (obj.isNew()) {
-            throw new EntityNotFoundException(EREAccountingDeclaration.class, id);
+            throw new BusinessException(errorMessage("Item-not-found"));
+
         }
 
         var listAccount = new ArrayList<EREAccountDTO>();

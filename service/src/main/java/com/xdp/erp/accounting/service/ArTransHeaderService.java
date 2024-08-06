@@ -20,7 +20,6 @@ import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
@@ -487,7 +486,7 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
 //        valid(cid, request);
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderId(cid, obj.getId());
 
         /**
@@ -849,7 +848,7 @@ public class ArTransHeaderService {
      **/
 
     public ArTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

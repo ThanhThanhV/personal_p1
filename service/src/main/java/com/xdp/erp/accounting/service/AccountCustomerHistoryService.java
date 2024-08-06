@@ -19,7 +19,7 @@ import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.exceptions.jakarta.persistence.EntityNotFoundException;
 import lombok.extern.log4j.Log4j2;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -209,7 +209,7 @@ public class AccountCustomerHistoryService {
      **/
 
     public AccountCustomerHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(AccountCustomerHistory.class, id));
+        AccountCustomerHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(AccountCustomerHistory.class, id));
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

@@ -310,7 +310,7 @@ public class AssetDeprHeaderService {
     }
 
     public AssetDeprHeaderDTO update(Long cid, String uid, Long id, AssetDeprHeaderDTO request) throws Exception {
-        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(AssetDeprHeader.class, id));
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         if (!obj.isNew()) {
             obj.setDocDate(request.getDocDate());
             obj.setDescription(request.getDescription());
@@ -561,7 +561,7 @@ public class AssetDeprHeaderService {
         if (canceled != null) {
             throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
         } else {
-            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+            AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
             var detail = assetDeprDetailRepo.findByCompanyIdAndAssetDeprHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
             var assetIds = detail.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
@@ -636,7 +636,7 @@ public class AssetDeprHeaderService {
 
 
     public AssetDeprHeader cancel(Long cid, String uid, Long id, Integer postingType , Long invoiceFormatId) {
-        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        AssetDeprHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         var cloneAssetDeprHeader = new AssetDeprHeader();
         MapperUtils.copy(obj, cloneAssetDeprHeader, "createBy", "createDate", "version", "status", "companyId", "id" , "documentNumber" , "printFormatNumber");

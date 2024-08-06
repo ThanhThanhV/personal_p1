@@ -53,6 +53,8 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 @Transactional
 public class ClearingHeaderService {
@@ -318,7 +320,7 @@ public class ClearingHeaderService {
      **/
 
     public ClearingHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ClearingHeader.class, id));
+        ClearingHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

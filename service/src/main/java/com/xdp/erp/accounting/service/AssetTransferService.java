@@ -104,7 +104,7 @@ public class AssetTransferService {
     }
 
     public AssetTransferDTO update(Long cid, String uid, Long id, AssetTransferDTO request) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(AssetTransfer.class, id));
+        AssetTransfer obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -129,7 +129,7 @@ public class AssetTransferService {
     }
 
     public AssetTransferDTO markDelete(Long cid, String uid, Long id) {
-        AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(AssetTransfer.class, id));
+        AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

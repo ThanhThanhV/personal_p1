@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
@@ -15,6 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
@@ -134,7 +137,9 @@ public class CoElementService {
 
     public CoElementDTO update(Long cid, String uid, Long id, CoElementDTO request) {
 //        valid(cid, request);
-        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(CoElement.class, id));
+        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+
+
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_INACTIVE : request.getStatus());
@@ -155,7 +160,7 @@ public class CoElementService {
      * **/
 
     public CoElementDTO markDelete(Long cid, String uid, Long id) {
-        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(CoElement.class, id));
+        CoElement obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

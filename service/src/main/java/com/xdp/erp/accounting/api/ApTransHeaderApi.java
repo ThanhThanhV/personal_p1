@@ -155,6 +155,25 @@ public class ApTransHeaderApi {
         }
     }
 
+//    @PostMapping("/process-create")
+//    @ActionMapping(action = Permission.CREATE)
+//    @Operation(summary = "Create ArTransHeader with mutil Items"
+//            , description = "Create single Transaction"
+//            , tags = { "ApTransHeader" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity ProcessCreate(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @RequestBody ProcessCreateApDTO request) {
+//        try {
+//            return ResponseUtils.handlerSuccess(service.processCreate(cid, uid, request));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+
     @PostMapping("/process-create")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
@@ -166,7 +185,7 @@ public class ApTransHeaderApi {
     protected ResponseEntity ProcessCreate(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody ProcessCreateApDTO request) {
+            , @RequestBody Map<String, Object> request) {
         try {
             return ResponseUtils.handlerSuccess(service.processCreate(cid, uid, request));
         } catch (Exception ex) {

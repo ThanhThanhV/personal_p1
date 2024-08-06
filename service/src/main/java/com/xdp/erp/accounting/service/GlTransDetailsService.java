@@ -39,6 +39,8 @@ import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 @Transactional
 public class GlTransDetailsService {
@@ -80,7 +82,7 @@ public class GlTransDetailsService {
 
     public GlTransDetailsDTO update(Long cid, String uid, Long id, GlTransDetailsDTO request) {
 //        valid(cid, request);
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
@@ -96,7 +98,7 @@ public class GlTransDetailsService {
      * **/
 
     public GlTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new EntityNotFoundException(GlTransDetails.class, id));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
