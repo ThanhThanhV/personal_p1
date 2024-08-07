@@ -24,6 +24,8 @@ public interface EInvoiceRepo extends BaseRepo<EInvoice, Long> {
     List<EInvoice> findByCompanyIdAndInvoiceGuidIn(Long cid, List<String> invoiceGuids);
     List<EInvoice> findByCompanyIdAndPartnerInvoiceIDIn(Long cid, List<Long> partnerInvoiceIds);
 
+    EInvoice findByCompanyIdAndPartnerInvoiceID(Long cid, Long partnerInvoiceId);
+
     @Query(
             value = "select e from EInvoice e " +
                     "where e.companyId = :companyId and e.status = 1 " +
