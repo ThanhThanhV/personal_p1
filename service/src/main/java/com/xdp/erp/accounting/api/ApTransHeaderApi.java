@@ -189,6 +189,11 @@ public class ApTransHeaderApi {
         try {
             return ResponseUtils.handlerSuccess(service.processCreate(cid, uid, request));
         } catch (Exception ex) {
+            if(request.get("data") != null){
+                service.checkLogError(request.get("data").toString() , ex.toString());
+            } else {
+                service.checkLogError("not data" , "not data");
+            }
             return ResponseUtils.handlerException(ex);
         }
     }
