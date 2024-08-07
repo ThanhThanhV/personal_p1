@@ -300,7 +300,9 @@ public class ApTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listApTrans = repo.listByCompanyIdAndVendorIds(cid, req.getVendorIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search);
+        var listApTrans = repo.listByCompanyIdAndVendorIds(cid, req.getVendorIds().isEmpty() ? null : req.getVendorIds(),
+                req.getFromDate(), req.getToDate(), req.getTransactionStageIds().isEmpty() ? null : req.getTransactionStageIds()
+                , search);
 
         var listApTransIds = new ArrayList<Long>();
 
