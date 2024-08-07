@@ -248,7 +248,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId) {
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         var cloneGlTransHeader = new GlTransHeader();
         MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber", "editFromId", "documentNumberRoot");
@@ -345,7 +345,7 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
         validateCreateGlTransRequest(cid, uid, request);
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderId(cid, obj.getId());
 
         BigDecimal debit = BigDecimal.ZERO;
@@ -601,7 +601,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -1357,7 +1357,7 @@ public class GlTransHeaderService {
 
     public TransHeaderPrintDTO transPrintFormat(Long cid, String uid, Long glTransHeaderId) {
         GlTransHeader glTransHeader = repo.findByCompanyIdAndId(cid, glTransHeaderId)
-                .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, glTransHeaderId));
+                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         if (glTransHeader.getFuncId() != null && glTransHeader.getModuleId() != null) {
             TransHeaderPrintDTO response;
@@ -1387,7 +1387,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatAP(Long cid, String uid, Long transHeaderId) {
         Optional<ApTransHeader> apTransHeaderOptional = apTransHeaderRepo.findByCompanyIdAndId(cid, transHeaderId);
         if (apTransHeaderOptional.isEmpty()) {
-            throw new EntityNotFoundException(ApTransHeader.class, transHeaderId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
         ApTransHeader apTransHeader = apTransHeaderOptional.get();
 
@@ -1490,7 +1490,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatAR(Long cid, String uid, Long transHeaderId) {
         Optional<ArTransHeader> arTransHeaderOptional = arTransHeaderRepo.findByCompanyIdAndId(cid, transHeaderId);
         if (arTransHeaderOptional.isEmpty()) {
-            throw new EntityNotFoundException(ApTransHeader.class, transHeaderId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
         ArTransHeader arTransHeader = arTransHeaderOptional.get();
 
@@ -1582,7 +1582,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatGL(Long cid, String uid, Long transHeaderId) {
         Optional<GlTransHeader> glTransHeaderOptional = repo.findByCompanyIdAndId(cid, transHeaderId);
         if (glTransHeaderOptional.isEmpty()) {
-            throw new EntityNotFoundException(GlTransHeader.class, transHeaderId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
         GlTransHeader glTransHeader = glTransHeaderOptional.get();
 

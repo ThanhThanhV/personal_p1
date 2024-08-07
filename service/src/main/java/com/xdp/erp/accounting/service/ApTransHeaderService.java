@@ -112,7 +112,7 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
 //        valid(cid, request);
-        if (salePersonDTO == null) {
+        if (salePersonDTO == null && !uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
 
@@ -121,12 +121,16 @@ public class ApTransHeaderService {
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
-        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
+        if(salePersonDTO == null){
+            obj.setSalePersonId(1L); // uid = system
+        } else {
+            if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+                throw new BusinessException("company-code-is-inactive");
+            } else {
+                obj.setSalePersonId(salePersonDTO.getId());
+            }
         }
 
-        obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -458,8 +462,7 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
         validateTaxApTransDetailsFromPo(cid, uid, request);
 //        valid(cid, request);
-        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class,
-                id));
+        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, obj.getId());
 
         /**
@@ -849,7 +852,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
-                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
+                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -905,17 +908,26 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setFromCurrencyId(currency.getId());
         createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
         createApTransHeaderDTO.setVendorId(vendor.getId());
-        createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+        if(request.getPaymentMethod() == null){
+            createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+        } else {
+            if(request.getPaymentMethod().equals("banking")){
+                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_TRANSFER);
+            } else {
+                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            }
+        }
+
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
-        createApTransHeaderDTO.setCreditAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
-        createApTransHeaderDTO.setDebitAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+        createApTransHeaderDTO.setCreditAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
+        createApTransHeaderDTO.setDebitAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
         createApTransHeaderDTO.setPeriodId(period.getId());
         List<ProcessAutoGetAccountDTO> listAccount = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(cid, uid, item.getSobId(), item.getTransactionTypeId());
         for (var i = 1; i < 3; i++) {
             var apTransDetailDTO = new ApTransDetailDTO();
             apTransDetailDTO.setDescription(request.getDescription());
-            apTransDetailDTO.setBaseAmount(request.getTotalAmount());
-            apTransDetailDTO.setTransferAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+            apTransDetailDTO.setBaseAmount(vendor.getTotalAmount().abs());
+            apTransDetailDTO.setLocalAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
             apTransDetailDTO.setRecordType(i);
             apTransDetailDTO.setClearingStatus(1);
             apTransDetailDTO.setBlockStatus(1);
@@ -943,7 +955,11 @@ public class ApTransHeaderService {
         return createApTransHeaderDTO;
     }
 
-    public ApTransHeaderDTO processCreate(Long cid, String uid, ProcessCreateApDTO request) {
+    public ApTransHeaderDTO processCreate(Long cid, String uid, Map<String , Object> req) {
+        var request = new ProcessCreateApDTO();
+
+        request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
+
         CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
 
 
@@ -980,6 +996,44 @@ public class ApTransHeaderService {
         }
         return create(cid, uid, createApTransHeaderDTO);
     }
+
+//    public ApTransHeaderDTO processCreate(Long cid, String uid, ProcessCreateApDTO request) {
+//        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
+//
+//
+//        if (request.getCodeType() == null) {
+//            throw new BusinessException(errorMessage("Loại quy trình không tồn tại"));
+//        }
+//        var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
+//        var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
+//
+//        var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
+//        if (autoFieldDTO.getId() == null) {
+//            throw new BusinessException(errorMessage("Loại quy trình chưa được cấu hình"));
+//        } else {
+//
+//            for (var item : autoFieldDTO.getItems()) {
+//
+//                if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
+//
+//                    for (var val : request.getVendorProcessDTOS()) {
+//                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
+//                            VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
+//                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
+//                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
+//                            VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
+//                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
+//                        }
+//                    }
+//
+//
+//                }
+//            }
+//
+//
+//        }
+//        return create(cid, uid, createApTransHeaderDTO);
+//    }
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
 
