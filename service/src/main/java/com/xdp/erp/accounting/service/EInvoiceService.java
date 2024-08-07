@@ -18,9 +18,14 @@ import org.apache.tomcat.util.bcel.Const;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -435,6 +440,35 @@ public class EInvoiceService {
         eInvoiceDTO.setInvoice((InvoiceDataWS) refResult.data);
         repo.save(eInvoice);
         return eInvoiceDTO;
+    }
+
+    public List<String> getLinkPdfUrl(Long cid, Map<String, Object> payload) {
+        String msg = null;
+        List<String> links = new ArrayList<>();
+
+        List<Map<String, Object>> invoiceReq = (List<Map<String, Object>>) payload.get("invoices");
+        List<Long> partnerInvoiceIDs = invoiceReq.stream().map(x -> x.get("PartnerInvoiceID")).map(x -> Long.parseLong(x.toString())).collect(Collectors.toList());
+        List<EInvoice> eInvoices = repo.findByCompanyIdAndPartnerInvoiceIDIn(cid, partnerInvoiceIDs);
+        if(eInvoices == null || eInvoices.isEmpty()) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+
+        msg = remoteCmd.TransferData(CommandTypes.GetLinkPdfInvoice, invoiceReq, refResult, BkavConstant.RESULT_LIST);
+        if (msg != null)
+            throw new BusinessException(msg);
+        InvoiceResult[] lsInvResult = (InvoiceResult[]) refResult.data;
+        for (int i = 0; i < lsInvResult.length; i++) {
+            if(lsInvResult[i].Status == Result.SUCCESSFUL) {
+                links.add("https://demo.ehoadon.vn" + lsInvResult[i].MessLog);
+            } else {
+                throw new BusinessException(lsInvResult[i].MessLog);
+            }
+        }
+
+        return links;
     }
 
     public EInvoiceDTO getInvoiceDataWSWithoutSync(Long cid, EInvoiceDTO payload) {

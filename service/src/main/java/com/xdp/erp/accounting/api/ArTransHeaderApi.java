@@ -883,4 +883,23 @@ public class ArTransHeaderApi {
         }
     }
 
+    @PostMapping("/replace-e-invoice")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi ArTransHeader"
+            , description = "Create multi ArTransHeader"
+            , tags = { "ApTransHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity replaceEInvoice(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.replaceEInvoice(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
