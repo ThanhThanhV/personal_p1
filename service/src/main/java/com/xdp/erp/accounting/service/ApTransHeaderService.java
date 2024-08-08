@@ -885,8 +885,9 @@ public class ApTransHeaderService {
         return repo.list(cid, vendorId);
     }
 
-    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, CreateApTransHeaderDTO createApTransHeaderDTO, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period) {
+    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
+        var createApTransHeaderDTO = new CreateApTransHeaderDTO();
 
         createApTransHeaderDTO.setTransactionTypeId(item.getTransactionTypeId());
         createApTransHeaderDTO.setSobId(item.getSobId());
@@ -952,6 +953,8 @@ public class ApTransHeaderService {
         }
         createApTransHeaderDTO.setItems(ListApTransDetailDTO);
 
+        create(cid, uid, createApTransHeaderDTO);
+
         return createApTransHeaderDTO;
     }
 
@@ -985,18 +988,15 @@ public class ApTransHeaderService {
                 if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
 
                     for (var val : request.getVendorProcessDTOS()) {
-                        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
                         if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period);
                         } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period);
                         }
-                        create(cid, uid, createApTransHeaderDTO);
+
                     }
-                } else {
-                    throw new BusinessException(errorMessage("Quy trình không nằm trong kỳ kế toán"));
                 }
             }
         }
