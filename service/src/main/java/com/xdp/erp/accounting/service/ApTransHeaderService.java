@@ -967,7 +967,7 @@ public class ApTransHeaderService {
 
         request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
 
-        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
+
 
 
         if (request.getCodeType() == null) {
@@ -985,6 +985,7 @@ public class ApTransHeaderService {
                 if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
 
                     for (var val : request.getVendorProcessDTOS()) {
+                        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
                         if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
                             createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
