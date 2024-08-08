@@ -1909,7 +1909,11 @@ public class ArTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, req.getCustomerIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search);
+        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid,
+                ( req.getCustomerIds() == null || req.getCustomerIds().isEmpty()) ? null : req.getCustomerIds()
+                , req.getFromDate(), req.getToDate(),
+                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds()
+                , search);
 
         var listArTransIds = new ArrayList<Long>();
 
