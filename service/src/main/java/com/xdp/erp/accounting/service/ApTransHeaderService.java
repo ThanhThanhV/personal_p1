@@ -965,12 +965,10 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
-    public String processCreate(Long cid, String uid, Map<String , Object> req) {
+    public void processCreate(Long cid, String uid, Map<String , Object> req) {
         var request = new ProcessCreateApDTO();
 
         request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
-
-
 
 
         if (request.getCodeType() == null) {
@@ -1000,7 +998,6 @@ public class ApTransHeaderService {
                 }
             }
         }
-        return "Success";
     }
 
 
