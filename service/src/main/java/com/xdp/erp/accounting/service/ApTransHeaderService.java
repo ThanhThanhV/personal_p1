@@ -888,7 +888,8 @@ public class ApTransHeaderService {
     public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
         var createApTransHeaderDTO = new CreateApTransHeaderDTO();
-
+        createApTransHeaderDTO.setIsPaymentBlock(false);
+        createApTransHeaderDTO.setIsClearing(false);
         createApTransHeaderDTO.setTransactionTypeId(item.getTransactionTypeId());
         createApTransHeaderDTO.setSobId(item.getSobId());
         createApTransHeaderDTO.setDocumentTypeId(item.getDocumentTypeId());
