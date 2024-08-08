@@ -187,10 +187,12 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody Map<String, Object> request) {
         try {
-            return ResponseUtils.handlerSuccess(service.processCreate(cid, uid, request));
+            var result = service.processCreate(cid, uid, request);
+            service.checkLogError(request.toString() , "success");
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             if(request.get("data") != null){
-                service.checkLogError(request.get("data").toString() , ex.toString());
+                service.checkLogError(request.toString() , ex.toString());
             } else {
                 service.checkLogError("not data" , "not data");
             }
