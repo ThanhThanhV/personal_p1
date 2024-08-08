@@ -958,7 +958,7 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
-    public ApTransHeaderDTO processCreate(Long cid, String uid, Map<String , Object> req) {
+    public String processCreate(Long cid, String uid, Map<String , Object> req) {
         var request = new ProcessCreateApDTO();
 
         request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
@@ -978,7 +978,6 @@ public class ApTransHeaderService {
         } else {
 
             for (var item : autoFieldDTO.getItems()) {
-
                 if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
 
                     for (var val : request.getVendorProcessDTOS()) {
@@ -989,54 +988,16 @@ public class ApTransHeaderService {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
                             createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
                         }
+                        create(cid, uid, createApTransHeaderDTO);
                     }
-
-
+                } else {
+                    throw new BusinessException(errorMessage("Quy trình không nằm trong kỳ kế toán"));
                 }
             }
-
-
         }
-        return create(cid, uid, createApTransHeaderDTO);
+        return "Success";
     }
 
-//    public ApTransHeaderDTO processCreate(Long cid, String uid, ProcessCreateApDTO request) {
-//        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
-//
-//
-//        if (request.getCodeType() == null) {
-//            throw new BusinessException(errorMessage("Loại quy trình không tồn tại"));
-//        }
-//        var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
-//        var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
-//
-//        var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
-//        if (autoFieldDTO.getId() == null) {
-//            throw new BusinessException(errorMessage("Loại quy trình chưa được cấu hình"));
-//        } else {
-//
-//            for (var item : autoFieldDTO.getItems()) {
-//
-//                if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
-//
-//                    for (var val : request.getVendorProcessDTOS()) {
-//                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
-//                            VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-//                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
-//                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
-//                            VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-//                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
-//                        }
-//                    }
-//
-//
-//                }
-//            }
-//
-//
-//        }
-//        return create(cid, uid, createApTransHeaderDTO);
-//    }
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
 
