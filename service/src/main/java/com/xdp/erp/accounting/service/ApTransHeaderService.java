@@ -895,7 +895,7 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setDescription(request.getDescription());
         createApTransHeaderDTO.setPostingDate(new Date());
         createApTransHeaderDTO.setDocDate(new Date());
-        createApTransHeaderDTO.setModuleId(item.getFunctionalTarget());
+        createApTransHeaderDTO.setModuleId(item.getModuleId());
         createApTransHeaderDTO.setCancelStatus(0);
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
