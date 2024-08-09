@@ -414,12 +414,12 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " left join EInvoice e on ath.id = e.refId " +
                 " where e.id is null " +
             " and ath.companyId = :cid" +
-            " and ath.customerId in (:customerIds) " +
+            " and (ath.customerId in (:customerIds) or (COALESCE(:customerIds, '1') = '1') ) " +
             " and ath.transStage = 3 " +
             " and ath.arDocType in (1, 5) " +
             " and ath.status = 1 " +
-            " and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate))" +
-            " and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate))" +
+            " and ((COALESCE(:fromDate, '#') = '#') or (cast(ath.postingDate as date) >= cast(:fromDate as date)))" +
+            " and ((COALESCE(:toDate, '#') = '#') or (cast(ath.postingDate as date) <= cast(:toDate as date)))" +
             " order by ath.createDate desc"
     )
     List<ArTransHeader> listApproveByCustomerIdsAndDateRange(@Param("cid") Long cid,

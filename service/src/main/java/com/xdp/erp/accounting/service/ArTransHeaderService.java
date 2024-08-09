@@ -274,8 +274,8 @@ public class ArTransHeaderService {
 
     public List<ArTransHeaderDTO> getListApproveCustomerInvoiceByCustomerIdsAndDateRange(Long cid, String uid, ArTransHeaderFilterReq request) {
         List<ArTransHeaderDTO> result = new ArrayList<>();
-
-        List<ArTransHeader> arTransHeaders = repo.listApproveByCustomerIdsAndDateRange(cid, request.getCustomerIds(), request.getFromDate(), request.getToDate());
+        List<Long> customerIds = request.getCustomerIds().isEmpty() ? null : request.getCustomerIds();
+        List<ArTransHeader> arTransHeaders = repo.listApproveByCustomerIdsAndDateRange(cid, customerIds, request.getFromDate(), request.getToDate());
         if(arTransHeaders.isEmpty()) {
             throw new BusinessException("ar-trans-headers-not-found");
         }
@@ -357,10 +357,8 @@ public class ArTransHeaderService {
             SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             eInvoiceDTO.setInvoiceDate(dateFormat.format(new Date()));
             eInvoiceDTO.setCustomerId(arTransHeaderDTO.getCustomerId());
-            BigDecimal beforeTaxAmount = arTransDetailsList.stream().filter(x -> x.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
-                    .map(ArTransDetails::getBaseAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal taxAmount = arTransDetailsList.stream().filter(x -> x.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT))
-                    .map(ArTransDetails::getBaseAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal beforeTaxAmount = BigDecimal.valueOf(0);
+            BigDecimal taxAmount = BigDecimal.valueOf(0);;
             eInvoiceDTO.setBeforeTaxAmount(beforeTaxAmount.abs());
             eInvoiceDTO.setTaxAmount(taxAmount.abs());
 
@@ -395,6 +393,7 @@ public class ArTransHeaderService {
                 invoiceDetailsWS.DiscountRate = 0.0;
                 invoiceDetailsWS.ItemName = arTransDetail.getDescription();
                 invoiceDetailsWS.Amount = Math.abs(arTransDetail.getBaseAmount().doubleValue());
+
                 if(arTransDetail.getDeliveryOrderItemId() != null) {
                     ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x ->
                             x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId())
@@ -417,6 +416,7 @@ public class ArTransHeaderService {
                     // skip tax line
                     continue;
                 }
+
                 BigDecimal taxRate = BigDecimal.valueOf(0);
                 TaxDTO tax = mapTaxes.get(arTransDetail.getTaxId());
                 if(tax.getNotTaxable()) {
@@ -432,27 +432,29 @@ public class ArTransHeaderService {
                     } else if (rate.doubleValue() == 5.0) {
                         invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_5.v();
                         invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_5.v();
-                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.05)).doubleValue();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.05)).doubleValue();
                     } else if (rate.doubleValue() == 10.0) {
                         invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_10.v();
                         invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_10.v();
-                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.1)).doubleValue();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.1)).doubleValue();
                     } else if (rate.doubleValue() == 3.5) {
                         invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_3_5.v();
                         invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_3_5.v();
-                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.035)).doubleValue();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.035)).doubleValue();
                     } else if (rate.doubleValue() == 7.0) {
                         invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_7.v();
                         invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_7.v();
-                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.07)).doubleValue();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.07)).doubleValue();
                     } else if (rate.doubleValue() == 8.0) {
                         invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_8.v();
                         invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_8.v();
-                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.08)).doubleValue();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.08)).doubleValue();
                     } else {
                         throw new BusinessException("invalid-tax-rate");
                     }
                 }
+                beforeTaxAmount = beforeTaxAmount.add(arTransDetail.getBaseAmount().abs());
+                taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount));
                 invoiceDetailsWSList.add(invoiceDetailsWS);
 
             }
@@ -535,10 +537,8 @@ public class ArTransHeaderService {
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         eInvoiceDTO.setInvoiceDate(dateFormat.format(new Date()));
         eInvoiceDTO.setCustomerId(newRequest.getCustomerId());
-        BigDecimal beforeTaxAmount = newArTransDetails.stream().filter(x -> x.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT))
-                .map(ArTransDetails::getBaseAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal taxAmount = newArTransDetails.stream().filter(x -> x.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT))
-                .map(ArTransDetails::getBaseAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal beforeTaxAmount = BigDecimal.valueOf(0);
+        BigDecimal taxAmount = BigDecimal.valueOf(0);
         eInvoiceDTO.setBeforeTaxAmount(beforeTaxAmount.abs());
         eInvoiceDTO.setTaxAmount(taxAmount.abs());
 
@@ -631,6 +631,8 @@ public class ArTransHeaderService {
                     throw new BusinessException("invalid-tax-rate");
                 }
             }
+            beforeTaxAmount = beforeTaxAmount.add(arTransDetail.getBaseAmount().abs());
+            taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount));
             invoiceDetailsWSList.add(invoiceDetailsWS);
 
         }
