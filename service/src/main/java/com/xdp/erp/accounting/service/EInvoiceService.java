@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -432,6 +433,8 @@ public class EInvoiceService {
             throw new BusinessException(msg);
         eInvoice.setInvoiceStatus(((InvoiceDataWS) refResult.data).Invoice.InvoiceStatusID);
         eInvoice.setInvoiceDate(((InvoiceDataWS) refResult.data).Invoice.InvoiceDate);
+        eInvoice.setBeforeTaxAmount(BigDecimal.valueOf(((InvoiceDataWS) refResult.data).ListInvoiceDetailsWS.stream().map(x -> x.Amount).reduce(0.0, Double::sum)));
+        eInvoice.setTaxAmount(BigDecimal.valueOf(((InvoiceDataWS) refResult.data).ListInvoiceDetailsWS.stream().map(x -> x.TaxAmount).reduce(0.0, Double::sum)));
         eInvoice.setInvoiceIdentify(prepareInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.InvoiceForm,
                 ((InvoiceDataWS) refResult.data).Invoice.InvoiceSerial,
                 ((InvoiceDataWS) refResult.data).Invoice.InvoiceNo.toString()));
