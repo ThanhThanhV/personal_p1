@@ -29,12 +29,15 @@ public class SaveViewFilter extends XDPBasePersistModel<Long> {
 
     @Column
     private Long moduleId;
+    @Column
+    private String nameSaveView;
 
     public static SaveViewFilter of(Long cid, String uid, SaveViewFilterDTO request){
         return SaveViewFilter.builder()
                 .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
+                .nameSaveView(request.getNameSaveView())
                 .jsonFilter(request.getJsonFilter())
                 .screenType(request.getScreenType())
                 .moduleId(request.getModuleId())
@@ -52,6 +55,7 @@ public class SaveViewFilter extends XDPBasePersistModel<Long> {
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
 
+                .nameSaveView(request.getNameSaveView())
                 .jsonFilter(request.getJsonFilter())
                 .screenType(request.getScreenType())
                 .moduleId(request.getModuleId())
