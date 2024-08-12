@@ -228,8 +228,6 @@ public class EInvoiceService {
         return result;
     }
 
-
-
     public EInvoiceDTO[] updateEInvoice(Long cid, String uid, List<EInvoiceDTO> payload, int commandType) {
         String msg = null;
         List<InvoiceDataWS> invoiceDataWSList = new ArrayList<>();
@@ -594,6 +592,29 @@ public class EInvoiceService {
 
         repo.saveAll(tempUpdateEInvoices);
         return results;
+    }
+
+    public Result sendEmail(Long cid, Map<String, Object> payload) {
+        String msg = null;
+        Map<String, Object> invoicePayload = (Map<String, Object>) payload.get("Invoice");
+        EInvoice eInvoice = repo.findByCompanyIdAndInvoiceGuid(cid, (String) invoicePayload.get("InvoiceGUID"));
+        if(eInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+        List<Map<String, Object>> payloadList = new ArrayList<>();
+        invoicePayload.put("ReceiverEmail", invoicePayload.get("ReceiverEmail") == null ? "" : invoicePayload.get("ReceiverEmail"));
+        invoicePayload.put("ReceiverMobile", invoicePayload.get("ReceiverMobile") == null ? "" : invoicePayload.get("ReceiverMobile"));
+        Map<String, Object> preparePayload = new HashMap<>();
+        preparePayload.put("Invoice", invoicePayload);
+        payloadList.add(preparePayload);
+        msg = remoteCmd.TransferData(CommandTypes.SendEmailAndReceiver, payloadList, refResult, BkavConstant.RESULT_OBJECT);
+        if (msg != null)
+            throw new BusinessException(msg);
+
+        return (Result) refResult.data;
     }
 
     public Integer convertStringDoubleToInt(String value) {

@@ -39,6 +39,9 @@ public class RemoteCommand {
 		if(cmdType == CommandTypes.GetInvoiceDataWS || cmdType == CommandTypes.GetInvoiceDataWSByDateRange) {
 			return processResponseData(resData, refResult, new InvoiceDataWS(), isList);
 		}
+		if(cmdType == CommandTypes.SendEmail || cmdType == CommandTypes.SendEmailAndReceiver) {
+			return processResponseData(resData, refResult, new Result(), isList);
+		}
 
 		return processResponseData(resData, refResult, new InvoiceResult(), isList);
 	}
@@ -125,6 +128,18 @@ public class RemoteCommand {
 				msg = Convertor.fromJson(result.Object.toString(), invDataWS.getClass(), refData);
 				if (msg != null)
 					return msg;
+				refResult.data = refData.data;
+			}
+		} else if (classType.getClass().equals(Result.class)) {
+			if(isList == BkavConstant.RESULT_LIST) {
+//				InvoiceDataWS[] lsInvDataWS = new InvoiceDataWS[0];
+//				msg = Convertor.fromJson(result.Object.toString(), lsInvDataWS.getClass(), refData);
+//				if (msg != null)
+//					return msg;
+
+				refResult.data = result.Object;
+			} else {
+
 				refResult.data = refData.data;
 			}
 		}
