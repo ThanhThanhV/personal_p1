@@ -656,6 +656,14 @@ public class EInvoiceService {
         // Định dạng ngày theo định dạng yyyy-MM-dd
 //        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 //        invoiceWS.InvoiceDate = dateFormat.format(invoiceWS.InvoiceDate);; // yyyy-MM-dd HH:mm:ss
+
+        invoiceWS.BuyerBankAccount = invoiceWS.BuyerBankAccount == null ? "" : invoiceWS.BuyerBankAccount;
+        invoiceWS.BuyerCode = invoiceWS.BuyerCode == null ? "" : invoiceWS.BuyerCode;
+        invoiceWS.BuyerName = invoiceWS.BuyerName == null ? "" : invoiceWS.BuyerName;
+        invoiceWS.BuyerTaxCode = invoiceWS.BuyerTaxCode == null ? "" : invoiceWS.BuyerTaxCode;
+        invoiceWS.BuyerUnitName = invoiceWS.BuyerUnitName == null ? "" : invoiceWS.BuyerUnitName;
+        invoiceWS.CurrencyID = invoiceWS.CurrencyID == null ? "" : invoiceWS.CurrencyID;
+
         switch (commandType)
         {
             case CommandTypes.CreateInvoiceMT:
