@@ -885,7 +885,7 @@ public class ApTransHeaderService {
         return repo.list(cid, vendorId);
     }
 
-    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period) {
+    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period , Long processInstanceId) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
         var createApTransHeaderDTO = new CreateApTransHeaderDTO();
         createApTransHeaderDTO.setIsPaymentBlock(false);
@@ -901,6 +901,7 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
         createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
+        createApTransHeaderDTO.setProcessInstanceId(processInstanceId);
         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
         }
@@ -970,6 +971,7 @@ public class ApTransHeaderService {
         var request = new ProcessCreateApDTO();
 
         request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
+        Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
 
         if (request.getCodeType() == null) {
@@ -989,10 +991,10 @@ public class ApTransHeaderService {
                     for (var val : request.getVendorProcessDTOS()) {
                         if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            setTransApHeader(cid, uid, item, request, currency, vendor, period);
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
                         } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            setTransApHeader(cid, uid, item, request, currency, vendor, period);
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
                         }
 
                     }
