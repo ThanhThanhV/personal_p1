@@ -53,5 +53,7 @@ public final class CommandTypes
     public static final int CreateAccount = 902;//Tạo tài khoản Demo trên eHD demo
     public static final int UpdateAccount = 903; // Cập nhật thông tin tài khoản
     public static final int GetUnitInforByTaxCode = 904; // Lấy thông tin doanh nghiệp từ thuế
+    public static final int SendEmail = 901; // Gửi lại email mã tra cứu
+    public static final int SendEmailAndReceiver = 911; // Gửi lại email tra cứu hoá đơn
 
 }
