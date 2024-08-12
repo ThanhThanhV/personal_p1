@@ -15,4 +15,5 @@ public class SaveViewFilterDTO extends XDPBaseDTO {
     private String jsonFilter;
     private Integer screenType;
     private Long moduleId;
+    private String nameSaveView;
 }
