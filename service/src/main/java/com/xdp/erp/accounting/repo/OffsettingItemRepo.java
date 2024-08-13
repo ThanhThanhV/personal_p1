@@ -42,6 +42,28 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("accountId") Long accountId
     );
 
+    @Query(value = "SELECT NEW com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(" +
+            "       th.id, th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, " +
+            "       oai.localAmount, oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, " +
+            "       oai.referenceDebitId, th.funcId) " +
+            "   FROM OffsettingAccountItem oai " +
+            "   INNER JOIN OffsettingAccountHeader oah " +
+            "       ON oai.offsetHeaderId = oah.id " +
+            "   INNER JOIN GlTransHeader th " +
+            "       ON oah.transHeaderId = th.id " +
+            "   WHERE th.companyId = :cid AND oah.offsetStatus = 1 " +
+            "       AND th.transactionStage = 3 " +
+            "       AND (coalesce(:fromDate, null) IS NULL OR th.postingDate >= :fromDate) " +
+            "       AND (coalesce(:toDate, null) IS NULL OR CAST(th.postingDate AS date) <= :toDate) " +
+            "       and (oai.creditAcct IN (:accountIds) OR oai.debitAcct IN (:accountIds)) " +
+            "   ORDER BY th.postingDate ASC, th.docDate ASC ")
+    Optional<List<DetailAccountDTO>> findForReportDetailAccount(
+            @Param("cid") Long cid,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("accountIds") Set<Long> accountIds
+    );
+
     @Query(value = "select oai from OffsettingAccountItem oai inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
             "inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid " +
