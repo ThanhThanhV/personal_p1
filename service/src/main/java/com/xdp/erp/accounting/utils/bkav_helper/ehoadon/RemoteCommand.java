@@ -39,7 +39,9 @@ public class RemoteCommand {
 		if(cmdType == CommandTypes.GetInvoiceDataWS || cmdType == CommandTypes.GetInvoiceDataWSByDateRange) {
 			return processResponseData(resData, refResult, new InvoiceDataWS(), isList);
 		}
-		if(cmdType == CommandTypes.SendEmail || cmdType == CommandTypes.SendEmailAndReceiver) {
+		if(cmdType == CommandTypes.SendEmail
+				|| cmdType == CommandTypes.SendEmailAndReceiver
+				|| cmdType == CommandTypes.GetStatusOfInvoice) {
 			return processResponseData(resData, refResult, new Result(), isList);
 		}
 

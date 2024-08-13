@@ -284,4 +284,24 @@ public class EInvoiceApi {
         }
     }
 
+    @PostMapping("get-invoice-and-tax-status")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Send Email "
+            , description = "Send Email"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getInvoiceAndTaxStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload) {
+        try {
+            String invoiceGuid = (String) payload.get("InvoiceGUID");
+            return ResponseUtils.handlerSuccess(service.getInvoiceAndTaxStatus(cid, invoiceGuid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }

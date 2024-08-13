@@ -50,6 +50,7 @@ public final class CommandTypes
     public static final int GetListInvoiceWS_CK = 806;//Lấy ds thông tin của Hóa đơn chờ ký
     public static final int GetPdfInvoice = 818 ;//Lấy base64 của file PDF hóa đơn
     public static final int GetLinkPdfInvoice = 816 ;//Lấy link của file PDF hóa đơn
+    public static final int GetStatusOfInvoice = 850 ;//Lấy trạng thái hoá đơn và mã cơ quan thuế
     public static final int CreateAccount = 902;//Tạo tài khoản Demo trên eHD demo
     public static final int UpdateAccount = 903; // Cập nhật thông tin tài khoản
     public static final int GetUnitInforByTaxCode = 904; // Lấy thông tin doanh nghiệp từ thuế
