@@ -437,10 +437,40 @@ public class EInvoiceService {
                 ((InvoiceDataWS) refResult.data).Invoice.InvoiceSerial,
                 ((InvoiceDataWS) refResult.data).Invoice.InvoiceNo.toString()));
         eInvoice.setOriginalInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.OriginalInvoiceIdentify);
+        Result invoiceAndTaxStatus = getInvoiceAndTaxStatus(cid, eInvoice.getInvoiceGuid());
+        if(invoiceAndTaxStatus != null) {
+            // update invoice status
+            Double invoiceStatus = (Double) ((LinkedTreeMap) invoiceAndTaxStatus.Object).get("BkavStatus");
+            eInvoice.setInvoiceStatus((Integer) invoiceStatus.intValue());
+            Double taxStatus = (Double) ((LinkedTreeMap) invoiceAndTaxStatus.Object).get("TaxStatus");
+            eInvoice.setTaxStatus((Integer) taxStatus.intValue());
+
+
+        }
         EInvoiceDTO eInvoiceDTO = EInvoice.toDTO(eInvoice);
+        String errorContent = (String) ((LinkedTreeMap) invoiceAndTaxStatus.Object).get("ErrorContent");
+        if(errorContent != null) {
+            eInvoiceDTO.setResult(new InvoiceResult());
+        }
         eInvoiceDTO.setInvoice((InvoiceDataWS) refResult.data);
         repo.save(eInvoice);
         return eInvoiceDTO;
+    }
+
+    public Result getInvoiceAndTaxStatus(Long cid, String invoiceGUID) {
+        String msg = null;
+        EInvoice eInvoice = repo.findByCompanyIdAndInvoiceGuid(cid, invoiceGUID);
+        if(eInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+
+        msg = remoteCmd.TransferData(CommandTypes.GetStatusOfInvoice, invoiceGUID, refResult, BkavConstant.RESULT_OBJECT);
+        if (msg != null)
+            throw new BusinessException(msg);
+        return (Result) refResult.data;
     }
 
     public List<String> getLinkPdfUrl(Long cid, Map<String, Object> payload) {
