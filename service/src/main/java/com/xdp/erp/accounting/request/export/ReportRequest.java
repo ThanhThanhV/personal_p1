@@ -42,4 +42,6 @@ public class ReportRequest {
 
     String exportType; // (pdf || excel)
 
+    Boolean isCache = true;
+
 }
