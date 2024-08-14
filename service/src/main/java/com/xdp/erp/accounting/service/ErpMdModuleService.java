@@ -560,6 +560,7 @@ public class ErpMdModuleService {
             customerDTO.setContactPhone((String) rs.get("contactPhone"));
             customerDTO.setTaxCode((String) rs.get("taxCode"));
             customerDTO.setBankAccount((String) rs.get("bankAccount"));
+            customerDTO.setInvoiceReceiveEmail((String) rs.get("invoiceReceiveEmail"));
 
             customerDTOS.add(customerDTO);
         }
