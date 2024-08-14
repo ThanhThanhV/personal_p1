@@ -376,12 +376,12 @@ public class ArTransHeaderService {
             invoiceWS.BuyerAddress = customer.getAddress1();
             invoiceWS.BuyerBankAccount = customer.getBankAccount();
             //receiver
-            invoiceWS.ReceiveTypeID = 3;
+            invoiceWS.ReceiveTypeID = BkavConstant.RECEIVE_TYPE.email.v();
             invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
             invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
-            invoiceWS.ReceiverName = company.getCompanyName();
-            invoiceWS.ReceiverAddress = company.getAddress();
-            invoiceWS.ReceiverMobile = company.getPhone();
+            invoiceWS.ReceiverName = customer.getContactName();
+            invoiceWS.ReceiverAddress = customer.getAddress1();
+            invoiceWS.ReceiverMobile = customer.getContactPhone();
             invoiceWS.Note = arTransHeaderDTO.getDescription();
             invoiceWS.BillCode = arTransHeaderDTO.getDocumentNumber();
             invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCurrencyCode();
