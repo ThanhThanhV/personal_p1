@@ -175,7 +175,7 @@ public class ReportDetailAccountServiceV2 {
 
         // Lay thong tin Danh sach Chi tiet Tai khoan
         List<DetailAccountDTO> detailAccountDTOs = getDetailAccountByCache(cid, sumValueAccountIds, request);
-        Map<Long, List<DetailAccountDTO>> detailAccountDTOByMap = CommonUtils.groupingBy(
+        /*Map<Long, List<DetailAccountDTO>> detailAccountDTOByMap = CommonUtils.groupingBy(
                 detailAccountDTOs,
                 item -> {
                     Set<Long> accountIds = request.getAccountIds();
@@ -184,7 +184,7 @@ public class ReportDetailAccountServiceV2 {
                             .findFirst()
                             .orElse(0L);
                 }
-        );
+        );*/
 
         List<Long> funcIds = CommonUtils.extractListValues(detailAccountDTOs, DetailAccountDTO::getFuncId);
         Long sumFuncIds = funcIds.stream().mapToLong(Long::longValue).sum();
@@ -281,7 +281,17 @@ public class ReportDetailAccountServiceV2 {
             }
 
             List<DetailAccountDTO> detailAccountResponse = new ArrayList<>();
-            List<DetailAccountDTO> detailAccountDTOS = detailAccountDTOByMap.getOrDefault(accountId, new ArrayList<>());
+
+            List<DetailAccountDTO> detailAccountDTOS = CommonUtils.filterBy(
+                    detailAccountDTOs,
+                    item -> item.getCreditAccountId().equals(accountId)
+            );
+            if (ObjectUtils.isEmpty(detailAccountDTOS)) {
+                detailAccountDTOS = CommonUtils.filterBy(
+                        detailAccountDTOs,
+                        item -> item.getDebitAccountId().equals(accountId)
+                );
+            }
 
             for (DetailAccountDTO dto : detailAccountDTOS) {
                 if (ObjectUtils.isNotEmpty(dto.getFuncId())) {
