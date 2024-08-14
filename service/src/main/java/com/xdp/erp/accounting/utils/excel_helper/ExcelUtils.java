@@ -307,7 +307,8 @@ public class ExcelUtils {
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
         String getFileName = ObjectUtils.defaultIfNull(fileName, "example");
-        getFileName = getFileName + "_" + (index == -1 ? StringUtils.EMPTY : index);
+        String textIndex = (index == -1 ? StringUtils.EMPTY : String.valueOf(index));
+        getFileName = getFileName + (ObjectUtils.isNotEmpty(textIndex) ? "_" + textIndex : StringUtils.EMPTY);
 
         getFileName = switch (type) {
             case FILE_PDF -> {
