@@ -329,7 +329,8 @@ public class ArTransHeaderService {
         Map<Long, UnitDTO> mapUnits = new HashMap<>();
         if(request.stream().anyMatch(x -> x.getDeliveryOrderIds() != null && !x.getDeliveryOrderIds().isEmpty())) {
 
-            List<Long> refDoIds = request.stream().map(ArTransHeaderDTO::getDeliveryOrderIds).flatMap(x -> Arrays.stream(x.split(",")))
+            List<Long> refDoIds = request.stream().map(ArTransHeaderDTO::getDeliveryOrderIds)
+                    .filter(Objects::nonNull).flatMap(x -> Arrays.stream(x.split(",")))
                     .map(Long::parseLong).collect(Collectors.toList());
 
             arDoDetailDTOs = erpInvService.getArListItemByIds(cid, uid, refDoIds);
