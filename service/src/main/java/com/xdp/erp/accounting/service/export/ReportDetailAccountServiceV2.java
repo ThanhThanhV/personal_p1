@@ -284,12 +284,12 @@ public class ReportDetailAccountServiceV2 {
 
             List<DetailAccountDTO> detailAccountDTOS = CommonUtils.filterBy(
                     detailAccountDTOs,
-                    item -> item.getCreditAccountId().equals(accountId)
+                    item -> Objects.equals(item.getCreditAccountId(), accountId)
             );
             if (ObjectUtils.isEmpty(detailAccountDTOS)) {
                 detailAccountDTOS = CommonUtils.filterBy(
                         detailAccountDTOs,
-                        item -> item.getDebitAccountId().equals(accountId)
+                        item -> Objects.equals(item.getDebitAccountId(), accountId)
                 );
             }
 
