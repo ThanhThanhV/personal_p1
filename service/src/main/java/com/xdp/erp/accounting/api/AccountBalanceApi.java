@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.api;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.service.AccountBalanceService;
 import com.xdp.erp.accounting.service.export.GLAccountBalanceService;
+import com.xdp.erp.accounting.service.export.ReportDetailAccountServiceV2;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -24,8 +25,10 @@ import java.util.List;
 @RequiredArgsConstructor
 @Tag(name = "Account Balance API", description = "AccountBalanceAPI")
 public class AccountBalanceApi {
+
     private final AccountBalanceService service;
     private final GLAccountBalanceService glService;
+    private final ReportDetailAccountServiceV2 reportDetailAccountServiceV2;
 
     @PostMapping()
     @ActionMapping(action = Permission.VIEW)
@@ -119,6 +122,31 @@ public class AccountBalanceApi {
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
             return glService.exportDataReportAccountBalanceDetail(cid, uid, file, jsonData);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/details/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - Report Detail Accounts - Export Data",
+            description = "ERP_GL - Report Detail Accounts - Export Data",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> exportDataReportDetailAccounts(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Param File") @RequestPart(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
+        try {
+            return reportDetailAccountServiceV2.exportDataReportDetailAccounts(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

@@ -11,16 +11,15 @@ import com.xdp.erp.accounting.service.AccountBalanceService;
 import com.xdp.erp.accounting.service.ReportDetailAccountService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -395,31 +394,28 @@ public class GLAccountBalanceService {
 
                     if (ObjectUtils.isNotEmpty(dto.getPostingType())) {
                         BigDecimal creditAmount;
-                        BigDecimal debitAmount;
-
-                        switch (dto.getPostingType()) {
-                            case 1:
-                            case 2:
+                        BigDecimal debitAmount = switch (dto.getPostingType()) {
+                            case 1, 2 -> {
                                 creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                         ? dto.getCreditAmount().abs()
                                         : BigDecimal.ZERO;
-                                debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                yield ObjectUtils.isNotEmpty(dto.getDebitAmount())
                                         ? dto.getDebitAmount()
                                         : BigDecimal.ZERO;
-                                break;
-                            case 3:
+                            }
+                            case 3 -> {
                                 creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
                                         ? dto.getCreditAmount().negate()
                                         : BigDecimal.ZERO;
-                                debitAmount = ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                yield ObjectUtils.isNotEmpty(dto.getDebitAmount())
                                         ? dto.getDebitAmount()
                                         : BigDecimal.ZERO;
-                                break;
-                            default:
+                            }
+                            default -> {
                                 creditAmount = BigDecimal.ZERO;
-                                debitAmount = BigDecimal.ZERO;
-                                break;
-                        }
+                                yield BigDecimal.ZERO;
+                            }
+                        };
 
                         String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
                         String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
@@ -458,7 +454,7 @@ public class GLAccountBalanceService {
 
                     return childExcelRow;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         excelRows.addAll(1, childExcelRows);
 
@@ -518,7 +514,7 @@ public class GLAccountBalanceService {
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
-    private List<ExcelHeader> renderExcelHeaderReportAccountBalanceDetail(Map<String, Object> styleWidthRow) {
+    public static List<ExcelHeader> renderExcelHeaderReportAccountBalanceDetail(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
         // Custom style align trai
@@ -559,13 +555,13 @@ public class GLAccountBalanceService {
         return reportRequest;
     }
 
-    private void addBalanceRow(List<ExcelRow> excelRows,
-                               AtomicReference<Double> maxLength1,
-                               AtomicReference<Double> maxLength2,
-                               String description,
-                               BigDecimal value1, BigDecimal value2,
-                               String dataKey1, String dataKey2,
-                               Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
+    public static void addBalanceRow(List<ExcelRow> excelRows,
+                                     AtomicReference<Double> maxLength1,
+                                     AtomicReference<Double> maxLength2,
+                                     String description,
+                                     BigDecimal value1, BigDecimal value2,
+                                     String dataKey1, String dataKey2,
+                                     Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
         BigDecimal formattedValue1 = (value1 != null) ? value1.abs() : BigDecimal.ZERO;
         BigDecimal formattedValue2 = (value2 != null) ? value2.abs() : BigDecimal.ZERO;
 
@@ -591,11 +587,11 @@ public class GLAccountBalanceService {
         excelRows.add(excelRow);
     }
 
-    private void addBalanceRow(List<ExcelRow> excelRows,
-                               AtomicReference<Double> maxLengthRef1,
-                               AtomicReference<Double> maxLengthRef2,
-                               String description, BigDecimal amount, String dataKey1, String dataKey2,
-                               Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
+    public static void addBalanceRow(List<ExcelRow> excelRows,
+                                     AtomicReference<Double> maxLengthRef1,
+                                     AtomicReference<Double> maxLengthRef2,
+                                     String description, BigDecimal amount, String dataKey1, String dataKey2,
+                                     Map<String, Object> styleKeyLeft, Map<String, Object> styleKeyRight) {
         Map<String, Object> mapRow = new LinkedHashMap<>();
         Map<String, Object> mapStyle = new LinkedHashMap<>();
 
