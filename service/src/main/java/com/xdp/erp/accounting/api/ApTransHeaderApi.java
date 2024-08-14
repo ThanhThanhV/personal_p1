@@ -201,7 +201,7 @@ public class ApTransHeaderApi {
     }
 
     @PostMapping("/sync-approve")
-    @ActionMapping(action = Permission.CREATE)
+    @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
             , tags = { "ApTransHeader" }
@@ -214,6 +214,27 @@ public class ApTransHeaderApi {
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncApprove(cid, uid, request);
+            service.checkLogError(request.toString() , "success");
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/sync-reject")
+    @ActionMapping(action = Permission.UPDATE)
+    @Operation(summary = "Create ArTransHeader with mutil Items"
+            , description = "Create single Transaction"
+            , tags = { "ApTransHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity syncReject(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> request) {
+        try {
+            service.syncReject(cid, uid, request);
             service.checkLogError(request.toString() , "success");
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
