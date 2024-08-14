@@ -307,18 +307,19 @@ public class ExcelUtils {
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
         String getFileName = ObjectUtils.defaultIfNull(fileName, "example");
-        getFileName = getFileName + "_" + (index == -1 ? StringUtils.EMPTY : index) + "." + type;
+        getFileName = getFileName + "_" + (index == -1 ? StringUtils.EMPTY : index);
 
-        switch (type) {
-            case FILE_PDF:
+        getFileName = switch (type) {
+            case FILE_PDF -> {
                 processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                break;
-            case FILE_EXCEL:
+                yield getFileName + ".pdf";
+            }
+            case FILE_EXCEL -> {
                 processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                break;
-            default:
-                throw new BusinessException("Type note found");
-        }
+                yield getFileName + ".xlsx";
+            }
+            default -> throw new BusinessException("Type note found");
+        };
 
         OutputStreamDTO outputStreamDTO = new OutputStreamDTO();
         outputStreamDTO.setByteArrayOutputStream(byteArrayOutputStream);
