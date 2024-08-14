@@ -1,20 +1,22 @@
 package com.xdp.erp.accounting.dto.reportDetailAccount;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.util.Date;
 
-@Data
-@AllArgsConstructor
+@Setter
+@Getter
 @NoArgsConstructor
+@AllArgsConstructor
 public class DetailAccountDTO {
+
     private Long transHeaderId;
     private Date postingDate;
     private Date docDate;
     private Long docTypeId;
+    private String docTypeCode;
+    private String docTypeName;
     private String documentNumber;
     private String description;
     private BigDecimal localAmount = BigDecimal.ZERO;
@@ -26,6 +28,8 @@ public class DetailAccountDTO {
     private BigDecimal debitAmount = BigDecimal.ZERO;
     private BigDecimal creditAmount = BigDecimal.ZERO;
     private Long offsetAccountId;
+    private String offsetAccountCode;
+    private String offsetAccountName;
     private BigDecimal outstandingBalance = BigDecimal.ZERO;
     private Long referenceCreditId;
     private Long referenceDebitId;
@@ -75,4 +79,5 @@ public class DetailAccountDTO {
         this.arTransCustomerEqual = arTransCustomerEqual;
         this.offSettingAccountItemId = offSettingAccountItemId;
     }
+
 }
