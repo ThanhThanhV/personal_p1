@@ -1418,7 +1418,10 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
-        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+        if(!uid.equals("system")){
+            var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+        }
+        
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
