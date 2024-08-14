@@ -967,6 +967,24 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
+    public void syncReject( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+
+        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
+        if(ap == null){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        ApproveRequest approveRequest = new ApproveRequest();
+        approveRequest.setHeaderId(ap.getId());
+        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+
+        changeStage(cid, uid, approveRequest);
+
+    }
+
     public void syncApprove( Long cid , String uid , Map<String , Object> req) throws ParseException {
         if(req.get("processInstanceId") == null){
             throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
@@ -1421,7 +1439,7 @@ public class ApTransHeaderService {
         if(!uid.equals("system")){
             var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
-        
+
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
