@@ -363,6 +363,7 @@ public class ArTransHeaderService {
             eInvoiceDTO.setTaxAmount(taxAmount.abs());
 
             CustomerDTO customer = mapCustomers.get(arTransHeaderDTO.getCustomerId());
+            eInvoiceDTO.setInvoiceReceiveEmail(customer.getInvoiceReceiveEmail());
 
             InvoiceWS invoiceWS = new InvoiceWS();
             invoiceWS.InvoiceDate = dateFormat.format(new Date());
@@ -375,6 +376,7 @@ public class ArTransHeaderService {
             invoiceWS.BuyerBankAccount = customer.getBankAccount();
             //receiver
             invoiceWS.ReceiveTypeID = 3;
+            invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
             invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
             invoiceWS.ReceiverName = company.getCompanyName();
             invoiceWS.ReceiverAddress = company.getAddress();
@@ -543,6 +545,7 @@ public class ArTransHeaderService {
         eInvoiceDTO.setTaxAmount(taxAmount.abs());
 
         CustomerDTO customer = mapCustomers.get(newRequest.getCustomerId());
+        eInvoiceDTO.setInvoiceReceiveEmail(customer.getInvoiceReceiveEmail());
 
         InvoiceWS invoiceWS = new InvoiceWS();
         invoiceWS.InvoiceDate = dateFormat.format(new Date());
@@ -555,6 +558,7 @@ public class ArTransHeaderService {
         invoiceWS.BuyerBankAccount = customer.getBankAccount();
         //receiver
         invoiceWS.ReceiveTypeID = 3;
+        invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
         invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
         invoiceWS.ReceiverName = company.getCompanyName();
         invoiceWS.ReceiverAddress = company.getAddress();
@@ -692,6 +696,7 @@ public class ArTransHeaderService {
         updateInvoiceDataWS.Invoice.BuyerUnitName = customerDTO.getCustomerName();
         updateInvoiceDataWS.Invoice.BuyerAddress = customerDTO.getAddress1();
         updateInvoiceDataWS.Invoice.BuyerBankAccount = customerDTO.getBankAccount();
+        updateInvoiceDataWS.Invoice.ReceiverEmail = customerDTO.getInvoiceReceiveEmail();
 
         updateEInvoice.setInvoice(updateInvoiceDataWS);
         List<EInvoiceDTO> updateEInvoiceReq = new ArrayList<>();
