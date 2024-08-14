@@ -134,6 +134,29 @@ public class ReportApi {
         }
     }
 
+    @PostMapping("/report-detail-accounts")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - Report Detail Accounts - View Report",
+            description = "ERP_GL - Report Detail Accounts - View Report",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen", name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> getDetailReportAccounts(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Payload Request") @RequestBody ReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(reportDetailAccountServiceV2.reportDetailAccounts(cid, uid, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/report-cash-flow-direct")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report cash flow direct"
@@ -507,26 +530,6 @@ public class ReportApi {
             @Parameter(description = "Param Json Data") @RequestPart(value = "jsonData") String jsonData) {
         try {
             return glCashFlowService.exportDataReportCashFlow(cid, uid, file, jsonData);
-        } catch (Exception e) {
-            return ResponseUtils.handlerException(e);
-        }
-    }
-
-    @PostMapping("/report-detail-accounts")
-    @ActionMapping(action = Permission.VIEW)
-    @Operation(
-            summary = "ERP_GL - Report Detail Accounts - View Report",
-            description = "ERP_GL - Report Detail Accounts - View Report",
-            tags = {"GLReportAPI"}
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    ResponseEntity<?> getDetailReportAccounts(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @Parameter(description = "Payload Request") @RequestBody ReportRequest request) {
-        try {
-            return ResponseUtils.handlerSuccess(reportDetailAccountServiceV2.reportDetailAccounts(cid, uid, request));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

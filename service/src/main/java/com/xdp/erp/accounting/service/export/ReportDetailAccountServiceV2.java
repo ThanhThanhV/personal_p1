@@ -5,11 +5,17 @@ import com.xdp.cache.service.XdpCacheManager;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.ReportDetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -20,14 +26,19 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -54,6 +65,7 @@ public class ReportDetailAccountServiceV2 {
     XdpCache<String, List<PeriodDTO>> listPeriodBeforeByCache;
     XdpCache<String, List<PeriodDTO>> listPeriodCache;
     XdpCache<String, List<AccountDTO>> listAccountCache;
+    XdpCache<String, List<DocumentTypeDTO>> listDocumentTypeCache;
     XdpCache<String, List<AccountHistory>> listAccountHistoryCache;
     XdpCache<String, List<AccountHistory>> listAccountHistoryPeriodBeforeCache;
     XdpCache<String, List<DetailAccountDTO>> listDetailAccountCache;
@@ -68,6 +80,7 @@ public class ReportDetailAccountServiceV2 {
         listPeriodBeforeByCache = new XdpCache<>(1000L, expireAfter);
         listPeriodCache = new XdpCache<>(1000L, expireAfter);
         listAccountCache = new XdpCache<>(1000L, expireAfter);
+        listDocumentTypeCache = new XdpCache<>(1000L, expireAfter);
         listAccountHistoryCache = new XdpCache<>(1000L, expireAfter);
         listAccountHistoryPeriodBeforeCache = new XdpCache<>(1000L, expireAfter);
         listDetailAccountCache = new XdpCache<>(1000L, expireAfter);
@@ -78,11 +91,27 @@ public class ReportDetailAccountServiceV2 {
         listGLTransDetailsCache = new XdpCache<>(1000L, expireAfter);
     }
 
+    /**
+     * Báo cáo nhiều số dư tài khoản chi tiết
+     */
     public List<ReportDetailAccountDTO> reportDetailAccounts(Long cid, String uid, ReportRequest request) {
         List<ReportDetailAccountDTO> reportDetailAccountDTOs = new ArrayList<>();
 
         if (ObjectUtils.isEmpty(request)) {
-            throw new BusinessException("");
+            throw new BusinessException("common.input.validate.not_blank.request");
+        }
+
+        if (ObjectUtils.isEmpty(request.getAccountIds())) {
+            throw new BusinessException("common.input.validate.not_blank.account_id");
+        }
+
+        if (ObjectUtils.isEmpty(request.getFromDate())
+                || ObjectUtils.isEmpty(request.getToDate())) {
+            throw new BusinessException("common.input.validate.not_blank.from_to_date");
+        }
+
+        if (ObjectUtils.isEmpty(request.getIsCache())) {
+            request.setIsCache(false);
         }
 
         Long sumValueAccountIds = request.getAccountIds().stream().mapToLong(Long::longValue).sum();
@@ -113,6 +142,15 @@ public class ReportDetailAccountServiceV2 {
                 AccountDTO::getId,
                 Function.identity(),
                 Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
+
+        // Lay thong tin Loai giay to
+        List<DocumentTypeDTO> documentTypeDTOs = getDocumentTypeByCache(cid, uid, request);
+        Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonUtils.collectToMap(
+                documentTypeDTOs,
+                DocumentTypeDTO::getId,
+                Function.identity(),
+                Comparator.comparing(DocumentTypeDTO::getCreateDate).reversed()
         );
 
         // Lay thong tin Danh sach Lich su tai khoan
@@ -204,6 +242,11 @@ public class ReportDetailAccountServiceV2 {
         for (Long accountId : request.getAccountIds()) {
             ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
 
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
+            reportDetailAccountDTO.setAccountId(accountDTO.getId());
+            reportDetailAccountDTO.setAccountCode(accountDTO.getAccountCode());
+            reportDetailAccountDTO.setAccountName(accountDTO.getAccountName());
+
             AccountHistory accountHistory = accountHistoryByMap.getOrDefault(accountId, null);
             List<AccountHistory> accountHistoriesPeriodsBefore = accHisPeriodsBeforeByMap.getOrDefault(accountId, new ArrayList<>());
 
@@ -240,32 +283,37 @@ public class ReportDetailAccountServiceV2 {
             List<DetailAccountDTO> detailAccountResponse = new ArrayList<>();
             List<DetailAccountDTO> detailAccountDTOS = detailAccountDTOByMap.getOrDefault(accountId, new ArrayList<>());
 
-            for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
-                if (ObjectUtils.isNotEmpty(detailAccountDTO.getFuncId())) {
-                    if (arTransHeaderByMap.containsKey(detailAccountDTO.getFuncId())) {
-                        if (!arTransHeaderByMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
+            for (DetailAccountDTO dto : detailAccountDTOS) {
+                if (ObjectUtils.isNotEmpty(dto.getFuncId())) {
+                    if (arTransHeaderByMap.containsKey(dto.getFuncId())) {
+                        if (!arTransHeaderByMap.get(dto.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
                             continue;
                         }
-                    } else if (apTransHeaderByMap.containsKey(detailAccountDTO.getFuncId())) {
-                        if (!apTransHeaderByMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
+                    } else if (apTransHeaderByMap.containsKey(dto.getFuncId())) {
+                        if (!apTransHeaderByMap.get(dto.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
                             continue;
                         }
                     }
                 }
 
-                AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+                DocumentTypeDTO documentTypeDTO = documentTypeDTOByMap.getOrDefault(dto.getDocTypeId(), new DocumentTypeDTO());
+                dto.setDocTypeCode(documentTypeDTO.getTypeCode());
+                dto.setDocTypeName(documentTypeDTO.getTypeName());
+
                 if (ObjectUtils.isNotEmpty(accountDTO)
                         && ObjectUtils.isNotEmpty(accountDTO.getReconAccountType())
                         && Objects.equals(accountDTO.getReconAccountType(), Constants.RECON_ACCOUNT_TYPE.customer.v())) {
-                    if (!Objects.equals(detailAccountDTO.getCreditAccountId(), detailAccountDTO.getDebitAccountId())) {
+                    if (!Objects.equals(dto.getCreditAccountId(), dto.getDebitAccountId())) {
+                        LOGGER.info("---> reportDetailAccounts() ---> CreditAccountId: {}, DebitAccountId: {}",
+                                dto.getCreditAccountId(), dto.getDebitAccountId());
                     } else {
-                        if (arTransDetailByMap.containsKey(detailAccountDTO.getReferenceCreditId())
-                                && arTransDetailByMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
+                        if (arTransDetailByMap.containsKey(dto.getReferenceCreditId())
+                                && arTransDetailByMap.containsKey(dto.getReferenceDebitId())) {
                             ArTransDetails arTransDetailCredit = arTransDetailByMap
-                                    .getOrDefault(detailAccountDTO.getReferenceCreditId(), new ArTransDetails());
+                                    .getOrDefault(dto.getReferenceCreditId(), new ArTransDetails());
 
                             ArTransDetails arTransDetailDebit = arTransDetailByMap
-                                    .getOrDefault(detailAccountDTO.getReferenceDebitId(), new ArTransDetails());
+                                    .getOrDefault(dto.getReferenceDebitId(), new ArTransDetails());
 
                             if (ObjectUtils.isNotEmpty(arTransDetailCredit.getCustomerId())
                                     && ObjectUtils.isNotEmpty(arTransDetailDebit.getCustomerId())
@@ -280,15 +328,17 @@ public class ReportDetailAccountServiceV2 {
                 } else if (ObjectUtils.isNotEmpty(accountDTO)
                         && ObjectUtils.isNotEmpty(accountDTO.getReconAccountType())
                         && Objects.equals(accountDTO.getReconAccountType(), Constants.RECON_ACCOUNT_TYPE.vendor.v())) {
-                    if (!Objects.equals(detailAccountDTO.getCreditAccountId(), detailAccountDTO.getDebitAccountId())) {
+                    if (!Objects.equals(dto.getCreditAccountId(), dto.getDebitAccountId())) {
+                        LOGGER.info("---> reportDetailAccounts() ---> CreditAccountId: {}, DebitAccountId: {}",
+                                dto.getCreditAccountId(), dto.getDebitAccountId());
                     } else {
-                        if (apTransDetailByMap.containsKey(detailAccountDTO.getReferenceCreditId())
-                                && apTransDetailByMap.containsKey(detailAccountDTO.getReferenceDebitId())) {
+                        if (apTransDetailByMap.containsKey(dto.getReferenceCreditId())
+                                && apTransDetailByMap.containsKey(dto.getReferenceDebitId())) {
                             ApTransDetails apTransDetailCredit = apTransDetailByMap
-                                    .getOrDefault(detailAccountDTO.getReferenceCreditId(), new ApTransDetails());
+                                    .getOrDefault(dto.getReferenceCreditId(), new ApTransDetails());
 
                             ApTransDetails apTransDetailDebit = apTransDetailByMap
-                                    .getOrDefault(detailAccountDTO.getReferenceDebitId(), new ApTransDetails());
+                                    .getOrDefault(dto.getReferenceDebitId(), new ApTransDetails());
 
                             if (ObjectUtils.isNotEmpty(apTransDetailCredit.getVendorId())
                                     && ObjectUtils.isNotEmpty(apTransDetailDebit.getVendorId())
@@ -301,25 +351,30 @@ public class ReportDetailAccountServiceV2 {
                     }
                 }
 
-                BigDecimal localAmount = detailAccountDTO.getLocalAmount();
+                BigDecimal localAmount = dto.getLocalAmount();
 
-                if (Objects.equals(detailAccountDTO.getCreditAccountId(), accountId)) {
-                    detailAccountDTO.setOffsetAccountId(detailAccountDTO.getDebitAccountId());
+                if (Objects.equals(dto.getCreditAccountId(), accountId)) {
+                    dto.setOffsetAccountId(dto.getDebitAccountId());
+                    dto.setOffsetAccountCode(accountDTO.getAccountCode());
+                    dto.setOffsetAccountName(accountDTO.getAccountName());
 
-                    if (glTransDetailsMap.containsKey(detailAccountDTO.getReferenceCreditId())) {
-                        detailAccountDTO.setDescription(glTransDetailsMap.get(detailAccountDTO.getReferenceCreditId()).getDescription());
+                    if (glTransDetailsMap.containsKey(dto.getReferenceCreditId())) {
+                        dto.setDescription(glTransDetailsMap.get(dto.getReferenceCreditId()).getDescription());
                     }
 
                     localAmount = localAmount.negate();
-                    localAmount = negateValue(localAmount, detailAccountDTO.getPostingType());
+                    localAmount = negateValue(localAmount, dto.getPostingType());
 
-                    detailAccountDTO.setCreditAmount(localAmount);
-                    detailAccountDTO.setDebitAmount(BigDecimal.ZERO);
+                    dto.setCreditAmount(localAmount);
+                    dto.setDebitAmount(BigDecimal.ZERO);
 
-                    totalCreditAmount = totalCreditAmount.add(detailAccountDTO.getCreditAmount());
+                    totalCreditAmount = totalCreditAmount.add(dto.getCreditAmount());
 
                     // Bỏ trị truyet doi
-                    BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDTO.getDebitAmount()).subtract(detailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1)));
+                    BigDecimal outStandingBalance = sumDebitTopLine
+                            .subtract(sumCreditTopLine.multiply(new BigDecimal(-1)))
+                            .add(dto.getDebitAmount())
+                            .subtract(dto.getCreditAmount().multiply(new BigDecimal(-1)));
 
                     if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                         sumDebitTopLine = BigDecimal.ZERO;
@@ -329,31 +384,36 @@ public class ReportDetailAccountServiceV2 {
                         sumCreditTopLine = BigDecimal.ZERO;
                     }
 
-                    detailAccountDTO.setOutstandingBalance(outStandingBalance);
+                    dto.setOutstandingBalance(outStandingBalance);
 
-                    detailAccountResponse.add(detailAccountDTO);
+                    detailAccountResponse.add(dto);
                 }
 
-                BigDecimal localAmountDebit = detailAccountDTO.getLocalAmount();
+                BigDecimal localAmountDebit = dto.getLocalAmount();
 
-                if (Objects.equals(detailAccountDTO.getDebitAccountId(), accountId)) {
-                    DetailAccountDTO detailAccountDebit = new DetailAccountDTO();
-                    MapperUtils.copy(detailAccountDTO, detailAccountDebit);
+                if (Objects.equals(dto.getDebitAccountId(), accountId)) {
+                    DetailAccountDTO debitDetailAccountDTO = new DetailAccountDTO();
+                    MapperUtils.copy(dto, debitDetailAccountDTO);
 
-                    detailAccountDebit.setOffsetAccountId(detailAccountDebit.getCreditAccountId());
+                    debitDetailAccountDTO.setOffsetAccountId(debitDetailAccountDTO.getCreditAccountId());
+                    debitDetailAccountDTO.setOffsetAccountCode(accountDTO.getAccountCode());
+                    debitDetailAccountDTO.setOffsetAccountName(accountDTO.getAccountName());
 
-                    if (glTransDetailsMap.containsKey(detailAccountDebit.getReferenceDebitId())) {
-                        detailAccountDebit.setDescription(glTransDetailsMap.get(detailAccountDebit.getReferenceDebitId()).getDescription());
+                    if (glTransDetailsMap.containsKey(debitDetailAccountDTO.getReferenceDebitId())) {
+                        debitDetailAccountDTO.setDescription(glTransDetailsMap.get(debitDetailAccountDTO.getReferenceDebitId()).getDescription());
                     }
 
-                    localAmountDebit = negateValue(localAmountDebit, detailAccountDebit.getPostingType());
+                    localAmountDebit = negateValue(localAmountDebit, debitDetailAccountDTO.getPostingType());
 
-                    detailAccountDebit.setDebitAmount(localAmountDebit);
-                    detailAccountDebit.setCreditAmount(BigDecimal.ZERO);
+                    debitDetailAccountDTO.setDebitAmount(localAmountDebit);
+                    debitDetailAccountDTO.setCreditAmount(BigDecimal.ZERO);
 
-                    totalDebitAmount = totalDebitAmount.add(detailAccountDebit.getDebitAmount());
+                    totalDebitAmount = totalDebitAmount.add(debitDetailAccountDTO.getDebitAmount());
 
-                    BigDecimal outStandingBalance = sumDebitTopLine.subtract(sumCreditTopLine.multiply(new BigDecimal(-1))).add(detailAccountDebit.getDebitAmount()).subtract(detailAccountDebit.getCreditAmount().multiply(new BigDecimal(-1)));
+                    BigDecimal outStandingBalance = sumDebitTopLine
+                            .subtract(sumCreditTopLine.multiply(new BigDecimal(-1)))
+                            .add(debitDetailAccountDTO.getDebitAmount())
+                            .subtract(debitDetailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1)));
 
                     if (outStandingBalance.compareTo(BigDecimal.ZERO) < 0) {
                         sumDebitTopLine = BigDecimal.ZERO;
@@ -363,9 +423,9 @@ public class ReportDetailAccountServiceV2 {
                         sumCreditTopLine = BigDecimal.ZERO;
                     }
 
-                    detailAccountDebit.setOutstandingBalance(outStandingBalance);
+                    debitDetailAccountDTO.setOutstandingBalance(outStandingBalance);
 
-                    detailAccountResponse.add(detailAccountDebit);
+                    detailAccountResponse.add(debitDetailAccountDTO);
                 }
             }
             balance = balance.subtract(totalCreditAmount.multiply(new BigDecimal(-1))).add(totalDebitAmount);
@@ -378,6 +438,206 @@ public class ReportDetailAccountServiceV2 {
         }
 
         return reportDetailAccountDTOs;
+    }
+
+    /**
+     * In & Kết xuất ---> Báo cáo nhiều số dư tài khoản chi tiết ---> In ra nhiều file theo nhiều accountIds
+     */
+    public ResponseEntity<?> exportDataReportDetailAccounts(Long cid, String uid, MultipartFile file, String jsonData) {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        GLReportRequest reportRequest = convertJsonToDTO(jsonData);
+
+        List<ReportDetailAccountDTO> reportDTOs = reportDetailAccounts(cid, uid, reportRequest);
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleFontLeft = Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY,
+                com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
+        );
+        Map<String, Object> styleFontRight = Map.of(
+                com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY,
+                com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
+        );
+
+        String fileName = "Danh sach So du Tai khoan chi tiet";
+        String fileNamePart = "So du tai khoan chi tiet";
+        List<OutputStreamDTO> outputStreamDTOs = new ArrayList<>();
+
+        reportDTOs.forEach(reportDTO -> {
+            AtomicReference<Double> lengthDebitAmount = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
+            AtomicReference<Double> lengthCreditAmount = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
+            AtomicReference<Double> lengthOutstandingBalance = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
+            AtomicReference<Double> lengthRedundantBalance = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
+
+            String fileNameDetailPart = fileNamePart + "_(" + reportDTO.getAccountCode() + ")";
+
+            List<ExcelRow> excelRows = new ArrayList<>();
+
+            // Thêm dòng Số dư đầu kỳ
+            GLAccountBalanceService.addBalanceRow(
+                    excelRows,
+                    lengthOutstandingBalance,
+                    lengthRedundantBalance,
+                    "Số dư đầu kỳ",
+                    reportDTO.getPtdOpenAmount(),
+                    "outstandingBalance",
+                    "redundantBalance",
+                    styleFontLeft,
+                    styleFontRight
+            );
+
+            // Thêm dòng Cộng số phát sinh
+            GLAccountBalanceService.addBalanceRow(
+                    excelRows,
+                    lengthDebitAmount,
+                    lengthCreditAmount,
+                    "Cộng số phát sinh",
+                    reportDTO.getTotalDebitAmount(),
+                    reportDTO.getTotalCreditAmount(),
+                    "debitAmount",
+                    "creditAmount",
+                    styleFontLeft,
+                    styleFontRight
+            );
+
+            // Thêm dòng Số dư cuối kỳ
+            GLAccountBalanceService.addBalanceRow(
+                    excelRows,
+                    lengthOutstandingBalance,
+                    lengthRedundantBalance,
+                    "Số dư cuối kỳ",
+                    reportDTO.getPtdEndAmount(),
+                    "outstandingBalance",
+                    "redundantBalance",
+                    styleFontLeft,
+                    styleFontRight
+            );
+
+            AtomicInteger rowIndex = new AtomicInteger(1);
+
+            List<DetailAccountDTO> reportDetailDTOs = reportDTO.getDetailAccountDTOs();
+            List<ExcelRow> childExcelRows = reportDetailDTOs
+                    .stream()
+                    .map(dto -> {
+                        Map<String, Object> rowData = new LinkedHashMap<>();
+                        rowData.put("stt", rowIndex.getAndIncrement());
+                        rowData.put("docDate", ExcelUtils.getDateString(dto.getDocDate()));
+                        rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                        rowData.put("docTypeName", dto.getDocTypeName());
+                        rowData.put("documentNumber", dto.getDocumentNumber());
+                        rowData.put("description", dto.getDescription());
+                        rowData.put("offsetAccountCode", dto.getOffsetAccountCode());
+
+                        if (ObjectUtils.isNotEmpty(dto.getPostingType())) {
+                            BigDecimal creditAmount;
+                            BigDecimal debitAmount = switch (dto.getPostingType()) {
+                                case 1, 2 -> {
+                                    creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                            ? dto.getCreditAmount().abs()
+                                            : BigDecimal.ZERO;
+                                    yield ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                            ? dto.getDebitAmount()
+                                            : BigDecimal.ZERO;
+                                }
+                                case 3 -> {
+                                    creditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                            ? dto.getCreditAmount().negate()
+                                            : BigDecimal.ZERO;
+                                    yield ObjectUtils.isNotEmpty(dto.getDebitAmount())
+                                            ? dto.getDebitAmount()
+                                            : BigDecimal.ZERO;
+                                }
+                                default -> {
+                                    creditAmount = BigDecimal.ZERO;
+                                    yield BigDecimal.ZERO;
+                                }
+                            };
+
+                            String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
+                            String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
+
+                            rowData.put("debitAmount", valueDebitAmount);
+                            rowData.put("creditAmount", valueCreditAmount);
+
+                            lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
+                            lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
+                        } else {
+                            rowData.put("debitAmount", BigDecimal.ZERO);
+                            rowData.put("creditAmount", BigDecimal.ZERO);
+                        }
+
+                        BigDecimal amountBalance = ObjectUtils.isNotEmpty(dto.getOutstandingBalance())
+                                ? dto.getOutstandingBalance()
+                                : BigDecimal.ZERO;
+                        String valueBalance;
+
+                        if (amountBalance.doubleValue() > 0) {
+                            valueBalance = CommonUtils.formatAmount(amountBalance);
+                            rowData.put("outstandingBalance", valueBalance);
+                            lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
+                        } else if (amountBalance.doubleValue() < 0) {
+                            valueBalance = CommonUtils.formatAmount(amountBalance.abs());
+                            rowData.put("redundantBalance", valueBalance);
+                            lengthRedundantBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
+                        } else {
+                            rowData.put("outstandingBalance", StringUtils.EMPTY);
+                            rowData.put("redundantBalance", StringUtils.EMPTY);
+                        }
+
+                        ExcelRow childExcelRow = new ExcelRow();
+                        childExcelRow.setStyle(styleAlignLeft);
+                        childExcelRow.setData(rowData);
+
+                        return childExcelRow;
+                    })
+                    .toList();
+
+            excelRows.addAll(1, childExcelRows);
+
+            Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+            styleWidthRow.put("description", 40D);
+            styleWidthRow.put("debitAmount", lengthDebitAmount.get());
+            styleWidthRow.put("creditAmount", lengthCreditAmount.get());
+            styleWidthRow.put("outstandingBalance", lengthOutstandingBalance.get());
+            styleWidthRow.put("redundantBalance", lengthRedundantBalance.get());
+
+            List<ExcelHeader> excelHeaders = GLAccountBalanceService
+                    .renderExcelHeaderReportAccountBalanceDetail(styleWidthRow);
+
+            Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+            try {
+                OutputStreamDTO outputStreamDTO = ExcelUtils.processOutputStreamDTO(
+                        file, listDataFieldsTemplate, excelHeaders, excelRows,
+                        reportRequest.getExportType(), fileNameDetailPart, -1
+                );
+                outputStreamDTOs.add(outputStreamDTO);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        return ExcelUtils.processCreateFileZip(outputStreamDTOs, fileName);
+    }
+
+    private GLReportRequest convertJsonToDTO(String jsonData) {
+        GLReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, GLReportRequest.class);
+
+        if (ObjectUtils.isEmpty(reportRequest.getExportType()) || reportRequest.getExportType().equals(StringUtils.EMPTY)) {
+            throw new BusinessException("common.export.not_found.file");
+        }
+
+        return reportRequest;
     }
 
     private BigDecimal negateValue(BigDecimal value, int postingType) {
@@ -453,6 +713,27 @@ public class ReportDetailAccountServiceV2 {
             LOGGER.info(e.getMessage());
         }
         return accountDTOs;
+    }
+
+    private List<DocumentTypeDTO> getDocumentTypeByCache(Long cid, String uid, ReportRequest request) {
+        List<DocumentTypeDTO> documentTypeDTOs = new ArrayList<>();
+        try {
+            String keyCache = "ERP#" + cid + "#DocumentType#";
+            if (Boolean.TRUE.equals(request.getIsCache())) {
+                documentTypeDTOs = this.listDocumentTypeCache.get(keyCache);
+            }
+            if (ObjectUtils.isEmpty(documentTypeDTOs)) {
+                documentTypeDTOs = erpMdModuleService.getAllDocumentType(cid, uid);
+
+                if (Boolean.TRUE.equals(request.getIsCache())) {
+                    String description = "Get Document Type DTOs. Cache key: " + keyCache;
+                    putCache(keyCache, description, this.listDocumentTypeCache, documentTypeDTOs);
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.info(e.getMessage());
+        }
+        return documentTypeDTOs;
     }
 
     private List<AccountHistory> getAccountHistoryByCache(Long cid, Long periodId, Long sumValueAccountIds,

@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
@@ -32,17 +33,20 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 public class ExcelUtils {
 
     static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
 
-    static final String FILE_PDF = "pdf";
-    static final String FILE_EXCEL = "excel";
+    public static final String FILE_PDF = "pdf";
+    public static final String FILE_EXCEL = "excel";
 
     public static List<ExcelHeader> convertToHeaders(Map<String, ExcelHeaderDTO> renderHeaderExcel) {
         List<ExcelHeader> listHeader = new LinkedList<>();
@@ -238,6 +242,114 @@ public class ExcelUtils {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    public static OutputStreamDTO processOutputStreamDTO(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
+                                                         List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
+                                                         String type, String fileName, int index) throws Exception {
+        InputStream inputStream = null;
+        if (file != null && !file.isEmpty()) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        // Tao format List ExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+
+        // Ten trung voi ten Sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+
+        // Tao Style cho Sheet, cau hinh In
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
+        styleExcelSheet.put("paperSetup", paperSetup);
+
+        excelSheet.setStyle(styleExcelSheet);
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(excelRows);
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        // Goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        String getFileName = ObjectUtils.defaultIfNull(fileName, "example");
+        getFileName = getFileName + "_" + (index == -1 ? StringUtils.EMPTY : index) + "." + type;
+
+        switch (type) {
+            case FILE_PDF:
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                break;
+            case FILE_EXCEL:
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                break;
+            default:
+                throw new BusinessException("Type note found");
+        }
+
+        OutputStreamDTO outputStreamDTO = new OutputStreamDTO();
+        outputStreamDTO.setByteArrayOutputStream(byteArrayOutputStream);
+        outputStreamDTO.setFileName(getFileName);
+
+        return outputStreamDTO;
+    }
+
+    public static ResponseEntity<byte[]> processCreateFileZip(List<OutputStreamDTO> outputStreamDTOs, String fileName) {
+        // Tạo tệp ZIP chứa các tệp tin
+        ByteArrayOutputStream zipOutputStream = new ByteArrayOutputStream();
+        try (ZipOutputStream zipStream = new ZipOutputStream(zipOutputStream)) {
+            for (OutputStreamDTO outputStreamDTO : outputStreamDTOs) {
+                String fileNamePart = outputStreamDTO.getFileName();
+                ByteArrayOutputStream fileOutputStream = outputStreamDTO.getByteArrayOutputStream();
+                ZipEntry zipEntry = new ZipEntry(fileNamePart);
+                zipStream.putNextEntry(zipEntry);
+                zipStream.write(fileOutputStream.toByteArray());
+                zipStream.closeEntry();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", fileName + ".zip");
+
+        return new ResponseEntity<>(zipOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
     public static void setupExcelSheet(ExcelSheet excelSheet,
                                        List<ExcelHeader> excelHeaders,
                                        List<Map<String, Object>> listResult,
@@ -250,7 +362,7 @@ public class ExcelUtils {
                             ? List.of()
                             : Arrays.stream(MapUtils.getString(item, "fontStyle").split("\\s*,\\s*"))
                             .map(String::trim)
-                            .collect(Collectors.toList());  // B, U, I
+                            .toList();  // B, U, I
 
                     Integer mergeColumn = MapUtils.getInteger(item, "mergeColumn", 1);
 
@@ -416,14 +528,11 @@ public class ExcelUtils {
         if (ObjectUtils.isEmpty(value)) {
             return name;
         }
-        switch (value) {
-            case 0:
-                name = MessageContext.getMessage("report.text.status.clearing.close");
-                break;
-            case 1:
-                name = MessageContext.getMessage("report.text.status.clearing.open");
-                break;
-        }
+        name = switch (value) {
+            case 0 -> MessageContext.getMessage("report.text.status.clearing.close");
+            case 1 -> MessageContext.getMessage("report.text.status.clearing.open");
+            default -> name;
+        };
         return name;
     }
 
@@ -433,14 +542,11 @@ public class ExcelUtils {
         if (ObjectUtils.isEmpty(value)) {
             return name;
         }
-        switch (value) {
-            case 1:
-                name = MessageContext.getMessage("report.text.debt");
-                break;
-            case 2:
-                name = MessageContext.getMessage("report.text.have");
-                break;
-        }
+        name = switch (value) {
+            case 1 -> MessageContext.getMessage("report.text.debt");
+            case 2 -> MessageContext.getMessage("report.text.have");
+            default -> name;
+        };
         return name;
     }
 
@@ -450,17 +556,12 @@ public class ExcelUtils {
         if (ObjectUtils.isEmpty(value)) {
             return name;
         }
-        switch (value) {
-            case 1:
-                name = MessageContext.getMessage("report.text.debt.early");
-                break;
-            case 2:
-                name = MessageContext.getMessage("report.text.debt.due");
-                break;
-            case 3:
-                name = MessageContext.getMessage("report.text.debt.overdue");
-                break;
-        }
+        name = switch (value) {
+            case 1 -> MessageContext.getMessage("report.text.debt.early");
+            case 2 -> MessageContext.getMessage("report.text.debt.due");
+            case 3 -> MessageContext.getMessage("report.text.debt.overdue");
+            default -> name;
+        };
         return name;
     }
 
