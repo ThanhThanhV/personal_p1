@@ -40,6 +40,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -175,16 +176,6 @@ public class ReportDetailAccountServiceV2 {
 
         // Lay thong tin Danh sach Chi tiet Tai khoan
         List<DetailAccountDTO> detailAccountDTOs = getDetailAccountByCache(cid, sumValueAccountIds, request);
-        /*Map<Long, List<DetailAccountDTO>> detailAccountDTOByMap = CommonUtils.groupingBy(
-                detailAccountDTOs,
-                item -> {
-                    Set<Long> accountIds = request.getAccountIds();
-                    return Stream.of(item.getCreditAccountId(), item.getDebitAccountId())
-                            .filter(accountIds::contains)
-                            .findFirst()
-                            .orElse(0L);
-                }
-        );*/
 
         List<Long> funcIds = CommonUtils.extractListValues(detailAccountDTOs, DetailAccountDTO::getFuncId);
         Long sumFuncIds = funcIds.stream().mapToLong(Long::longValue).sum();
@@ -282,16 +273,19 @@ public class ReportDetailAccountServiceV2 {
 
             List<DetailAccountDTO> detailAccountResponse = new ArrayList<>();
 
-            List<DetailAccountDTO> detailAccountDTOS = CommonUtils.filterBy(
+            List<DetailAccountDTO> detailCreditAccountDTOs = CommonUtils.filterBy(
                     detailAccountDTOs,
                     item -> Objects.equals(item.getCreditAccountId(), accountId)
             );
-            if (ObjectUtils.isEmpty(detailAccountDTOS)) {
-                detailAccountDTOS = CommonUtils.filterBy(
-                        detailAccountDTOs,
-                        item -> Objects.equals(item.getDebitAccountId(), accountId)
-                );
-            }
+
+            List<DetailAccountDTO> detailDebitAccountDTOs = CommonUtils.filterBy(
+                    detailAccountDTOs,
+                    item -> Objects.equals(item.getDebitAccountId(), accountId)
+            );
+
+            Set<DetailAccountDTO> detailAccountDTOS = new HashSet<>();
+            detailAccountDTOS.addAll(detailCreditAccountDTOs);
+            detailAccountDTOS.addAll(detailDebitAccountDTOs);
 
             for (DetailAccountDTO dto : detailAccountDTOS) {
                 if (ObjectUtils.isNotEmpty(dto.getFuncId())) {
@@ -365,8 +359,10 @@ public class ReportDetailAccountServiceV2 {
 
                 if (Objects.equals(dto.getCreditAccountId(), accountId)) {
                     dto.setOffsetAccountId(dto.getDebitAccountId());
-                    dto.setOffsetAccountCode(accountDTO.getAccountCode());
-                    dto.setOffsetAccountName(accountDTO.getAccountName());
+
+                    AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getDebitAccountId(), new AccountDTO());
+                    dto.setOffsetAccountCode(offsetAccountDTO.getAccountCode());
+                    dto.setOffsetAccountName(offsetAccountDTO.getAccountName());
 
                     if (glTransDetailsMap.containsKey(dto.getReferenceCreditId())) {
                         dto.setDescription(glTransDetailsMap.get(dto.getReferenceCreditId()).getDescription());
@@ -406,8 +402,10 @@ public class ReportDetailAccountServiceV2 {
                     MapperUtils.copy(dto, debitDetailAccountDTO);
 
                     debitDetailAccountDTO.setOffsetAccountId(debitDetailAccountDTO.getCreditAccountId());
-                    debitDetailAccountDTO.setOffsetAccountCode(accountDTO.getAccountCode());
-                    debitDetailAccountDTO.setOffsetAccountName(accountDTO.getAccountName());
+
+                    AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(debitDetailAccountDTO.getCreditAccountId(), new AccountDTO());
+                    debitDetailAccountDTO.setOffsetAccountCode(offsetAccountDTO.getAccountCode());
+                    debitDetailAccountDTO.setOffsetAccountName(offsetAccountDTO.getAccountName());
 
                     if (glTransDetailsMap.containsKey(debitDetailAccountDTO.getReferenceDebitId())) {
                         debitDetailAccountDTO.setDescription(glTransDetailsMap.get(debitDetailAccountDTO.getReferenceDebitId()).getDescription());
@@ -440,9 +438,18 @@ public class ReportDetailAccountServiceV2 {
             }
             balance = balance.subtract(totalCreditAmount.multiply(new BigDecimal(-1))).add(totalDebitAmount);
 
+            // Sap xep postingDate va ocDate su dung Comparator neu == null ---> Se bi sep vao cuoi cung
+            List<DetailAccountDTO> findDetailAccountDTOs = detailAccountResponse
+                    .stream()
+                    .sorted(Comparator
+                            .comparing(DetailAccountDTO::getPostingDate, Comparator.nullsFirst(Comparator.naturalOrder()))
+                            .thenComparing(DetailAccountDTO::getDocDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                    )
+                    .collect(Collectors.toList());
+
             reportDetailAccountDTO.setTotalCreditAmount(totalCreditAmount);
             reportDetailAccountDTO.setTotalDebitAmount(totalDebitAmount);
-            reportDetailAccountDTO.setDetailAccountDTOs(detailAccountResponse);
+            reportDetailAccountDTO.setDetailAccountDTOs(findDetailAccountDTOs);
             reportDetailAccountDTO.setPtdEndAmount(balance);
             reportDetailAccountDTOs.add(reportDetailAccountDTO);
         }
@@ -479,8 +486,8 @@ public class ReportDetailAccountServiceV2 {
                 com.xdp.document.utils.Constants.FONT_STYLE_KEY, List.of("B") // B, U, I
         );
 
-        String fileName = "Danh sach So du Tai khoan chi tiet";
-        String fileNamePart = "So du tai khoan chi tiet";
+        String fileName = "Bao cao So chi tiet Tai khoan";
+        String fileNamePart = "Báo cáo Sổ chi tiết Tài khoản";
         List<OutputStreamDTO> outputStreamDTOs = new ArrayList<>();
 
         reportDTOs.forEach(reportDTO -> {
@@ -489,7 +496,7 @@ public class ReportDetailAccountServiceV2 {
             AtomicReference<Double> lengthOutstandingBalance = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
             AtomicReference<Double> lengthRedundantBalance = new AtomicReference<>(com.xdp.document.utils.Constants.DEFAULT_COLUMN_WIDTH);
 
-            String fileNameDetailPart = fileNamePart + "_(" + reportDTO.getAccountCode() + ")";
+            String fileNamePartDetail = fileNamePart + "_(" + reportDTO.getAccountCode() + ")";
 
             List<ExcelRow> excelRows = new ArrayList<>();
 
@@ -629,7 +636,7 @@ public class ReportDetailAccountServiceV2 {
             try {
                 OutputStreamDTO outputStreamDTO = ExcelUtils.processOutputStreamDTO(
                         file, listDataFieldsTemplate, excelHeaders, excelRows,
-                        reportRequest.getExportType(), fileNameDetailPart, -1
+                        reportRequest.getExportType(), fileNamePartDetail, -1
                 );
                 outputStreamDTOs.add(outputStreamDTO);
             } catch (Exception e) {
@@ -702,17 +709,18 @@ public class ReportDetailAccountServiceV2 {
     private List<AccountDTO> getAccountByCache(Long cid, Long sumValueAccountIds, ReportRequest request) {
         List<AccountDTO> accountDTOs = new ArrayList<>();
         try {
-            String keyCache = "ERP#" + cid + "#Account#" + sumValueAccountIds;
+            // String keyCache = "ERP#" + cid + "#Account#" + sumValueAccountIds;
+            String keyCache = "ERP#" + cid + "#Account#";
             if (Boolean.TRUE.equals(request.getIsCache())) {
                 accountDTOs = this.listAccountCache.get(keyCache);
             }
             if (ObjectUtils.isEmpty(accountDTOs)) {
                 accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
-                accountDTOs = CommonUtils.filterBy(
+                /*accountDTOs = CommonUtils.filterBy(
                         accountDTOs,
                         item -> ObjectUtils.isNotEmpty(request.getAccountIds())
                                 && request.getAccountIds().contains(item.getId())
-                );
+                );*/
 
                 if (Boolean.TRUE.equals(request.getIsCache())) {
                     String description = "Get Account DTOs. Cache key: " + keyCache;
