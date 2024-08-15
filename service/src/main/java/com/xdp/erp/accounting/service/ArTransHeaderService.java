@@ -348,6 +348,9 @@ public class ArTransHeaderService {
                     arTransDetail.getArTransHeaderId().equals(arTransHeaderDTO.getId())
                     && arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
             ).collect(Collectors.toList());
+            if(arTransDetailsList.isEmpty()) {
+                throw new BusinessException("can-not-find-info-to-create-invoice");
+            }
 
             EInvoiceDTO eInvoiceDTO = new EInvoiceDTO();
             eInvoiceDTO.setSrcApp("ui-erp-ar");
@@ -497,6 +500,12 @@ public class ArTransHeaderService {
         if(newArTransDetails == null || newArTransDetails.isEmpty()) {
             throw new BusinessException("ar-trans-details-do-not-exist");
         }
+        newArTransDetails = newArTransDetails.stream().filter(arTransDetail ->
+                arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+        ).collect(Collectors.toList());
+        if(newArTransDetails.isEmpty()) {
+            throw new BusinessException("can-not-find-info-to-create-invoice");
+        }
         //get md accounts
         Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid,
                         newArTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet()))
@@ -519,7 +528,7 @@ public class ArTransHeaderService {
         if(newRequest.getDeliveryOrderIds() != null && !newRequest.getDeliveryOrderIds().isEmpty()) {
 
             List<Long> refDoIds = new ArrayList<>();
-            refDoIds.addAll(Arrays.asList(newRequest.getDeliveryOrderIds().split(",")).stream().map(Long::parseLong).collect(Collectors.toList()));
+            refDoIds.addAll(Arrays.stream(newRequest.getDeliveryOrderIds().split(",")).map(Long::parseLong).collect(Collectors.toList()));
 
             arDoDetailDTOs = erpInvService.getArListItemByIds(cid, uid, refDoIds);
             if (arDoDetailDTOs.isEmpty()) {
