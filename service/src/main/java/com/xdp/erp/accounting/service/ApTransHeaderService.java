@@ -885,7 +885,7 @@ public class ApTransHeaderService {
         return repo.list(cid, vendorId);
     }
 
-    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period) {
+    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period , Long processInstanceId) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
         var createApTransHeaderDTO = new CreateApTransHeaderDTO();
         createApTransHeaderDTO.setIsPaymentBlock(false);
@@ -901,6 +901,7 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
         createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
+        createApTransHeaderDTO.setProcessInstanceId(processInstanceId);
         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
         }
@@ -966,10 +967,65 @@ public class ApTransHeaderService {
         dataProcessAutoCreateRepo.save(dataProcess);
     }
 
+    public void syncWaiting( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+
+        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
+        if(ap == null){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        ApproveRequest approveRequest = new ApproveRequest();
+        approveRequest.setHeaderId(ap.getId());
+        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+
+        changeStage(cid, uid, approveRequest);
+
+    }
+
+    public void syncReject( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+
+        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
+        if(ap == null){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        ApproveRequest approveRequest = new ApproveRequest();
+        approveRequest.setHeaderId(ap.getId());
+        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+
+        changeStage(cid, uid, approveRequest);
+
+    }
+
+    public void syncApprove( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+
+        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
+        if(ap == null){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        ApproveRequest approveRequest = new ApproveRequest();
+        approveRequest.setHeaderId(ap.getId());
+        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+        changeStage(cid, uid, approveRequest);
+
+    }
+
     public void processCreate(Long cid, String uid, Map<String , Object> req) {
         var request = new ProcessCreateApDTO();
 
         request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
+        Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
 
         if (request.getCodeType() == null) {
@@ -977,6 +1033,8 @@ public class ApTransHeaderService {
         }
         var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
         var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
+
+        Integer paymentMethod = request.getPaymentMethod() == "banking" ? 2 : 1; // 1 tiền mặt, 2 chuyển khoản
 
         var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
         if (autoFieldDTO.getId() == null) {
@@ -987,12 +1045,14 @@ public class ApTransHeaderService {
                 if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
 
                     for (var val : request.getVendorProcessDTOS()) {
-                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
+                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1 && paymentMethod == item.getPaymentMethod()) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            setTransApHeader(cid, uid, item, request, currency, vendor, period);
-                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
+                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2 && paymentMethod == item.getPaymentMethod()) {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            setTransApHeader(cid, uid, item, request, currency, vendor, period);
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
+                        } else {
+                            throw new BusinessException(errorMessage("Không tìm thấy quy trình phù hợp"));
                         }
 
                     }
@@ -1398,7 +1458,10 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
-        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+        if(!uid.equals("system")){
+            var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+        }
+
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 

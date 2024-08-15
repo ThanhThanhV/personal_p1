@@ -6,6 +6,7 @@ import lombok.experimental.FieldDefaults;
 
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
+
 import java.util.Date;
 import java.util.Set;
 
@@ -41,5 +42,7 @@ public class ReportRequest {
     Date toDate;
 
     String exportType; // (pdf || excel)
+
+    Boolean isCache;
 
 }

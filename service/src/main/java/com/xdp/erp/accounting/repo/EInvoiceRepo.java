@@ -22,7 +22,10 @@ public interface EInvoiceRepo extends BaseRepo<EInvoice, Long> {
 
     List<EInvoice> findByCompanyIdAndIdIn(Long cid, List<Long> ids);
     List<EInvoice> findByCompanyIdAndInvoiceGuidIn(Long cid, List<String> invoiceGuids);
+    EInvoice findByCompanyIdAndInvoiceGuid(Long cid, String invoiceGuid);
     List<EInvoice> findByCompanyIdAndPartnerInvoiceIDIn(Long cid, List<Long> partnerInvoiceIds);
+
+    EInvoice findByCompanyIdAndPartnerInvoiceID(Long cid, Long partnerInvoiceId);
 
     @Query(
             value = "select e from EInvoice e " +
@@ -30,7 +33,7 @@ public interface EInvoiceRepo extends BaseRepo<EInvoice, Long> {
                     "and (e.srcApp = :srcApp or (COALESCE(:srcApp, '#') = '#') ) " +
                     "and (e.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
                     "and (e.refId in :refIds or (COALESCE(:refIds, '1') = '1') ) " +
-                    "and (e.invoiceStatus in :invoiceStatus or (COALESCE(:invoiceStatus, '1') = '1') ) " +
+                    "and (e.invoiceStatus in :invoiceStatus or (COALESCE(:invoiceStatus, '#') = '#') ) " +
                     "and ((COALESCE(:fromDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') >= :fromDate)) " +
                     "and ((COALESCE(:toDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') <= :toDate)) " +
                     "and (lower(concat(coalesce(e.documentNo, ''), ' ', coalesce(e.printNo, ''), ' ')) " +

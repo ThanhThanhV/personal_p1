@@ -125,6 +125,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Long printFormatId;
 
+    private Long processInstanceId;
+
     public static CreateGlTransHeader toGlTransHeaderDTO(ApTransHeaderDTO request) {
         return CreateGlTransHeader.builder()
                 .transactionTypeId(request.getTransactionTypeId())
