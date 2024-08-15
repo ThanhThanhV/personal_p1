@@ -21,7 +21,7 @@ public class SaveViewFilter extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
 
-    @Column
+    @Column(columnDefinition = "TEXT")
     private String jsonFilter;
 
     @Column
