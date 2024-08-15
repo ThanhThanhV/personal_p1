@@ -88,6 +88,14 @@ public class ReportDetailAccountService {
         BigDecimal totalDebitAmount = BigDecimal.ZERO;
         BigDecimal totalCreditAmount = BigDecimal.ZERO;
         List<DetailAccountDTO> detailAccountDTOS = offsettingDetailRepo.findForReportDetailAccount(cid, fromDate, toDate, accountId);
+        detailAccountDTOS = detailAccountDTOS
+                .stream()
+                .sorted(Comparator
+                        .comparing(DetailAccountDTO::getPostingDate, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(DetailAccountDTO::getDocDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(DetailAccountDTO::getDocumentNumber, Comparator.nullsLast(Comparator.naturalOrder())) // Thêm so sánh documentType
+                )
+                .toList();
 
         List<Long> funcIds = detailAccountDTOS.stream().map(DetailAccountDTO::getFuncId).collect(Collectors.toList());
 

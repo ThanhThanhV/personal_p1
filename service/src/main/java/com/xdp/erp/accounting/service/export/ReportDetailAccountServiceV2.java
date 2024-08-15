@@ -287,6 +287,16 @@ public class ReportDetailAccountServiceV2 {
             detailAccountDTOS.addAll(detailCreditAccountDTOs);
             detailAccountDTOS.addAll(detailDebitAccountDTOs);
 
+            // Sap xep postingDate va ocDate su dung Comparator neu == null ---> Se bi sep vao cuoi cung
+            detailAccountDTOS = detailAccountDTOS
+                    .stream()
+                    .sorted(Comparator
+                            .comparing(DetailAccountDTO::getPostingDate, Comparator.nullsFirst(Comparator.naturalOrder()))
+                            .thenComparing(DetailAccountDTO::getDocDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(DetailAccountDTO::getDocumentNumber, Comparator.nullsLast(Comparator.naturalOrder())) // Thêm so sánh documentType
+                    )
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+
             for (DetailAccountDTO dto : detailAccountDTOS) {
                 if (ObjectUtils.isNotEmpty(dto.getFuncId())) {
                     if (arTransHeaderByMap.containsKey(dto.getFuncId())) {
@@ -438,18 +448,9 @@ public class ReportDetailAccountServiceV2 {
             }
             balance = balance.subtract(totalCreditAmount.multiply(new BigDecimal(-1))).add(totalDebitAmount);
 
-            // Sap xep postingDate va ocDate su dung Comparator neu == null ---> Se bi sep vao cuoi cung
-            List<DetailAccountDTO> findDetailAccountDTOs = detailAccountResponse
-                    .stream()
-                    .sorted(Comparator
-                            .comparing(DetailAccountDTO::getPostingDate, Comparator.nullsFirst(Comparator.naturalOrder()))
-                            .thenComparing(DetailAccountDTO::getDocDate, Comparator.nullsLast(Comparator.naturalOrder()))
-                    )
-                    .collect(Collectors.toList());
-
             reportDetailAccountDTO.setTotalCreditAmount(totalCreditAmount);
             reportDetailAccountDTO.setTotalDebitAmount(totalDebitAmount);
-            reportDetailAccountDTO.setDetailAccountDTOs(findDetailAccountDTOs);
+            reportDetailAccountDTO.setDetailAccountDTOs(detailAccountResponse);
             reportDetailAccountDTO.setPtdEndAmount(balance);
             reportDetailAccountDTOs.add(reportDetailAccountDTO);
         }
