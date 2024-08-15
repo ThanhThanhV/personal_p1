@@ -19,6 +19,8 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -38,8 +40,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 public class ExcelUtils {
 
@@ -307,18 +307,20 @@ public class ExcelUtils {
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
         String getFileName = ObjectUtils.defaultIfNull(fileName, "example");
-        getFileName = getFileName + "_" + (index == -1 ? StringUtils.EMPTY : index) + "." + type;
+        String textIndex = (index == -1 ? StringUtils.EMPTY : String.valueOf(index));
+        getFileName = getFileName + (ObjectUtils.isNotEmpty(textIndex) ? "_" + textIndex : StringUtils.EMPTY);
 
-        switch (type) {
-            case FILE_PDF:
+        getFileName = switch (type) {
+            case FILE_PDF -> {
                 processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                break;
-            case FILE_EXCEL:
+                yield getFileName + ".pdf";
+            }
+            case FILE_EXCEL -> {
                 processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                break;
-            default:
-                throw new BusinessException("Type note found");
-        }
+                yield getFileName + ".xlsx";
+            }
+            default -> throw new BusinessException("Type note found");
+        };
 
         OutputStreamDTO outputStreamDTO = new OutputStreamDTO();
         outputStreamDTO.setByteArrayOutputStream(byteArrayOutputStream);
@@ -328,16 +330,17 @@ public class ExcelUtils {
     }
 
     public static ResponseEntity<byte[]> processCreateFileZip(List<OutputStreamDTO> outputStreamDTOs, String fileName) {
-        // Tạo tệp ZIP chứa các tệp tin
         ByteArrayOutputStream zipOutputStream = new ByteArrayOutputStream();
-        try (ZipOutputStream zipStream = new ZipOutputStream(zipOutputStream)) {
+
+        try (ZipArchiveOutputStream zipStream = new ZipArchiveOutputStream(zipOutputStream)) {
             for (OutputStreamDTO outputStreamDTO : outputStreamDTOs) {
                 String fileNamePart = outputStreamDTO.getFileName();
                 ByteArrayOutputStream fileOutputStream = outputStreamDTO.getByteArrayOutputStream();
-                ZipEntry zipEntry = new ZipEntry(fileNamePart);
-                zipStream.putNextEntry(zipEntry);
+
+                ZipArchiveEntry zipEntry = new ZipArchiveEntry(fileNamePart);
+                zipStream.putArchiveEntry(zipEntry);
                 zipStream.write(fileOutputStream.toByteArray());
-                zipStream.closeEntry();
+                zipStream.closeArchiveEntry();
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
