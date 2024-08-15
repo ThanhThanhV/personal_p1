@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
+import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.*;
+import com.xdp.erp.accounting.service.ReportDetailAccountService;
 import com.xdp.erp.accounting.service.export.*;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -30,6 +32,7 @@ public class ReportApi {
     private final BalanceSheetReportService balanceSheetService;
     private final StatementIncomeReportService statementIncomeService;
     private final ReportDetailAccountService reportDetailAccountService;
+    private final ReportDetailAccountServiceV2 reportDetailAccountServiceV2;
     private final ReportCashFlowService reportCashFlowService;
     private final ReportAssetDeprService reportAssetDeprService;
 
@@ -128,6 +131,29 @@ public class ReportApi {
             return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/report-detail-accounts")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_GL - Report Detail Accounts - View Report",
+            description = "ERP_GL - Report Detail Accounts - View Report",
+            tags = {"GLReportAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen", name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> getDetailReportAccounts(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Payload Request") @RequestBody ReportRequest request) {
+        try {
+            return ResponseUtils.handlerSuccess(reportDetailAccountServiceV2.reportDetailAccounts(cid, uid, request));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 
