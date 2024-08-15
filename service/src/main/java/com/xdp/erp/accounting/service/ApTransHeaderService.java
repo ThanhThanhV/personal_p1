@@ -1051,10 +1051,7 @@ public class ApTransHeaderService {
                         } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2 && paymentMethod == item.getPaymentMethod()) {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
                             setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
-                        } else {
-                            throw new BusinessException(errorMessage("Không tìm thấy quy trình phù hợp"));
                         }
-
                     }
                 }
             }
