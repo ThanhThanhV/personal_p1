@@ -373,7 +373,7 @@ public class ArTransHeaderService {
             invoiceWS.InvoiceDate = dateFormat.format(new Date());
             invoiceWS.InvoiceTypeID = BkavConstant.INVOICE_TYPE.vat.v();
             //buyer
-            invoiceWS.BuyerName = customer.getCustomerName();
+            invoiceWS.BuyerName = "";
             invoiceWS.BuyerTaxCode = customer.getTaxCode();
             invoiceWS.BuyerUnitName = customer.getCustomerName();
             invoiceWS.BuyerAddress = customer.getAddress1();
@@ -561,7 +561,7 @@ public class ArTransHeaderService {
         invoiceWS.InvoiceDate = dateFormat.format(new Date());
         invoiceWS.InvoiceTypeID = BkavConstant.INVOICE_TYPE.vat.v();
         //buyer
-        invoiceWS.BuyerName = customer.getCustomerName();
+        invoiceWS.BuyerName = "";
         invoiceWS.BuyerTaxCode = customer.getTaxCode();
         invoiceWS.BuyerUnitName = customer.getCustomerName();
         invoiceWS.BuyerAddress = customer.getAddress1();
