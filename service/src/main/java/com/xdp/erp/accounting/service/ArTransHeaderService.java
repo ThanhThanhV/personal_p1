@@ -459,7 +459,7 @@ public class ArTransHeaderService {
                     }
                 }
                 beforeTaxAmount = beforeTaxAmount.add(arTransDetail.getBaseAmount().abs());
-                taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount));
+                taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount).abs());
                 invoiceDetailsWSList.add(invoiceDetailsWS);
 
             }
@@ -623,29 +623,29 @@ public class ArTransHeaderService {
                 } else if (rate.doubleValue() == 5.0) {
                     invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_5.v();
                     invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_5.v();
-                    invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.05)).doubleValue();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.05)).doubleValue());
                 } else if (rate.doubleValue() == 10.0) {
                     invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_10.v();
                     invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_10.v();
-                    invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.1)).doubleValue();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.1)).doubleValue());
                 } else if (rate.doubleValue() == 3.5) {
                     invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_3_5.v();
                     invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_3_5.v();
-                    invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.035)).doubleValue();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.035)).doubleValue());
                 } else if (rate.doubleValue() == 7.0) {
                     invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_7.v();
                     invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_7.v();
-                    invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.07)).doubleValue();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.07)).doubleValue());
                 } else if (rate.doubleValue() == 8.0) {
                     invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_8.v();
                     invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_8.v();
-                    invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.08)).doubleValue();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.08)).doubleValue());
                 } else {
                     throw new BusinessException("invalid-tax-rate");
                 }
             }
             beforeTaxAmount = beforeTaxAmount.add(arTransDetail.getBaseAmount().abs());
-            taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount));
+            taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount).abs());
             invoiceDetailsWSList.add(invoiceDetailsWS);
 
         }
