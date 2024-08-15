@@ -1034,6 +1034,8 @@ public class ApTransHeaderService {
         var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
         var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
 
+        Integer paymentMethod = request.getPaymentMethod() == "banking" ? 2 : 1; // 1 tiền mặt, 2 chuyển khoản
+
         var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
         if (autoFieldDTO.getId() == null) {
             throw new BusinessException(errorMessage("Loại quy trình chưa được cấu hình"));
@@ -1043,12 +1045,14 @@ public class ApTransHeaderService {
                 if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
 
                     for (var val : request.getVendorProcessDTOS()) {
-                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
+                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1 && paymentMethod == item.getPaymentMethod()) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
                             setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
-                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
+                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2 && paymentMethod == item.getPaymentMethod()) {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
                             setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
+                        } else {
+                            throw new BusinessException(errorMessage("Không tìm thấy quy trình phù hợp"));
                         }
 
                     }
