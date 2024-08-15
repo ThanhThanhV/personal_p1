@@ -379,9 +379,9 @@ public class ArTransHeaderService {
             invoiceWS.ReceiveTypeID = BkavConstant.RECEIVE_TYPE.email.v();
             invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
             invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
-            invoiceWS.ReceiverName = customer.getContactName();
-            invoiceWS.ReceiverAddress = customer.getAddress1();
-            invoiceWS.ReceiverMobile = customer.getContactPhone();
+            invoiceWS.ReceiverName = customer.getContactName() == null ? "" : customer.getContactName();
+            invoiceWS.ReceiverAddress = customer.getAddress1() == null ? "" : customer.getAddress1();
+            invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
             invoiceWS.Note = arTransHeaderDTO.getDescription();
             invoiceWS.BillCode = arTransHeaderDTO.getDocumentNumber();
             invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCurrencyCode();
@@ -561,9 +561,9 @@ public class ArTransHeaderService {
         invoiceWS.ReceiveTypeID = 3;
         invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
         invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
-        invoiceWS.ReceiverName = company.getCompanyName();
-        invoiceWS.ReceiverAddress = company.getAddress();
-        invoiceWS.ReceiverMobile = company.getPhone();
+        invoiceWS.ReceiverName = customer.getContactName() == null ? "" : customer.getContactName();
+        invoiceWS.ReceiverAddress = customer.getAddress1() == null ? "" : customer.getAddress1();
+        invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
         invoiceWS.Note = newRequest.getDescription();
         invoiceWS.BillCode = newRequest.getDocumentNumber();
         invoiceWS.CurrencyID = mapCurrencies.get(newRequest.getFromCurrencyId()).getCurrencyCode();
