@@ -1916,6 +1916,174 @@ public class ErpMdModuleService {
         }
     }
 
+    public List<BankDTO> getBankDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/bank/list";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<BankDTO>>>() {
+                    });
+
+            BaseResponse<List<BankDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public BankDTO findBankDTOById(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/bank/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<BankDTO>>() {
+                    });
+
+            BaseResponse<BankDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return null;
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<HouseBankDTO> getHouseBankDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/house-bank/list-all";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<HouseBankDTO>>>() {
+                    });
+
+            BaseResponse<List<HouseBankDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public HouseBankDTO findHouseBankDTOById(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/house-bank/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<HouseBankDTO>>() {
+                    });
+
+            BaseResponse<HouseBankDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return null;
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public CustomerDTO findCustomerDTOById(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/customer/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<CustomerDTO>>() {
+                    });
+
+            BaseResponse<CustomerDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return null;
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public VendorDTO findVendorDTOById(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/vendor/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+                    });
+
+            BaseResponse<VendorDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return null;
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public CurrencyDTO findCurrencyDTOById(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/currency/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<CurrencyDTO>>() {
+                    });
+
+            BaseResponse<CurrencyDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return null;
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
     public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
