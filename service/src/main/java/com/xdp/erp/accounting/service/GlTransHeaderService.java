@@ -25,6 +25,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
@@ -1867,7 +1868,15 @@ public class GlTransHeaderService {
 
     public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
         Map<String, Object> result = repo.findPrintDebit(cid, id);
-        PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
+
+        if (ObjectUtils.isEmpty(result)) {
+            throw new BusinessException("common.data.not_found");
+        }
+
+        result = MapperUtils.underscoreToCamelcase(result);
+        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
+
+        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
 
