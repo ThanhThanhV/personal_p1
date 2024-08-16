@@ -973,16 +973,19 @@ public class ApTransHeaderService {
             throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
         }
 
-        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
-        if(ap == null){
+        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+        if(ap.size() == 0){
             throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
         }
 
-        ApproveRequest approveRequest = new ApproveRequest();
-        approveRequest.setHeaderId(ap.getId());
-        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        for(var val : ap){
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(val.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
 
-        changeStage(cid, uid, approveRequest);
+            changeStage(cid, uid, approveRequest);
+        }
+
 
     }
 
@@ -991,16 +994,18 @@ public class ApTransHeaderService {
             throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
         }
 
-        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
-        if(ap == null){
+        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+        if(ap.size() == 0){
             throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
         }
 
-        ApproveRequest approveRequest = new ApproveRequest();
-        approveRequest.setHeaderId(ap.getId());
-        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+        for(var val : ap){
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(val.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
 
-        changeStage(cid, uid, approveRequest);
+            changeStage(cid, uid, approveRequest);
+        }
 
     }
 
@@ -1008,17 +1013,19 @@ public class ApTransHeaderService {
         if(req.get("processInstanceId") == null){
             throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
         }
-
-        var ap = repo.findByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.TRANSACTION_HEADER_STATUS.draft.v(), Long.parseLong(req.get("processInstanceId").toString())).orElse(null);
-        if(ap == null){
+        
+        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+        if(ap.size() == 0){
             throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
         }
 
-        ApproveRequest approveRequest = new ApproveRequest();
-        approveRequest.setHeaderId(ap.getId());
-        approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        for(var val : ap){
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(val.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
 
-        changeStage(cid, uid, approveRequest);
+            changeStage(cid, uid, approveRequest);
+        }
 
     }
 
