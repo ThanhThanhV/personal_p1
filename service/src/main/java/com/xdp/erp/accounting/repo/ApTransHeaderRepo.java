@@ -186,6 +186,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.printFormatId as printFormatId " +
             ", a.printFormatNumber as printFormatNumber " +
             ", a.processInstanceId as processInstanceId" +
+            ", a.processInstanceName as processInstanceName" +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -269,6 +270,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.printFormatNumber as printFormatNumber " +
             ", a.printFormatId as printFormatId " +
             ", a.processInstanceId as processInstanceId" +
+            ", a.processInstanceName as processInstanceName" +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
