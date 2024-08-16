@@ -175,6 +175,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long printFormatId;
 
+    @Column
+    private Long processInstanceId;
+
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
@@ -224,6 +227,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .isOrderCost(request.getIsOrderCost())
+                .processInstanceId(request.getProcessInstanceId())
                 .build();
     }
 
@@ -286,6 +290,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .processInstanceId(request.getProcessInstanceId())
                 .build();
     }
 
@@ -350,6 +355,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .processInstanceId(request.getProcessInstanceId())
                 .build();
     }
 }

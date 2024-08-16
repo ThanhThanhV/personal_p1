@@ -25,6 +25,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
@@ -685,9 +686,15 @@ public class GlTransHeaderService {
 
     @Transactional
     public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request) {
-
+        Long salePersonId = null;
         //create transaction header
-        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+        if(!uid.equals("system")){
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
+
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 
@@ -697,7 +704,7 @@ public class GlTransHeaderService {
         glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
-        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
 
@@ -1861,7 +1868,15 @@ public class GlTransHeaderService {
 
     public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
         Map<String, Object> result = repo.findPrintDebit(cid, id);
-        PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
+
+        if (ObjectUtils.isEmpty(result)) {
+            throw new BusinessException("common.data.not_found");
+        }
+
+        result = MapperUtils.underscoreToCamelcase(result);
+        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
+
+        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
 
