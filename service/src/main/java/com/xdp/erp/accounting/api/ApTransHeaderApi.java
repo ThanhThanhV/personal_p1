@@ -157,24 +157,28 @@ public class ApTransHeaderApi {
         }
     }
 
-//    @PostMapping("/process-create")
-//    @ActionMapping(action = Permission.CREATE)
-//    @Operation(summary = "Create ArTransHeader with mutil Items"
-//            , description = "Create single Transaction"
-//            , tags = { "ApTransHeader" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity ProcessCreate(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @RequestBody ProcessCreateApDTO request) {
-//        try {
-//            return ResponseUtils.handlerSuccess(service.processCreate(cid, uid, request));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @GetMapping("/get-by-process")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "List of invoice documents Report"
+            , description = "List of invoice documents Report"
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByProcess(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "processId", required = true) Long processId
+    ) {
+        try {
+            ;
+            return ResponseUtils.handlerSuccess(service.getByProcess(cid, uid, processId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
 
     @PostMapping("/process-create")
     @ActionMapping(action = Permission.CREATE)
