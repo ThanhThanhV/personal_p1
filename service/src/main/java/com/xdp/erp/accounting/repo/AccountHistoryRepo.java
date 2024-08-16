@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
     Optional<AccountHistory> findByCompanyIdAndId(long cid, Long id);
@@ -32,6 +33,22 @@ public interface AccountHistoryRepo extends BaseRepo<AccountHistory, Long> {
             @Param("cid")  Long cid,
             @Param("accountId")  Long accountId,
             @Param("periodId")  Long periodId
+    );
+
+    @Query(value = "SELECT ah " +
+            "   FROM AccountHistory ah " +
+            "   WHERE ah.status = 1 " +
+            "       AND ah.companyId = :cid " +
+            "       AND ah.periodId = :periodId " +
+            "       AND (ah.accountId IN (:accountIds)) ")
+    Optional<List<AccountHistory>> getDataByIdsAndPeriodId(
+            @Param("cid") Long cid,
+            @Param("accountIds") Set<Long> accountIds,
+            @Param("periodId") Long periodId
+    );
+
+    Optional<List<AccountHistory>> findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(
+            Long cid, Set<Long> accountIds, Set<Long> periodIds, Integer status
     );
 
     List<AccountHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, Integer status);
