@@ -2,7 +2,10 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -10,12 +13,10 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Data
 @Entity
@@ -179,4 +180,9 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
     public ApTransDetailDTO toDTO() {
         return toDTO(this);
     }
+
+    public static List<ApTransDetailDTO> toDTOs(List<ApTransDetails> entities) {
+        return entities.stream().map(item -> toDTO(item)).collect(Collectors.toList());
+    }
+
 }

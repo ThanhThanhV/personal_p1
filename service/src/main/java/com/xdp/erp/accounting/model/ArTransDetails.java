@@ -2,21 +2,21 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.apache.kafka.common.protocol.types.Field;
 import org.hibernate.annotations.GenericGenerator;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Entity
 @Data
@@ -172,6 +172,10 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
     public ArTransDetailsDTO toDTO(){
         return toDTO(this);
+    }
+
+    public static List<ArTransDetailsDTO> toDTOs(List<ArTransDetails> entities) {
+        return entities.stream().map(item -> toDTO(item)).collect(Collectors.toList());
     }
 
 }
