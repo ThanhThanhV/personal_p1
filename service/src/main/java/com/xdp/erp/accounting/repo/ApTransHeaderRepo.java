@@ -14,7 +14,7 @@ import java.util.*;
 
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
-    Optional<ApTransHeader> findByCompanyIdAndStatusAndProcessInstanceId(Long cid, Integer status, Long processInstanceId);
+    List<ApTransHeader> findAllByCompanyIdAndStatusAndProcessInstanceId(Long cid, Integer status, Long processInstanceId);
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
 
