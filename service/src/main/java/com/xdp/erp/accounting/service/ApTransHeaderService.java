@@ -888,6 +888,7 @@ public class ApTransHeaderService {
     public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period , Long processInstanceId) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
         var createApTransHeaderDTO = new CreateApTransHeaderDTO();
+        createApTransHeaderDTO.setProcessInstanceName(request.getDescription());
         createApTransHeaderDTO.setIsPaymentBlock(false);
         createApTransHeaderDTO.setIsClearing(false);
         createApTransHeaderDTO.setTransactionTypeId(item.getTransactionTypeId());
@@ -1056,6 +1057,10 @@ public class ApTransHeaderService {
                 }
             }
         }
+    }
+
+    public List<ApTransHeader> getByProcess(Long cid, String uid, Long processInstanceId) {
+        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
     }
 
 
