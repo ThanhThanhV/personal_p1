@@ -25,6 +25,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
@@ -248,7 +249,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId) {
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         var cloneGlTransHeader = new GlTransHeader();
         MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber", "editFromId", "documentNumberRoot");
@@ -345,7 +346,7 @@ public class GlTransHeaderService {
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
         validateCreateGlTransRequest(cid, uid, request);
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderId(cid, obj.getId());
 
         BigDecimal debit = BigDecimal.ZERO;
@@ -601,7 +602,7 @@ public class GlTransHeaderService {
      **/
 
     public GlTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -685,9 +686,15 @@ public class GlTransHeaderService {
 
     @Transactional
     public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request) {
-
+        Long salePersonId = null;
         //create transaction header
-        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+        if(!uid.equals("system")){
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
+
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 
@@ -697,7 +704,7 @@ public class GlTransHeaderService {
         glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
-        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
 
@@ -1357,7 +1364,7 @@ public class GlTransHeaderService {
 
     public TransHeaderPrintDTO transPrintFormat(Long cid, String uid, Long glTransHeaderId) {
         GlTransHeader glTransHeader = repo.findByCompanyIdAndId(cid, glTransHeaderId)
-                .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, glTransHeaderId));
+                .orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         if (glTransHeader.getFuncId() != null && glTransHeader.getModuleId() != null) {
             TransHeaderPrintDTO response;
@@ -1387,7 +1394,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatAP(Long cid, String uid, Long transHeaderId) {
         Optional<ApTransHeader> apTransHeaderOptional = apTransHeaderRepo.findByCompanyIdAndId(cid, transHeaderId);
         if (apTransHeaderOptional.isEmpty()) {
-            throw new EntityNotFoundException(ApTransHeader.class, transHeaderId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
         ApTransHeader apTransHeader = apTransHeaderOptional.get();
 
@@ -1490,7 +1497,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatAR(Long cid, String uid, Long transHeaderId) {
         Optional<ArTransHeader> arTransHeaderOptional = arTransHeaderRepo.findByCompanyIdAndId(cid, transHeaderId);
         if (arTransHeaderOptional.isEmpty()) {
-            throw new EntityNotFoundException(ApTransHeader.class, transHeaderId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
         ArTransHeader arTransHeader = arTransHeaderOptional.get();
 
@@ -1582,7 +1589,7 @@ public class GlTransHeaderService {
     public TransHeaderPrintDTO transPrintFormatGL(Long cid, String uid, Long transHeaderId) {
         Optional<GlTransHeader> glTransHeaderOptional = repo.findByCompanyIdAndId(cid, transHeaderId);
         if (glTransHeaderOptional.isEmpty()) {
-            throw new EntityNotFoundException(GlTransHeader.class, transHeaderId);
+            throw new BusinessException(errorMessage("Item-not-found"));
         }
         GlTransHeader glTransHeader = glTransHeaderOptional.get();
 
@@ -1861,7 +1868,15 @@ public class GlTransHeaderService {
 
     public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
         Map<String, Object> result = repo.findPrintDebit(cid, id);
-        PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
+
+        if (ObjectUtils.isEmpty(result)) {
+            throw new BusinessException("common.data.not_found");
+        }
+
+        result = MapperUtils.underscoreToCamelcase(result);
+        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
+
+        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
 

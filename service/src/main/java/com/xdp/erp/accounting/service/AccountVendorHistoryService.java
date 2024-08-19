@@ -28,6 +28,8 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
+
 @Service
 @Transactional
 public class AccountVendorHistoryService {
@@ -198,7 +200,7 @@ public class AccountVendorHistoryService {
      **/
 
     public AccountVendorHistoryDTO markDelete(Long cid, String uid, Long id) {
-        AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(AccountVendorHistory.class, id));
+        AccountVendorHistory obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_ACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);

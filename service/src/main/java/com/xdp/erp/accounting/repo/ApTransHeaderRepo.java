@@ -14,9 +14,13 @@ import java.util.*;
 
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
+    List<ApTransHeader> findAllByCompanyIdAndStatusAndProcessInstanceId(Long cid, Integer status, Long processInstanceId);
+
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
+
+    List<ApTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumberAndPeriodId(Long cid, String documentNumber, Long periodId);
 
@@ -181,6 +185,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", i.partnerIssueId as partnerIssueId " +
             ", a.printFormatId as printFormatId " +
             ", a.printFormatNumber as printFormatNumber " +
+            ", a.processInstanceId as processInstanceId" +
+            ", a.processInstanceName as processInstanceName" +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +
@@ -263,6 +269,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.isOrderCost as isOrderCost " +
             ", a.printFormatNumber as printFormatNumber " +
             ", a.printFormatId as printFormatId " +
+            ", a.processInstanceId as processInstanceId" +
+            ", a.processInstanceName as processInstanceName" +
             " from ApTransHeader a " +
             " left join Invoice i on i.transHeaderId = a.id and i.status = 1 " +
             " where a.status = 1 " +

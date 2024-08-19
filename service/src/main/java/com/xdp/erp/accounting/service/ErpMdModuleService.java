@@ -2327,7 +2327,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(dto, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "vendor/auto-create");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/auto-create");
 
         var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
         };

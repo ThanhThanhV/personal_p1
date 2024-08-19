@@ -229,7 +229,7 @@ public class FaTransHeaderService {
 
     public FaTransHeaderDTO update(Long cid, String uid, Long id, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
-        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
 
         var listDetailsIds = new ArrayList<Long>();
@@ -440,7 +440,7 @@ public class FaTransHeaderService {
     }
 
     public FaTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -1727,7 +1727,7 @@ public class FaTransHeaderService {
     }
 
     public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId, boolean isAutoApprove, String NumberRange, String Format) {
-        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         var cloneFaTransHeader = new FaTransHeader();
         MapperUtils.copy(obj, cloneFaTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber");
@@ -1831,7 +1831,7 @@ public class FaTransHeaderService {
         if (canceled != null) {
             throw new BusinessException(errorMessage("Đã có bản ghi hủy"));
         } else {
-            FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(FaTransHeader.class, id));
+            FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
             List<FaTransHeader> list = repo.findByCompanyIdAndAssetIdAndStatus(cid, obj.getAssetId(), Constants.ENTITY_ACTIVE);
 
@@ -1866,7 +1866,7 @@ public class FaTransHeaderService {
 
 //            if (obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
             if(!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())){
-                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new EntityNotFoundException(AssetAccounting.class, obj.getAssetId()));
+                var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
                 if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
                     throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
                 }

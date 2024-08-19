@@ -20,7 +20,6 @@ import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
 import jodd.introspector.Mapper;
 import lombok.extern.log4j.Log4j2;
@@ -732,7 +731,7 @@ public class ArTransHeaderService {
 
     public ArTransHeaderDTO update(Long cid, String uid, Long id, CreateArTransHeaderDTO request) {
 //        valid(cid, request);
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderId(cid, obj.getId());
 
         /**
@@ -1094,7 +1093,7 @@ public class ArTransHeaderService {
      **/
 
     public ArTransHeaderDTO markDelete(Long cid, String uid, Long id) {
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -2155,7 +2154,11 @@ public class ArTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, req.getCustomerIds(), req.getFromDate(), req.getToDate(), req.getTransactionStageIds(), search);
+        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid,
+                ( req.getCustomerIds() == null || req.getCustomerIds().isEmpty()) ? null : req.getCustomerIds()
+                , req.getFromDate(), req.getToDate(),
+                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds()
+                , search);
 
         var listArTransIds = new ArrayList<Long>();
 
