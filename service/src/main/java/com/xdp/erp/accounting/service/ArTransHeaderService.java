@@ -413,9 +413,9 @@ public class ArTransHeaderService {
                     invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getUnitName();
                     invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue()) / arDoDetailDTO.getQuantity().doubleValue();
                 } else {
-                    invoiceDetailsWS.Qty = 1.0;
+                    invoiceDetailsWS.Qty = 0;
                     invoiceDetailsWS.UnitName = "";
-                    invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue());
+                    invoiceDetailsWS.Price = 0;
                 }
                 AccountDTO account = mapAccounts.get(arTransDetail.getAccountId());
                 if(account.getAccountCode().startsWith("33311") || arTransDetail.getTaxId() == null) {
