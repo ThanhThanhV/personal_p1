@@ -777,7 +777,7 @@ public class EInvoiceService {
     public List<InvoiceDataWS> prepareInvoiceDataWS(List<InvoiceDataWS> request, int commandType) {
 
         // Định dạng ngày theo định dạng yyyy-MM-dd
-        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMddHHmmss");
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMddHHmmssS");
 
 
         List<InvoiceDataWS> result = new ArrayList<InvoiceDataWS>();

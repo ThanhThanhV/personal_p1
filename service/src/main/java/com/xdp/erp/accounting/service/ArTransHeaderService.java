@@ -346,6 +346,7 @@ public class ArTransHeaderService {
             List<ArTransDetails> arTransDetailsList = arTransDetails.stream().filter(arTransDetail ->
                     arTransDetail.getArTransHeaderId().equals(arTransHeaderDTO.getId())
                     && arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+                    && arTransDetail.getTaxId() != null
             ).collect(Collectors.toList());
             if(arTransDetailsList.isEmpty()) {
                 throw new BusinessException("can-not-find-info-to-create-invoice");
@@ -501,6 +502,7 @@ public class ArTransHeaderService {
         }
         newArTransDetails = newArTransDetails.stream().filter(arTransDetail ->
                 arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+                && arTransDetail.getTaxId() != null
         ).collect(Collectors.toList());
         if(newArTransDetails.isEmpty()) {
             throw new BusinessException("can-not-find-info-to-create-invoice");
