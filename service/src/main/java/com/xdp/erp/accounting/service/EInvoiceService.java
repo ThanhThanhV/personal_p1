@@ -777,20 +777,20 @@ public class EInvoiceService {
     public List<InvoiceDataWS> prepareInvoiceDataWS(List<InvoiceDataWS> request, int commandType) {
 
         // Định dạng ngày theo định dạng yyyy-MM-dd
-        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMddHHmmssS");
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMddHHmmss");
 
 
         List<InvoiceDataWS> result = new ArrayList<InvoiceDataWS>();
-        request.forEach(x -> {
+        for (int i = 0; i < request.size(); i++) {
             InvoiceDataWS invDataWS = new InvoiceDataWS();
-            invDataWS.Invoice = prepareInvoiceWS(commandType, x.Invoice);
-            invDataWS.ListInvoiceDetailsWS = prepareInvoiceDetailsWS(x.ListInvoiceDetailsWS);
+            invDataWS.Invoice = prepareInvoiceWS(commandType, request.get(i).Invoice);
+            invDataWS.ListInvoiceDetailsWS = prepareInvoiceDetailsWS(request.get(i).ListInvoiceDetailsWS);
             Date currentDate = new Date();
             String formattedDate = dateFormat.format(currentDate);
-            invDataWS.PartnerInvoiceID = Long.parseLong(formattedDate);
-            invDataWS.PartnerInvoiceStringID = x.PartnerInvoiceStringID;
+            invDataWS.PartnerInvoiceID = Long.parseLong(formattedDate + i);
+            invDataWS.PartnerInvoiceStringID = request.get(i).PartnerInvoiceStringID;
             result.add(invDataWS);
-        });
+        }
 
          return result;
     }
