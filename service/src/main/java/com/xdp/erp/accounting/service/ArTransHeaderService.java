@@ -27,6 +27,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.camunda.bpm.engine.impl.identity.Account;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -347,8 +348,14 @@ public class ArTransHeaderService {
                     arTransDetail.getArTransHeaderId().equals(arTransHeaderDTO.getId())
                     && arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
                     && arTransDetail.getTaxId() != null
-            ).collect(Collectors.toList());
-            if(arTransDetailsList.isEmpty()) {
+            ).toList();
+            if(!arTransDetailsList.isEmpty()) {
+                List<AccountDTO> filteredAccounts = arTransDetailsList.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeaderDTO.getId()))
+                        .map(x -> mapAccounts.get(x.getAccountId())).toList();
+                if(filteredAccounts.stream().allMatch(x -> x.getAccountCode().startsWith("33311"))) {
+                    throw new BusinessException("can-not-find-info-to-create-invoice");
+                }
+            } else {
                 throw new BusinessException("can-not-find-info-to-create-invoice");
             }
 
@@ -500,13 +507,7 @@ public class ArTransHeaderService {
         if(newArTransDetails == null || newArTransDetails.isEmpty()) {
             throw new BusinessException("ar-trans-details-do-not-exist");
         }
-        newArTransDetails = newArTransDetails.stream().filter(arTransDetail ->
-                arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
-                && arTransDetail.getTaxId() != null
-        ).collect(Collectors.toList());
-        if(newArTransDetails.isEmpty()) {
-            throw new BusinessException("can-not-find-info-to-create-invoice");
-        }
+
         //get md accounts
         Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid,
                         newArTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet()))
@@ -523,6 +524,20 @@ public class ArTransHeaderService {
         currencyIds.add(newRequest.getFromCurrencyId());
         Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds)
                 .stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+
+        newArTransDetails = newArTransDetails.stream().filter(arTransDetail ->
+                arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+                && arTransDetail.getTaxId() != null
+        ).toList();
+        if(!newArTransDetails.isEmpty()) {
+            List<AccountDTO> filteredAccounts = newArTransDetails.stream()
+                    .map(x -> mapAccounts.get(x.getAccountId())).toList();
+            if(filteredAccounts.stream().allMatch(x -> x.getAccountCode().startsWith("33311"))) {
+                throw new BusinessException("can-not-find-info-to-create-invoice");
+            }
+        } else {
+            throw new BusinessException("can-not-find-info-to-create-invoice");
+        }
 
         List<ARDoDetailDTO> arDoDetailDTOs = new ArrayList<>();
         Map<Long, UnitDTO> mapUnits = new HashMap<>();
