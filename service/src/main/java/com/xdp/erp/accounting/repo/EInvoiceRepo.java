@@ -38,8 +38,7 @@ public interface EInvoiceRepo extends BaseRepo<EInvoice, Long> {
                     "and ((COALESCE(:toDate, '#') = '#') or (to_timestamp(e.invoiceDate, 'YYYY-MM-DD') <= :toDate)) " +
                     "and (lower(concat(coalesce(e.documentNo, ''), ' ', coalesce(e.printNo, ''), ' ')) " +
                     "like lower(concat('%', :search, '%')) " +
-                    "or COALESCE(:search, '#') = '#') " +
-                    "order by e.invoiceDate desc, e.id desc "
+                    "or COALESCE(:search, '#') = '#') "
     )
     Page<EInvoice> search(
             @Param("companyId") Long cid,
