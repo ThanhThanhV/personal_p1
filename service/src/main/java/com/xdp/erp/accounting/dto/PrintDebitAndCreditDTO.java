@@ -27,6 +27,8 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     private String description;
     private String printFormatNumber;
     private Date postingDate;
+    private Date docDate;
+    private Integer exchangeRate;
     private String accountCode;
     private Long bankAccountId;
     private String bankAccount;
