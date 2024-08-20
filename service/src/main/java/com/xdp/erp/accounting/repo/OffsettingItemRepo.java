@@ -227,8 +227,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "   WHERE oai.companyId = :cid AND oah.companyId = :cid AND gth.companyId = :cid " +
             "       AND gth.funcId = :funcId " +
             "       AND oai.status = :status ")
-    List<OffsettingAccountItem> findDataForPrintAPAR(@Param("cid") Long cid,
-                                                     @Param("funcId") Long funcId,
-                                                     @Param("status") int status);
+    Optional<List<OffsettingAccountItem>> findDataForPrintAPAR(@Param("cid") Long cid,
+                                                               @Param("funcId") Long funcId,
+                                                               @Param("status") int status);
 
 }

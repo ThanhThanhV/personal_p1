@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -140,16 +141,26 @@ public class TransHeaderPrintService {
         }
 
         List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-        String accountCode = accountDTOs
+        Map<String, Object> accountBankMap = accountDTOs
                 .stream()
-                .map(AccountDTO::getAccountCode)
-                .max(String::compareTo)
+                .filter(o -> o.getAccountType() == 4 && ObjectUtils.isNotEmpty(o.getHouseBankId()))
+                .map(item -> {
+                    Map<String, Object> dataMap = new LinkedHashMap<>();
+                    dataMap.put("accountCode", item.getAccountCode());
+                    dataMap.put("houseBankId", item.getHouseBankId());
+                    return dataMap;
+                })
+                .max(Comparator.comparing(o -> String.valueOf(o.get("accountCode"))))
                 .orElse(null);
-        if (ObjectUtils.isNotEmpty(accountCode)) {
+
+        if (ObjectUtils.isNotEmpty(accountBankMap)) {
+            String accountCode = MapUtils.getString(accountBankMap, "accountCode", null);
+            Long houseBankId = MapUtils.getLong(accountBankMap, "houseBankId", null);
+
             List<HouseBankDTO> houseBankDTOs = erpMdModuleService.getHouseBankDTOs(cid, uid);
             HouseBankDTO houseBankDTO = CommonUtils.findFirst(
                     houseBankDTOs,
-                    item -> item.getBankAccount().equalsIgnoreCase(accountCode)
+                    item -> Objects.equals(item.getId(), houseBankId)
             );
 
             if (ObjectUtils.isNotEmpty(houseBankDTO)) {
@@ -158,6 +169,7 @@ public class TransHeaderPrintService {
                 printDataDTO.setBankName(ObjectUtils.isNotEmpty(bankDTO) ? bankDTO.getBankName() : StringUtils.EMPTY);
                 printDataDTO.setBankAccount(houseBankDTO.getBankAccount());
             }
+            printDataDTO.setAccountCode(accountCode);
         }
 
         if (money.compareTo(BigDecimal.ZERO) < 0) {
@@ -171,7 +183,8 @@ public class TransHeaderPrintService {
         printDataDTO.setAmountInWords(GlTransHeaderService.NumberToVietnameseWords.convert(money) + " " + currencyName);
 
         List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
-                .findDataForPrintAPAR(cid, printDataDTO.getId(), Constants.ENTITY_ACTIVE);
+                .findDataForPrintAPAR(cid, printDataDTO.getId(), Constants.ENTITY_ACTIVE)
+                .orElse(Collections.emptyList());
         List<OffsettingAccountItemPrintDTO> offsettingPrintDTOs = MapperUtils.map(offsettingAccountItems, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : offsettingPrintDTOs) {
             if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
