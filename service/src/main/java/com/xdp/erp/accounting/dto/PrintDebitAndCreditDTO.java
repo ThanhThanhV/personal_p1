@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
@@ -20,22 +19,24 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PrintDebitAndCreditDTO extends XDPBaseDTO {
 
-    private Long id;
-    //người nộp tiền
-    private String payerName;
-    private String payerAddress;
-    private String description;
-    private String printFormatNumber;
-    private Date postingDate;
-    private String accountCode;
-    private Long bankAccountId;
-    private String bankAccount;
-    private String bankName;
-    private BigDecimal amountOfMoney1;
-    private String amountInWords;
-    private Long currencyId;
-    private Long currencyLocalId;
+    Long id;
+    String payerName; // Nguoi nop tien
+    String payerAddress; // Dia chi nguoi nop tien
+    String description;
+    String printFormatNumber;
+    Date postingDate;
+    Date docDate;
+    Integer exchangeRate;
+    String accountCode;
+    Long bankAccountId;
+    String bankAccount;
+    String bankName;
+    BigDecimal amountOfMoney1;
+    String amountInWords;
+    Long currencyId;
+    Long currencyLocalId;
     Long moduleId;
+
     CompanyCodeDTO companyCodeDTO;
     CurrencyDTO currencyDTO;
     List<OffsettingAccountItemPrintDTO> offsettingAccountItemPrintDTO;

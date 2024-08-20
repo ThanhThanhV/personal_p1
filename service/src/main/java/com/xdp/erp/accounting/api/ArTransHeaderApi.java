@@ -872,6 +872,31 @@ public class ArTransHeaderApi {
         }
     }
 
+    @GetMapping("print-trans/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AR - Print Trans",
+            description = "ERP_AR - Print Trans",
+            tags = {"ArTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> printTrans(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(printService.printTrans(cid, uid, id, "AR"));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @PostMapping("/create-e-invoice")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi ArTransHeader"

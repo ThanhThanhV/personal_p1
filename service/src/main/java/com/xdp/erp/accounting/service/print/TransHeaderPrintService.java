@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.service.print;
 
-import com.xdp.erp.accounting.dto.ApTransDetailDTO;
-import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
-import com.xdp.erp.accounting.dto.OffsettingAccountItemPrintDTO;
-import com.xdp.erp.accounting.dto.PrintDebitAndCreditDTO;
+import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
@@ -12,6 +9,7 @@ import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -22,10 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
@@ -125,14 +122,16 @@ public class TransHeaderPrintService {
         printDataDTO.setPayerAddress(payerAddress);
         printDataDTO.setCurrencyId(currencyId);
 
-        List<CompanyCodeDTO> companyCodeDTOs = erpMdModuleService.getListCompanyCode(cid, uid);
-        CompanyCodeDTO companyCodeDTO = CommonUtils.findFirst(
-                companyCodeDTOs,
-                item -> Objects.equals(item.getLocalCurrencyId(), printDataDTO.getCurrencyId())
-        );
-        if (ObjectUtils.isNotEmpty(companyCodeDTO)) {
-            printDataDTO.setCompanyCodeDTO(companyCodeDTO);
-            printDataDTO.setCurrencyLocalId(companyCodeDTO.getLocalCurrencyId());
+        if (ObjectUtils.isNotEmpty(printDataDTO.getCurrencyId())) {
+            List<CompanyCodeDTO> companyCodeDTOs = erpMdModuleService.getListCompanyCode(cid, uid);
+            CompanyCodeDTO companyCodeDTO = CommonUtils.findFirst(
+                    companyCodeDTOs,
+                    item -> Objects.equals(item.getLocalCurrencyId(), printDataDTO.getCurrencyId())
+            );
+            if (ObjectUtils.isNotEmpty(companyCodeDTO)) {
+                printDataDTO.setCompanyCodeDTO(companyCodeDTO);
+                printDataDTO.setCurrencyLocalId(companyCodeDTO.getLocalCurrencyId());
+            }
         }
 
         CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, printDataDTO.getCurrencyId());
@@ -142,16 +141,26 @@ public class TransHeaderPrintService {
         }
 
         List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
-        String accountCode = accountDTOs
+        Map<String, Object> accountBankMap = accountDTOs
                 .stream()
-                .map(AccountDTO::getAccountCode)
-                .max(String::compareTo)
+                .filter(o -> o.getAccountType() == 4 && ObjectUtils.isNotEmpty(o.getHouseBankId()))
+                .map(item -> {
+                    Map<String, Object> dataMap = new LinkedHashMap<>();
+                    dataMap.put("accountCode", item.getAccountCode());
+                    dataMap.put("houseBankId", item.getHouseBankId());
+                    return dataMap;
+                })
+                .max(Comparator.comparing(o -> String.valueOf(o.get("accountCode"))))
                 .orElse(null);
-        if (ObjectUtils.isNotEmpty(accountCode)) {
+
+        if (ObjectUtils.isNotEmpty(accountBankMap)) {
+            String accountCode = MapUtils.getString(accountBankMap, "accountCode", null);
+            Long houseBankId = MapUtils.getLong(accountBankMap, "houseBankId", null);
+
             List<HouseBankDTO> houseBankDTOs = erpMdModuleService.getHouseBankDTOs(cid, uid);
             HouseBankDTO houseBankDTO = CommonUtils.findFirst(
                     houseBankDTOs,
-                    item -> item.getBankAccount().equalsIgnoreCase(accountCode)
+                    item -> Objects.equals(item.getId(), houseBankId)
             );
 
             if (ObjectUtils.isNotEmpty(houseBankDTO)) {
@@ -160,6 +169,7 @@ public class TransHeaderPrintService {
                 printDataDTO.setBankName(ObjectUtils.isNotEmpty(bankDTO) ? bankDTO.getBankName() : StringUtils.EMPTY);
                 printDataDTO.setBankAccount(houseBankDTO.getBankAccount());
             }
+            printDataDTO.setAccountCode(accountCode);
         }
 
         if (money.compareTo(BigDecimal.ZERO) < 0) {
@@ -173,7 +183,8 @@ public class TransHeaderPrintService {
         printDataDTO.setAmountInWords(GlTransHeaderService.NumberToVietnameseWords.convert(money) + " " + currencyName);
 
         List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
-                .findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
+                .findDataForPrintAPAR(cid, printDataDTO.getId(), Constants.ENTITY_ACTIVE)
+                .orElse(Collections.emptyList());
         List<OffsettingAccountItemPrintDTO> offsettingPrintDTOs = MapperUtils.map(offsettingAccountItems, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : offsettingPrintDTOs) {
             if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
@@ -190,6 +201,232 @@ public class TransHeaderPrintService {
         printDataDTO.setOffsettingAccountItemPrintDTO(offsettingPrintDTOs);
 
         return printDataDTO;
+    }
+
+    public TransHeaderPrintDTO printTrans(Long cid, String uid, Long id, String type) {
+        TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
+
+        if (type.equalsIgnoreCase(TYPE_AR)) {
+            ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
+            if (ObjectUtils.isEmpty(arTransHeader)) {
+                throw new BusinessException(errorMessage("common.data.not_found"));
+            }
+
+            if (arTransHeader.getModuleId() == 2L) {
+                transHeaderPrintDTO = printTransAR(cid, uid, arTransHeader);
+            }
+        } else if (type.equalsIgnoreCase(TYPE_AP)) {
+            ApTransHeader apTransHeader = apTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
+            if (ObjectUtils.isEmpty(apTransHeader)) {
+                throw new BusinessException(errorMessage("common.data.not_found"));
+            }
+
+            if (apTransHeader.getModuleId() == 5L) {
+                transHeaderPrintDTO = printTransAP(cid, uid, apTransHeader);
+            }
+        } else {
+            throw new BusinessException("common.data.not_found");
+        }
+
+        if (ObjectUtils.isNotEmpty(transHeaderPrintDTO.getCurrencyId())) {
+            Long currencyId = transHeaderPrintDTO.getCurrencyId();
+            List<CompanyCodeDTO> companyCodeDTOs = erpMdModuleService.getListCompanyCode(cid, uid);
+            CompanyCodeDTO companyCodeDTO = CommonUtils.findFirst(
+                    companyCodeDTOs,
+                    item -> Objects.equals(item.getLocalCurrencyId(), currencyId)
+            );
+            transHeaderPrintDTO.setCompanyCodeDTO(companyCodeDTO);
+        }
+
+        return transHeaderPrintDTO;
+    }
+
+    private TransHeaderPrintDTO printTransAR(Long cid, String uid, ArTransHeader arTransHeader) {
+        Long transHeaderId = arTransHeader.getId();
+
+        List<ArTransDetails> arTransDetails = arTransDetailsRepo
+                .findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+
+        Map<Boolean, List<ArTransDetails>> arTransDetailsByMap = arTransDetails
+                .stream()
+                .collect(Collectors.partitioningBy(d -> d.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)));
+
+        List<ArTransDetails> arDebitTransDetails = arTransDetailsByMap.get(true);
+        List<ArTransDetails> arCreditTransDetails = arTransDetailsByMap.get(false);
+
+        BigDecimal sumPaymentBase = CommonUtils.sumValue(
+                arCreditTransDetails,
+                ArTransDetails::getBaseAmount,
+                BigDecimal::add
+        );
+
+        BigDecimal sumPaymentLocal = CommonUtils.sumValue(
+                arCreditTransDetails,
+                ArTransDetails::getLocalAmount,
+                BigDecimal::add
+        );
+
+        BigDecimal sumReceiptBase = CommonUtils.sumValue(
+                arDebitTransDetails,
+                ArTransDetails::getBaseAmount,
+                BigDecimal::add
+        );
+
+        BigDecimal sumReceiptLocal = CommonUtils.sumValue(
+                arDebitTransDetails,
+                ArTransDetails::getLocalAmount,
+                BigDecimal::add
+        );
+
+        Set<Long> accountIds = CommonUtils.extractSetValues(arTransDetails, ArTransDetails::getAccountId);
+        List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+        Map<Long, AccountDTO> accountDTOMap = CommonUtils.collectToMap(
+                accountDTOs,
+                AccountDTO::getId,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
+
+        TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
+        transHeaderPrintDTO.setDocumentNumber(Objects.requireNonNull(arTransHeader.getDocumentNumber()));
+        transHeaderPrintDTO.setDocDate(Objects.requireNonNull(arTransHeader.getDocDate()));
+        transHeaderPrintDTO.setPrintFormatId(arTransHeader.getPrintFormatId());
+        transHeaderPrintDTO.setPrintFormat(arTransHeader.getPrintFormatNumber());
+        transHeaderPrintDTO.setDescription(arTransHeader.getDescription());
+        transHeaderPrintDTO.setExchangeRate(arTransHeader.getExchangeRate());
+        transHeaderPrintDTO.setCurrencyId(arTransHeader.getFromCurrencyId());
+        transHeaderPrintDTO.setPostingDate(arTransHeader.getPostingDate());
+
+        if (ObjectUtils.isNotEmpty(arDebitTransDetails)) {
+            List<AccountDTO> findAccountDTOs = arDebitTransDetails
+                    .stream()
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
+                            && accountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                    .toList();
+            transHeaderPrintDTO.setAccountDebit(findAccountDTOs);
+        }
+
+        if (ObjectUtils.isNotEmpty(arCreditTransDetails)) {
+            List<AccountDTO> findAccountDTOs = arCreditTransDetails
+                    .stream()
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
+                            && accountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                    .toList();
+            transHeaderPrintDTO.setAccountCredit(findAccountDTOs);
+        }
+
+        if (ObjectUtils.isNotEmpty(arTransHeader.getCustomerId())) {
+            CustomerDTO customerDTO = erpMdModuleService.findCustomerDTOById(cid, uid, arTransHeader.getCustomerId());
+            transHeaderPrintDTO.setVendorId(arTransHeader.getCustomerId());
+
+            if (ObjectUtils.isNotEmpty(customerDTO)) {
+                transHeaderPrintDTO.setVendorName(customerDTO.getCustomerName());
+                transHeaderPrintDTO.setAddress(customerDTO.getAddress1());
+            }
+        }
+
+        transHeaderPrintDTO.setSumPaymentBase(sumPaymentBase);
+        transHeaderPrintDTO.setSumPaymentLocal(sumPaymentLocal);
+        transHeaderPrintDTO.setSumReceiptBase(sumReceiptBase);
+        transHeaderPrintDTO.setSumReceiptLocal(sumReceiptLocal);
+
+        return transHeaderPrintDTO;
+    }
+
+    private TransHeaderPrintDTO printTransAP(Long cid, String uid, ApTransHeader apTransHeader) {
+        Long transHeaderId = apTransHeader.getId();
+
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo
+                .findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+
+        Map<Boolean, List<ApTransDetails>> apTransDetailsByMap = apTransDetails
+                .stream()
+                .collect(Collectors.partitioningBy(d -> d.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)));
+
+        List<ApTransDetails> apDebitTransDetails = apTransDetailsByMap.get(true);
+        List<ApTransDetails> apCreditTransDetails = apTransDetailsByMap.get(false);
+
+        BigDecimal sumPaymentBase = CommonUtils.sumValue(
+                apCreditTransDetails,
+                ApTransDetails::getBaseAmount,
+                BigDecimal::add
+        );
+
+        BigDecimal sumPaymentLocal = CommonUtils.sumValue(
+                apCreditTransDetails,
+                ApTransDetails::getLocalAmount,
+                BigDecimal::add
+        );
+
+        BigDecimal sumReceiptBase = CommonUtils.sumValue(
+                apDebitTransDetails,
+                ApTransDetails::getBaseAmount,
+                BigDecimal::add
+        );
+
+        BigDecimal sumReceiptLocal = CommonUtils.sumValue(
+                apDebitTransDetails,
+                ApTransDetails::getLocalAmount,
+                BigDecimal::add
+        );
+
+        Set<Long> accountIds = CommonUtils.extractSetValues(apTransDetails, ApTransDetails::getAccountId);
+        List<AccountDTO> accountDTOs = erpMdModuleService.listAccountByIds(cid, uid, accountIds);
+        Map<Long, AccountDTO> accountDTOMap = CommonUtils.collectToMap(
+                accountDTOs,
+                AccountDTO::getId,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
+
+        TransHeaderPrintDTO transHeaderPrintDTO = new TransHeaderPrintDTO();
+        transHeaderPrintDTO.setDocumentNumber(Objects.requireNonNull(apTransHeader.getDocumentNumber()));
+        transHeaderPrintDTO.setDocDate(Objects.requireNonNull(apTransHeader.getDocDate()));
+        transHeaderPrintDTO.setPrintFormatId(apTransHeader.getPrintFormatId());
+        transHeaderPrintDTO.setPrintFormat(apTransHeader.getPrintFormatNumber());
+        transHeaderPrintDTO.setDescription(apTransHeader.getDescription());
+        transHeaderPrintDTO.setExchangeRate(apTransHeader.getExchangeRate());
+        transHeaderPrintDTO.setCurrencyId(apTransHeader.getFromCurrencyId());
+        transHeaderPrintDTO.setPostingDate(apTransHeader.getPostingDate());
+
+        if (ObjectUtils.isNotEmpty(apDebitTransDetails)) {
+            List<AccountDTO> findAccountDTOs = apDebitTransDetails
+                    .stream()
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
+                            && accountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                    .toList();
+            transHeaderPrintDTO.setAccountDebit(findAccountDTOs);
+        }
+
+        if (ObjectUtils.isNotEmpty(apCreditTransDetails)) {
+            List<AccountDTO> findAccountDTOs = apCreditTransDetails
+                    .stream()
+                    .filter(o -> ObjectUtils.isNotEmpty(o.getAccountId())
+                            && accountDTOMap.containsKey(o.getAccountId()))
+                    .map(item -> accountDTOMap.get(item.getAccountId()))
+                    .toList();
+            transHeaderPrintDTO.setAccountCredit(findAccountDTOs);
+        }
+
+        if (ObjectUtils.isNotEmpty(apTransHeader.getVendorId())) {
+            VendorDTO vendorDTO = erpMdModuleService.findVendorDTOById(cid, uid, apTransHeader.getVendorId());
+            transHeaderPrintDTO.setVendorId(apTransHeader.getVendorId());
+
+            if (ObjectUtils.isNotEmpty(vendorDTO)) {
+                transHeaderPrintDTO.setVendorName(vendorDTO.getVendorName());
+                transHeaderPrintDTO.setAddress(vendorDTO.getAddress1());
+            }
+        }
+
+        transHeaderPrintDTO.setSumPaymentBase(sumPaymentBase);
+        transHeaderPrintDTO.setSumPaymentLocal(sumPaymentLocal);
+        transHeaderPrintDTO.setSumReceiptBase(sumReceiptBase);
+        transHeaderPrintDTO.setSumReceiptLocal(sumReceiptLocal);
+
+        return transHeaderPrintDTO;
     }
 
 }
