@@ -171,7 +171,7 @@ public class TransHeaderPrintService {
         printDataDTO.setAmountInWords(GlTransHeaderService.NumberToVietnameseWords.convert(money) + " " + currencyName);
 
         List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
-                .findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
+                .findDataForPrintAPAR(cid, printDataDTO.getId(), Constants.ENTITY_ACTIVE);
         List<OffsettingAccountItemPrintDTO> offsettingPrintDTOs = MapperUtils.map(offsettingAccountItems, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : offsettingPrintDTOs) {
             if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
