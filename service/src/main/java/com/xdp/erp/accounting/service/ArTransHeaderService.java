@@ -717,7 +717,7 @@ public class ArTransHeaderService {
         EInvoiceDTO updateEInvoice = currentEInvoice;
         InvoiceDataWS updateInvoiceDataWS = currentEInvoice.getInvoice();
         updateInvoiceDataWS.Invoice.BuyerBankAccount = customerDTO.getBankAccount();
-        updateInvoiceDataWS.Invoice.BuyerName = customerDTO.getCustomerName();
+        updateInvoiceDataWS.Invoice.BuyerName = "";
         updateInvoiceDataWS.Invoice.BuyerTaxCode = customerDTO.getTaxCode();
         updateInvoiceDataWS.Invoice.BuyerUnitName = customerDTO.getCustomerName();
         updateInvoiceDataWS.Invoice.BuyerAddress = customerDTO.getAddress1();
