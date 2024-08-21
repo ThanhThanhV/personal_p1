@@ -80,7 +80,7 @@ public class TransHeaderPrintService {
 
             money = arTransDetails
                     .stream()
-                    .map(item -> Optional.ofNullable(item.getTransferAmount()).orElse(BigDecimal.ZERO))
+                    .map(item -> Optional.ofNullable(item.getBaseAmount()).orElse(BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<ArTransDetailsDTO> arTransDetailsDTOs = ArTransDetails.toDTOs(arTransDetails);
@@ -110,7 +110,7 @@ public class TransHeaderPrintService {
 
             money = apTransDetails
                     .stream()
-                    .map(item -> Optional.ofNullable(item.getTransferAmount()).orElse(BigDecimal.ZERO))
+                    .map(item -> Optional.ofNullable(item.getBaseAmount()).orElse(BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<ApTransDetailDTO> apTransDetailsDTOs = ApTransDetails.toDTOs(apTransDetails);
