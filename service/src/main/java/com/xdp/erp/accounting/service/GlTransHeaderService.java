@@ -1881,15 +1881,22 @@ public class GlTransHeaderService {
 
         String accountCode = MapUtils.getString(result, "accountCode", StringUtils.EMPTY);
         String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
-        BigDecimal money;
-        if (accountCode == null) {
+        BigDecimal money = BigDecimal.ZERO;
+        if (ObjectUtils.isNotEmpty(accountCode)) {
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+            if (ObjectUtils.isNotEmpty(money) && money.compareTo(BigDecimal.ZERO) < 0) {
+                money = money.multiply(BigDecimal.valueOf(-1));
+            }
+        }
+
+        /*if (accountCode == null) {
             money = BigDecimal.valueOf(0);
         } else {
             money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
             if (money.compareTo(BigDecimal.ZERO) < 0) {
                 money = money.multiply(BigDecimal.valueOf(-1));
             }
-        }
+        }*/
         printDebtDTO.setAmountOfMoney1(money);
         printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
         if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
