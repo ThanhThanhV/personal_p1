@@ -82,4 +82,12 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
     List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+
+    Optional<List<GlTransDetails>> findAllByCompanyIdAndGlTransHeaderIdAndAccountIdAndStatus(
+            @Param("companyId") Long companyId,
+            @Param("glTransHeaderId") Long glTransHeaderId,
+            @Param("accountId") Long accountId,
+            @Param("status") int status
+    );
+
 }
