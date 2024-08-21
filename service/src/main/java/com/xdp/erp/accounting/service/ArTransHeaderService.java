@@ -372,6 +372,7 @@ public class ArTransHeaderService {
             BigDecimal taxAmount = BigDecimal.valueOf(0);;
             eInvoiceDTO.setBeforeTaxAmount(beforeTaxAmount.abs());
             eInvoiceDTO.setTaxAmount(taxAmount.abs());
+            eInvoiceDTO.setInvoiceDate(dateFormat.format(new Date()));
 
             CustomerDTO customer = mapCustomers.get(arTransHeaderDTO.getCustomerId());
             eInvoiceDTO.setInvoiceReceiveEmail(customer.getInvoiceReceiveEmail());
