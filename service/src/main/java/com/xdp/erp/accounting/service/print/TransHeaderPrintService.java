@@ -36,6 +36,8 @@ public class TransHeaderPrintService {
     static final String TYPE_AR = "AR";
     static final String TYPE_AP = "AP";
 
+    final GlTransHeaderRepo glTransHeaderRepo;
+    final GlTransDetailsRepo glTransDetailsRepo;
     final ArTransHeaderRepo arTransHeaderRepo;
     final ArTransDetailsRepo arTransDetailsRepo;
     final ApTransHeaderRepo apTransHeaderRepo;
@@ -53,7 +55,6 @@ public class TransHeaderPrintService {
         String currencyName = StringUtils.EMPTY;
         String payerName = StringUtils.EMPTY;
         String payerAddress = StringUtils.EMPTY;
-        BigDecimal money;
 
         if (type.equalsIgnoreCase(TYPE_AR)) {
             ArTransHeader arTransHeader = arTransHeaderRepo.findByCompanyIdAndId(cid, id).orElse(null);
@@ -77,11 +78,6 @@ public class TransHeaderPrintService {
                     .findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
             accountIds = CommonUtils.extractSetValues(arTransDetails, ArTransDetails::getAccountId);
-
-            money = arTransDetails
-                    .stream()
-                    .map(item -> Optional.ofNullable(item.getBaseAmount()).orElse(BigDecimal.ZERO))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<ArTransDetailsDTO> arTransDetailsDTOs = ArTransDetails.toDTOs(arTransDetails);
             printDataDTO.setArTransDetailDTOs(arTransDetailsDTOs);
@@ -107,11 +103,6 @@ public class TransHeaderPrintService {
                     .findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
 
             accountIds = CommonUtils.extractSetValues(apTransDetails, ApTransDetails::getAccountId);
-
-            money = apTransDetails
-                    .stream()
-                    .map(item -> Optional.ofNullable(item.getBaseAmount()).orElse(BigDecimal.ZERO))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<ApTransDetailDTO> apTransDetailsDTOs = ApTransDetails.toDTOs(apTransDetails);
             printDataDTO.setApTransDetailDTOs(apTransDetailsDTOs);
@@ -158,12 +149,12 @@ public class TransHeaderPrintService {
 
         CurrencyDTO currencyLocalDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyLocalId(), null);
         if (ObjectUtils.isNotEmpty(currencyLocalDTO)) {
-            currencyName = currencyLocalDTO.getCurrencyName();
             printDataDTO.setCurrencyLocalDTO(currencyLocalDTO);
         }
 
         CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyId(), null);
         if (ObjectUtils.isNotEmpty(currencyDTO)) {
+            currencyName = currencyDTO.getCurrencyName();
             printDataDTO.setCurrencyDTO(currencyDTO);
         }
 
@@ -173,6 +164,7 @@ public class TransHeaderPrintService {
                 .filter(o -> o.getAccountType() == 4 && ObjectUtils.isNotEmpty(o.getHouseBankId()))
                 .map(item -> {
                     Map<String, Object> dataMap = new LinkedHashMap<>();
+                    dataMap.put("accountId", item.getId());
                     dataMap.put("accountCode", item.getAccountCode());
                     dataMap.put("houseBankId", item.getHouseBankId());
                     return dataMap;
@@ -181,6 +173,7 @@ public class TransHeaderPrintService {
                 .orElse(null);
 
         if (ObjectUtils.isNotEmpty(accountBankMap)) {
+            Long accountId = MapUtils.getLong(accountBankMap, "accountId", null);
             String accountCode = MapUtils.getString(accountBankMap, "accountCode", null);
             Long houseBankId = MapUtils.getLong(accountBankMap, "houseBankId", null);
 
@@ -197,17 +190,8 @@ public class TransHeaderPrintService {
                 printDataDTO.setBankAccount(houseBankDTO.getBankAccount());
             }
             printDataDTO.setAccountCode(accountCode);
+            printDataDTO.setAccountId(accountId);
         }
-
-        if (money.compareTo(BigDecimal.ZERO) < 0) {
-            money = money.multiply(BigDecimal.valueOf(-1));
-        }
-
-        printDataDTO.setAmountInWords(
-                GlTransHeaderService.NumberToVietnameseWords.convert(money) + " " + currencyName
-        );
-        printDataDTO.setAmountOfMoney1(money);
-        printDataDTO.setAmountInWords(GlTransHeaderService.NumberToVietnameseWords.convert(money) + " " + currencyName);
 
         List<OffsettingAccountItem> offsettingAccountItems = offsettingItemRepo
                 .findDataForPrintAPAR(cid, printDataDTO.getId(), Constants.ENTITY_ACTIVE)
@@ -225,6 +209,29 @@ public class TransHeaderPrintService {
                 dto.setAmountOfMoney3(dto.getLocalAmount());
             }
         }
+
+        // Moc sang GL de lay thong tin Loanh quanh
+        GlTransHeader glTransHeader = glTransHeaderRepo
+                .findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE, printDataDTO.getId())
+                .orElse(null);
+        if (ObjectUtils.isNotEmpty(glTransHeader)) {
+            List<GlTransDetails> glTransDetails = glTransDetailsRepo
+                    .findAllByCompanyIdAndGlTransHeaderIdAndAccountIdAndStatus(
+                            cid, glTransHeader.getId(), printDataDTO.getAccountId(), Constants.ENTITY_ACTIVE
+                    )
+                    .orElse(new ArrayList<>());
+
+            BigDecimal money = CommonUtils.sumValue(
+                    glTransDetails,
+                    item -> item.getTransactionAmount().abs(),
+                    BigDecimal::add
+            );
+            printDataDTO.setAmountInWords(
+                    GlTransHeaderService.NumberToVietnameseWords.convert(money) + " " + currencyName
+            );
+            printDataDTO.setAmountOfMoney1(money);
+        }
+
         printDataDTO.setOffsettingAccountItemPrintDTO(offsettingPrintDTOs);
 
         return printDataDTO;
