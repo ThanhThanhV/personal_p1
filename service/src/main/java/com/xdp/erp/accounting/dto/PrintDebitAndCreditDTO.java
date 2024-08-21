@@ -39,6 +39,7 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
 
     CompanyCodeDTO companyCodeDTO;
     CurrencyDTO currencyDTO;
+    CurrencyDTO currencyLocalDTO;
     List<OffsettingAccountItemPrintDTO> offsettingAccountItemPrintDTO;
     List<ArTransDetailsDTO> arTransDetailDTOs;
     List<ApTransDetailDTO> apTransDetailDTOs;
