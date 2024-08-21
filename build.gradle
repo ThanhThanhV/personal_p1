@@ -60,6 +60,7 @@ subprojects {
             dependency "com.xdp:ns-kafka:${kafkaVersion}"
             dependency "com.xdp:ns-cache:${cacheVersion}"
             dependency "com.xdp.erp:inv-share:${erpInvShareVersion}"
+            dependency "com.xdp.erp:md-share:${erpShareVersion}"
             dependency "com.esotericsoftware:kryo:${kryoVersion}"
             dependency "com.xdp:ns-document:${docVersion}"
 
@@ -72,8 +73,6 @@ subprojects {
             dependency "org.awaitility:awaitility:${awaitilityVersion}"
             dependency "io.vertx:vertx-core:${vertxVersion}"
             dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
-
-            dependency "com.xdp.erp:md-share:${erpShareVersion}"
             dependency "org.springframework.boot:spring-boot-starter-quartz:${springBootVersion}"
         }
     }

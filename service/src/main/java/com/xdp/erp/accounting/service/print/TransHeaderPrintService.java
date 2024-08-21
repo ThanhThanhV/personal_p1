@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
@@ -128,15 +129,41 @@ public class TransHeaderPrintService {
                     companyCodeDTOs,
                     item -> Objects.equals(item.getLocalCurrencyId(), printDataDTO.getCurrencyId())
             );
+            if (ObjectUtils.isEmpty(companyCodeDTO)) {
+                companyCodeDTO = CommonUtils.findFirst(
+                        companyCodeDTOs,
+                        item -> Objects.equals(item.getCompanyId(), cid)
+                );
+            }
+
             if (ObjectUtils.isNotEmpty(companyCodeDTO)) {
                 printDataDTO.setCompanyCodeDTO(companyCodeDTO);
                 printDataDTO.setCurrencyLocalId(companyCodeDTO.getLocalCurrencyId());
             }
         }
 
-        CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, printDataDTO.getCurrencyId());
+        List<Long> currencyIds = Stream.of(
+                        printDataDTO.getCurrencyId(),
+                        printDataDTO.getCurrencyLocalId())
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds);
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonUtils.collectToMap(
+                currencyDTOs,
+                CurrencyDTO::getId,
+                Function.identity(),
+                Comparator.comparing(CurrencyDTO::getCurrencyCode).reversed()
+        );
+
+        CurrencyDTO currencyLocalDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyLocalId(), null);
+        if (ObjectUtils.isNotEmpty(currencyLocalDTO)) {
+            currencyName = currencyLocalDTO.getCurrencyName();
+            printDataDTO.setCurrencyLocalDTO(currencyLocalDTO);
+        }
+
+        CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyId(), null);
         if (ObjectUtils.isNotEmpty(currencyDTO)) {
-            currencyName = currencyDTO.getCurrencyName();
             printDataDTO.setCurrencyDTO(currencyDTO);
         }
 
