@@ -2,21 +2,21 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.apache.kafka.common.protocol.types.Field;
 import org.hibernate.annotations.GenericGenerator;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Entity
 @Data
@@ -25,8 +25,9 @@ import java.util.Date;
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 public class ArTransDetails extends XDPBasePersistModel<Long> {
+
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
     @Column
@@ -141,8 +142,6 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
-
                 .arTransHeaderId(request.getArTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -172,6 +171,10 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
 
     public ArTransDetailsDTO toDTO(){
         return toDTO(this);
+    }
+
+    public static List<ArTransDetailsDTO> toDTOs(List<ArTransDetails> entities) {
+        return entities.stream().map(item -> toDTO(item)).collect(Collectors.toList());
     }
 
 }

@@ -1,13 +1,12 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
-import com.xdp.erp.accounting.dto.ProcessCreateApDTO;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
-import com.xdp.erp.accounting.dto.CreateApTransHeaderAutoDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.export.APTransHeaderService;
+import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -38,6 +37,7 @@ public class ApTransHeaderApi {
 
     private final ApTransHeaderService service;
     private final APTransHeaderService apService;
+    private final TransHeaderPrintService printService;
 
     @GetMapping("/search")
     @ActionMapping(action = Permission.VIEW)
@@ -807,6 +807,56 @@ public class ApTransHeaderApi {
     ) {
         try {
             return apService.exportDataDocument(cid, uid, file, jsonData, pageable);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("print-data/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - Print Data",
+            description = "ERP_AP - Print Data",
+            tags = {"ArTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> printData(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(printService.printData(cid, uid, id, "AP"));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @GetMapping("print-trans/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AR - Print Trans",
+            description = "ERP_AR - Print Trans",
+            tags = {"ArTransHeaderAPI"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authen",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    ResponseEntity<?> printTrans(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(printService.printTrans(cid, uid, id, "AP"));
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

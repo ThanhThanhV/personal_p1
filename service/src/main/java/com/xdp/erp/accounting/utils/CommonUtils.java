@@ -197,6 +197,15 @@ public class CommonUtils {
                 .sum();
     }
 
+    public static <H> BigDecimal sumValue(Collection<H> inputCollection,
+                                          Function<H, BigDecimal> mapper,
+                                          BinaryOperator<BigDecimal> binaryOperator) {
+        return inputCollection
+                .stream()
+                .map(item -> Optional.ofNullable(mapper.apply(item)).orElse(BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, binaryOperator);
+    }
+
     public static <H, B extends Comparable<B>> LocalTime findExtremeLocalTime(
             Collection<H> inputCollection,
             Predicate<H> filterPredicate,
