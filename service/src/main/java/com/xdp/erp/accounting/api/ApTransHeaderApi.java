@@ -1,9 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
-import com.xdp.erp.accounting.dto.ProcessCreateApDTO;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
-import com.xdp.erp.accounting.dto.CreateApTransHeaderAutoDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;

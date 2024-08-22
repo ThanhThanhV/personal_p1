@@ -25,8 +25,9 @@ import java.util.stream.Collectors;
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
 public class ArTransDetails extends XDPBasePersistModel<Long> {
+
     @Id
-    @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
+    @GenericGenerator(name = "id", strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
     private Long id;
     @Column
@@ -141,8 +142,6 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
-
                 .arTransHeaderId(request.getArTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())

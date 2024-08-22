@@ -111,7 +111,6 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
 
     public static ApTransDetails of(Long cid, String uid, ApTransDetailDTO request) {
         return ApTransDetails.builder()
-
                 .apTransHeaderId(request.getApTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
@@ -149,7 +148,6 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .apTransHeaderId(request.getApTransHeaderId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())

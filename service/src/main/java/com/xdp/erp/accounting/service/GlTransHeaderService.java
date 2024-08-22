@@ -1902,7 +1902,6 @@ public class GlTransHeaderService {
             printDebtDTO.setBankName(bankName);
         }
 
-
         List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
         List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
         for (OffsettingAccountItemPrintDTO dto : list) {

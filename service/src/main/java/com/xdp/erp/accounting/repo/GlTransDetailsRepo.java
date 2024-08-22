@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
-import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
