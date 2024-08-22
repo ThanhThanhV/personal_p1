@@ -15,17 +15,15 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
-import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.accounting.utils.ExcelCommon;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
@@ -39,9 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -1880,17 +1875,24 @@ public class GlTransHeaderService {
         Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
         printDebtDTO.setCurrencyLocalId(localCurrencyId);
 
-        String accountCode = ((String) result.get("account_code"));
+        String accountCode = MapUtils.getString(result, "accountCode", StringUtils.EMPTY);
         String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
-        BigDecimal money;
-        if (accountCode == null) {
+        BigDecimal money = BigDecimal.ZERO;
+        if (ObjectUtils.isNotEmpty(accountCode)) {
+            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+            if (ObjectUtils.isNotEmpty(money) && money.compareTo(BigDecimal.ZERO) < 0) {
+                money = money.multiply(BigDecimal.valueOf(-1));
+            }
+        }
+
+        /*if (accountCode == null) {
             money = BigDecimal.valueOf(0);
         } else {
             money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
             if (money.compareTo(BigDecimal.ZERO) < 0) {
                 money = money.multiply(BigDecimal.valueOf(-1));
             }
-        }
+        }*/
         printDebtDTO.setAmountOfMoney1(money);
         printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
         if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
@@ -1899,7 +1901,6 @@ public class GlTransHeaderService {
             printDebtDTO.setBankAccountId(bankAccountId);
             printDebtDTO.setBankName(bankName);
         }
-
 
         List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
         List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);

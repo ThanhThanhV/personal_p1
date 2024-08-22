@@ -1,8 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.GlTransDetails;
-import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -82,4 +80,12 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
     List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+
+    Optional<List<GlTransDetails>> findAllByCompanyIdAndGlTransHeaderIdAndAccountIdAndStatus(
+            @Param("companyId") Long companyId,
+            @Param("glTransHeaderId") Long glTransHeaderId,
+            @Param("accountId") Long accountId,
+            @Param("status") int status
+    );
+
 }
