@@ -1,26 +1,18 @@
 categories:
-  - service
+  - Xdp
+  - Sicix
 questions:
-  - variable: container.image.tag
-    description: "Quản lý kế toán"
-    type: enum
-    default: "1.0.0"
-    options: ["1.0.0", "1.0.1", "1.0.2"]
-    required: true
-    label: Api Version
-    group: "global Settings"
-  - variable: replicaCount
-    description: "Replicas"
+  - variable: container.replicaCount
+    description: "Replicas count"
     type: int
-    default: 1
+    default: 2
     required: true
-    label: Api Version
-    group: "global Settings"
-  - variable: configMap.files.application.enable
-    description: "Enable application config"
-    type: boolean
-    default: true
+    label: Replicas count
+    group: "Global Settings"
+  - variable: container.health.check
+    description: "Health check after "
+    type: int
+    default: 45
     required: true
-    label: Enable application config
+    label: Check
     group: "global Settings"
-

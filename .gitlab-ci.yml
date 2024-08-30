@@ -35,8 +35,9 @@ prod-deploy:
   #when: manual
   script:
     - gradle :application:build
-    - docker build -t $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG --rm=true  -f Dockerfile application/
+    - docker build -t $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG --rm=true -f Dockerfile application/
     - docker push $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG
+    - $HOME/helm_publish.sh sicix $CI_COMMIT_TAG
   only:
     - /^prod-[0-9]+(?:.[0-9]+)+(?:.[0-9]+)+$/
   except:
