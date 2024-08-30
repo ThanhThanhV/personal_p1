@@ -1,6 +1,7 @@
 {{- define "selectorLabels" -}}
-app.xdp.vn/name: {{ .Values.appName }}
-app.xdp.vn/instance:  {{ .Values.instance }}
+app.name:  {{ .Chart.Name }}
+app.instance:  {{ .Values.application.instance }}
+app.version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 
 {{- define "labels" -}}
@@ -8,5 +9,5 @@ app.xdp.vn/instance:  {{ .Values.instance }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
-app.kubernetes.io/managed-by: {{ .Values.instance }}
+app.kubernetes.io/managed-by: {{ .Values.application.instance }}
 {{- end }}

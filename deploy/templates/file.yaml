@@ -1,12 +1,15 @@
 {{- $files := .Files }}
-{{- $namespace := .Values.namespace }}
-{{- range $key,$value := .Values.configMap.files }}
+{{- range $key,$value := .Values.application.files }}
 ---
 apiVersion: v1
-kind: ConfigMap
+kind: {{ $key }}
 metadata:
-  name: {{ $value.name }}
-  namespace: {{ $namespace }}
+  {{ range $name,$config:= $value}}
+  name: {{ $name }}
 data:
-  {{ $value.key  }}: {{ $files.Get $value.path |quote }}
+  {{ range  $config}}
+  {{.key}}: {{ $files.Get .path |quote }}
   {{end}}
+  {{end}}
+---
+{{end}}
