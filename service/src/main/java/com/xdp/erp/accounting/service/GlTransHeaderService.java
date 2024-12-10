@@ -696,6 +696,7 @@ public class GlTransHeaderService {
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
+        glTransHeader.setId(null);
         glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
@@ -982,6 +983,7 @@ public class GlTransHeaderService {
 
         }
 
+        glTransDetails.setId(null);
         glTransDetails.setCompanyId(cid);
         glTransDetails.setCreateBy(uid);
         glTransDetails.setUpdateBy(uid);
