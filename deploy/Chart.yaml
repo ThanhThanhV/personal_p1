@@ -1,14 +1,13 @@
 apiVersion: v2
-name: erp-accounting-service
-description: Quản lý kế toán
+appVersion: prod-3.0.0
+description: Erp Accounting Service
 home: https://sicix.vn
-icon: https://gitlab.xdp.vn/ndu6/sicix/-/raw/main/stable/icon/icon.ico?inline=false
 keywords:
-  - xdp
-  - sicix
+- xdp
+- sicix
 maintainers:
-  - name: xdp
-    email: ducta286@gmail.com
+- email: ducta286@gmail.com
+  name: xdp
+name: erp-accounting-service
 type: application
-version: 1.0.0
-appVersion: "1.0.0"
+version: 3.0.0

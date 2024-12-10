@@ -1,20 +1,21 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.dto.AccountDTO;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
-@Data
+@Setter
+@Getter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 public class TransHeaderPrintDTO {
+
     private Date docDate;
     private String documentNumber;
     private Long printFormatId;
@@ -33,4 +34,7 @@ public class TransHeaderPrintDTO {
     private BigDecimal exchangeRate;
     private Long currencyId;
     private Date postingDate;
+
+    CompanyCodeDTO companyCodeDTO;
+
 }

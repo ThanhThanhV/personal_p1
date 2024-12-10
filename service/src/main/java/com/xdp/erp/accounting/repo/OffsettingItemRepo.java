@@ -33,13 +33,34 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "and th.transactionStage = 3 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
             "and (coalesce(:toDate, null) is null or cast(th.postingDate as date) <= :toDate) " +
-            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId) order by th.postingDate asc, th.docDate asc"
+            "and (oai.creditAcct = :accountId or oai.debitAcct = :accountId)"
     )
     List<DetailAccountDTO> findForReportDetailAccount(
             @Param("cid") Long cid,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("accountId") Long accountId
+    );
+
+    @Query(value = "SELECT NEW com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(" +
+            "       th.id, th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, " +
+            "       oai.localAmount, oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, " +
+            "       oai.referenceDebitId, th.funcId) " +
+            "   FROM OffsettingAccountItem oai " +
+            "   INNER JOIN OffsettingAccountHeader oah " +
+            "       ON oai.offsetHeaderId = oah.id " +
+            "   INNER JOIN GlTransHeader th " +
+            "       ON oah.transHeaderId = th.id " +
+            "   WHERE th.companyId = :cid AND oah.offsetStatus = 1 " +
+            "       AND th.transactionStage = 3 " +
+            "       AND (coalesce(:fromDate, null) IS NULL OR th.postingDate >= :fromDate) " +
+            "       AND (coalesce(:toDate, null) IS NULL OR CAST(th.postingDate AS date) <= :toDate) " +
+            "       and (oai.creditAcct IN (:accountIds) OR oai.debitAcct IN (:accountIds)) ")
+    Optional<List<DetailAccountDTO>> findForReportDetailAccount(
+            @Param("cid") Long cid,
+            @Param("fromDate") Date fromDate,
+            @Param("toDate") Date toDate,
+            @Param("accountIds") Set<Long> accountIds
     );
 
     @Query(value = "select oai from OffsettingAccountItem oai inner join OffsettingAccountHeader oah on oai.offsetHeaderId = oah.id " +
@@ -198,5 +219,16 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "LEFT JOIN OffsettingAccountHeader oah on oai.offsetHeaderId=oah.id " +
             "WHERE oah.transHeaderId = :id AND oai.companyId = :cid AND oai.status=:status ")
     List<OffsettingAccountItem> findAllByTransHeaderIdAndCompanyIdAndStatus(@Param("id") Long id, @Param("cid") Long cid,@Param("status") int entityActive);
+
+    @Query("SELECT oai " +
+            "   FROM OffsettingAccountItem oai " +
+            "   JOIN OffsettingAccountHeader oah ON oai.offsetHeaderId = oah.id " +
+            "   JOIN GlTransHeader gth ON gth.id = oah.transHeaderId " +
+            "   WHERE oai.companyId = :cid AND oah.companyId = :cid AND gth.companyId = :cid " +
+            "       AND gth.funcId = :funcId " +
+            "       AND oai.status = :status ")
+    Optional<List<OffsettingAccountItem>> findDataForPrintAPAR(@Param("cid") Long cid,
+                                                               @Param("funcId") Long funcId,
+                                                               @Param("status") int status);
 
 }

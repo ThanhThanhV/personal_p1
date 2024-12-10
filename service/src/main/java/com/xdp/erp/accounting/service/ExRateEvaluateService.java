@@ -518,7 +518,7 @@ public class ExRateEvaluateService {
         ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (obj.isNew()) {
-            throw new EntityNotFoundException(ExRateEvaluate.class, id);
+            new BusinessException(errorMessage("Item-not-found"));
         }
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
@@ -542,7 +542,7 @@ public class ExRateEvaluateService {
         var ere = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (ere.isNew()) {
-            throw new EntityNotFoundException(ExRateEvaluate.class, id);
+            new BusinessException(errorMessage("Item-not-found"));
         }
 
         var ereItemList = ereItemRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -558,7 +558,7 @@ public class ExRateEvaluateService {
         var ere = repo.findByCompanyIdAndId(cid, id).orElse(new ExRateEvaluate());
 
         if (ere.isNew()) {
-            throw new EntityNotFoundException(ExRateEvaluate.class, id);
+            new BusinessException(errorMessage("Item-not-found"));
         }
 
         var erePostingList = erePostingRepo.findByCompanyIdAndExchangeRateEvaluateIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
@@ -594,7 +594,7 @@ public class ExRateEvaluateService {
         obj.setUpdateBy(uid);
 
         if (obj.isNew()) {
-            throw new EntityNotFoundException(ExRateEvaluate.class, id);
+            new BusinessException(errorMessage("Item-not-found"));
         }
 
         var listEreCurrency = new ArrayList<ERERateDTO>();
@@ -637,7 +637,9 @@ public class ExRateEvaluateService {
 
     public CreateExRateEvaluate update(Long cid, String uid, Long id, CreateExRateEvaluate request) {
 
-        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ExRateEvaluate.class, id));
+        ExRateEvaluate obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+
+
         MapperUtils.copyWithoutAudit(request, obj);
         var result = CreateExRateEvaluate.ofFromExRateEvaluateDTO(obj.toDTO());
 

@@ -19,6 +19,6 @@ public class ProcessCreateApDTO extends XDPBaseDTO {
     private BigDecimal totalAmount;
     private String currencyCode;
     private String description;
-    private Integer paymentMethod;
+    private String paymentMethod;
     private List<VendorDTO> vendorProcessDTOS;
 }

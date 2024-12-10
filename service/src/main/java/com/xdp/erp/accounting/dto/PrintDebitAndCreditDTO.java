@@ -1,35 +1,48 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
-@Data
+@Setter
+@Getter
 @SuperBuilder
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class PrintDebitAndCreditDTO extends XDPBaseDTO {
-    private Long id;
-    //người nộp tiền
-    private String payerName;
-    private String payerAddress;
-    private String description;
-    private String printFormatNumber;
-    private Date postingDate;
-    private String accountCode;
-    private Long bankAccountId;
-    private String bankName;
-    private BigDecimal amountOfMoney1;
-    private String amountInWords;
-    private Long currencyId;
-    private Long currencyLocalId;
-    List<OffsettingAccountItemPrintDTO> offsettingAccountItemPrintDTO;
 
+    Long id;
+    String payerName; // Nguoi nop tien
+    String payerAddress; // Dia chi nguoi nop tien
+    String description;
+    String printFormatNumber;
+    Date postingDate;
+    Date docDate;
+    Integer exchangeRate;
+    Long accountId;
+    String accountCode;
+    Long bankAccountId;
+    String bankAccount;
+    String bankName;
+    BigDecimal amountOfMoney1;
+    String amountInWords;
+    Long currencyId;
+    Long currencyLocalId;
+    Long moduleId;
+
+    CompanyCodeDTO companyCodeDTO;
+    CurrencyDTO currencyDTO;
+    CurrencyDTO currencyLocalDTO;
+    List<OffsettingAccountItemPrintDTO> offsettingAccountItemPrintDTO;
+    List<ArTransDetailsDTO> arTransDetailDTOs;
+    List<ApTransDetailDTO> apTransDetailDTOs;
 
 }

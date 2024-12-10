@@ -6,7 +6,6 @@ import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
-import com.xdp.erp.accounting.request.ApTransHeaderReq;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -14,9 +13,7 @@ import com.xdp.erp.inv.share.dto.PoPostingDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
@@ -84,9 +81,11 @@ public class ApTransHeaderService {
 
     private final ErpInvService erpInvService;
 
+    private final DataProcessAutoCreateRepo dataProcessAutoCreateRepo;
+
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService, DataProcessAutoCreateRepo dataProcessAutoCreateRepo) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -107,12 +106,13 @@ public class ApTransHeaderService {
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
         this.erpInvService = erpInvService;
+        this.dataProcessAutoCreateRepo = dataProcessAutoCreateRepo;
     }
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
 //        valid(cid, request);
-        if (salePersonDTO == null) {
+        if (salePersonDTO == null && !uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
 
@@ -121,12 +121,16 @@ public class ApTransHeaderService {
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
-        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
+        if(salePersonDTO == null){
+            obj.setSalePersonId(1L); // uid = system
+        } else {
+            if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+                throw new BusinessException("company-code-is-inactive");
+            } else {
+                obj.setSalePersonId(salePersonDTO.getId());
+            }
         }
 
-        obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -458,8 +462,7 @@ public class ApTransHeaderService {
     public ApTransHeaderDTO update(Long cid, String uid, Long id, CreateApTransHeaderDTO request) {
         validateTaxApTransDetailsFromPo(cid, uid, request);
 //        valid(cid, request);
-        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class,
-                id));
+        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         var listItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderId(cid, obj.getId());
 
         /**
@@ -849,7 +852,7 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
-                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
+                repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -882,20 +885,24 @@ public class ApTransHeaderService {
         return repo.list(cid, vendorId);
     }
 
-    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, CreateApTransHeaderDTO createApTransHeaderDTO, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period) {
+    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period , Long processInstanceId) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
-
+        var createApTransHeaderDTO = new CreateApTransHeaderDTO();
+        createApTransHeaderDTO.setProcessInstanceName(request.getDescription());
+        createApTransHeaderDTO.setIsPaymentBlock(false);
+        createApTransHeaderDTO.setIsClearing(false);
         createApTransHeaderDTO.setTransactionTypeId(item.getTransactionTypeId());
         createApTransHeaderDTO.setSobId(item.getSobId());
         createApTransHeaderDTO.setDocumentTypeId(item.getDocumentTypeId());
         createApTransHeaderDTO.setDescription(request.getDescription());
         createApTransHeaderDTO.setPostingDate(new Date());
         createApTransHeaderDTO.setDocDate(new Date());
-        createApTransHeaderDTO.setModuleId(item.getFunctionalTarget());
+        createApTransHeaderDTO.setModuleId(item.getModuleId());
         createApTransHeaderDTO.setCancelStatus(0);
         createApTransHeaderDTO.setPostingType(1);
         createApTransHeaderDTO.setInvoiceFormatId(item.getInvoiceFormatId());
         createApTransHeaderDTO.setPrintFormatId(item.getPrintFormatId());
+        createApTransHeaderDTO.setProcessInstanceId(processInstanceId);
         if (Constants.FUNC_TYPE.vendor_down_payment.v().equals(Integer.parseInt(String.valueOf(item.getFunctionalTarget())))) {
             createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.downPayment.v());
         }
@@ -905,17 +912,26 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setFromCurrencyId(currency.getId());
         createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
         createApTransHeaderDTO.setVendorId(vendor.getId());
-        createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+        if(request.getPaymentMethod() == null){
+            createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+        } else {
+            if(request.getPaymentMethod().equals("banking")){
+                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_TRANSFER);
+            } else {
+                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            }
+        }
+
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
-        createApTransHeaderDTO.setCreditAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
-        createApTransHeaderDTO.setDebitAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+        createApTransHeaderDTO.setCreditAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
+        createApTransHeaderDTO.setDebitAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
         createApTransHeaderDTO.setPeriodId(period.getId());
         List<ProcessAutoGetAccountDTO> listAccount = erpMdModuleService.processGetTransCoaBySobIdAndTransactionTypeId(cid, uid, item.getSobId(), item.getTransactionTypeId());
         for (var i = 1; i < 3; i++) {
             var apTransDetailDTO = new ApTransDetailDTO();
             apTransDetailDTO.setDescription(request.getDescription());
-            apTransDetailDTO.setBaseAmount(request.getTotalAmount());
-            apTransDetailDTO.setTransferAmount(request.getTotalAmount().multiply(currency.getExchangeRate()));
+            apTransDetailDTO.setBaseAmount(vendor.getTotalAmount().abs());
+            apTransDetailDTO.setLocalAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
             apTransDetailDTO.setRecordType(i);
             apTransDetailDTO.setClearingStatus(1);
             apTransDetailDTO.setBlockStatus(1);
@@ -940,11 +956,84 @@ public class ApTransHeaderService {
         }
         createApTransHeaderDTO.setItems(ListApTransDetailDTO);
 
+        create(cid, uid, createApTransHeaderDTO);
+
         return createApTransHeaderDTO;
     }
 
-    public ApTransHeaderDTO processCreate(Long cid, String uid, ProcessCreateApDTO request) {
-        CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
+    public void checkLogError(String data , String error) {
+        var dataProcess = new DataProcessAutoCreate();
+        dataProcess.setData(data);
+        dataProcess.setError(error);
+        dataProcessAutoCreateRepo.save(dataProcess);
+    }
+
+    public void syncWaiting( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+
+        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+        if(ap.size() == 0){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        for(var val : ap){
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(val.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+
+            changeStage(cid, uid, approveRequest);
+        }
+
+
+    }
+
+    public void syncReject( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+
+        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+        if(ap.size() == 0){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        for(var val : ap){
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(val.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
+
+            changeStage(cid, uid, approveRequest);
+        }
+
+    }
+
+    public void syncApprove( Long cid , String uid , Map<String , Object> req) throws ParseException {
+        if(req.get("processInstanceId") == null){
+            throw new BusinessException(errorMessage("ProcessInstanceId không tồn tại"));
+        }
+        
+        var ap = repo.findAllByCompanyIdAndStatusAndProcessInstanceId(cid, Constants.ENTITY_ACTIVE, Long.parseLong(req.get("processInstanceId").toString()));
+        if(ap.size() == 0){
+            throw new BusinessException(errorMessage("Không tìm thấy phiếu"));
+        }
+
+        for(var val : ap){
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(val.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+            changeStage(cid, uid, approveRequest);
+        }
+
+    }
+
+    public void processCreate(Long cid, String uid, Map<String , Object> req) {
+        var request = new ProcessCreateApDTO();
+
+        request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
+        Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
 
         if (request.getCodeType() == null) {
@@ -953,33 +1042,34 @@ public class ApTransHeaderService {
         var autoFieldDTO = erpMdModuleService.getByCodeType(cid, uid, request.getCodeType());
         var currency = erpMdModuleService.getCurrencyByCode(cid, uid, request.getCurrencyCode());
 
+        Integer paymentMethod = request.getPaymentMethod().equals("banking") ? 2 : 1; // 1 tiền mặt, 2 chuyển khoản
+
         var period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
         if (autoFieldDTO.getId() == null) {
             throw new BusinessException(errorMessage("Loại quy trình chưa được cấu hình"));
         } else {
 
             for (var item : autoFieldDTO.getItems()) {
-
                 if (item.getFiscalYearEndDate().getTime() > new Date().getTime() && item.getFiscalYearStartDate().getTime() < new Date().getTime()) {
 
                     for (var val : request.getVendorProcessDTOS()) {
-                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1) { // 1 là âm, 2 là dương
+                        if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == -1 && item.getCurrency() == 1 && paymentMethod.equals(item.getPaymentMethod())) { // 1 là âm, 2 là dương
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
-                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2) {
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
+                        } else if (val.getTotalAmount().compareTo(BigDecimal.ZERO) == 1 && item.getCurrency() == 2 && paymentMethod.equals(item.getPaymentMethod())) {
                             VendorDTO vendor = erpMdModuleService.processAutoCreate(cid, uid, val);
-                            createApTransHeaderDTO = setTransApHeader(cid, uid, createApTransHeaderDTO, item, request, currency, vendor, period);
+                            setTransApHeader(cid, uid, item, request, currency, vendor, period , processInstanceId);
                         }
                     }
-
-
                 }
             }
-
-
         }
-        return create(cid, uid, createApTransHeaderDTO);
     }
+
+    public List<ApTransHeader> getByProcess(Long cid, String uid, Long processInstanceId) {
+        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
+    }
+
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
 
@@ -1377,7 +1467,10 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
-        var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+        if(!uid.equals("system")){
+            var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
+        }
+
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
