@@ -185,6 +185,95 @@ public class GLTransHeaderService {
     }
 
     /**
+     * Quản lý giao dịch kế toán tổng hợp ---> Danh sách giao dịch bản V2
+     */
+    public ResponseEntity<?> exportDataTransactionHeaderV2(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
+        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
+            throw new BusinessException("not-input");
+        }
+
+        GLReportRequest reportRequest = convertJsonToDTO(jsonData);
+        String sortField = reportRequest.getSortField() != null ? reportRequest.getSortField() : "postingDate";
+        boolean sortOrder = reportRequest.getSortOrder().equals("asc");
+
+        List<Map<String, Object>> reportDTOs = repo.exportTransHeaderGL(cid, reportRequest.getGlTransHeaderIds());
+
+        if(reportRequest.getSortField() != null && reportRequest.getSortOrder() != null) {
+            CommonUtils.sortListByField(reportDTOs, item -> MapUtils.getString(item, sortField, StringUtils.EMPTY), sortOrder);
+        }
+
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
+
+        // Sap xep theo thu tu So truoc Chu sau, theo dinh dang giam dan
+        // CommonUtils.sortListByField(reportDTOs, item -> MapUtils.getString(item, "printFormatNumber", StringUtils.EMPTY), false);
+
+        // Lay du lieu Loai giao dich Map theo ID
+        Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
+
+        // Lay du lieu Loai tien Map theo ID
+        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        AtomicReference<Double> lengthTotalLocalAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> excelRows = reportDTOs
+                .stream()
+                .map(item -> {
+                    Long transactionTypeId = MapUtils.getLong(item, "transactionTypeId", 0L);
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(transactionTypeId, null);
+
+                    Long currencyId = MapUtils.getLong(item, "currencyId", 0L);
+                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
+
+                    Integer cancelStatus = MapUtils.getInteger(item, "cancelStatus", null);
+                    Long editFromId = MapUtils.getLong(item, "editFromId", null);
+                    String cancelFromDocNumber = MapUtils.getString(item, "cancelFromDocNumber", null);
+                    String editFromDocNumber = MapUtils.getString(item, "editFromDocNumber", null);
+
+                    Map<String, Object> rowData = new LinkedHashMap<>(item);
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("cancelFromDocNumber", ObjectUtils.isNotEmpty(cancelFromDocNumber) ? cancelFromDocNumber : editFromDocNumber);
+                    rowData.put("transactionStageName", ExcelUtils.getStateName(MapUtils.getInteger(rowData, "transactionStage", null)));
+                    rowData.put("cancelStatusName", ExcelUtils.getStatusCancel(cancelStatus, editFromId));
+                    rowData.put("transactionType", ObjectUtils.isNotEmpty(transactionTypeDTO)
+                            ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
+                            : StringUtils.EMPTY);
+                    rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
+                            ? currencyDTO.getCurrencyCode()
+                            : StringUtils.EMPTY);
+
+                    String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
+                    rowData.put("totalLocalAmount", valueTotalLocalAmount);
+
+                    lengthTotalLocalAmount.updateAndGet(v -> Math.max(v, valueTotalLocalAmount.length()));
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setData(rowData);
+
+                    return excelRow;
+                })
+                .collect(Collectors.toList());
+
+        // Style Width Header
+        Map<String, Object> styleWidthRow = new LinkedHashMap<>();
+        styleWidthRow.put("description", 40D);
+        styleWidthRow.put("totalLocalAmount", lengthTotalLocalAmount.get());
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderTransactionHeader(styleWidthRow);
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+    }
+
+    /**
      * Quản lý giao dịch kế toán tổng hợp ---> Tách đối ứng
      */
     public ResponseEntity<?> exportDataDocumentOffsetting(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
