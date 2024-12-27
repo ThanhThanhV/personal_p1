@@ -58,4 +58,9 @@ public class GLReportRequest extends ReportRequest {
     // ID phan bo
     Set<Long> glPrePaymentIds;
 
+    // sort fields
+    String sortField;
+
+    // sort order
+    String sortOrder;
 }
