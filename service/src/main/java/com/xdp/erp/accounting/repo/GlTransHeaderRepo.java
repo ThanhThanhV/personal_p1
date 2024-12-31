@@ -244,6 +244,36 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                               @Param("fromDate") Date fromDate,
                                               @Param("toDate") Date toDate);
 
+    @Query(value = "select distinct gth.* " +
+            "from erp_accounting_service.gl_trans_header gth " +
+            "inner join erp_accounting_service.offsetting_account_header oah " +
+            "on gth.id = oah.trans_header_id " +
+            "inner join erp_accounting_service.offsetting_account_item oai " +
+            "on oah.id = oai.offset_header_id " +
+            "inner join erp_accounting_service.co_element ce " +
+            "on ce.transaction_item_id = oai.reference_credit_id or ce.transaction_item_id = oai.reference_debit_id " +
+            "inner join erp_md_service.segment_value sv " +
+            "on sv.id in (ce.segment01, ce.segment02, ce.segment03, ce.segment04, ce.segment05, ce.segment06, " +
+            "ce.segment07, ce.segment08, ce.segment09, ce.segment10 ) " +
+            "left join erp_accounting_service.ap_trans_header aph on aph.id = gth.func_id and gth.module_id = 5 " +
+            "left join erp_accounting_service.ar_trans_header arh on arh.id = gth.func_id and gth.module_id = 2 " +
+            "where gth.company_id = :cid and gth.transaction_stage = 3 and gth.status = 1 " +
+            "and (aph.cancel_status in :listCancelStatus " +
+            "or arh.cancel_status in :listCancelStatus or gth.module_id not in (2,5)) " +
+            "and gth.sob_id = :sobId " +
+            "and gth.posting_date >= :fromDate " +
+            "and gth.posting_date <= :toDate " +
+            "and sv.id in :segmentValues " +
+//            "and (sv.segment_id in :segmentIds) " +
+            "and ce.status = 1 and sv.status = 1 and oah.status = 1 " +
+            "order by gth.posting_date asc ", nativeQuery = true)
+    List<Map<String, Object>> getForGLGeneralLedgerBySegment(@Param("cid") Long cid,
+                                              @Param("listCancelStatus") List<Integer> listCancelStatus,
+                                              @Param("sobId") Long sobId,
+                                              @Param("fromDate") Date fromDate,
+                                              @Param("toDate") Date toDate,
+                                              @Param("segmentValues") List<Long> segmentValues);
+
 
     @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
             "gth.currency_id AS currency_id, " +

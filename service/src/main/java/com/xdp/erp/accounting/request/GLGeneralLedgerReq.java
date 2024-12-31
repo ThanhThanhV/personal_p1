@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -22,5 +23,8 @@ public class GLGeneralLedgerReq {
     private Boolean cancelDoc;
 
     private String exportType; // (pdf || excel)
+
+    private List<Integer> segmentIds;
+    private List<Long> segmentValues;
 
 }

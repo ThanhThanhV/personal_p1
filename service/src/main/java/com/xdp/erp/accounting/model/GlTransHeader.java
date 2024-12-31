@@ -124,6 +124,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long cancelFromId;
 
+
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
                 .id(request.getId())
