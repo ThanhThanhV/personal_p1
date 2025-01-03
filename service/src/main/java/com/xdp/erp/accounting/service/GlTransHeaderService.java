@@ -1821,6 +1821,40 @@ public class GlTransHeaderService {
             List<DetailAccountDTO> listDetailAccountDTO = mapOffSetting.get(glTransHeader.getId());
             if (listDetailAccountDTO != null) {
                 for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
+                    CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
+                    CoElement coElementCredit =mapCoElement.get(detailAccountDTO.getReferenceCreditId());
+
+                    if(req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
+                        if(coElementCredit == null && coElementDebit == null) {
+                            continue;
+                        }
+                        //code ngu nào
+                        if(coElementCredit != null && (coElementCredit.getSegment01() != null && !req.getSegmentValues().contains(coElementCredit.getSegment01()))
+                        && (coElementCredit.getSegment02() != null && !req.getSegmentValues().contains(coElementCredit.getSegment02()))
+                        && (coElementCredit.getSegment03() != null && !req.getSegmentValues().contains(coElementCredit.getSegment03()))
+                        && (coElementCredit.getSegment04() != null && !req.getSegmentValues().contains(coElementCredit.getSegment04()))
+                        && (coElementCredit.getSegment05() != null && !req.getSegmentValues().contains(coElementCredit.getSegment05()))
+                        && (coElementCredit.getSegment06() != null && !req.getSegmentValues().contains(coElementCredit.getSegment06()))
+                        && (coElementCredit.getSegment07() != null && !req.getSegmentValues().contains(coElementCredit.getSegment07()))
+                        && (coElementCredit.getSegment08() != null && !req.getSegmentValues().contains(coElementCredit.getSegment08()))
+                        && (coElementCredit.getSegment09() != null && !req.getSegmentValues().contains(coElementCredit.getSegment09()))
+                        ) {
+                            continue;
+                        }
+                        if(coElementDebit != null && (coElementDebit.getSegment01() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment01()))
+                        && (coElementDebit.getSegment02() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment02()))
+                        && (coElementDebit.getSegment03() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment03()))
+                        && (coElementDebit.getSegment04() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment04()))
+                        && (coElementDebit.getSegment05() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment05()))
+                        && (coElementDebit.getSegment06() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment06()))
+                        && (coElementDebit.getSegment07() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment07()))
+                        && (coElementDebit.getSegment08() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment08()))
+                        && (coElementDebit.getSegment09() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment09()))) {
+                            continue;
+                        }
+
+                    }
+
                     Long creditAccountId = detailAccountDTO.getCreditAccountId();
                     Long debitAccountId = detailAccountDTO.getDebitAccountId();
                     if (creditAccountId != null && creditAccountId.equals(debitAccountId)) {
@@ -1856,9 +1890,9 @@ public class GlTransHeaderService {
                     else amount = detailAccountDTO.getLocalAmount();
                     mapDetailDebit.put("amountOwed", amount);
                     mapDetailDebit.put("amountOwned", null);
-                    CoElement coElement = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
-                    if(coElement != null) {
-                        mapDetailDebit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
+
+                    if(coElementDebit != null) {
+                        mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment));
                     }
                     mapDetailDebit.put("count", count++);
                     listResult.add(mapDetailDebit);
@@ -1874,9 +1908,9 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("amountOwed", null);
                     mapDetailCredit.put("amountOwned", amount);
                     mapDetailCredit.put("count", count++);
-                    coElement = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
-                    if(coElement != null) {
-                        mapDetailCredit.put("managementEntity", getNameManagementEntity(coElement, mapIdNameSegment));
+
+                    if(coElementCredit != null) {
+                        mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment));
                     }
                     listResult.add(mapDetailCredit);
                     totalCredit = totalCredit.add(amount);
