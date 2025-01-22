@@ -1416,6 +1416,34 @@ public class ErpMdModuleService {
 
         return result;
     }
+    public List<SalePersonDTO> getSalePersonByIds(Long cid, String uid, List<Long> ids) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/sale-person/search-by-ids").queryParam("ids", String.join(",", ids.stream().map(String::valueOf).toArray(String[]::new)));
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<SalePersonDTO>>>() {
+        };
+
+
+        List<SalePersonDTO> result = new ArrayList<>();
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
 
     //-------------------------------------------------DocumentType-------------------------------------------------
     public DocumentTypeDTO getDocumentType(Long cid, String uid, Long documentTypeId) {
@@ -2345,6 +2373,27 @@ public class ErpMdModuleService {
             };
             ResponseEntity response = restTemplate.exchange(uri, method, request, responseType);
             BaseResponse<List<Map<String, Object>>> resp = (BaseResponse<List<Map<String, Object>>>) response.getBody();
+            return resp.getData();
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<OrganizationDTO> getOrgByIds(Long cid, String uid, List<Long> ids) {
+        try {
+            URI uri = new URI(ErpMDServiceURL + "/organization/list-by-ids");
+            HttpMethod method = HttpMethod.POST;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+            Map<String, Object> body = new HashMap<>();
+            if (!ids.isEmpty()) {
+                body.put("ids", ids);
+            }
+            HttpEntity request = new HttpEntity<>(body, headers);
+            ParameterizedTypeReference<BaseResponse<List<OrganizationDTO>>> responseType = new ParameterizedTypeReference<BaseResponse<List<OrganizationDTO>>>() {
+            };
+            ResponseEntity response = restTemplate.exchange(uri, method, request, responseType);
+            BaseResponse<List<OrganizationDTO>> resp = (BaseResponse<List<OrganizationDTO>>) response.getBody();
             return resp.getData();
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage());

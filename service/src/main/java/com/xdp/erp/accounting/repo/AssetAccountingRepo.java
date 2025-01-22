@@ -20,6 +20,8 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
 
     List<AssetAccounting> findByCompanyIdAndAssetStatusInAndStatus(Long cid, List<Integer> assetStatus, Integer status);
 
+    List<AssetAccounting> findByCompanyIdAndStatus(Long cid, Integer status);
+
     List<AssetAccounting> findByAssetIdInAndStatus(List<Long> assetIds, Integer status);
 
     @Query(value = " select " +
