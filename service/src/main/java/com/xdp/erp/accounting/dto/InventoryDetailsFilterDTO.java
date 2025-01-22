@@ -1,0 +1,19 @@
+package com.xdp.erp.accounting.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+
+import java.util.List;
+
+@Data
+@SuperBuilder
+@AllArgsConstructor
+@NoArgsConstructor
+public class InventoryDetailsFilterDTO {
+
+    private List<Long> organizationId;        //Bo phan su dung
+    private List<Long> companyId;             //Don vi kinh doanh
+    private List<Long> managermentId;         //Bo phan quan ly
+}
