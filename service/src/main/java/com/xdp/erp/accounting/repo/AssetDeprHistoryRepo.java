@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.repo;
 import com.xdp.erp.accounting.dto.AssetDeprHistoryDTO;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.lib.repo.BaseRepo;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -55,4 +56,9 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             "and a.assetId in :assetIds " +
             "group by a.assetId")
     List<AssetDeprHistoryDTO> getAssetDeprByListAssets(@Param("cid")Long cid, @Param("assetIds")List<Long> assetIds);
+
+
+    /** Lấy dánh sách AssetDeprHistory theo companyId và danh sách kì hạn thanh toan' */
+    @Query("select adh from AssetDeprHistory adh where adh.companyId = :cid and adh.periodId in :periodId")
+    List<AssetDeprHistory> getAssetDeprHistoryByListAssets(@Param("cid")Long cid, @Param("periodId")List<Long> periodId, Pageable pageable);
 }

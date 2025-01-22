@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -233,5 +234,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
                                                        @Param("transactionStage") Integer transactionStage);
 
 
-    Optional<FaTransHeader> findByCompanyIdAndStatusAndIdFrom(Long cid , Integer status, Long idFrom);
+    Optional<FaTransHeader> findByCompanyIdAndStatusAndIdFrom(Long cid, Integer status, Long idFrom);
+
+
+    @Query(value = "select sum(ftd.localAmount) from FaTransHeader fth join FaTransDetails ftd on fth.id = ftd.faTransHeaderId " +
+            "where fth.assetId = :assetId and fth.funcType in :funcTypes")
+    BigDecimal cost(@Param("assetId") Long assetId, @Param("funcTypes") List<Integer> funcTypes);
 }
