@@ -35,6 +35,7 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             @Param("year") String year);
 
     List<AssetDeprHistory> findByCompanyIdAndAssetIdAndPeriodIdAndStatus(Long cid, Long id, Long periodId, Integer status);
+    List<AssetDeprHistory> findByCompanyIdAndAssetIdInAndPeriodIdInAndStatus(Long cid, List<Long> ids, List<Long> periodIds, Integer status);
 
     @Query(value = "SELECT a.period_number as period_number, fy.fiscal_year as fiscal_year " +
             "FROM erp_md_service.period a " +
