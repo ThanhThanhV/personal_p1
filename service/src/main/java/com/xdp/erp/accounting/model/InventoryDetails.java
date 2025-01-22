@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.InventoryCommitteeDTO;
+import com.xdp.erp.accounting.dto.InventoryDetailDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -10,6 +12,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
+
+import java.math.BigDecimal;
 
 @Entity
 @Data
@@ -23,7 +27,43 @@ public class InventoryDetails extends XDPBasePersistModel<Long>  {
     @GeneratedValue(generator = "id")
     private Long id;
 
-    private String code;
-    private String name;
-//    private String
+    private Long assetId;
+    //tu assetId
+    // dien Ma tai san
+    // dien bo phan su dung
+    // so luong
+    // organizationId;  bo phan su dung
+    private Long assetAccountId;
+    //Theo kiem ke
+    private BigDecimal quantityInventory;
+    private BigDecimal initialValueInventory;
+    private BigDecimal currentValueInventory;
+    //Chenh lech
+    private BigDecimal quantityDifference;
+    private BigDecimal initialValueDifference;
+    private BigDecimal currentValueDifference;
+    private String note;
+
+    private Long organizationId;        //Bo phan su dung
+    private Long companyId;             //Don vi kinh doanh
+    private Long managermentId;              //Bo phan quan ly
+    private Long inventoryId;
+
+    public static InventoryDetails of(Long id, String uid, InventoryDetailDTO itemDto, Long inventoryId) {
+        return InventoryDetails.builder()
+                .id(id == null ? null : id)
+                .assetId(itemDto.getAssetId())
+                .assetAccountId(itemDto.getAssetAccountId())
+                .quantityInventory(itemDto.getQuantityInventory())
+                .initialValueInventory(itemDto.getInitialValueInventory())
+                .currentValueInventory(itemDto.getCurrentValueInventory())
+                .quantityDifference(itemDto.getQuantityDifference())
+                .initialValueDifference(itemDto.getInitialValueDifference())
+                .currentValueDifference(itemDto.getCurrentValueDifference())
+                .inventoryId(inventoryId)
+                .createBy(uid)
+                .updateBy(uid)
+                .note(itemDto.getNote())
+                .build();
+    }
 }

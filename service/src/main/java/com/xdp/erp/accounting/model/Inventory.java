@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.model;
 
+import com.xdp.erp.accounting.dto.InventoryDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -27,7 +28,16 @@ public class Inventory extends XDPBasePersistModel<Long> {
 
     private String name;
     private Date inventoryPeriod;
-    private String businessUnit;
-    private String usingDepartment;
-    private String managingDepartment;
+
+    public static Inventory of(Long cid, String uid, InventoryDTO itemDto) {
+        return Inventory.builder()
+                .id(cid == null ? null : itemDto.getId())
+                .companyId(cid)
+                .status(itemDto.getStatus() == null ? 1 : itemDto.getStatus())
+                .createBy(uid)
+                .updateBy(uid)
+                .name(itemDto.getName())
+                .inventoryPeriod(itemDto.getInventoryPeriod())
+                .build();
+    }
 }
