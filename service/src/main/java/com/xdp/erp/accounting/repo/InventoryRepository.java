@@ -31,18 +31,18 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
     );
 
 
-    @Query(value = "select ac" +
-            " from InventoryDetails ac" +
-            " where ac.companyId = :companyId " +
-            "  and (ac.organizationId in (:organizationId) or COALESCE(:organizationId, '#') = '#') " +
-            "  and (ac.companyCodeId in (:companyCodeId) or COALESCE(:companyCodeId, '#') = '#') " +
-            "  and (ac.managermentId in (:managermentId) or COALESCE(:managermentId, '#') = '#') ")
+    @Query(value = "select ac " +
+            "from InventoryDetails ac " +
+            "where ac.companyId = :companyId " +
+            "and (:organizationId IS NULL OR ac.organizationId IN (:organizationId)) " +
+            "and (:companyCodeId IS NULL OR ac.companyCodeId IN (:companyCodeId)) " +
+            "and (:managermentId IS NULL OR ac.managermentId IN (:managermentId))")
     Page<InventoryDetails> filterInventoryDetail(
             @Param("companyId") Long companyId,
-            @Param("search") String search,
             @Param("organizationId") List<Long> organizationId,
             @Param("companyCodeId") List<Long> companyCodeId,
             @Param("managermentId") List<Long> managermentId,
             Pageable pageable
     );
+
 }
