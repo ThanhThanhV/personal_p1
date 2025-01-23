@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -101,7 +102,7 @@ public class InventoryService {
 
         // Cập nhật thông tin InventoryCommittee tương tự
         List<InventoryCommitteeDTO> newInventoryCommitteeList = inventoryDTO.getInventoryCommitteeList();
-        List<InventoryCommittee> existingInventoryCommittee = inventoryComitteeRepository.findAllByInventoryIdAndCompanyId(inventoryId, cid);
+        List<InventoryCommittee> existingInventoryCommittee = inventoryComitteeRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventoryId, cid, 1);
         List<InventoryCommittee> updateInventoryCommittee = new ArrayList<>();
 
         newInventoryCommitteeList.forEach(newCommittee -> {
@@ -142,15 +143,55 @@ public class InventoryService {
         return inventoryRepository.filter(cid,query, request.getInventoryPeriod(), pageable);
     }
 
-//    public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request){
-//        List<Long> organizationId = (request.getOrganizationId() != null && !request.getOrganizationId().isEmpty())
-//                ? request.getOrganizationId()
-//                : null;
-//        List<Long> companyId;             //Don vi kinh doanh
-//         List<Long> managermentId;
-//
-//
-//    }
+    public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request, Pageable pageable) {
+        // Handle organization IDs
+        List<Long> organizationId = (request.getOrganizationId() != null && !request.getOrganizationId().isEmpty())
+                ? request.getOrganizationId()
+                : null;
+
+        // Handle company IDs (business units)
+        List<Long> companyCodeId = (request.getCompanyCodeId() != null && !request.getCompanyCodeId().isEmpty())
+                ? request.getCompanyCodeId()
+                : null;
+
+        // Handle management IDs
+        List<Long> managementId = (request.getManagermentId() != null && !request.getManagermentId().isEmpty())
+                ? request.getManagermentId()
+                : null;
+
+        // Query repository to fetch inventory details based on filters
+        Page<InventoryDetails> inventoryDetailsPage = inventoryDetailsRepository.filter(
+                organizationId,
+                companyCodeId,
+                managementId,
+                cid,
+                pageable
+        );
+
+        // Map InventoryDetails to InventoryDetailDTO using the toDTO method
+        return inventoryDetailsPage.map(InventoryDetails::toDTO);
+    }
+
+    public InventoryDTO getDetails(Long cid, String uid, Long id){
+        Inventory inventory = inventoryRepository.findById(id)
+                .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + id));
+
+        List<InventoryDetails> inventoryDetailsList = inventoryDetailsRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventory.getId(), cid, 1);
+        List<InventoryCommittee> inventoryCommitteeList = inventoryComitteeRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventory.getId(), cid, 1);
+
+        List<InventoryDetailDTO> inventoryDetailDTOList = inventoryDetailsList.stream()
+                .map(InventoryDetails::toDTO)
+                .collect(Collectors.toList());
+
+        List<InventoryCommitteeDTO> inventoryCommitteeDTOList = inventoryCommitteeList.stream()
+                .map(InventoryCommittee::toDTO)
+                .collect(Collectors.toList());
+
+        InventoryDTO inventoryDTO = inventory.mapDTO(cid, uid, inventory);
+        inventoryDTO.setInventoryDetailList(inventoryDetailDTOList);
+        inventoryDTO.setInventoryCommitteeList(inventoryCommitteeDTOList);
+        return inventoryDTO;
+    }
 
 
 

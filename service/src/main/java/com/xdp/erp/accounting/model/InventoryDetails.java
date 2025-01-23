@@ -69,4 +69,23 @@ public class InventoryDetails extends XDPBasePersistModel<Long>  {
                 .managermentId(itemDto.getManagermentId())
                 .build();
     }
+
+    public InventoryDetailDTO toDTO() {
+        InventoryDetailDTO dto = new InventoryDetailDTO();
+        dto.setId(this.id);
+        dto.setAssetId(this.assetId);
+        dto.setAssetAccountId(this.assetAccountId);
+        dto.setQuantityInventory(this.quantityInventory);
+        dto.setInitialValueInventory(this.initialValueInventory);
+        dto.setCurrentValueInventory(this.currentValueInventory);
+        dto.setQuantityDifference(this.quantityDifference);
+        dto.setInitialValueDifference(this.initialValueDifference);
+        dto.setCurrentValueDifference(this.currentValueDifference);
+        dto.setNote(this.note);
+        dto.setOrganizationId(this.organizationId);
+        dto.setCompanyCodeId(this.companyCodeId);
+        dto.setManagermentId(this.managermentId);
+        dto.setInventoryId(this.inventoryId);
+        return dto;
+    }
 }

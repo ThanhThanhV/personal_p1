@@ -44,4 +44,15 @@ public class InventoryCommittee extends XDPBasePersistModel<Long> {
                 .inventoryId(inventoryId)
                 .build();
     }
+
+    public InventoryCommitteeDTO toDTO() {
+        InventoryCommitteeDTO dto = new InventoryCommitteeDTO();
+        dto.setId(this.id);
+        dto.setName(this.name);
+        dto.setPosition(this.position);
+        dto.setRepresentative(this.representative);
+        dto.setRole(this.role);
+        dto.setInventoryId(this.inventoryId);
+        return dto;
+    }
 }
