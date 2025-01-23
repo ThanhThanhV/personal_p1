@@ -34,7 +34,7 @@ public class FixedAssetsReportService {
         List<Long> periodIds = periods.stream().map(ExtendPeriodDTO::getId).toList();
         // Tìm các tài sản cố định theo các kì
         List<AssetDeprHistory> assetDeprHistories = assetDeprHistoryRepo.getAssetDeprHistoryByPeriodId(cid,periodIds);
-        if(Objects.isNull(request.getAssetIds())) {
+        if(Objects.isNull(request.getAssetIds()) || request.getAssetIds().isEmpty()) {
             List<Long> assetIds = assetDeprHistories.stream().map(AssetDeprHistory::getAssetId).toList();
             // Lấy thông tin các tài sản cố định
             List<AssetDTO> assets = erpMdModuleService.listAssetByIds(cid,uid,assetIds);
