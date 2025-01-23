@@ -6,9 +6,13 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Year;
+import java.util.List;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class FixedAssetsReportRequest {
     Long fiscalYearId;
+    Long assetGroupId;
+    List<Long> assetIds;
 }
