@@ -60,5 +60,5 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
 
     /** Lấy dánh sách AssetDeprHistory theo companyId và danh sách kì hạn thanh toan' */
     @Query("select adh from AssetDeprHistory adh where adh.companyId = :cid and adh.periodId in :periodId")
-    List<AssetDeprHistory> getAssetDeprHistoryByListAssets(@Param("cid")Long cid, @Param("periodId")List<Long> periodId, Pageable pageable);
+    List<AssetDeprHistory> getAssetDeprHistoryByPeriodId(@Param("cid")Long cid, @Param("periodId")List<Long> periodId);
 }
