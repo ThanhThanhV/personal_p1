@@ -31,4 +31,7 @@ public class InventoryDetailDTO {
     private BigDecimal currentValueDifference;
     private String note;
     private Long inventoryId;
+    private Long organizationId;        //Bo phan su dung
+    private Long companyCodeId;             //Don vi kinh doanh
+    private Long managermentId;
 }

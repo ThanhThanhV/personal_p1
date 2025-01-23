@@ -45,7 +45,7 @@ public class InventoryDetails extends XDPBasePersistModel<Long>  {
     private String note;
 
     private Long organizationId;        //Bo phan su dung
-    private Long companyId;             //Don vi kinh doanh
+    private Long companyCodeId;             //Don vi kinh doanh
     private Long managermentId;              //Bo phan quan ly
     private Long inventoryId;
 
@@ -64,6 +64,9 @@ public class InventoryDetails extends XDPBasePersistModel<Long>  {
                 .createBy(uid)
                 .updateBy(uid)
                 .note(itemDto.getNote())
+                .organizationId(itemDto.getOrganizationId())       //Bo phan su dung
+                .companyCodeId(itemDto.getCompanyCodeId())            //Don vi kinh doanh
+                .managermentId(itemDto.getManagermentId())
                 .build();
     }
 }
