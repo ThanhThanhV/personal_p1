@@ -26,10 +26,9 @@ public class ReportApiV2 {
     )
     public ResponseEntity<?> getFixedAssetsReport(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                   @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                  @RequestBody FixedAssetsReportRequest request,
-                                                  Pageable pageable) {
+                                                  @RequestBody FixedAssetsReportRequest request) {
         try {
-            return ResponseUtils.handlerSuccess(fixedAssetsReportService.getFixedAssetsReport(cid, uid, request, pageable));
+            return ResponseUtils.handlerSuccess(fixedAssetsReportService.getFixedAssetsReport(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
