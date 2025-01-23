@@ -59,7 +59,13 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
     List<AssetDeprHistoryDTO> getAssetDeprByListAssets(@Param("cid")Long cid, @Param("assetIds")List<Long> assetIds);
 
 
-    /** Lấy dánh sách AssetDeprHistory theo companyId và danh sách kì hạn thanh toan' */
-    @Query("select adh from AssetDeprHistory adh where adh.companyId = :cid and adh.periodId in :periodId")
-    List<AssetDeprHistory> getAssetDeprHistoryByPeriodId(@Param("cid")Long cid, @Param("periodId")List<Long> periodId);
+    /**
+     * Lấy danh sách AssetDeprHistory theo công ty và danh sách kỳ hạn thanh toán theo năm tài chính
+     *
+     * @param cid       Id của công ty
+     * @param periodIds Danh sách Id các kỳ hạn thanh toán
+     * @return list
+     */
+    @Query("select adh from AssetDeprHistory adh where adh.companyId = :cid and adh.periodId in :periodIds")
+    List<AssetDeprHistory> getAssetDeprHistoryByPeriodId(@Param("cid")Long cid, @Param("periodIds")List<Long> periodIds);
 }
