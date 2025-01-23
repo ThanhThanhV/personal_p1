@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface InventoryComitteeRepository extends BaseRepo<InventoryCommittee, Long> {
-    List<InventoryCommittee> findAllByInventoryIdAndCompanyId(Long inventoryId, Long cid);
+    List<InventoryCommittee> findAllByInventoryIdAndCompanyIdAndStatus(Long inventoryId, Long cid, Integer status);
 }

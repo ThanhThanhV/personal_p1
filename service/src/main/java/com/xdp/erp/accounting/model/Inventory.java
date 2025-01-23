@@ -40,4 +40,18 @@ public class Inventory extends XDPBasePersistModel<Long> {
                 .inventoryPeriod(itemDto.getInventoryPeriod())
                 .build();
     }
+
+    public static InventoryDTO mapDTO(Long cid, String uid, Inventory itemDto) {
+        return InventoryDTO.builder()
+                .id(cid == null ? null : itemDto.getId())
+                .companyId(cid)
+                .status(itemDto.getStatus() == null ? 1 : itemDto.getStatus())
+                .createBy(uid)
+                .updateBy(uid)
+                .name(itemDto.getName())
+                .inventoryPeriod(itemDto.getInventoryPeriod())
+                .build();
+    }
+
+
 }
