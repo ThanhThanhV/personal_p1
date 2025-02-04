@@ -54,6 +54,7 @@ public class InventoryService {
                     .organizationId(itemDto.getOrganizationId())       //Bo phan su dung
                     .companyCodeId(itemDto.getCompanyCodeId())            //Don vi kinh doanh
                     .managermentId(itemDto.getManagermentId())
+                    .companyId(cid)
                     .build();
             inventoryDetailList.add(inventoryDetails);
         }
