@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -35,14 +36,41 @@ public class InventoryService {
         Inventory inventorySave = inventoryRepository.save(inventory);
 
         List<InventoryDetails> inventoryDetailList = new ArrayList<>();
-        for(InventoryDetailDTO inventoryDetailDTO : inventoryDTO.getInventoryDetailList()){
-            InventoryDetails inventoryDetails = InventoryDetails.of(cid,uid,inventoryDetailDTO, inventorySave.getId());
+        for(InventoryDetailDTO itemDto : inventoryDTO.getInventoryDetailList()){
+            InventoryDetails inventoryDetails = InventoryDetails.builder()
+//                    .id(id == null ? null : id)
+                    .assetId(itemDto.getAssetId())
+                    .assetAccountId(itemDto.getAssetAccountId())
+                    .quantityInventory(itemDto.getQuantityInventory())
+                    .initialValueInventory(itemDto.getInitialValueInventory())
+                    .currentValueInventory(itemDto.getCurrentValueInventory())
+                    .quantityDifference(itemDto.getQuantityDifference())
+                    .initialValueDifference(itemDto.getInitialValueDifference())
+                    .currentValueDifference(itemDto.getCurrentValueDifference())
+                    .inventoryId(inventorySave.getId())
+                    .createBy(uid)
+                    .updateBy(uid)
+                    .note(itemDto.getNote())
+                    .organizationId(itemDto.getOrganizationId())       //Bo phan su dung
+                    .companyCodeId(itemDto.getCompanyCodeId())            //Don vi kinh doanh
+                    .managermentId(itemDto.getManagermentId())
+                    .build();
             inventoryDetailList.add(inventoryDetails);
         }
 
         List<InventoryCommittee> inventoryComitteeList = new ArrayList<>();
-        for(InventoryCommitteeDTO inventoryCommitteeDTO : inventoryDTO.getInventoryCommitteeList()){
-            InventoryCommittee inventoryCommittee = InventoryCommittee.of(cid,uid,inventoryCommitteeDTO, inventorySave.getId());
+        for(InventoryCommitteeDTO itemDto : inventoryDTO.getInventoryCommitteeList()){
+            InventoryCommittee inventoryCommittee = InventoryCommittee.builder()
+//                    .id(id == null ? null : itemDto.getId())
+                    .companyId(cid)
+                    .createBy(uid)
+                    .updateBy(uid)
+                    .name(itemDto.getName())
+                    .position(itemDto.getPosition())
+                    .representative(itemDto.getRepresentative())
+                    .role(itemDto.getRole())
+                    .inventoryId(inventorySave.getId())
+                    .build();
             inventoryComitteeList.add(inventoryCommittee);
         }
 
@@ -140,7 +168,9 @@ public class InventoryService {
 
     public Page<Inventory> filterInventory(Long cid, String uid, InventoryFilterDTO request, Pageable pageable){
         String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
-        return inventoryRepository.filter(cid,query, request.getInventoryPeriod(), pageable);
+        Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
+
+        return inventoryRepository.filter(cid,query, inventoryPeriod, pageable);
     }
 
     public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request, Pageable pageable) {
@@ -158,6 +188,9 @@ public class InventoryService {
         List<Long> managementId = (request.getManagermentId() != null && !request.getManagermentId().isEmpty())
                 ? request.getManagermentId()
                 : null;
+
+        String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
+        Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
 
         // Query repository to fetch inventory details based on filters
         Page<InventoryDetails> inventoryDetailsPage = inventoryDetailsRepository.filter(
@@ -191,6 +224,13 @@ public class InventoryService {
         inventoryDTO.setInventoryDetailList(inventoryDetailDTOList);
         inventoryDTO.setInventoryCommitteeList(inventoryCommitteeDTOList);
         return inventoryDTO;
+    }
+
+    public List<InventoryDTO> getAll(Long cid, String uid) {
+        List<Inventory> inventoryList = inventoryRepository.findAllByCompanyId(cid);
+        return inventoryList.stream()
+                .map(item -> Inventory.mapDTO(cid, uid, item))
+                .collect(Collectors.toList());
     }
 
 
