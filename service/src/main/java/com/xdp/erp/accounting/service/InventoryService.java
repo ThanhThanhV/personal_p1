@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -140,7 +141,9 @@ public class InventoryService {
 
     public Page<Inventory> filterInventory(Long cid, String uid, InventoryFilterDTO request, Pageable pageable){
         String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
-        return inventoryRepository.filter(cid,query, request.getInventoryPeriod(), pageable);
+        Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
+
+        return inventoryRepository.filter(cid,query, inventoryPeriod, pageable);
     }
 
     public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request, Pageable pageable) {

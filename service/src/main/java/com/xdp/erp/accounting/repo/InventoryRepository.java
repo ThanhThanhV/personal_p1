@@ -21,8 +21,10 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
     @Query(value = "select ac" +
             " from Inventory ac" +
             " where ac.companyId = :companyId " +
-            " and (lower(ac.name) like lower(concat('%', :search, '%')) or :search is null)" +
-            " and (ac.inventoryPeriod = :inventoryPeriod or :inventoryPeriod is null)")
+            "  and (" +
+            "  (lower(ac.name) like concat('%', lower(:search), '%') or COALESCE(:search, '#') = '#') " +
+            "  ) " +
+            " and ( ac.inventoryPeriod >= :inventoryPeriod or (coalesce(:inventoryPeriod, ac.inventoryPeriod) = ac.inventoryPeriod) ) " )
     Page<Inventory> filter(
             @Param("companyId") Long companyId,
             @Param("search") String search,
