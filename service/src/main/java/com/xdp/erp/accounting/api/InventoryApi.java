@@ -87,4 +87,16 @@ public class InventoryApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @GetMapping("/get-all")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity getAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(inventoryService.getAll(cid, uid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
