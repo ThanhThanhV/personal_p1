@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class AssetIncompleteApi {
     private final AssetIncompleteService service;
 
-    @PostMapping("/create-new")
+    @PostMapping("/create")
     @ActionMapping(action = Permission.CREATE)
     protected ResponseEntity create(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
@@ -48,7 +48,7 @@ public class AssetIncompleteApi {
         }
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity detele(
             @Parameter(description = "Id of Company") @RequestHeader Long cid

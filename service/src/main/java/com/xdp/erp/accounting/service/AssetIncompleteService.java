@@ -29,6 +29,8 @@ public class AssetIncompleteService {
             throw new BusinessException("Asset Id exist: " + request.getAssetId());
         }
         AssetIncomplete assetIncomplete = AssetIncomplete.of(cid, uid, request);
+        assetIncomplete.setCompanyId(cid);
+        assetIncomplete.setCreateBy(uid);
         AssetIncomplete save = repo.save(assetIncomplete);
 
         return save;
@@ -39,8 +41,10 @@ public class AssetIncompleteService {
                 orElseThrow( ()-> new BusinessException("Not found inventory with id: " + request.getId()));
 
         assetIncomplete.setAssetId(request.getAssetId());
+        assetIncomplete.setAssetName(request.getAssetName());
         assetIncomplete.setBusinessId(request.getBusinessId());
         assetIncomplete.setDepartmentId(request.getDepartmentId());
+        assetIncomplete.setUpdateBy(uid);
 
         AssetIncomplete save = repo.save(assetIncomplete);
 
@@ -51,6 +55,7 @@ public class AssetIncompleteService {
         AssetIncomplete assetIncomplete = repo.findByIdAndCompanyId(id, companyId)
                 .orElseThrow(() -> new BusinessException("Not found"));
         assetIncomplete.setStatus(0);
+        assetIncomplete.setUpdateBy(uid);
         repo.save(assetIncomplete);
         return "success";
     }
