@@ -11,7 +11,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 public class AssetIncompleteDTO {
     private Long id;
-    private Long assetId;
+    private String assetId;
     private String assetName;
     private Long businessId;
     private Long departmentId;

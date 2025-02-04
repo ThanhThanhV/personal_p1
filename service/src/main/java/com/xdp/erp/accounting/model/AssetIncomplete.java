@@ -25,13 +25,13 @@ public class AssetIncomplete extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
     @Column
-    private Long assetId;
+    private String assetId; //Ma tai san
     @Column
-    private String assetName;
+    private String assetName; //Ten tai san
     @Column
-    private Long businessId;
+    private Long businessId; //Don vi kinh doanh
     @Column
-    private Long departmentId;
+    private Long departmentId; //Bo phan quan ly
 
     public static AssetIncomplete of(Long cid, String uid, AssetIncompleteDTO request) {
         return AssetIncomplete.builder()
