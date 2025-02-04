@@ -228,15 +228,17 @@ public class InventoryService {
     }
 
     public List<InventoryDTO> getAll(Long cid, String uid) {
-        List<Inventory> inventoryList = inventoryRepository.findAllByCompanyId(cid);
+        List<Inventory> inventoryList = inventoryRepository.findAllByCompanyIdAndStatus(cid, 1);
         return inventoryList.stream()
                 .map(item -> Inventory.mapDTO(cid, uid, item))
                 .collect(Collectors.toList());
     }
 
-
-
-
-
-
+    public String delete(Long companyId, String uid, Long id){
+        Inventory inventory = inventoryRepository.findByCompanyIdAndId(companyId, id)
+                .orElseThrow(() -> new BusinessException("Not found"));
+        inventory.setStatus(0);
+        inventoryRepository.save(inventory);
+        return "success";
+    }
 }
