@@ -21,7 +21,7 @@ public class AssetIncompleteService {
         this.repo = repo;
     }
 
-    public AssetIncompleteDTO getAssetByIdAndDepartmentId(Long cid, Long assetId, String assetName, Long businessId, Long departmentId) {
+    public List<AssetIncompleteDTO> getAssetByIdAndDepartmentId(Long cid, Long assetId, String assetName, Long businessId, Long departmentId) {
         List<AssetIncomplete> result = repo.findByAssetIdAndNameAndBusinessIdAndDepartId(cid, assetId, assetName, businessId, departmentId);
 
         List<AssetIncompleteDTO> dto = result
@@ -29,6 +29,6 @@ public class AssetIncompleteService {
                 .map(item -> item.toDTO())
                 .collect(Collectors.toList());
 
-        return (AssetIncompleteDTO) dto;
+        return dto;
     }
 }
