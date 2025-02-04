@@ -189,6 +189,9 @@ public class InventoryService {
                 ? request.getManagermentId()
                 : null;
 
+        String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
+        Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
+
         // Query repository to fetch inventory details based on filters
         Page<InventoryDetails> inventoryDetailsPage = inventoryDetailsRepository.filter(
                 organizationId,
