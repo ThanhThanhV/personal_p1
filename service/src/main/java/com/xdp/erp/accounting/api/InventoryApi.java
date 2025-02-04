@@ -61,28 +61,30 @@ public class InventoryApi {
         }
     }
 
-    @PostMapping("/filter-inventory-details")
+//    @PostMapping("/filter-inventory-details")
+//    @ActionMapping(action = Permission.VIEW)
+//    protected ResponseEntity filterInventoryDetails(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @RequestBody InventoryDetailsFilterDTO request
+//            , Pageable pageable) {
+//        try {
+//            return ResponseUtils.handlerSuccess(inventoryService.filterInventoryDetails(cid, uid, request, pageable));
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
+
+    @PostMapping("/{id}")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity filterInventoryDetails(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody InventoryDetailsFilterDTO request
-            , Pageable pageable) {
-        try {
-            return ResponseUtils.handlerSuccess(inventoryService.filterInventoryDetails(cid, uid, request, pageable));
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
-
-    @GetMapping("/{id}")
-    @ActionMapping(action = Permission.VIEW)
-    protected ResponseEntity filterInventoryDetails(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , Pageable pageable
             , @PathVariable(value = "id") Long id) {
         try {
-            return ResponseUtils.handlerSuccess(inventoryService.getDetails(cid, uid, id));
+            return ResponseUtils.handlerSuccess(inventoryService.getDetails(cid, uid, id, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

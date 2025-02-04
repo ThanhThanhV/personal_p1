@@ -20,12 +20,13 @@ public interface InventoryDetailsRepository extends BaseRepo<InventoryDetails, L
             "where bpv.companyId = :companyId " +
             "and ( bpv.organizationId in (:organizationId) or coalesce(:organizationId, '#') = '#') " +
             "and ( bpv.companyCodeId in (:companyCodeId) or coalesce(:companyCodeId, '#') = '#') " +
-            "and ( bpv.managermentId in (:managementId) or coalesce(:managementId, '#') = '#') ")
-    Page<InventoryDetails> filter(
+            "and ( bpv.managermentId in (:managementId) or coalesce(:managementId, '#') = '#') " +
+            "and (bpv.inventoryId = :inventoryId)")
+    List<InventoryDetails> filter(
             @Param("organizationId") List<Long> organizationId,
             @Param("companyCodeId") List<Long> companyCodeId,
             @Param("managementId") List<Long> managementId,
             @Param("companyId") Long companyId,
-            Pageable pageable
-    );
+            @Param("inventoryId") Long inventoryId
+            );
 }
