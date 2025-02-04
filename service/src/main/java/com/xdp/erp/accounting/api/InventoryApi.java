@@ -92,9 +92,24 @@ public class InventoryApi {
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity getAll(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid) {
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+    ) {
         try {
             return ResponseUtils.handlerSuccess(inventoryService.getAll(cid, uid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity detele(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable(value = "id") Long id
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(inventoryService.delete(cid, uid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

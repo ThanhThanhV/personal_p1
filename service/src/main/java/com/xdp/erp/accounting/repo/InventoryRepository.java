@@ -47,6 +47,6 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
             Pageable pageable
     );
 
-    List<Inventory> findAllByCompanyId(Long cid);
+    List<Inventory> findAllByCompanyIdAndStatus(Long cid, Integer status);
 
 }
