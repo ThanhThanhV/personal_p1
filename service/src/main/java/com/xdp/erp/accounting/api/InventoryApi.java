@@ -14,6 +14,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 
 @RestController
 @RequestMapping("inventory")
@@ -103,15 +105,15 @@ public class InventoryApi {
         }
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping()
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity detele(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @PathVariable(value = "id") Long id
+            , @RequestParam List<Long> ids
     ) {
         try {
-            return ResponseUtils.handlerSuccess(inventoryService.delete(cid, uid, id));
+            return ResponseUtils.handlerSuccess(inventoryService.delete(cid, uid, ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

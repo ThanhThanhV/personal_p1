@@ -268,11 +268,14 @@ public class InventoryService {
                 .collect(Collectors.toList());
     }
 
-    public String delete(Long companyId, String uid, Long id){
-        Inventory inventory = inventoryRepository.findByCompanyIdAndId(companyId, id)
-                .orElseThrow(() -> new BusinessException("Not found"));
-        inventory.setStatus(0);
-        inventoryRepository.save(inventory);
+    public String delete(Long companyId, String uid, List<Long> ids){
+        List<Inventory> inventoryList = inventoryRepository.findAllByIdAndCompanyId(ids, companyId);
+        if(!inventoryList.isEmpty()){
+            for(Inventory inventory : inventoryList){
+                inventory.setStatus(0);
+            }
+        }
+        inventoryRepository.saveAll(inventoryList);
         return "success";
     }
 }
