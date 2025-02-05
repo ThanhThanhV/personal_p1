@@ -165,4 +165,16 @@ public class AssetAccountingApi {
             return ResponseUtils.handlerException(exception);
         }
     }
+
+    @GetMapping(value = "/get-all")
+    @ActionMapping(action = Permission.CREATE)
+    public ResponseEntity getAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getByStatus(cid, uid));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
 }
