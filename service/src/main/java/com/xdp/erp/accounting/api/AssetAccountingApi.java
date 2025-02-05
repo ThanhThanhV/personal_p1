@@ -104,6 +104,27 @@ public class AssetAccountingApi {
         }
     }
 
+    @GetMapping("/report-asset-depr")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "report data Asset depr"
+            , description = "report data Asset depr"
+            , tags = { "AssetAccounting" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getReportDepr(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestParam(value = "sobId", required = false) Long sobId
+            , @RequestParam(value = "periodIds", required = false) List<Long> periodIds
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getReportDepr(cid, uid, sobId, periodIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
     @PostMapping(value = "/import"
             , consumes = {MediaType.APPLICATION_JSON_VALUE,
