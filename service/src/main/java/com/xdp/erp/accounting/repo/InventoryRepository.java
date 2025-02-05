@@ -49,4 +49,6 @@ public interface InventoryRepository extends BaseRepo<Inventory, Long> {
 
     List<Inventory> findAllByCompanyIdAndStatus(Long cid, Integer status);
 
+    List<Inventory> findAllByIdAndCompanyId(List<Long> ids, Long cid);
+
 }
