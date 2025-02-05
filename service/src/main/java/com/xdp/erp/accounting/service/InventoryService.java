@@ -29,10 +29,12 @@ public class InventoryService {
     public Inventory create(Long cid, String uid, InventoryDTO inventoryDTO) {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
-        if(checkExist.isPresent()){
-            throw new BusinessException("Inventory name exist: " + inventoryDTO.getName());
+        if(!checkExist.isPresent()){
+            throw new BusinessException("Inventory not exist: " + inventoryDTO.getName());
         }
-        Inventory inventory = Inventory.of(cid, uid, inventoryDTO);
+        Inventory inventory = checkExist.get();
+        inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
+        inventory.setName(inventoryDTO.getName());
         Inventory inventorySave = inventoryRepository.save(inventory);
 
         List<InventoryDetails> inventoryDetailList = new ArrayList<>();
@@ -174,57 +176,89 @@ public class InventoryService {
         return inventoryRepository.filter(cid,query, inventoryPeriod, pageable);
     }
 
-    public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request, Pageable pageable) {
-        // Handle organization IDs
-        List<Long> organizationId = (request.getOrganizationId() != null && !request.getOrganizationId().isEmpty())
-                ? request.getOrganizationId()
-                : null;
+//    public Page<InventoryDetailDTO> filterInventoryDetails(Long cid, String uid, InventoryDetailsFilterDTO request, Pageable pageable) {
+//        // Handle organization IDs
+//        List<Long> organizationId = (request.getOrganizationId() != null && !request.getOrganizationId().isEmpty())
+//                ? request.getOrganizationId()
+//                : null;
+//
+//        // Handle company IDs (business units)
+//        List<Long> companyCodeId = (request.getCompanyCodeId() != null && !request.getCompanyCodeId().isEmpty())
+//                ? request.getCompanyCodeId()
+//                : null;
+//
+//        // Handle management IDs
+//        List<Long> managementId = (request.getManagermentId() != null && !request.getManagermentId().isEmpty())
+//                ? request.getManagermentId()
+//                : null;
+//
+//        // Query repository to fetch inventory details based on filters
+//        Page<InventoryDetails> inventoryDetailsPage = inventoryDetailsRepository.filter(
+//                organizationId,
+//                companyCodeId,
+//                managementId,
+//                cid,
+//                pageable
+//        );
+//
+//        // Map InventoryDetails to InventoryDetailDTO using the toDTO method
+//        return inventoryDetailsPage.map(InventoryDetails::toDTO);
+//    }
 
-        // Handle company IDs (business units)
-        List<Long> companyCodeId = (request.getCompanyCodeId() != null && !request.getCompanyCodeId().isEmpty())
-                ? request.getCompanyCodeId()
-                : null;
+    public InventoryDTO getDetails(Long cid, String uid, Long id, InventoryDetailsFilterDTO request){
+            Inventory inventory = inventoryRepository.findById(id)
+                    .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + id));
+        List<InventoryDetails> inventoryDetailsList = new ArrayList<>();
+        if(request.getCompanyCodeId().isEmpty() && request.getOrganizationId().isEmpty() && request.getManagermentId().isEmpty()) {
 
-        // Handle management IDs
-        List<Long> managementId = (request.getManagermentId() != null && !request.getManagermentId().isEmpty())
-                ? request.getManagermentId()
-                : null;
+            inventoryDetailsList = inventoryDetailsRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventory.getId(), cid, 1);
+        }else{
+            List<Long> organizationId = (request.getOrganizationId() != null && !request.getOrganizationId().isEmpty())
+                    ? request.getOrganizationId()
+                    : null;
 
-        String query = (request.getQuery() == null || "".equals(request.getQuery())) ? null : request.getQuery();
-        Date inventoryPeriod = (request.getInventoryPeriod() == null || "".equals(request.getInventoryPeriod())) ? null : request.getInventoryPeriod();
+            // Handle company IDs (business units)
+            List<Long> companyCodeId = (request.getCompanyCodeId() != null && !request.getCompanyCodeId().isEmpty())
+                    ? request.getCompanyCodeId()
+                    : null;
 
-        // Query repository to fetch inventory details based on filters
-        Page<InventoryDetails> inventoryDetailsPage = inventoryDetailsRepository.filter(
-                organizationId,
-                companyCodeId,
-                managementId,
-                cid,
-                pageable
-        );
+            // Handle management IDs
+            List<Long> managementId = (request.getManagermentId() != null && !request.getManagermentId().isEmpty())
+                    ? request.getManagermentId()
+                    : null;
 
-        // Map InventoryDetails to InventoryDetailDTO using the toDTO method
-        return inventoryDetailsPage.map(InventoryDetails::toDTO);
-    }
+            // Query repository to fetch inventory details based on filters
+            inventoryDetailsList = inventoryDetailsRepository.filter(
+                    organizationId,
+                    companyCodeId,
+                    managementId,
+                    cid,
+                    inventory.getId()
+            );
 
-    public InventoryDTO getDetails(Long cid, String uid, Long id){
-        Inventory inventory = inventoryRepository.findById(id)
-                .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + id));
+        }
 
-        List<InventoryDetails> inventoryDetailsList = inventoryDetailsRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventory.getId(), cid, 1);
-        List<InventoryCommittee> inventoryCommitteeList = inventoryComitteeRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventory.getId(), cid, 1);
 
-        List<InventoryDetailDTO> inventoryDetailDTOList = inventoryDetailsList.stream()
-                .map(InventoryDetails::toDTO)
-                .collect(Collectors.toList());
+            List<InventoryCommittee> inventoryCommitteeList = inventoryComitteeRepository.findAllByInventoryIdAndCompanyIdAndStatus(inventory.getId(), cid, 1);
 
-        List<InventoryCommitteeDTO> inventoryCommitteeDTOList = inventoryCommitteeList.stream()
-                .map(InventoryCommittee::toDTO)
-                .collect(Collectors.toList());
+            List<InventoryDetailDTO> inventoryDetailDTOList = inventoryDetailsList.stream()
+                    .map(InventoryDetails::toDTO)
+                    .collect(Collectors.toList());
 
-        InventoryDTO inventoryDTO = inventory.mapDTO(cid, uid, inventory);
-        inventoryDTO.setInventoryDetailList(inventoryDetailDTOList);
-        inventoryDTO.setInventoryCommitteeList(inventoryCommitteeDTOList);
-        return inventoryDTO;
+            List<InventoryCommitteeDTO> inventoryCommitteeDTOList = inventoryCommitteeList.stream()
+                    .map(InventoryCommittee::toDTO)
+                    .collect(Collectors.toList());
+
+            InventoryDTO inventoryDTO = inventory.mapDTO(cid, uid, inventory);
+            inventoryDTO.setInventoryDetailList(inventoryDetailDTOList);
+            inventoryDTO.setInventoryCommitteeList(inventoryCommitteeDTOList);
+
+
+
+            return inventoryDTO;
+            // Handle organization IDs
+
+
     }
 
     public List<InventoryDTO> getAll(Long cid, String uid) {
