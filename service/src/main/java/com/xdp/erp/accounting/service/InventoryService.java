@@ -269,7 +269,7 @@ public class InventoryService {
     }
 
     public String delete(Long companyId, String uid, List<Long> ids){
-        List<Inventory> inventoryList = inventoryRepository.findAllByIdAndCompanyId(ids, companyId);
+        List<Inventory> inventoryList = inventoryRepository.findAllByIdInAndCompanyId(ids, companyId);
         if(!inventoryList.isEmpty()){
             for(Inventory inventory : inventoryList){
                 inventory.setStatus(0);
