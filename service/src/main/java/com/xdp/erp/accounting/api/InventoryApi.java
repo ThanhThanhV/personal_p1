@@ -41,7 +41,7 @@ public class InventoryApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody InventoryDTO request) {
         try {
-            return ResponseUtils.handlerSuccess(inventoryService.create(cid, uid, request));
+            return ResponseUtils.handlerSuccess(inventoryService.update(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
