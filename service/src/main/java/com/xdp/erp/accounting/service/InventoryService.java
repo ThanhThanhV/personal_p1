@@ -30,7 +30,7 @@ public class InventoryService {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
         if(!checkExist.isPresent()){
-            throw new BusinessException("Inventory not exist: " + inventoryDTO.getName());
+            throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
         }
         Inventory inventory = checkExist.get();
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
@@ -82,10 +82,10 @@ public class InventoryService {
         return inventorySave;
     }
 
-    public Inventory update(Long cid, String uid, Long id, InventoryDTO inventoryDTO) {
+    public Inventory update(Long cid, String uid, InventoryDTO inventoryDTO) {
         // Kiểm tra sự tồn tại của inventory
-        Inventory inventory = inventoryRepository.findByCompanyIdAndId(cid, id)
-                .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + id));
+        Inventory inventory = inventoryRepository.findByCompanyIdAndId(cid, inventoryDTO.getId())
+                .orElseThrow( ()-> new BusinessException("Not found inventory with id: " + inventoryDTO.getId()));
 
         // Cập nhật thông tin của inventory
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
