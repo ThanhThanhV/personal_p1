@@ -29,10 +29,12 @@ public class InventoryService {
     public Inventory create(Long cid, String uid, InventoryDTO inventoryDTO) {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
-        if(checkExist.isPresent()){
-            throw new BusinessException("Inventory name exist: " + inventoryDTO.getName());
+        if(!checkExist.isPresent()){
+            throw new BusinessException("Inventory not exist: " + inventoryDTO.getName());
         }
-        Inventory inventory = Inventory.of(cid, uid, inventoryDTO);
+        Inventory inventory = checkExist.get();
+        inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
+        inventory.setName(inventoryDTO.getName());
         Inventory inventorySave = inventoryRepository.save(inventory);
 
         List<InventoryDetails> inventoryDetailList = new ArrayList<>();
