@@ -117,9 +117,10 @@ public class AssetAccountingApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "periodIds", required = false) List<Long> periodIds
+            , @RequestParam(value = "assetType") Integer assetType
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getReportDepr(cid, uid, sobId, periodIds));
+            return ResponseUtils.handlerSuccess(service.getReportDepr(cid, uid, sobId, periodIds, assetType));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
