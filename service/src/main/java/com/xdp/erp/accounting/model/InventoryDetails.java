@@ -49,9 +49,9 @@ public class InventoryDetails extends XDPBasePersistModel<Long>  {
     private Long managermentId;              //Bo phan quan ly
     private Long inventoryId;
 
-    public static InventoryDetails of(Long id, String uid, InventoryDetailDTO itemDto, Long inventoryId) {
+    public static InventoryDetails of(Long cid, String uid, InventoryDetailDTO itemDto, Long inventoryId) {
         return InventoryDetails.builder()
-                .id(id == null ? null : id)
+                .id(itemDto.getId() == null ? null : itemDto.getId())
                 .assetId(itemDto.getAssetId())
                 .assetAccountId(itemDto.getAssetAccountId())
                 .quantityInventory(itemDto.getQuantityInventory())
@@ -67,6 +67,7 @@ public class InventoryDetails extends XDPBasePersistModel<Long>  {
                 .organizationId(itemDto.getOrganizationId())       //Bo phan su dung
                 .companyCodeId(itemDto.getCompanyCodeId())            //Don vi kinh doanh
                 .managermentId(itemDto.getManagermentId())
+                .companyId(cid)
                 .build();
     }
 

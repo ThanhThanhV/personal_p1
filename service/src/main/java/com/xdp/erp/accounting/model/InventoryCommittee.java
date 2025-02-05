@@ -31,10 +31,10 @@ public class InventoryCommittee extends XDPBasePersistModel<Long> {
     private String role;
     private Long inventoryId;
 
-    public static InventoryCommittee of(Long id, String uid, InventoryCommitteeDTO itemDto, Long inventoryId) {
+    public static InventoryCommittee of(Long cid, String uid, InventoryCommitteeDTO itemDto, Long inventoryId) {
         return InventoryCommittee.builder()
-                .id(id == null ? null : itemDto.getId())
-                .companyId(id)
+                .id(itemDto.getId() == null ? null : itemDto.getId())
+                .companyId(cid)
                 .createBy(uid)
                 .updateBy(uid)
                 .name(itemDto.getName())
