@@ -110,7 +110,7 @@ public class InventoryApi {
     protected ResponseEntity detele(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam List<Long> ids
+            , @RequestParam(required = true) List<Long> ids
     ) {
         try {
             return ResponseUtils.handlerSuccess(inventoryService.delete(cid, uid, ids));
