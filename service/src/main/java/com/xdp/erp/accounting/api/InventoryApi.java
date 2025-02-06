@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.EInvoiceDTO;
 import com.xdp.erp.accounting.dto.InventoryDTO;
 import com.xdp.erp.accounting.dto.InventoryDetailsFilterDTO;
 import com.xdp.erp.accounting.dto.InventoryFilterDTO;
@@ -106,7 +105,7 @@ public class InventoryApi {
     }
 
     @DeleteMapping()
-    @ActionMapping(action = Permission.VIEW)
+    @ActionMapping(action = Permission.DELETE)
     protected ResponseEntity detele(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
