@@ -284,7 +284,7 @@ public class AssetAccountingService {
 
     public List<ReportAssetDeprDetailDTO> getReportDepr(Long cid, String uid, Long sobId, List<Long> periodIds, Integer assetType, List<Integer> assetStatus) {
         var assetAccountings = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
-        if (assetStatus.size() > 0) {
+        if (assetStatus != null && assetStatus.size() > 0) {
             assetAccountings = assetAccountings.stream().filter(o -> assetStatus.contains(o.getAssetStatus())).collect(Collectors.toList());
         }
         List<Long> ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
