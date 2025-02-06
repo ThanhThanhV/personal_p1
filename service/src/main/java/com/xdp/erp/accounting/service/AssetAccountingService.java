@@ -282,8 +282,11 @@ public class AssetAccountingService {
         return new ArrayList<>();
     }
 
-    public List<ReportAssetDeprDetailDTO> getReportDepr(Long cid, String uid, Long sobId, List<Long> periodIds, Integer assetType) {
+    public List<ReportAssetDeprDetailDTO> getReportDepr(Long cid, String uid, Long sobId, List<Long> periodIds, Integer assetType, List<Integer> assetStatus) {
         var assetAccountings = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
+        if (assetStatus.size() > 0) {
+            assetAccountings = assetAccountings.stream().filter(o -> assetStatus.contains(o.getAssetStatus())).collect(Collectors.toList());
+        }
         List<Long> ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
 
         if (!ids.isEmpty()) {
@@ -333,6 +336,17 @@ public class AssetAccountingService {
                     inchangeUsers = accountConfigService.getByUserIds(cid, uid, userIds);
                 }
             }
+            List<Long> unitIds = new ArrayList<>();
+            for (AssetDTO asset : assets) {
+                if (asset.getUnitId() != null && !unitIds.contains(asset.getUnitId())) {
+                    unitIds.add(asset.getUnitId());
+                }
+            }
+            List<UnitDTO> mapUnits = new ArrayList<>();
+            if (!unitIds.isEmpty()) {
+                mapUnits = erpMdModuleService.listUnitByIds(cid, uid, unitIds);
+            }
+
             var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdInAndPeriodIdInAndStatus(cid, ids, periodIds ,Constants.ENTITY_ACTIVE);
             List<ReportAssetDeprDetailDTO> list = new ArrayList<>();
             for (AssetDTO asset : assets) {
@@ -358,6 +372,11 @@ public class AssetAccountingService {
                 item.setInchargeUserId(asset.getInchargeUserId());
                 item.setState(asset.getState());
                 item.setStatus(asset.getStatus());
+
+                var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
+                if (unit != null) {
+                    item.setUnitName(unit.getUnitName());
+                }
 
                 item.setAssetGroupName(assetGroup != null ? assetGroup.getGroupName() : null);
                 item.setOrganizationName(org != null ? org.getOrganizationName() : null);
