@@ -2,9 +2,11 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.erp.accounting.dto.Report.ReportAssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
+import com.xdp.erp.accounting.model.AssetDeprHistory;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -42,18 +45,20 @@ public class AssetAccountingService {
 
 
     private final ErpMdModuleService erpMdModuleService;
+    private final AccountConfigService accountConfigService;
 
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
 
     private final ImportTransactionAPService importTransactionAPService;
 
-    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, ImportTransactionAPService importTransactionAPService) {
+    public AssetAccountingService(AssetAccountingRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, ImportTransactionAPService importTransactionAPService, AccountConfigService accountConfigService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.assetDeprHeaderRepo = assetDeprHeaderRepo;
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
         this.importTransactionAPService = importTransactionAPService;
+        this.accountConfigService = accountConfigService;
     }
 
     public AssetAccountingDTO getAssetByIdAndPeriod(Long cid, String uid, Long assetId, Long periodId) {
@@ -271,6 +276,157 @@ public class AssetAccountingService {
                         item.setSegmentValueName(segmentValue.getSegmentValueName());
                     }
                 }
+            }
+            return list;
+        }
+        return new ArrayList<>();
+    }
+
+    public List<ReportAssetDeprDetailDTO> getReportDepr(Long cid, String uid, Long sobId, List<Long> periodIds, Integer assetType, List<Integer> assetStatus) {
+        var assetAccountings = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
+        if (assetStatus != null && assetStatus.size() > 0) {
+            assetAccountings = assetAccountings.stream().filter(o -> assetStatus.contains(o.getAssetStatus())).collect(Collectors.toList());
+        }
+        List<Long> ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
+
+        if (!ids.isEmpty()) {
+            var assets = erpMdModuleService.listAssetByIds(cid, uid, ids);
+
+            var assetGroups = erpMdModuleService.getAllAssetGroup(cid, uid);
+
+            var listIdAssets = assetDeprDetailRepo.getByCompanyIdAndPeriodIdIn(cid, periodIds, Constants.CANCEL_STATUS_NORMAL);
+            Set<Long> assetIds = listIdAssets.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
+            assets = assets.stream().filter(o -> !assetIds.contains(o.getId()) && o.getAssetType().equals(assetType)).collect(Collectors.toList());
+            ids = assets.stream().map(o -> o.getId()).collect(Collectors.toList());
+
+            var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
+            List<Long> headerIds = new ArrayList<>();
+            for (AssetDeprDetail dt : assetDeprDetails) {
+                if (!headerIds.contains(dt.getAssetDeprHeaderId())) {
+                    headerIds.add(dt.getAssetDeprHeaderId());
+                }
+            }
+            List<AssetDeprHeader> assetDeprHeaders = new ArrayList<>();
+            if (!headerIds.isEmpty()) {
+                assetDeprHeaders = assetDeprHeaderRepo.findByCompanyIdAndIdInAndStatus(cid, headerIds, Constants.ENTITY_ACTIVE);
+            }
+
+            for (AssetDeprHeader hd : assetDeprHeaders) {
+                if (hd.getPeriodId() != null && !periodIds.contains(hd.getPeriodId())) {
+                    periodIds.add(hd.getPeriodId());
+                }
+            }
+
+            if (sobId != null) {
+                assets = assets.stream().filter(o -> sobId.equals(o.getSobId())).collect(Collectors.toList());
+                ids = assets.stream().map(o -> o.getId()).collect(Collectors.toList());
+            }
+            var orgIds = assets.stream().map(o -> o.getOrganizationId()).collect(Collectors.toList());
+            List<OrganizationDTO> orgs = new ArrayList<>();
+            if (!orgIds.isEmpty()) {
+                orgs = erpMdModuleService.getOrgByIds(cid, uid, orgIds);
+            }
+            var inchangeUserIds = assets.stream().map(o -> o.getInchargeUserId()).collect(Collectors.toList());
+            List<Map<String, Object>> inchangeUsers = new ArrayList<>();
+            List<SalePersonDTO> inchanges = new ArrayList<>();
+            if (!inchangeUserIds.isEmpty()) {
+                inchanges = erpMdModuleService.getSalePersonByIds(cid, uid, inchangeUserIds);
+                var userIds = inchanges.stream().map(o -> o.getSalePersonUserId()).collect(Collectors.toList());
+                if (userIds.size() > 0) {
+                    inchangeUsers = accountConfigService.getByUserIds(cid, uid, userIds);
+                }
+            }
+            List<Long> unitIds = new ArrayList<>();
+            for (AssetDTO asset : assets) {
+                if (asset.getUnitId() != null && !unitIds.contains(asset.getUnitId())) {
+                    unitIds.add(asset.getUnitId());
+                }
+            }
+            List<UnitDTO> mapUnits = new ArrayList<>();
+            if (!unitIds.isEmpty()) {
+                mapUnits = erpMdModuleService.listUnitByIds(cid, uid, unitIds);
+            }
+
+            var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdInAndPeriodIdInAndStatus(cid, ids, periodIds ,Constants.ENTITY_ACTIVE);
+            List<ReportAssetDeprDetailDTO> list = new ArrayList<>();
+            for (AssetDTO asset : assets) {
+                var assetGroup = assetGroups.stream().filter(o -> asset.getAssetGroupId() != null && o.getId().equals(asset.getAssetGroupId())).findFirst().orElse(null);
+                var org = orgs.stream().filter(o -> o.getId().equals(asset.getOrganizationId())).findFirst().orElse(null);
+                var inchange = inchanges.stream().filter(o -> o.getId().equals(asset.getInchargeUserId())).findFirst().orElse(null);
+
+
+                var item = new ReportAssetDeprDetailDTO();
+                item.setAssetId(asset.getId());
+                item.setAssetCode(asset.getAssetCode());
+                item.setAssetName(asset.getAssetName());
+                item.setAssetType(asset.getAssetType());
+                item.setOrganizationId(asset.getOrganizationId());
+                item.setQuantity(asset.getQuantity());
+//                item.setSegmentValueId(asset.getSegment01() != null ? asset.getSegment01() : asset.getSegment02() != null ? asset.getSegment02() : asset.getSegment03() != null ? asset.getSegment03() : asset.getSegment04() != null ? asset.getSegment04() : asset.getSegment05() != null ? asset.getSegment05() : asset.getSegment06() != null ? asset.getSegment06() : asset.getSegment07());
+                item.setUnitId(asset.getUnitId());
+                item.setUsefulLife(asset.getUsefulLife());
+//                item.setValueAccount(asset.getValueAccount());
+//                item.setDeprAccount(asset.getDeprAccount());
+//                item.setExpenseAccount(asset.getExpenseAccount());
+                item.setAssetGroupId(asset.getAssetGroupId());
+                item.setInchargeUserId(asset.getInchargeUserId());
+                item.setState(asset.getState());
+                item.setStatus(asset.getStatus());
+
+                var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
+                if (unit != null) {
+                    item.setUnitName(unit.getUnitName());
+                }
+
+                item.setAssetGroupName(assetGroup != null ? assetGroup.getGroupName() : null);
+                item.setOrganizationName(org != null ? org.getOrganizationName() : null);
+                if (inchange != null) {
+                    var inchargeUser = inchangeUsers.stream().filter(o -> o.get("id").toString().equals(inchange.getSalePersonUserId())).findFirst().orElse(null);
+                    item.setInchargeUserName(inchargeUser != null ? inchargeUser.get("fullName").toString() : null);
+                }
+
+
+                BigDecimal total = BigDecimal.ZERO;
+
+                var _assetDeprHistories = assetDeprHistories.stream().filter(o -> o.getAssetId().equals(asset.getId())).collect(Collectors.toList());
+                for (AssetDeprHistory dt : _assetDeprHistories) {
+                    total = total.add(dt.getDeprAmount());
+                }
+                var firstExpriredUl = _assetDeprHistories.stream().min(Comparator.comparing(AssetDeprHistory::getExpiredUl)).orElse(null);
+
+                item.setStartDeprAmount(BigDecimal.ZERO);
+                if (firstExpriredUl != null) {
+                    var firstDeprs = _assetDeprHistories.stream().filter(o -> o.getExpiredUl().equals(firstExpriredUl.getExpiredUl())).collect(Collectors.toList());
+                    if (firstExpriredUl.getExpiredUl() > 1) {
+                        BigDecimal deprTotal = BigDecimal.ZERO;
+                        var maxEdit = firstDeprs.stream().max(Comparator.comparing(AssetDeprHistory::getModifiedDate)).orElse(null);
+                        for (AssetDeprHistory hs: firstDeprs) {
+                            deprTotal.add(hs.getDeprAmount());
+                        }
+                        item.setStartDeprAmount(maxEdit.getAccumulatedDepr().subtract(deprTotal));
+                    }
+                }
+                item.setDeprAmount(total);
+
+                var assetAccounting = assetAccountings.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
+                if (assetAccounting != null) {
+                    item.setCurrentValue(assetAccounting.getCurrentValue());
+                    item.setStartDeprDate(assetAccounting.getStartDeprDate());
+                    item.setExpiredUl(assetAccounting.getExpiredUl());
+                    item.setAssetStatus(assetAccounting.getAssetStatus());
+                }
+                var lastExpriredUl = _assetDeprHistories.stream().max(Comparator.comparing(AssetDeprHistory::getExpiredUl)).orElse(null);
+
+                item.setAccumulatedDepr(BigDecimal.ZERO);
+                if (lastExpriredUl != null) {
+                    var lastDeprs = _assetDeprHistories.stream().filter(o -> o.getExpiredUl().equals(lastExpriredUl.getExpiredUl())).collect(Collectors.toList());
+
+                    var maxEdit = lastDeprs.stream().max(Comparator.comparing(AssetDeprHistory::getModifiedDate)).orElse(null);
+                    if (maxEdit != null) {
+                        item.setAccumulatedDepr(maxEdit.getAccumulatedDepr());
+                    }
+                }
+                list.add(item);
             }
             return list;
         }
