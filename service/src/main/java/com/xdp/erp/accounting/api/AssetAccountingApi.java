@@ -154,7 +154,7 @@ public class AssetAccountingApi {
     }
 
     @PostMapping(value = "/report-allocation")
-    @ActionMapping(action = Permission.CREATE)
+    @ActionMapping(action = Permission.VIEW)
     public ResponseEntity toolAllocationReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
