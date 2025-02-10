@@ -117,9 +117,11 @@ public class AssetAccountingApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "sobId", required = false) Long sobId
             , @RequestParam(value = "periodIds", required = false) List<Long> periodIds
+            , @RequestParam(value = "assetType") Integer assetType
+            , @RequestParam(value = "assetStatus", required = false) List<Integer> assetStatus
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.getReportDepr(cid, uid, sobId, periodIds));
+            return ResponseUtils.handlerSuccess(service.getReportDepr(cid, uid, sobId, periodIds, assetType, assetStatus));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -152,13 +154,25 @@ public class AssetAccountingApi {
     }
 
     @PostMapping(value = "/report-allocation")
-    @ActionMapping(action = Permission.CREATE)
+    @ActionMapping(action = Permission.VIEW)
     public ResponseEntity toolAllocationReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid,
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestBody ToolAllocationReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.toolAllocationReport(cid, uid, request));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @GetMapping(value = "/get-all")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity getAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getByStatus(cid, uid));
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }

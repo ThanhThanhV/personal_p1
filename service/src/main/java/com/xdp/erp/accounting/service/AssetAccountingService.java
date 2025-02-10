@@ -282,8 +282,11 @@ public class AssetAccountingService {
         return new ArrayList<>();
     }
 
-    public List<ReportAssetDeprDetailDTO> getReportDepr(Long cid, String uid, Long sobId, List<Long> periodIds) {
+    public List<ReportAssetDeprDetailDTO> getReportDepr(Long cid, String uid, Long sobId, List<Long> periodIds, Integer assetType, List<Integer> assetStatus) {
         var assetAccountings = repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
+        if (assetStatus != null && assetStatus.size() > 0) {
+            assetAccountings = assetAccountings.stream().filter(o -> assetStatus.contains(o.getAssetStatus())).collect(Collectors.toList());
+        }
         List<Long> ids = assetAccountings.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
 
         if (!ids.isEmpty()) {
@@ -293,7 +296,7 @@ public class AssetAccountingService {
 
             var listIdAssets = assetDeprDetailRepo.getByCompanyIdAndPeriodIdIn(cid, periodIds, Constants.CANCEL_STATUS_NORMAL);
             Set<Long> assetIds = listIdAssets.stream().map(AssetDeprDetail::getAssetId).collect(Collectors.toSet());
-            assets = assets.stream().filter(o -> !assetIds.contains(o.getId()) && o.getAssetType().equals(Constants.ASSET_TYPE.asset.v())).collect(Collectors.toList());
+            assets = assets.stream().filter(o -> !assetIds.contains(o.getId()) && o.getAssetType().equals(assetType)).collect(Collectors.toList());
             ids = assets.stream().map(o -> o.getId()).collect(Collectors.toList());
 
             var assetDeprDetails = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
@@ -333,6 +336,17 @@ public class AssetAccountingService {
                     inchangeUsers = accountConfigService.getByUserIds(cid, uid, userIds);
                 }
             }
+            List<Long> unitIds = new ArrayList<>();
+            for (AssetDTO asset : assets) {
+                if (asset.getUnitId() != null && !unitIds.contains(asset.getUnitId())) {
+                    unitIds.add(asset.getUnitId());
+                }
+            }
+            List<UnitDTO> mapUnits = new ArrayList<>();
+            if (!unitIds.isEmpty()) {
+                mapUnits = erpMdModuleService.listUnitByIds(cid, uid, unitIds);
+            }
+
             var assetDeprHistories = assetDeprHistoryRepo.findByCompanyIdAndAssetIdInAndPeriodIdInAndStatus(cid, ids, periodIds ,Constants.ENTITY_ACTIVE);
             List<ReportAssetDeprDetailDTO> list = new ArrayList<>();
             for (AssetDTO asset : assets) {
@@ -359,13 +373,17 @@ public class AssetAccountingService {
                 item.setState(asset.getState());
                 item.setStatus(asset.getStatus());
 
+                var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
+                if (unit != null) {
+                    item.setUnitName(unit.getUnitName());
+                }
+
                 item.setAssetGroupName(assetGroup != null ? assetGroup.getGroupName() : null);
                 item.setOrganizationName(org != null ? org.getOrganizationName() : null);
                 if (inchange != null) {
                     var inchargeUser = inchangeUsers.stream().filter(o -> o.get("id").toString().equals(inchange.getSalePersonUserId())).findFirst().orElse(null);
                     item.setInchargeUserName(inchargeUser != null ? inchargeUser.get("fullName").toString() : null);
                 }
-
 
 
                 BigDecimal total = BigDecimal.ZERO;
@@ -408,7 +426,6 @@ public class AssetAccountingService {
                         item.setAccumulatedDepr(maxEdit.getAccumulatedDepr());
                     }
                 }
-
                 list.add(item);
             }
             return list;
@@ -580,5 +597,9 @@ public class AssetAccountingService {
         }
 
         return months;
+    }
+
+    public List<AssetAccounting> getByStatus(Long companyId, String uid){
+        return repo.findAllByCompanyIdAndAssetStatusIn(companyId, List.of(1,2));
     }
 }
