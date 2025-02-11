@@ -9,8 +9,15 @@ import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.FaTransDetails;
 import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
+import com.xdp.erp.accounting.request.export.AssetReportRequest;
+import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AssetDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -20,16 +27,24 @@ import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import io.vertx.core.json.JsonObject;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.accounting.utils.ConstantsAccounting.DATE_IMPORT_FORMAT;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.convertDateToString;
 
 @Service
 public class ReportAssetDeprService {
@@ -63,7 +78,8 @@ public class ReportAssetDeprService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds, String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
+    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds
+            , String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
 
         List<Long> branchIds = new ArrayList<>();
         List<Long> organizationIds = new ArrayList<>();
@@ -136,6 +152,107 @@ public class ReportAssetDeprService {
             item.setRemainAmount(item.getCurrentValue().subtract(sum));
         }
         return new PageImpl<>(result, pageable, dataAsset.getTotalElements());
+    }
+
+    public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
+                                                       String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file) throws Exception {
+
+        Pageable pageable = Pageable.unpaged();
+
+        Page<ReportAssetDTO> data = getReportAsset(cid, uid, search, strbranchIds
+                , strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable);
+
+        List<ReportAssetDTO> reportAssetDTOS = data.getContent();
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+
+        List<ExcelRow> excelRows = reportAssetDTOS
+                .stream()
+                .map(dto -> {
+                    //Truyền data vào từng dòng
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("assetCode", dto.getAssetCode());
+                    rowData.put("assetName", dto.getAssetName());
+                    rowData.put("groupName", dto.getGroupName   ());
+                    rowData.put("organizationName", dto.getOrganizationName());
+                    rowData.put("startDeprDate", convertDateToString(dto.getStartDeprDate(), DATE_IMPORT_FORMAT));
+
+                    String deprMethod = "";
+                    if(dto.getDeprMethod() != null) {
+                        deprMethod = ConstantsAccounting.ASSET_DEPRMETHOD.fromValue(dto.getDeprMethod()).getDescription();
+                    }
+                    rowData.put("deprMethod", deprMethod);
+
+                    rowData.put("usefulLife", dto.getUsefulLife());
+                    rowData.put("expiredUl", dto.getExpiredUl());
+
+                    BigDecimal currentValue = ObjectUtils.isNotEmpty(dto.getCurrentValue())
+                            ? dto.getCurrentValue() //.abs()
+                            : BigDecimal.ZERO;
+                    String valueCurrentValue = CommonUtils.formatAmount(currentValue);
+                    rowData.put("currentValue", valueCurrentValue);
+
+                    BigDecimal accumulatedDepr = ObjectUtils.isNotEmpty(dto.getAccumulatedDepr())
+                            ? dto.getAccumulatedDepr() //.abs()
+                            : BigDecimal.ZERO;
+                    String valueAccumulatedDepr = CommonUtils.formatAmount(accumulatedDepr);
+                    rowData.put("accumulatedDepr", valueAccumulatedDepr);
+
+                    BigDecimal remainAmount = ObjectUtils.isNotEmpty(dto.getRemainAmount())
+                            ? dto.getRemainAmount() //.abs()
+                            : BigDecimal.ZERO;
+                    String valueRemainAmount = CommonUtils.formatAmount(remainAmount);
+                    rowData.put("remainAmount", valueRemainAmount);
+
+                    String assetStatus = "";
+                    if(dto.getAssetStatus() != null) {
+                        assetStatus = ConstantsAccounting.ASSET_STATUS.fromValue(dto.getAssetStatus()).getDescription();
+                    }
+                    rowData.put("assetStatus", assetStatus);
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setData(rowData);
+
+                    return excelRow;
+
+                })
+                .collect(Collectors.toList());
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderAssetReport();
+
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, "excel");
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAssetReport() {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put("align", "center");
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put("align", "left");
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put("align", "right");
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
+        renderHeaderExcel.put("assetCode", new ExcelHeaderDTO("Mã tài sản", styleAlignLeft));
+        renderHeaderExcel.put("assetName", new ExcelHeaderDTO("Tên tài sản", styleAlignLeft));
+        renderHeaderExcel.put("groupName", new ExcelHeaderDTO("Nhóm tài sản", styleAlignLeft));
+        renderHeaderExcel.put("organizationName", new ExcelHeaderDTO("Bộ phận", styleAlignLeft));
+        renderHeaderExcel.put("startDeprDate", new ExcelHeaderDTO("Ngày bắt đầu tính khấu hao", styleAlignCenter));
+        renderHeaderExcel.put("deprMethod", new ExcelHeaderDTO("Phương pháp khấu hao", styleAlignLeft));
+        renderHeaderExcel.put("usefulLife", new ExcelHeaderDTO("Thời gian khấu hao(tháng)", styleAlignRight));
+        renderHeaderExcel.put("expiredUl", new ExcelHeaderDTO("Thời gian khấu hao con lại(tháng)", styleAlignRight));
+        renderHeaderExcel.put("currentValue", new ExcelHeaderDTO("Nguyên giá", styleAlignRight));
+        renderHeaderExcel.put("accumulatedDepr", new ExcelHeaderDTO("Khấu hao lũy kế", styleAlignRight));
+        renderHeaderExcel.put("remainAmount", new ExcelHeaderDTO("Giá trị còn lại", styleAlignRight));
+        renderHeaderExcel.put("assetStatus", new ExcelHeaderDTO("Trạng thái", styleAlignCenter));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     public ReportFaTransDTO getReportFaTransByAssetIdAndCreateDate(Long cid, String uid, ReportAssetDeprReq req) {

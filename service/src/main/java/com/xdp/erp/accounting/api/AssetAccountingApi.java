@@ -1,15 +1,10 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
-import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.AssetAccounting;
-import com.xdp.erp.accounting.request.ApTransDetailsReq;
-import com.xdp.erp.accounting.request.ApTransHeaderReq;
 import com.xdp.erp.accounting.request.AssetAccountingReq;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.service.AssetAccountingService;
-import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -161,6 +156,18 @@ public class AssetAccountingApi {
             @RequestBody ToolAllocationReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.toolAllocationReport(cid, uid, request));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @GetMapping(value = "/get-all")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity getAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getByStatus(cid, uid));
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }

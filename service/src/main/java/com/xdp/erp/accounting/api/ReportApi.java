@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
+import com.xdp.erp.accounting.request.export.AssetReportRequest;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.*;
 import com.xdp.erp.accounting.service.ReportDetailAccountService;
@@ -233,6 +234,47 @@ public class ReportApi {
             return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
+        }
+    }
+
+//    @PostMapping("/report-asset-depr/export-data")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "Export report detail account"
+//            , description = "Export report detail account"
+//            , tags = {"Asset report detail account"})
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity<?> exportDataReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+//                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
+//                                                          @RequestBody AssetReportRequest request,
+//                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
+//        try {
+//            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, request, file);
+//        } catch (Exception e) {
+//            return ResponseUtils.handlerException(e);
+//        }
+//    }
+
+    @PostMapping("/report-asset-depr/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Export report detail account"
+            , description = "Export report detail account"
+            , tags = {"Asset report detail account"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> exportDataReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                          @RequestParam(value = "search", defaultValue = "#") String search,
+                                                          @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                          @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                          @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                          @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                          @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
         }
     }
 

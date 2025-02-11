@@ -49,6 +49,7 @@ public class EInvoice extends XDPBasePersistModel<Long> {
     private String relatedInvoiceGuid;
     private String invoiceIdentify;
     private String originalInvoiceIdentify;
+    private String invoiceReceiveEmail;
 
 
 
@@ -80,6 +81,7 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .relatedInvoiceGuid(request.getRelatedInvoiceGuid())
                 .originalInvoiceIdentify(request.getOriginalInvoiceIdentify())
                 .invoiceIdentify(request.getInvoiceIdentify())
+                .invoiceReceiveEmail(request.getInvoiceReceiveEmail())
                 .build();
 
     }
@@ -110,6 +112,7 @@ public class EInvoice extends XDPBasePersistModel<Long> {
                 .relatedInvoiceGuid(request.getRelatedInvoiceGuid())
                 .originalInvoiceIdentify(request.getOriginalInvoiceIdentify())
                 .invoiceIdentify(request.getInvoiceIdentify())
+                .invoiceReceiveEmail(request.getInvoiceReceiveEmail())
                 .build();
     }
 

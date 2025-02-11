@@ -1860,7 +1860,7 @@ public class FaTransHeaderService {
                     sum = sum.add(item.getDeprAmount());
                 }
                 if (sum.compareTo(BigDecimal.ZERO) != 0) {
-                    throw new BusinessException(errorMessage("Tài sản đã được khấu hao trong kỳ"));
+                    throw new BusinessException(errorMessage("Depreciated_Assets_Period"));
                 }
             }
 

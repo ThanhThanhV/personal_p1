@@ -21,11 +21,13 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import jodd.introspector.Mapper;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.camunda.bpm.engine.impl.identity.Account;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -99,8 +101,10 @@ public class ArTransHeaderService {
     private final OffsettingItemRepo offsettingItemRepo;
     private final EInvoiceService eInvoiceService;
 
+    private final EInvoiceRepo eInvoiceRepo;
+
     public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService,
-                                    EInvoiceService eInvoiceService) {
+                                    EInvoiceService eInvoiceService, EInvoiceRepo eInvoiceRepo) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -122,6 +126,7 @@ public class ArTransHeaderService {
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
         this.eInvoiceService = eInvoiceService;
+        this.eInvoiceRepo = eInvoiceRepo;
     }
 
 
@@ -269,8 +274,8 @@ public class ArTransHeaderService {
 
     public List<ArTransHeaderDTO> getListApproveCustomerInvoiceByCustomerIdsAndDateRange(Long cid, String uid, ArTransHeaderFilterReq request) {
         List<ArTransHeaderDTO> result = new ArrayList<>();
-
-        List<ArTransHeader> arTransHeaders = repo.listApproveByCustomerIdsAndDateRange(cid, request.getCustomerIds(), request.getFromDate(), request.getToDate());
+        List<Long> customerIds = request.getCustomerIds().isEmpty() ? null : request.getCustomerIds();
+        List<ArTransHeader> arTransHeaders = repo.listApproveByCustomerIdsAndDateRange(cid, customerIds, request.getFromDate(), request.getToDate());
         if(arTransHeaders.isEmpty()) {
             throw new BusinessException("ar-trans-headers-not-found");
         }
@@ -324,7 +329,8 @@ public class ArTransHeaderService {
         Map<Long, UnitDTO> mapUnits = new HashMap<>();
         if(request.stream().anyMatch(x -> x.getDeliveryOrderIds() != null && !x.getDeliveryOrderIds().isEmpty())) {
 
-            List<Long> refDoIds = request.stream().map(ArTransHeaderDTO::getDeliveryOrderIds).flatMap(x -> Arrays.stream(x.split(",")))
+            List<Long> refDoIds = request.stream().map(ArTransHeaderDTO::getDeliveryOrderIds)
+                    .filter(Objects::nonNull).flatMap(x -> Arrays.stream(x.split(",")))
                     .map(Long::parseLong).collect(Collectors.toList());
 
             arDoDetailDTOs = erpInvService.getArListItemByIds(cid, uid, refDoIds);
@@ -341,7 +347,17 @@ public class ArTransHeaderService {
             List<ArTransDetails> arTransDetailsList = arTransDetails.stream().filter(arTransDetail ->
                     arTransDetail.getArTransHeaderId().equals(arTransHeaderDTO.getId())
                     && arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
-            ).collect(Collectors.toList());
+                    && arTransDetail.getTaxId() != null
+            ).toList();
+            if(!arTransDetailsList.isEmpty()) {
+                List<AccountDTO> filteredAccounts = arTransDetailsList.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeaderDTO.getId()))
+                        .map(x -> mapAccounts.get(x.getAccountId())).toList();
+                if(filteredAccounts.stream().allMatch(x -> x.getAccountCode().startsWith("33311"))) {
+                    throw new BusinessException("can-not-find-info-to-create-invoice");
+                }
+            } else {
+                throw new BusinessException("can-not-find-info-to-create-invoice");
+            }
 
             EInvoiceDTO eInvoiceDTO = new EInvoiceDTO();
             eInvoiceDTO.setSrcApp("ui-erp-ar");
@@ -352,24 +368,31 @@ public class ArTransHeaderService {
             SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             eInvoiceDTO.setInvoiceDate(dateFormat.format(new Date()));
             eInvoiceDTO.setCustomerId(arTransHeaderDTO.getCustomerId());
+            BigDecimal beforeTaxAmount = BigDecimal.valueOf(0);
+            BigDecimal taxAmount = BigDecimal.valueOf(0);;
+            eInvoiceDTO.setBeforeTaxAmount(beforeTaxAmount.abs());
+            eInvoiceDTO.setTaxAmount(taxAmount.abs());
+            eInvoiceDTO.setInvoiceDate(dateFormat.format(new Date()));
 
             CustomerDTO customer = mapCustomers.get(arTransHeaderDTO.getCustomerId());
+            eInvoiceDTO.setInvoiceReceiveEmail(customer.getInvoiceReceiveEmail());
 
             InvoiceWS invoiceWS = new InvoiceWS();
             invoiceWS.InvoiceDate = dateFormat.format(new Date());
             invoiceWS.InvoiceTypeID = BkavConstant.INVOICE_TYPE.vat.v();
             //buyer
-            invoiceWS.BuyerName = customer.getCustomerName();
+            invoiceWS.BuyerName = "";
             invoiceWS.BuyerTaxCode = customer.getTaxCode();
             invoiceWS.BuyerUnitName = customer.getCustomerName();
             invoiceWS.BuyerAddress = customer.getAddress1();
             invoiceWS.BuyerBankAccount = customer.getBankAccount();
             //receiver
-            invoiceWS.ReceiveTypeID = 3;
+            invoiceWS.ReceiveTypeID = BkavConstant.RECEIVE_TYPE.email.v();
+            invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
             invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
-            invoiceWS.ReceiverName = company.getCompanyName();
-            invoiceWS.ReceiverAddress = company.getAddress();
-            invoiceWS.ReceiverMobile = company.getPhone();
+            invoiceWS.ReceiverName = customer.getContactName() == null ? "" : customer.getContactName();
+            invoiceWS.ReceiverAddress = customer.getAddress1() == null ? "" : customer.getAddress1();
+            invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
             invoiceWS.Note = arTransHeaderDTO.getDescription();
             invoiceWS.BillCode = arTransHeaderDTO.getDocumentNumber();
             invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCurrencyCode();
@@ -384,6 +407,7 @@ public class ArTransHeaderService {
                 invoiceDetailsWS.DiscountRate = 0.0;
                 invoiceDetailsWS.ItemName = arTransDetail.getDescription();
                 invoiceDetailsWS.Amount = Math.abs(arTransDetail.getBaseAmount().doubleValue());
+
                 if(arTransDetail.getDeliveryOrderItemId() != null) {
                     ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x ->
                             x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId())
@@ -397,55 +421,54 @@ public class ArTransHeaderService {
                     invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getUnitName();
                     invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue()) / arDoDetailDTO.getQuantity().doubleValue();
                 } else {
-                    invoiceDetailsWS.Qty = 1.0;
+                    invoiceDetailsWS.Qty = 0;
                     invoiceDetailsWS.UnitName = "";
-                    invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue());
+                    invoiceDetailsWS.Price = 0;
                 }
                 AccountDTO account = mapAccounts.get(arTransDetail.getAccountId());
-                if(account.getAccountCode().startsWith("33311")) {
+                if(account.getAccountCode().startsWith("33311") || arTransDetail.getTaxId() == null) {
                     // skip tax line
                     continue;
                 }
+
                 BigDecimal taxRate = BigDecimal.valueOf(0);
-                if(arTransDetail.getTaxId() == null) {
-                    throw new BusinessException("vat-not-found");
+                TaxDTO tax = mapTaxes.get(arTransDetail.getTaxId());
+                if(tax.getNotTaxable()) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.no_rate.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.no_rate.v();
+                    invoiceDetailsWS.TaxAmount = 0.0;
                 } else {
-                    TaxDTO tax = mapTaxes.get(arTransDetail.getTaxId());
-                    if(tax.getNotTaxable()) {
-                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.no_rate.v();
-                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.no_rate.v();
+                    BigDecimal rate = tax.getRate();
+                    if (rate.doubleValue() == 0.0) {
+                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_0.v();
+                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_0.v();
                         invoiceDetailsWS.TaxAmount = 0.0;
+                    } else if (rate.doubleValue() == 5.0) {
+                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_5.v();
+                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_5.v();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.05)).doubleValue();
+                    } else if (rate.doubleValue() == 10.0) {
+                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_10.v();
+                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_10.v();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.1)).doubleValue();
+                    } else if (rate.doubleValue() == 3.5) {
+                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_3_5.v();
+                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_3_5.v();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.035)).doubleValue();
+                    } else if (rate.doubleValue() == 7.0) {
+                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_7.v();
+                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_7.v();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.07)).doubleValue();
+                    } else if (rate.doubleValue() == 8.0) {
+                        invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_8.v();
+                        invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_8.v();
+                        invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().abs().multiply(BigDecimal.valueOf(0.08)).doubleValue();
                     } else {
-                        BigDecimal rate = tax.getRate();
-                        if (rate.doubleValue() == 0.0) {
-                            invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_0.v();
-                            invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_0.v();
-                            invoiceDetailsWS.TaxAmount = 0.0;
-                        } else if (rate.doubleValue() == 5.0) {
-                            invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_5.v();
-                            invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_5.v();
-                            invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.05)).doubleValue();
-                        } else if (rate.doubleValue() == 10.0) {
-                            invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_10.v();
-                            invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_10.v();
-                            invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.1)).doubleValue();
-                        } else if (rate.doubleValue() == 3.5) {
-                            invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_3_5.v();
-                            invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_3_5.v();
-                            invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.035)).doubleValue();
-                        } else if (rate.doubleValue() == 7.0) {
-                            invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_7.v();
-                            invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_7.v();
-                            invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.07)).doubleValue();
-                        } else if (rate.doubleValue() == 8.0) {
-                            invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_8.v();
-                            invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_8.v();
-                            invoiceDetailsWS.TaxAmount = arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.08)).doubleValue();
-                        } else {
-                            throw new BusinessException("invalid-tax-rate");
-                        }
+                        throw new BusinessException("invalid-tax-rate");
                     }
                 }
+                beforeTaxAmount = beforeTaxAmount.add(arTransDetail.getBaseAmount().abs());
+                taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount).abs());
                 invoiceDetailsWSList.add(invoiceDetailsWS);
 
             }
@@ -472,6 +495,244 @@ public class ArTransHeaderService {
         }
         if(!updateInvoices.isEmpty()){
             invoiceRepo.saveAll(updateInvoices);
+        }
+        return result;
+    }
+
+    public EInvoiceDTO[] replaceEInvoice(Long cid, String uid, Map<String, Object> payload) {
+
+        String originalInvoiceIdentify = (String) payload.get("originalInvoiceIdentify");
+        Long originalInvoiceId = (Long) payload.get("originalInvoiceId");
+        ArTransHeaderDTO newRequest = MapperUtils.map(payload.get("newRequest"), ArTransHeaderDTO.class);
+        List<ArTransDetails> newArTransDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderId(cid, newRequest.getId());
+        if(newArTransDetails == null || newArTransDetails.isEmpty()) {
+            throw new BusinessException("ar-trans-details-do-not-exist");
+        }
+
+        //get md accounts
+        Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid,
+                        newArTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        //get md taxes
+        Map<Long, TaxDTO> mapTaxes = erpMdModuleService.listTax(cid, uid).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
+        //get md customers
+        Map<Long, CustomerDTO> mapCustomers = erpMdModuleService.getAllCustomerByCid(cid, uid).
+                stream().collect(Collectors.toMap(CustomerDTO::getId, Function.identity()));
+        //get md company
+        CompanyCodeDTO company = erpMdModuleService.getListCompanyCode(cid, uid).stream().findFirst().orElse(new CompanyCodeDTO());
+        //get md currency
+        List<Long> currencyIds = new ArrayList<>();
+        currencyIds.add(newRequest.getFromCurrencyId());
+        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds)
+                .stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+
+        newArTransDetails = newArTransDetails.stream().filter(arTransDetail ->
+                arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+                && arTransDetail.getTaxId() != null
+        ).toList();
+        if(!newArTransDetails.isEmpty()) {
+            List<AccountDTO> filteredAccounts = newArTransDetails.stream()
+                    .map(x -> mapAccounts.get(x.getAccountId())).toList();
+            if(filteredAccounts.stream().allMatch(x -> x.getAccountCode().startsWith("33311"))) {
+                throw new BusinessException("can-not-find-info-to-create-invoice");
+            }
+        } else {
+            throw new BusinessException("can-not-find-info-to-create-invoice");
+        }
+
+        List<ARDoDetailDTO> arDoDetailDTOs = new ArrayList<>();
+        Map<Long, UnitDTO> mapUnits = new HashMap<>();
+        if(newRequest.getDeliveryOrderIds() != null && !newRequest.getDeliveryOrderIds().isEmpty()) {
+
+            List<Long> refDoIds = new ArrayList<>();
+            refDoIds.addAll(Arrays.stream(newRequest.getDeliveryOrderIds().split(",")).map(Long::parseLong).collect(Collectors.toList()));
+
+            arDoDetailDTOs = erpInvService.getArListItemByIds(cid, uid, refDoIds);
+            if (arDoDetailDTOs.isEmpty()) {
+                throw new BusinessException("ar-do-details-not-found");
+            }
+            //get md unit
+            mapUnits = erpMdModuleService.listUnitByIds(cid, uid, arDoDetailDTOs.stream().map(ARDoDetailDTO::getUnitId).collect(Collectors.toList()))
+                    .stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
+        }
+
+
+        EInvoiceDTO eInvoiceDTO = new EInvoiceDTO();
+        eInvoiceDTO.setSrcApp("ui-erp-ar");
+        eInvoiceDTO.setRefId(newRequest.getId());
+        eInvoiceDTO.setDocumentNo(newRequest.getDocumentNumber());
+        eInvoiceDTO.setPrintNo(newRequest.getPrintFormatNumber());
+        //Định dạng ngày theo định dạng yyyy-MM-dd
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        eInvoiceDTO.setInvoiceDate(dateFormat.format(new Date()));
+        eInvoiceDTO.setCustomerId(newRequest.getCustomerId());
+        BigDecimal beforeTaxAmount = BigDecimal.valueOf(0);
+        BigDecimal taxAmount = BigDecimal.valueOf(0);
+        eInvoiceDTO.setBeforeTaxAmount(beforeTaxAmount.abs());
+        eInvoiceDTO.setTaxAmount(taxAmount.abs());
+
+        CustomerDTO customer = mapCustomers.get(newRequest.getCustomerId());
+        eInvoiceDTO.setInvoiceReceiveEmail(customer.getInvoiceReceiveEmail());
+
+        InvoiceWS invoiceWS = new InvoiceWS();
+        invoiceWS.InvoiceDate = dateFormat.format(new Date());
+        invoiceWS.InvoiceTypeID = BkavConstant.INVOICE_TYPE.vat.v();
+        //buyer
+        invoiceWS.BuyerName = "";
+        invoiceWS.BuyerTaxCode = customer.getTaxCode();
+        invoiceWS.BuyerUnitName = customer.getCustomerName();
+        invoiceWS.BuyerAddress = customer.getAddress1();
+        invoiceWS.BuyerBankAccount = customer.getBankAccount();
+        //receiver
+        invoiceWS.ReceiveTypeID = 3;
+        invoiceWS.ReceiverEmail = customer.getInvoiceReceiveEmail();
+        invoiceWS.PayMethodID = BkavConstant.PAYMENT_METHOD.cash_transfer.v();
+        invoiceWS.ReceiverName = customer.getContactName() == null ? "" : customer.getContactName();
+        invoiceWS.ReceiverAddress = customer.getAddress1() == null ? "" : customer.getAddress1();
+        invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
+        invoiceWS.Note = newRequest.getDescription();
+        invoiceWS.BillCode = newRequest.getDocumentNumber();
+        invoiceWS.CurrencyID = mapCurrencies.get(newRequest.getFromCurrencyId()).getCurrencyCode();
+        invoiceWS.ExchangeRate = newRequest.getExchangeRate().doubleValue();
+        invoiceWS.OriginalInvoiceIdentify = originalInvoiceIdentify;
+
+        List<InvoiceDetailsWS> invoiceDetailsWSList = new ArrayList<>();
+        for(ArTransDetails arTransDetail : newArTransDetails) {
+            InvoiceDetailsWS invoiceDetailsWS = new InvoiceDetailsWS();
+            invoiceDetailsWS.ItemTypeID = BkavConstant.ITEM_TYPE.goods_service.v();
+            invoiceDetailsWS.IsDiscount = false;
+            invoiceDetailsWS.DiscountAmount = 0.0;
+            invoiceDetailsWS.DiscountRate = 0.0;
+            invoiceDetailsWS.ItemName = arTransDetail.getDescription();
+            invoiceDetailsWS.Amount = Math.abs(arTransDetail.getBaseAmount().doubleValue());
+            if(arTransDetail.getDeliveryOrderItemId() != null) {
+                ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x ->
+                        x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId())
+                ).findFirst().orElse(new ARDoDetailDTO());
+                if(arDoDetailDTO.getIndexItem() == null) {
+                    throw new BusinessException("ar-do-detail-not-found");
+                }
+                invoiceDetailsWS.ItemName = arDoDetailDTO.getItemName();
+                invoiceDetailsWS.Qty = arDoDetailDTO.getQuantity().doubleValue();
+                invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getUnitName();
+                invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue()) / arDoDetailDTO.getQuantity().doubleValue();
+            } else {
+                invoiceDetailsWS.Qty = 1.0;
+                invoiceDetailsWS.UnitName = "";
+                invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue());
+            }
+            AccountDTO account = mapAccounts.get(arTransDetail.getAccountId());
+            if(account.getAccountCode().startsWith("33311") || arTransDetail.getTaxId() == null) {
+                // skip tax line
+                continue;
+            }
+            BigDecimal taxRate = BigDecimal.valueOf(0);
+            TaxDTO tax = mapTaxes.get(arTransDetail.getTaxId());
+            if(tax.getNotTaxable()) {
+                invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.no_rate.v();
+                invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.no_rate.v();
+                invoiceDetailsWS.TaxAmount = 0.0;
+            } else {
+                BigDecimal rate = tax.getRate();
+                if (rate.doubleValue() == 0.0) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_0.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_0.v();
+                    invoiceDetailsWS.TaxAmount = 0.0;
+                } else if (rate.doubleValue() == 5.0) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_5.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_5.v();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.05)).doubleValue());
+                } else if (rate.doubleValue() == 10.0) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_10.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_10.v();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.1)).doubleValue());
+                } else if (rate.doubleValue() == 3.5) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_3_5.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_3_5.v();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.035)).doubleValue());
+                } else if (rate.doubleValue() == 7.0) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_7.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_7.v();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.07)).doubleValue());
+                } else if (rate.doubleValue() == 8.0) {
+                    invoiceDetailsWS.TaxRate = BkavConstant.TAX_RATE.rate_8.v();
+                    invoiceDetailsWS.TaxRateID = BkavConstant.TAX_RATE_ID.rate_8.v();
+                    invoiceDetailsWS.TaxAmount = Math.abs(arTransDetail.getBaseAmount().multiply(BigDecimal.valueOf(0.08)).doubleValue());
+                } else {
+                    throw new BusinessException("invalid-tax-rate");
+                }
+            }
+            beforeTaxAmount = beforeTaxAmount.add(arTransDetail.getBaseAmount().abs());
+            taxAmount = taxAmount.add(BigDecimal.valueOf(invoiceDetailsWS.TaxAmount).abs());
+            invoiceDetailsWSList.add(invoiceDetailsWS);
+
+        }
+        InvoiceDataWS invoiceDataWS = new InvoiceDataWS(){
+            {
+                Invoice = invoiceWS;
+                ListInvoiceDetailsWS = invoiceDetailsWSList;
+            }
+        };
+        eInvoiceDTO.setInvoice(invoiceDataWS);
+        List<EInvoiceDTO> eInvoices = new ArrayList<>();
+        eInvoices.add(eInvoiceDTO);
+
+        Optional<Invoice> currInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, newRequest.getId(), Constants.ENTITY_ACTIVE);
+        EInvoiceDTO[] result = eInvoiceService.replaceEInvoice(cid, uid, eInvoices, CommandTypes.CreateInvoiceReplaceSetInvoiceNo);
+        List<Invoice> updateInvoices = new ArrayList<>();
+        for (int i = 0; i < result.length; i++) {
+            EInvoiceDTO res = result[i];
+            if(res.getResult().Status == 1) {
+                throw new BusinessException(res.getResult().MessLog);
+            }
+            Invoice invoice = currInvoice.get();
+            invoice.setInvoiceNumber(res.getResult().InvoiceNo.toString());
+            invoice.setInvoiceSign(res.getResult().InvoiceSerial);
+            invoice.setInvoiceFormat(res.getResult().InvoiceForm);
+            updateInvoices.add(invoice);
+        }
+        //sync original data (replaced record)
+        EInvoiceDTO originalEInvoiceDTO = eInvoiceRepo.findByCompanyIdAndId(cid, originalInvoiceId).toDTO();
+        eInvoiceService.getInvoiceDataWS(cid, originalEInvoiceDTO); // sync data
+        eInvoiceService.getInvoiceDataWS(cid, eInvoiceDTO); // sync data
+        if(!updateInvoices.isEmpty()){
+            invoiceRepo.saveAll(updateInvoices);
+        }
+        return result;
+    }
+
+    public EInvoiceDTO[] updateEInvoice(Long cid, String uid, Map<String, Object> payload) {
+        EInvoiceDTO eInvoiceDTO = new EInvoiceDTO();
+        if(payload.get("id") != null) {
+            eInvoiceDTO.setId(Long.parseLong(payload.get("id").toString()));
+        }
+        EInvoiceDTO currentEInvoice = eInvoiceService.getInvoiceDataWSWithoutSync(cid, eInvoiceDTO);
+        if(currentEInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+        //get customer
+        CustomerDTO customerDTO = erpMdModuleService.getCustomerById(cid, uid, currentEInvoice.getCustomerId());
+        if(customerDTO == null) {
+            throw new BusinessException("customer-not-found");
+        }
+        EInvoiceDTO updateEInvoice = currentEInvoice;
+        InvoiceDataWS updateInvoiceDataWS = currentEInvoice.getInvoice();
+        updateInvoiceDataWS.Invoice.BuyerBankAccount = customerDTO.getBankAccount();
+        updateInvoiceDataWS.Invoice.BuyerName = "";
+        updateInvoiceDataWS.Invoice.BuyerTaxCode = customerDTO.getTaxCode();
+        updateInvoiceDataWS.Invoice.BuyerUnitName = customerDTO.getCustomerName();
+        updateInvoiceDataWS.Invoice.BuyerAddress = customerDTO.getAddress1();
+        updateInvoiceDataWS.Invoice.BuyerBankAccount = customerDTO.getBankAccount();
+        updateInvoiceDataWS.Invoice.ReceiverEmail = customerDTO.getInvoiceReceiveEmail();
+
+        updateEInvoice.setInvoice(updateInvoiceDataWS);
+        List<EInvoiceDTO> updateEInvoiceReq = new ArrayList<>();
+        updateEInvoiceReq.add(updateEInvoice);
+        EInvoiceDTO[] result = eInvoiceService.updateEInvoice(cid, uid, updateEInvoiceReq, CommandTypes.UpdateInvoiceByInvoiceGUID);
+        for (int i = 0; i < result.length; i++) {
+            if(result[i].getResult().Status == 1) {
+                throw new BusinessException(result[i].getResult().MessLog);
+            }
         }
         return result;
     }
