@@ -55,4 +55,11 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             "and a.assetId in :assetIds " +
             "group by a.assetId")
     List<AssetDeprHistoryDTO> getAssetDeprByListAssets(@Param("cid")Long cid, @Param("assetIds")List<Long> assetIds);
+
+    List<AssetDeprHistory> findByCompanyIdAndAssetIdInAndPeriodIdInAndStatus(Long cid, List<Long> id, List<Long> pid, Integer status);
+
+    List<AssetDeprHistory> findAllByCompanyIdAndStatus(Long cid, Integer status);
+
+    @Query("select adh from AssetDeprHistory adh where adh.companyId = :cid and adh.periodId in :periodIds")
+    List<AssetDeprHistory> getAssetDeprHistoryByPeriodId(@Param("cid")Long cid, @Param("periodIds")List<Long> periodIds);
 }
