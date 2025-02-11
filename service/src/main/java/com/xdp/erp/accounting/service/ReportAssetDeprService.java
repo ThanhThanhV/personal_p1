@@ -78,7 +78,8 @@ public class ReportAssetDeprService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds, String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
+    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds
+            , String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
 
         List<Long> branchIds = new ArrayList<>();
         List<Long> organizationIds = new ArrayList<>();
@@ -153,22 +154,15 @@ public class ReportAssetDeprService {
         return new PageImpl<>(result, pageable, dataAsset.getTotalElements());
     }
 
-    public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String jsonData, MultipartFile file) throws Exception {
-        if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
-            throw new BusinessException("not-input");
-        }
+    public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
+                                                       String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file) throws Exception {
 
-        AssetReportRequest reportRequest = ExcelUtils.convertJsonToDTO(jsonData, AssetReportRequest.class);
+        Pageable pageable = Pageable.unpaged();
 
-        Pageable pageable = PageRequest.of(0, Integer.MAX_VALUE);
-        Page<ReportAssetDTO> data = getReportAsset(cid, uid, reportRequest.getSearch(), reportRequest.getBranchIds()
-                , reportRequest.getOrganizationIds(), reportRequest.getGroupIds(), reportRequest.getAssetStatus(), reportRequest.getAssetTypes(), pageable);
+        Page<ReportAssetDTO> data = getReportAsset(cid, uid, search, strbranchIds
+                , strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable);
 
         List<ReportAssetDTO> reportAssetDTOS = data.getContent();
-
-        if (ObjectUtils.isEmpty(reportAssetDTOS)) {
-            throw new BusinessException("common.export.not_found.data");
-        }
 
         AtomicInteger rowIndex = new AtomicInteger(1);
 
@@ -180,7 +174,7 @@ public class ReportAssetDeprService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("assetCode", dto.getAssetCode());
                     rowData.put("assetName", dto.getAssetName());
-                    rowData.put("groupName", dto.getGroupName());
+                    rowData.put("groupName", dto.getGroupName   ());
                     rowData.put("organizationName", dto.getOrganizationName());
                     rowData.put("startDeprDate", convertDateToString(dto.getStartDeprDate(), DATE_IMPORT_FORMAT));
 
@@ -229,7 +223,7 @@ public class ReportAssetDeprService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, "excel");
     }
 
     private List<ExcelHeader> renderExcelHeaderAssetReport() {
