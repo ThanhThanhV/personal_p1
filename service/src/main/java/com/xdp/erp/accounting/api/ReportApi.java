@@ -237,24 +237,6 @@ public class ReportApi {
         }
     }
 
-//    @PostMapping("/report-asset-depr/export-data")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "Export report detail account"
-//            , description = "Export report detail account"
-//            , tags = {"Asset report detail account"})
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity<?> exportDataReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-//                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
-//                                                          @RequestBody AssetReportRequest request,
-//                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
-//        try {
-//            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, request, file);
-//        } catch (Exception e) {
-//            return ResponseUtils.handlerException(e);
-//        }
-//    }
-
     @PostMapping("/report-asset-depr/export-data")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Export report detail account"

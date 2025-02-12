@@ -174,7 +174,7 @@ public class ReportAssetDeprService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("assetCode", dto.getAssetCode());
                     rowData.put("assetName", dto.getAssetName());
-                    rowData.put("groupName", dto.getGroupName   ());
+                    rowData.put("groupName", dto.getGroupName());
                     rowData.put("organizationName", dto.getOrganizationName());
                     rowData.put("startDeprDate", convertDateToString(dto.getStartDeprDate(), DATE_IMPORT_FORMAT));
 

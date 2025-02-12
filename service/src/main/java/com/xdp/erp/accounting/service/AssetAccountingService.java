@@ -7,6 +7,8 @@ import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
@@ -14,10 +16,16 @@ import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.ENumberUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,6 +37,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -476,7 +485,7 @@ public class AssetAccountingService {
         return isValid;
     }
 
-    public List<Map<String, Object>> toolAllocationReport(Long cid, String uid, ToolAllocationReportRequest request) {
+    public List<Map<String, Object>>    toolAllocationReport(Long cid, String uid, ToolAllocationReportRequest request) {
         validReportToolAllocation(request);
         Date fromDate = DateTimeUtils.convertStringToDate(request.getFromDate(), "yyyy/MM/dd");
         Date toDate = DateTimeUtils.convertStringToDate(request.getToDate(), "yyyy/MM/dd");
@@ -492,7 +501,9 @@ public class AssetAccountingService {
         Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate, assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
         List<String> listMonths = getMonthsBetweenDates(fromDate, toDate);
         LocalDate fromDateLocal = DateTimeUtils.convertToLocalDate(fromDate);
+
         List<Map<String, Object>> listResult = new ArrayList<>();
+
         Map<String,Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("total", ConstantsAccounting.getLocalisedText("total"));
         BigDecimal totalCurrentValue = new BigDecimal(0);
@@ -597,6 +608,169 @@ public class AssetAccountingService {
         }
 
         return months;
+    }
+
+    public ResponseEntity<?> export(Long cid, String uid, ToolAllocationReportRequest request, MultipartFile file) throws Exception {
+
+        List<Map<String, Object>> data = toolAllocationReport(cid, uid, request);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> excelRows = data.stream()
+                .map(dto -> {
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("groupName", dto.get("groupName"));
+                    rowData.put("code", dto.get("code"));
+                    rowData.put("nameCCDC", dto.get("name"));
+                    rowData.put("organizationName", dto.get("organizationName"));
+                    rowData.put("unitName", dto.get("unitName"));
+                    rowData.put("quantity", dto.get("quantity"));
+                    rowData.put("currentValue", dto.get("currentValue"));
+                    rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
+                    rowData.put("usefulLife", dto.get("usefulLife"));
+                    rowData.put("beginingValue", dto.get("beginingValue"));
+                    rowData.put("monthlyAllocationValue", dto.get("monthlyAllocationValue"));
+
+                    Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) dto.get("listMonthsDepr");
+                    List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
+
+//                    List<Map<String, Object>> listMonthsDepr = (List<Map<String, Object>>) dto.get("listMonthsDepr");
+                    for (Map<String, Object> monthData : listMonthsDepr) {
+                        BigDecimal totalValue = ObjectUtils.isNotEmpty(monthData.get("value")) ? (BigDecimal) monthData.get("value") : BigDecimal.ZERO;
+                        String valueTotalValue = ENumberUtils.formatAmount(totalValue);
+                        String key = "value_" + monthData.get("name");
+                        rowData.put(key, valueTotalValue);
+                    }
+
+                    rowData.put("totalValueInMonths", dto.get("totalValueInMonths"));
+                    rowData.put("totalValueEndMonths", dto.get("totalValueEndMonths"));
+                    rowData.put("residualValue", dto.get("residualValue"));
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setData(rowData);
+
+                    return excelRow;
+                }).toList();
+
+
+        List<ExcelHeader> excelHeaders;
+        if(request.getAssetType() == 1) {
+            excelHeaders = renderExcelHeaderDeprStatic(data);
+        } else {
+            excelHeaders = renderExcelHeaderAllocationSheet(data);
+        }
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, "excel");
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAllocationSheet(List<Map<String, Object>> data) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put("align", "center");
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put("align", "left");
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put("align", "right");
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
+        renderHeaderExcel.put("groupName", new ExcelHeaderDTO("Nhóm CCDC", styleAlignCenter));
+        renderHeaderExcel.put("code", new ExcelHeaderDTO("Mã CCDC", styleAlignCenter));
+        renderHeaderExcel.put("nameCCDC", new ExcelHeaderDTO("Tên CCDC", styleAlignCenter));
+        renderHeaderExcel.put("organizationName", new ExcelHeaderDTO("Bộ phận", styleAlignCenter));
+        renderHeaderExcel.put("unitName", new ExcelHeaderDTO("Đơn vị tính", styleAlignCenter));
+        renderHeaderExcel.put("quantity", new ExcelHeaderDTO("Số lượng", styleAlignCenter));
+        renderHeaderExcel.put("currentValue", new ExcelHeaderDTO("Giá trị CCDC", styleAlignCenter));
+        renderHeaderExcel.put("startDeprDate", new ExcelHeaderDTO("Ngày bắt đầu phân bổ", styleAlignCenter));
+        renderHeaderExcel.put("usefulLife", new ExcelHeaderDTO("Thời gian phân bổ (Tháng)", styleAlignCenter));
+        renderHeaderExcel.put("beginingValue", new ExcelHeaderDTO("Giá trị đã phân bổ đầu kỳ", styleAlignCenter));
+        renderHeaderExcel.put("monthlyAllocationValue", new ExcelHeaderDTO("Giá trị phân bổ hàng tháng", styleAlignCenter));
+
+
+        for(Map<String, Object> map : data) {
+            Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) map.get("listMonthsDepr");
+            List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
+//            List<Map<String, Object>> listMonthsDepr = (List<Map<String, Object>>) map.get("listMonthsDepr");
+            ExcelHeaderDTO monthHeader = new ExcelHeaderDTO("Giá trị đã phân bổ từng tháng", styleAlignCenter);
+
+            for (Map<String, Object> monthData : listMonthsDepr) {
+
+                List<ExcelHeaderChildDTO> headerChildren = new ArrayList<>();
+
+                String key = "value_" + monthData.get("name");
+
+                headerChildren.add(new ExcelHeaderChildDTO(key, (String) map.get("name"), styleAlignCenter));
+//                    ExcelHeaderChildDTO headerChildren = new ExcelHeaderChildDTO(key, (String) map.get("name"), styleAlignCenter);
+
+                monthHeader.setChildren(headerChildren);
+            }
+            renderHeaderExcel.put("listMonthsDepr_" + map.get("name"), monthHeader);
+
+        }
+
+        renderHeaderExcel.put("totalValueInMonths", new ExcelHeaderDTO("Tổng cộng", styleAlignCenter));
+        renderHeaderExcel.put("totalValueEndMonths", new ExcelHeaderDTO("Tổng giá trị đã phân bổ cuối kỳ", styleAlignCenter));
+        renderHeaderExcel.put("residualValue", new ExcelHeaderDTO("Giá trị còn lại", styleAlignCenter));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderDeprStatic(List<Map<String, Object>> data) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put("align", "center");
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put("align", "left");
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put("align", "right");
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
+        renderHeaderExcel.put("groupName", new ExcelHeaderDTO("Nhóm tài sản cố định", styleAlignCenter));
+        renderHeaderExcel.put("code", new ExcelHeaderDTO("Mã TSCĐ", styleAlignCenter));
+        renderHeaderExcel.put("nameCCDC", new ExcelHeaderDTO("Tên TSCĐ", styleAlignCenter));
+        renderHeaderExcel.put("organizationName", new ExcelHeaderDTO("Bộ phận", styleAlignCenter));
+        renderHeaderExcel.put("unitName", new ExcelHeaderDTO("Đơn vị tính", styleAlignCenter));
+//        renderHeaderExcel.put("quantity", new ExcelHeaderDTO("Số lượng", styleAlignCenter));
+        renderHeaderExcel.put("currentValue", new ExcelHeaderDTO("Nguyên giá", styleAlignCenter));
+        renderHeaderExcel.put("startDeprDate", new ExcelHeaderDTO("Ngày bắt đầu khấu hao", styleAlignCenter));
+        renderHeaderExcel.put("usefulLife", new ExcelHeaderDTO("Thời gian khấu hao (Tháng)", styleAlignCenter));
+        renderHeaderExcel.put("beginingValue", new ExcelHeaderDTO("Số khấu hao lũy kế đầu kỳ", styleAlignCenter));
+        renderHeaderExcel.put("monthlyAllocationValue", new ExcelHeaderDTO("Mức khấu hao hàng tháng", styleAlignCenter));
+
+
+        for(Map<String, Object> map : data) {
+            Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) map.get("listMonthsDepr");
+            List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
+//            List<Map<String, Object>> listMonthsDepr = (List<Map<String, Object>>) map.get("listMonthsDepr");
+            ExcelHeaderDTO monthHeader = new ExcelHeaderDTO("Mức khấu hao hàng tháng", styleAlignCenter);
+
+            for (Map<String, Object> monthData : listMonthsDepr) {
+
+                List<ExcelHeaderChildDTO> headerChildren = new ArrayList<>();
+
+                String key = "value_" + monthData.get("name");
+
+                headerChildren.add(new ExcelHeaderChildDTO(key, (String) map.get("name"), styleAlignCenter));
+//                    ExcelHeaderChildDTO headerChildren = new ExcelHeaderChildDTO(key, (String) map.get("name"), styleAlignCenter);
+
+                monthHeader.setChildren(headerChildren);
+            }
+            renderHeaderExcel.put("listMonthsDepr_" + map.get("name"), monthHeader);
+
+        }
+
+        renderHeaderExcel.put("totalValueInMonths", new ExcelHeaderDTO("Tổng cộng", styleAlignCenter));
+        renderHeaderExcel.put("totalValueEndMonths", new ExcelHeaderDTO("Số khấu hao lũy kế cuối kỳ", styleAlignCenter));
+        renderHeaderExcel.put("residualValue", new ExcelHeaderDTO("Giá trị còn lại", styleAlignCenter));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
     public List<AssetAccounting> getByStatus(Long companyId, String uid){
