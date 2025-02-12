@@ -13,8 +13,11 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -119,15 +122,24 @@ public class FaTransDetailsService {
     }
 
     public List<FaTransDetailsDTO> getAll(Long cid, Integer status) {
-
-        var result = new ArrayList<FaTransDetailsDTO>();
+        Map<Long, FaTransDetailsDTO> groupedMap = new HashMap<>();
 
         List<FaTransDetails> items = repo.getAll(cid, status);
 
-        for (var item : items){
-            result.add(item.toDTO());
+        for (var item : items) {
+            FaTransDetailsDTO dto = item.toDTO();
+            groupedMap.merge(
+                    dto.getAssetId(),
+                    dto,
+                    (existing, newDto) -> {
+                        BigDecimal existingAmount = existing.getLocalAmount() != null ? existing.getLocalAmount() : BigDecimal.ZERO;
+                        BigDecimal newAmount = newDto.getLocalAmount() != null ? newDto.getLocalAmount() : BigDecimal.ZERO;
+                        existing.setLocalAmount(existingAmount.add(newAmount));
+                        return existing;
+                    }
+            );
         }
 
-        return result;
+        return new ArrayList<>(groupedMap.values());
     }
 }
