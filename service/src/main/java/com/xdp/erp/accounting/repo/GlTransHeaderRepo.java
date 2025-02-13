@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
+    List<GlTransHeader> findAllByCompanyId(Long cid);
 
     List<GlTransHeader> findByTransactionStage(Integer stage);
 
