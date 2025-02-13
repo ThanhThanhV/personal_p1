@@ -355,7 +355,7 @@ public class GlTransHeaderApi {
     protected ResponseEntity getAll(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "status", defaultValue = "-1") Integer status
+            , @RequestParam(value = "status", defaultValue = "1") Integer status
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getAll(cid, status));
