@@ -2733,5 +2733,19 @@ public class GlTransHeaderService {
         return result;
     }
 
+    public List<GlTransHeaderDTO> findAll(Long cid) {
+
+        var result = new ArrayList<GlTransHeaderDTO>();
+
+        var listTransactionHeader = repo.findAllByCompanyId(cid);
+
+        for (var item : listTransactionHeader) {
+            result.add(item.toDTO());
+        }
+
+        return result;
+
+    }
+
 }
 

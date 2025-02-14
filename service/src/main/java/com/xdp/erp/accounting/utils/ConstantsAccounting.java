@@ -96,9 +96,10 @@ public  class ConstantsAccounting {
     }
 
     public enum ASSET_STATUS {
-        in_use(1, "Sử dụng"),
-        not_use(2, "Chưa sử dụng"),
-        retired(3, "Đã ghi giảm/thanh lý");
+        in_use(1, "Chưa sử dụng"),
+        not_use(2, "Sử dụng"),
+        liquidated(3, "Đã ghi giảm/thanh lý"),
+        liquidation_proposal(4, "Đề nghị thanh lý");
 
         private final Integer value;
         private final String description;

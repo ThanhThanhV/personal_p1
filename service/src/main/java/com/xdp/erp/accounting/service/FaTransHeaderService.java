@@ -3,11 +3,18 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.ENumberUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -16,9 +23,11 @@ import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,6 +38,7 @@ import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -1877,6 +1887,73 @@ public class FaTransHeaderService {
         }
 
         return "success";
+    }
+
+    public ResponseEntity<?> export(Long cid, String uid, AssetTrackingReportRequest request, MultipartFile file) throws Exception {
+        List<Map<String, Object>> data = assetTrackingReport(cid, uid, request);
+
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRow> excelRows = data.stream()
+                .map(dto -> {
+                    Map<String, Object> rowData = new LinkedHashMap<>();
+
+                    rowData.put("stt", rowIndex.getAndIncrement());
+                    rowData.put("printFormatNumber", dto.get("printFormatNumber"));
+                    rowData.put("docDate", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));
+                    rowData.put("assetName", dto.get("assetName"));
+                    rowData.put("countryName", dto.get("countryName"));
+                    rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
+                    rowData.put("assetCode", dto.get("assetCode"));
+                    rowData.put("currentValue", dto.get("currentValue"));
+                    rowData.put("annualDepreciationRate", dto.get("annualDepreciationRate"));
+                    rowData.put("depreciationLevel", dto.get("depreciationLevel"));
+                    rowData.put("deprWhenRecude", dto.get("deprWhenRecude"));
+                    rowData.put("printFormatNumberReduce", dto.get("printFormatNumber"));
+                    rowData.put("docDateReduce", dto.get("docDate"));
+                    rowData.put("descriptionReduce", dto.get("description"));
+
+                    ExcelRow excelRow = new ExcelRow();
+                    excelRow.setData(rowData);
+
+                    return excelRow;
+                }).toList();
+
+
+        List<ExcelHeader> excelHeaders = renderExcelHeaderAssetTrackingReport(data);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, "excel");
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAssetTrackingReport(List<Map<String, Object>> data) {
+        Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put("align", "center");
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put("align", "left");
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put("align", "right");
+
+
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
+        renderHeaderExcel.put("printFormatNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignCenter));
+        renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignCenter));
+        renderHeaderExcel.put("assetName", new ExcelHeaderDTO("Tên TSCĐ", styleAlignCenter));
+        renderHeaderExcel.put("countryName", new ExcelHeaderDTO("Nước sản xuất", styleAlignCenter));
+        renderHeaderExcel.put("startDeprDate", new ExcelHeaderDTO("Ngày đưa vào sử dụng", styleAlignCenter));
+        renderHeaderExcel.put("assetCode", new ExcelHeaderDTO("Số hiệu TSCĐ", styleAlignCenter));
+        renderHeaderExcel.put("currentValue", new ExcelHeaderDTO("Nguyên giá TSCĐ", styleAlignCenter));
+        renderHeaderExcel.put("annualDepreciationRate", new ExcelHeaderDTO("Tỷ lệ khấu hao", styleAlignCenter));
+        renderHeaderExcel.put("depreciationLevel", new ExcelHeaderDTO("Mức khấu hao", styleAlignCenter));
+        renderHeaderExcel.put("deprWhenRecude", new ExcelHeaderDTO("Khấu hao đã tính đến khi giảm TSCĐ", styleAlignCenter));
+        renderHeaderExcel.put("printFormatNumberReduce", new ExcelHeaderDTO("Số chứng từ", styleAlignCenter));
+        renderHeaderExcel.put("docDateReduce", new ExcelHeaderDTO("Ngày chứng từ", styleAlignCenter));
+        renderHeaderExcel.put("descriptionReduce", new ExcelHeaderDTO("Lý do ghi giảm TSCĐ", styleAlignCenter));
+
+        return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
 }
