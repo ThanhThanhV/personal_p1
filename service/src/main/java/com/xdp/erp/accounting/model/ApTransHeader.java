@@ -178,8 +178,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long processInstanceId;
 
-    @Column
-    private String processInstanceName; // giải pháp tạm thời
+//    @Column
+//    private String processInstanceName; // giải pháp tạm thời
 
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
