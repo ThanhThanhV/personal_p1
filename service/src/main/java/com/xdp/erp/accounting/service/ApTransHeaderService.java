@@ -138,7 +138,7 @@ public class ApTransHeaderService {
         obj = repo.save(obj);
 
 
-        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
+        if ((request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) && request.getCancelStatus()!=1) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
@@ -1072,7 +1072,11 @@ public class ApTransHeaderService {
 
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
-
+        if(request.getCancelStatus()==1){
+            request.setProcessInstanceName(null);
+            request.setProcessInstanceId(null);
+            request.setRootDocumentNumber(null);
+        }
 
         List<Long> accountIds = request.getItems().stream()
                 .map(ApTransDetailDTO::getAccountId)
