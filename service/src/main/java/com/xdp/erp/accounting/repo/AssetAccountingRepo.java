@@ -74,4 +74,6 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
                                                                 @Param("toDate") Date toDate,
                                                                 @Param("assetIds") List<Long> assetIds
     );
+
+    List<AssetAccounting> findAllByCompanyIdAndAssetStatusIn(Long cid, List<Integer> status);
 }

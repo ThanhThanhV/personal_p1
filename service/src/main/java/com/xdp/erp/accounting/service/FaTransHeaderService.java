@@ -1,35 +1,47 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -381,14 +393,14 @@ public class FaTransHeaderService {
                     existItems = faTransDetailsRepo.save(existItems);
                 }
 
-                    for (var co : listCo) {
-                        if (co.getTransactionItemId().equals(itemDTO.getId())) {
-                            MapperUtils.copyWithoutAudit(itemDTO, co);
-                            co.setUpdateBy(uid);
-                            coElementRepo.save(co);
-                            break;
-                        }
+                for (var co : listCo) {
+                    if (co.getTransactionItemId().equals(itemDTO.getId())) {
+                        MapperUtils.copyWithoutAudit(itemDTO, co);
+                        co.setUpdateBy(uid);
+                        coElementRepo.save(co);
+                        break;
                     }
+                }
 
             }
 
@@ -1860,7 +1872,7 @@ public class FaTransHeaderService {
                     sum = sum.add(item.getDeprAmount());
                 }
                 if (sum.compareTo(BigDecimal.ZERO) != 0) {
-                    throw new BusinessException(errorMessage("Tài sản đã được khấu hao trong kỳ"));
+                    throw new BusinessException(errorMessage("Depreciated_Assets_Period"));
                 }
             }
 
@@ -1879,7 +1891,128 @@ public class FaTransHeaderService {
         return "success";
     }
 
+    public ResponseEntity export(Long cid, String uid, String request, MultipartFile file) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        AssetTrackingReportRequest reportRequest = ExcelUtils.convertJsonToDTO(request, AssetTrackingReportRequest.class);
+
+        List<Map<String, Object>> data = assetTrackingReport(cid, uid, reportRequest);
+
+        String sheetName = ConstantsAccounting.getLocalisedText("export-asset-book");
+
+        List<ExcelHeader> listHeader = renderExcelHeaderAssetTrackingReport(data);
+//        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1"); //export-allocation
+        excelSheet.setCode(sheetName);
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+
+        excelSheet.setHeaders(listHeader);
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        excelSheet.setBody(data.stream().map(dto -> {
+            Map<String, Object> rowData = new LinkedHashMap<>();
+
+            rowData.put("stt", rowIndex.getAndIncrement());
+            rowData.put("printFormatNumber", dto.get("printFormatNumber"));
+            rowData.put("docDate", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));
+            rowData.put("assetName", dto.get("assetName"));
+
+            int i = rowIndex.get();
+            if(i - 1 == data.size()) {
+                rowData.put("stt", "");
+                rowData.put("countryName", "Tổng cộng");
+            } else {
+                rowData.put("countryName", dto.get("countryName"));
+            }
+
+            rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
+            rowData.put("assetCode", dto.get("assetCode"));
+            rowData.put("currentValue", dto.get("currentValue"));
+            rowData.put("annualDepreciationRate", dto.get("annualDepreciationRate"));
+            rowData.put("depreciationLevel", dto.get("depreciationLevel"));
+            rowData.put("deprWhenRecude", dto.get("deprWhenRecude"));
+            rowData.put("printFormatNumberReduce", dto.get("printFormatNumber"));
+            rowData.put("docDateReduce", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));
+            rowData.put("descriptionReduce", dto.get("description"));
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setData(rowData);
+
+            return excelRow;
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        //goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", "example.xlsx");
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAssetTrackingReport(List<Map<String, Object>> data) {
+        List<ExcelHeader> listHeader = new ArrayList<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put("align", "center");
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put("align", "left");
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put("align", "right");
+
+        listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
+
+        ExcelHeader stHeaderGr = new ExcelHeader("recordIncrease", ConstantsAccounting.getLocalisedText("tracking-recordIncrease"),styleAlignCenter);
+        List<ExcelHeader> stHeaderChildr = new ArrayList<>();
+        stHeaderChildr.add(new ExcelHeader("printFormatNumber", ConstantsAccounting.getLocalisedText("tracking-printFormatNumber"), styleAlignCenter));
+        stHeaderChildr.add(new ExcelHeader("docDate", ConstantsAccounting.getLocalisedText("tracking-docDate"), styleAlignCenter));
+        stHeaderChildr.add(new ExcelHeader("assetName", ConstantsAccounting.getLocalisedText("tracking-assetName"), styleAlignCenter));
+        stHeaderChildr.add(new ExcelHeader("countryName", ConstantsAccounting.getLocalisedText("tracking-countryName"), styleAlignCenter));
+        stHeaderChildr.add(new ExcelHeader("startDeprDate", ConstantsAccounting.getLocalisedText("tracking-startDeprDate"), styleAlignCenter));
+        stHeaderChildr.add(new ExcelHeader("assetCode", ConstantsAccounting.getLocalisedText("tracking-assetCode"), styleAlignCenter));
+        stHeaderChildr.add(new ExcelHeader("currentValue", ConstantsAccounting.getLocalisedText("tracking-currentValue"), styleAlignCenter));
+        stHeaderGr.setChildren(stHeaderChildr);
+
+        ExcelHeader ndHeaderGr = new ExcelHeader("depreciationAssets",ConstantsAccounting.getLocalisedText("tracking-depreciationAssets"), styleAlignCenter);
+        List<ExcelHeader> ndHeaderChildr = new ArrayList<>();
+        ndHeaderChildr.add(new ExcelHeader("annualDepreciationRate", ConstantsAccounting.getLocalisedText("tracking-annualDepreciationRate"), styleAlignCenter));
+        ndHeaderChildr.add(new ExcelHeader("depreciationLevel", ConstantsAccounting.getLocalisedText("tracking-depreciationLevel"), styleAlignRight));
+        ndHeaderChildr.add(new ExcelHeader("deprWhenRecude", ConstantsAccounting.getLocalisedText("tracking-deprWhenRecude"),styleAlignRight));
+        ndHeaderGr.setChildren(ndHeaderChildr);
+
+        ExcelHeader rdHeaderGr = new ExcelHeader("recordDownAssets",ConstantsAccounting.getLocalisedText("tracking-recordDownAssets"), styleAlignCenter);
+        List<ExcelHeader> rdHeaderChildr = new ArrayList<>();
+        rdHeaderChildr.add(new ExcelHeader("printFormatNumberReduce", ConstantsAccounting.getLocalisedText("tracking-printFormatNumberReduce"), styleAlignCenter));
+        rdHeaderChildr.add(new ExcelHeader("docDateReduce", ConstantsAccounting.getLocalisedText("tracking-docDateReduce"), styleAlignCenter));
+        rdHeaderChildr.add(new ExcelHeader("descriptionReduce", ConstantsAccounting.getLocalisedText("tracking-descriptionReduce"), styleAlignCenter));
+        rdHeaderGr.setChildren(rdHeaderChildr);
+
+        listHeader.add(stHeaderGr);
+        listHeader.add(ndHeaderGr);
+        listHeader.add(rdHeaderGr);
+
+        return listHeader;
+    }
+
 }
-
-
-

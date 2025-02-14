@@ -42,7 +42,7 @@ public class ExcelAccountingProcessor {
         }
     }
 
-    protected Workbook createWorkbook(InputStream tempFile, List<ExcelSheet> excelSheets, Style defaultCellStyle) throws Exception {
+    public Workbook createWorkbook(InputStream tempFile, List<ExcelSheet> excelSheets, Style defaultCellStyle) throws Exception {
         Workbook wb;
         try {
             if (tempFile != null) {
@@ -236,7 +236,7 @@ public class ExcelAccountingProcessor {
                         String name = matcher.group(NAME_KEY);
                         if (!name.equalsIgnoreCase(Constants.DATA_KEY)) {
                             String value = found.getValue().toString();
-                            value = value.replace("${" + name + "}", "");
+                            value = value.replace("${" + name + "}", excelSheet.getCode());
                             found.setValue(value);
                         }
                     }
