@@ -1072,7 +1072,11 @@ public class ApTransHeaderService {
 
 
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
-
+        if(request.getCancelStatus()==1){
+            request.setProcessInstanceName(null);
+            request.setProcessInstanceId(null);
+//            request.setRootDocumentNumber(null);
+        }
 
         List<Long> accountIds = request.getItems().stream()
                 .map(ApTransDetailDTO::getAccountId)

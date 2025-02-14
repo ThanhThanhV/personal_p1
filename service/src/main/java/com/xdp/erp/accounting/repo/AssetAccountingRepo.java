@@ -76,5 +76,4 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
     );
 
     List<AssetAccounting> findAllByCompanyIdAndAssetStatusIn(Long cid, List<Integer> status);
-
 }
