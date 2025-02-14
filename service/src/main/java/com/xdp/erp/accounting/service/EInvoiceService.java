@@ -18,9 +18,15 @@ import org.apache.tomcat.util.bcel.Const;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -425,13 +431,101 @@ public class EInvoiceService {
             throw new BusinessException(msg);
         eInvoice.setInvoiceStatus(((InvoiceDataWS) refResult.data).Invoice.InvoiceStatusID);
         eInvoice.setInvoiceDate(((InvoiceDataWS) refResult.data).Invoice.InvoiceDate);
+        eInvoice.setBeforeTaxAmount(BigDecimal.valueOf(((InvoiceDataWS) refResult.data).ListInvoiceDetailsWS.stream().map(x -> x.Amount).reduce(0.0, Double::sum)));
+        eInvoice.setTaxAmount(BigDecimal.valueOf(((InvoiceDataWS) refResult.data).ListInvoiceDetailsWS.stream().map(x -> x.TaxAmount).reduce(0.0, Double::sum)));
+        eInvoice.setInvoiceIdentify(prepareInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.InvoiceForm,
+                ((InvoiceDataWS) refResult.data).Invoice.InvoiceSerial,
+                ((InvoiceDataWS) refResult.data).Invoice.InvoiceNo.toString()));
+        eInvoice.setOriginalInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.OriginalInvoiceIdentify);
+        Result invoiceAndTaxStatus = getInvoiceAndTaxStatus(cid, eInvoice.getInvoiceGuid());
+        if(invoiceAndTaxStatus != null) {
+            // update invoice status
+            Double invoiceStatus = (Double) ((LinkedTreeMap) invoiceAndTaxStatus.Object).get("BkavStatus");
+            eInvoice.setInvoiceStatus((Integer) invoiceStatus.intValue());
+            Double taxStatus = (Double) ((LinkedTreeMap) invoiceAndTaxStatus.Object).get("TaxStatus");
+            eInvoice.setTaxStatus((Integer) taxStatus.intValue());
+
+
+        }
+        EInvoiceDTO eInvoiceDTO = EInvoice.toDTO(eInvoice);
+        String errorContent = (String) ((LinkedTreeMap) invoiceAndTaxStatus.Object).get("ErrorContent");
+        if(errorContent != null) {
+            eInvoiceDTO.setResult(new InvoiceResult());
+        }
+        eInvoiceDTO.setInvoice((InvoiceDataWS) refResult.data);
+        repo.save(eInvoice);
+        return eInvoiceDTO;
+    }
+
+    public Result getInvoiceAndTaxStatus(Long cid, String invoiceGUID) {
+        String msg = null;
+        EInvoice eInvoice = repo.findByCompanyIdAndInvoiceGuid(cid, invoiceGUID);
+        if(eInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+
+        msg = remoteCmd.TransferData(CommandTypes.GetStatusOfInvoice, invoiceGUID, refResult, BkavConstant.RESULT_OBJECT);
+        if (msg != null)
+            throw new BusinessException(msg);
+        return (Result) refResult.data;
+    }
+
+    public List<String> getLinkPdfUrl(Long cid, Map<String, Object> payload) {
+        String msg = null;
+        List<String> links = new ArrayList<>();
+
+        List<Map<String, Object>> invoiceReq = (List<Map<String, Object>>) payload.get("invoices");
+        List<Long> partnerInvoiceIDs = invoiceReq.stream().map(x -> x.get("PartnerInvoiceID")).map(x -> Long.parseLong(x.toString())).collect(Collectors.toList());
+        List<EInvoice> eInvoices = repo.findByCompanyIdAndPartnerInvoiceIDIn(cid, partnerInvoiceIDs);
+        if(eInvoices == null || eInvoices.isEmpty()) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+
+        msg = remoteCmd.TransferData(CommandTypes.GetLinkPdfInvoice, invoiceReq, refResult, BkavConstant.RESULT_LIST);
+        if (msg != null)
+            throw new BusinessException(msg);
+        InvoiceResult[] lsInvResult = (InvoiceResult[]) refResult.data;
+        for (int i = 0; i < lsInvResult.length; i++) {
+            if(lsInvResult[i].Status == Result.SUCCESSFUL) {
+                links.add("https://demo.ehoadon.vn" + lsInvResult[i].MessLog);
+            } else {
+                throw new BusinessException(lsInvResult[i].MessLog);
+            }
+        }
+
+        return links;
+    }
+
+    public EInvoiceDTO getInvoiceDataWSWithoutSync(Long cid, EInvoiceDTO payload) {
+        String msg = null;
+
+        Long id = payload.getId();
+        EInvoice eInvoice = repo.findByCompanyIdAndId(cid, id);
+        if(eInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+
+        msg = remoteCmd.TransferData(CommandTypes.GetInvoiceDataWS, eInvoice.getInvoiceGuid(), refResult, BkavConstant.RESULT_OBJECT);
+        if (msg != null)
+            throw new BusinessException(msg);
+        eInvoice.setInvoiceStatus(((InvoiceDataWS) refResult.data).Invoice.InvoiceStatusID);
+        eInvoice.setInvoiceDate(((InvoiceDataWS) refResult.data).Invoice.InvoiceDate);
         eInvoice.setInvoiceIdentify(prepareInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.InvoiceForm,
                 ((InvoiceDataWS) refResult.data).Invoice.InvoiceSerial,
                 ((InvoiceDataWS) refResult.data).Invoice.InvoiceNo.toString()));
         eInvoice.setOriginalInvoiceIdentify(((InvoiceDataWS) refResult.data).Invoice.OriginalInvoiceIdentify);
         EInvoiceDTO eInvoiceDTO = EInvoice.toDTO(eInvoice);
         eInvoiceDTO.setInvoice((InvoiceDataWS) refResult.data);
-        repo.save(eInvoice);
+
         return eInvoiceDTO;
     }
 
@@ -470,7 +564,8 @@ public class EInvoiceService {
         String search = filter.getSearch() == null ? "#" : filter.getSearch().toLowerCase();
         List<Long> customerIds = filter.getCustomerIds().isEmpty() ? null : filter.getCustomerIds();
         List<Long> refIds = filter.getRefIds().isEmpty() ? null : filter.getRefIds();
-        Page<EInvoice> page = repo.search(cid, filter.getSrcApp(), customerIds, refIds, filter.getInvoiceStatus(),
+        List<Integer> invoiceStatus = filter.getInvoiceStatus().isEmpty() ? null : filter.getInvoiceStatus();
+        Page<EInvoice> page = repo.search(cid, filter.getSrcApp(), customerIds, refIds, invoiceStatus,
                 filter.getFromDate(), filter.getToDate(), search, pageable);
         List<EInvoiceDTO> eInvoiceDTOS = MapperUtils.map(page.getContent(), EInvoiceDTO.class);
 
@@ -481,8 +576,9 @@ public class EInvoiceService {
         String search = filter.getSearch() == null ? "#" : filter.getSearch().toLowerCase();
         List<Long> customerIds = filter.getCustomerIds().isEmpty() ? null : filter.getCustomerIds();
         List<Long> refIds = filter.getRefIds().isEmpty() ? null : filter.getRefIds();
+        List<Integer> invoiceStatus = filter.getInvoiceStatus().isEmpty() ? null : filter.getInvoiceStatus();
         List<EInvoice> eInvoices = repo.listWithFilter(cid, filter.getSrcApp(), customerIds, refIds,
-                filter.getInvoiceStatus(), filter.getFromDate(), filter.getToDate(), search);
+                invoiceStatus, filter.getFromDate(), filter.getToDate(), search);
         return MapperUtils.map(eInvoices, EInvoiceDTO.class);
     }
 
@@ -526,6 +622,29 @@ public class EInvoiceService {
 
         repo.saveAll(tempUpdateEInvoices);
         return results;
+    }
+
+    public Result sendEmail(Long cid, Map<String, Object> payload) {
+        String msg = null;
+        Map<String, Object> invoicePayload = (Map<String, Object>) payload.get("Invoice");
+        EInvoice eInvoice = repo.findByCompanyIdAndInvoiceGuid(cid, (String) invoicePayload.get("InvoiceGUID"));
+        if(eInvoice == null) {
+            throw new BusinessException("e-invoice-not-found");
+        }
+
+        RefData refResult = new RefData();
+        RemoteCommand remoteCmd = new RemoteCommand(partnerGUID, partnerToken);
+        List<Map<String, Object>> payloadList = new ArrayList<>();
+        invoicePayload.put("ReceiverEmail", invoicePayload.get("ReceiverEmail") == null ? "" : invoicePayload.get("ReceiverEmail"));
+        invoicePayload.put("ReceiverMobile", invoicePayload.get("ReceiverMobile") == null ? "" : invoicePayload.get("ReceiverMobile"));
+        Map<String, Object> preparePayload = new HashMap<>();
+        preparePayload.put("Invoice", invoicePayload);
+        payloadList.add(preparePayload);
+        msg = remoteCmd.TransferData(CommandTypes.SendEmailAndReceiver, payloadList, refResult, BkavConstant.RESULT_OBJECT);
+        if (msg != null)
+            throw new BusinessException(msg);
+
+        return (Result) refResult.data;
     }
 
     public Integer convertStringDoubleToInt(String value) {
@@ -588,6 +707,14 @@ public class EInvoiceService {
         // Định dạng ngày theo định dạng yyyy-MM-dd
 //        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 //        invoiceWS.InvoiceDate = dateFormat.format(invoiceWS.InvoiceDate);; // yyyy-MM-dd HH:mm:ss
+
+        invoiceWS.BuyerBankAccount = invoiceWS.BuyerBankAccount == null ? "" : invoiceWS.BuyerBankAccount;
+        invoiceWS.BuyerCode = invoiceWS.BuyerCode == null ? "" : invoiceWS.BuyerCode;
+        invoiceWS.BuyerName = invoiceWS.BuyerName == null ? "" : invoiceWS.BuyerName;
+        invoiceWS.BuyerTaxCode = invoiceWS.BuyerTaxCode == null ? "" : invoiceWS.BuyerTaxCode;
+        invoiceWS.BuyerUnitName = invoiceWS.BuyerUnitName == null ? "" : invoiceWS.BuyerUnitName;
+        invoiceWS.CurrencyID = invoiceWS.CurrencyID == null ? "" : invoiceWS.CurrencyID;
+
         switch (commandType)
         {
             case CommandTypes.CreateInvoiceMT:
@@ -654,16 +781,16 @@ public class EInvoiceService {
 
 
         List<InvoiceDataWS> result = new ArrayList<InvoiceDataWS>();
-        request.forEach(x -> {
+        for (int i = 0; i < request.size(); i++) {
             InvoiceDataWS invDataWS = new InvoiceDataWS();
-            invDataWS.Invoice = prepareInvoiceWS(commandType, x.Invoice);
-            invDataWS.ListInvoiceDetailsWS = prepareInvoiceDetailsWS(x.ListInvoiceDetailsWS);
+            invDataWS.Invoice = prepareInvoiceWS(commandType, request.get(i).Invoice);
+            invDataWS.ListInvoiceDetailsWS = prepareInvoiceDetailsWS(request.get(i).ListInvoiceDetailsWS);
             Date currentDate = new Date();
             String formattedDate = dateFormat.format(currentDate);
-            invDataWS.PartnerInvoiceID = Long.parseLong(formattedDate);
-            invDataWS.PartnerInvoiceStringID = x.PartnerInvoiceStringID;
+            invDataWS.PartnerInvoiceID = Long.parseLong(formattedDate + i);
+            invDataWS.PartnerInvoiceStringID = request.get(i).PartnerInvoiceStringID;
             result.add(invDataWS);
-        });
+        }
 
          return result;
     }

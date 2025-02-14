@@ -245,41 +245,63 @@ public class EInvoiceApi {
         }
     }
 
-//    @DeleteMapping("{id}")
-//    @ActionMapping(action = Permission.DELETE)
-//    @Operation(summary = "Delete Invoice by Id "
-//            , description = "Delete single Invoice, path param is InvoiceId"
-//            , tags = { "Invoice" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity deleteById(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
-//        try {
-//            return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
-//
-//    @GetMapping("{id}")
-//    @ActionMapping(action = Permission.VIEW)
-//    @Operation(summary = "View Invoice Item by Id "
-//            , description = "View single Invoice item, path param is InvoiceItemId"
-//            , tags = { "Invoice" }
-//    )
-//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-//            , schema = @Schema(implementation = String.class))
-//    protected ResponseEntity getById(
-//            @Parameter(description = "Id of Company") @RequestHeader Long cid
-//            , @Parameter(description = "Id of User") @RequestHeader String uid
-//            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
-//        try {
-//            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
-//        } catch (Exception ex) {
-//            return ResponseUtils.handlerException(ex);
-//        }
-//    }
+    @PostMapping("get-url-pdf")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Get link pdf E Invoice "
+            , description = "Get link pdf E Invoice"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getLinkPdfUrl(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getLinkPdfUrl(cid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("send-email")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Send Email "
+            , description = "Send Email"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity sendEmail(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.sendEmail(cid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("get-invoice-and-tax-status")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Send Email "
+            , description = "Send Email"
+            , tags = { "E Invoice" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getInvoiceAndTaxStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> payload) {
+        try {
+            String invoiceGuid = (String) payload.get("InvoiceGUID");
+            return ResponseUtils.handlerSuccess(service.getInvoiceAndTaxStatus(cid, invoiceGuid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
