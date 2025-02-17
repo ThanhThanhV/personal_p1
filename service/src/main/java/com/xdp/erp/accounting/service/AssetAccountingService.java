@@ -17,6 +17,7 @@ import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.ENumberUtils;
@@ -629,12 +630,12 @@ public class AssetAccountingService {
         List<Map<String, Object>> data = toolAllocationReport(cid, uid, reportRequest);
 
         if (reportRequest.getAssetType() == 1) {
-            sheetName = ConstantsAccounting.getLocalisedText("export-allocation");
-            listHeader = renderExcelHeaderAllocationSheet(data);
+            sheetName = ConstantsAccounting.getLocalisedText("export-depr");
+            listHeader = renderExcelHeaderDeprSheet(data);
         } else {
             if(reportRequest.getAssetType() == 2) {
-                sheetName = ConstantsAccounting.getLocalisedText("export-depr");
-                listHeader = renderExcelHeaderDeprSheet(data);
+                sheetName = ConstantsAccounting.getLocalisedText("export-allocation");
+                listHeader = renderExcelHeaderAllocationSheet(data);
             }
         }
 //        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
@@ -664,7 +665,7 @@ public class AssetAccountingService {
             int i = rowIndex.get();
             if(i - 1 == data.size()) {
                 rowData.put("stt", "");
-                rowData.put("nameCCDC", "sum-report");
+                rowData.put("nameCCDC", ConstantsAccounting.getLocalisedText("sum-report"));
             } else {
                 rowData.put("nameCCDC", dto.get("name"));
             }
@@ -672,11 +673,27 @@ public class AssetAccountingService {
             rowData.put("organizationName", dto.get("organizationName"));
             rowData.put("unitName", dto.get("unitName"));
             rowData.put("quantity", dto.get("quantity"));
-            rowData.put("currentValue", dto.get("currentValue"));
+
+            BigDecimal currentValue = ObjectUtils.isNotEmpty(dto.get("currentValue"))
+                    ? (BigDecimal) dto.get("currentValue") //.abs()
+                    : BigDecimal.ZERO;
+            String strCurrentValue = CommonUtils.formatAmount(currentValue);
+            rowData.put("currentValue", strCurrentValue);
+
             rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
             rowData.put("usefulLife", dto.get("usefulLife"));
-            rowData.put("beginingValue", dto.get("beginingValue"));
-            rowData.put("monthlyAllocationValue", dto.get("monthlyAllocationValue"));
+
+            BigDecimal beginingValue = ObjectUtils.isNotEmpty(dto.get("beginingValue"))
+                    ? (BigDecimal) dto.get("beginingValue") //.abs()
+                    : BigDecimal.ZERO;
+            String strBeginingValue = CommonUtils.formatAmount(beginingValue);
+            rowData.put("beginingValue", strBeginingValue);
+
+            BigDecimal monthlyAllocationValue = ObjectUtils.isNotEmpty(dto.get("monthlyAllocationValue"))
+                    ? (BigDecimal) dto.get("monthlyAllocationValue") //.abs()
+                    : BigDecimal.ZERO;
+            String strMonthlyAllocationValue = CommonUtils.formatAmount(monthlyAllocationValue);
+            rowData.put("monthlyAllocationValue", strMonthlyAllocationValue);
 
             Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) dto.get("listMonthsDepr");
             List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
@@ -689,9 +706,23 @@ public class AssetAccountingService {
                 rowData.put(key, valueTotalValue);
             }
 
-            rowData.put("totalValueInMonths", dto.get("totalValueInMonths"));
-            rowData.put("totalValueEndMonths", dto.get("totalValueEndMonths"));
-            rowData.put("residualValue", dto.get("residualValue"));
+            BigDecimal totalValueInMonths = ObjectUtils.isNotEmpty(dto.get("totalValueInMonths"))
+                    ? (BigDecimal) dto.get("totalValueInMonths") //.abs()
+                    : BigDecimal.ZERO;
+            String strTotalValueInMonths = CommonUtils.formatAmount(totalValueInMonths);
+            rowData.put("totalValueInMonths", strTotalValueInMonths);
+
+            BigDecimal totalValueEndMonths = ObjectUtils.isNotEmpty(dto.get("totalValueEndMonths"))
+                    ? (BigDecimal) dto.get("totalValueEndMonths") //.abs()
+                    : BigDecimal.ZERO;
+            String strTotalValueEndMonths = CommonUtils.formatAmount(totalValueEndMonths);
+            rowData.put("totalValueEndMonths", strTotalValueEndMonths);
+
+            BigDecimal residualValue = ObjectUtils.isNotEmpty(dto.get("residualValue"))
+                    ? (BigDecimal) dto.get("residualValue") //.abs()
+                    : BigDecimal.ZERO;
+            String strResidualValue = CommonUtils.formatAmount(residualValue);
+            rowData.put("residualValue", strResidualValue);
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setData(rowData);
