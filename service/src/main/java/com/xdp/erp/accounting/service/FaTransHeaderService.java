@@ -13,6 +13,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -22,6 +23,7 @@ import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -1928,23 +1930,33 @@ public class FaTransHeaderService {
 
             rowData.put("stt", rowIndex.getAndIncrement());
             rowData.put("printFormatNumber", dto.get("printFormatNumber"));
-            rowData.put("docDate", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));
-            rowData.put("assetName", dto.get("assetName"));
 
             int i = rowIndex.get();
             if(i - 1 == data.size()) {
                 rowData.put("stt", "");
-                rowData.put("countryName", "Tổng cộng");
+                rowData.put("docDate", ConstantsAccounting.getLocalisedText("sum-report"));
             } else {
-                rowData.put("countryName", dto.get("countryName"));
+                rowData.put("docDate", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));
             }
 
+            rowData.put("assetName", dto.get("assetName"));
+            rowData.put("countryName", dto.get("countryName"));
             rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
             rowData.put("assetCode", dto.get("assetCode"));
-            rowData.put("currentValue", dto.get("currentValue"));
             rowData.put("annualDepreciationRate", dto.get("annualDepreciationRate"));
-            rowData.put("depreciationLevel", dto.get("depreciationLevel"));
-            rowData.put("deprWhenRecude", dto.get("deprWhenRecude"));
+
+            BigDecimal depreciationLevel = ObjectUtils.isNotEmpty(dto.get("depreciationLevel"))
+                    ? (BigDecimal) dto.get("depreciationLevel") //.abs()
+                    : BigDecimal.ZERO;
+            String strDepreciationLevel = CommonUtils.formatAmount(depreciationLevel);
+            rowData.put("depreciationLevel", strDepreciationLevel);
+
+            BigDecimal deprWhenRecude = ObjectUtils.isNotEmpty(dto.get("deprWhenRecude"))
+                    ? (BigDecimal) dto.get("deprWhenRecude") //.abs()
+                    : BigDecimal.ZERO;
+            String strDeprWhenRecude = CommonUtils.formatAmount(deprWhenRecude);
+            rowData.put("deprWhenRecude", strDeprWhenRecude);
+
             rowData.put("printFormatNumberReduce", dto.get("printFormatNumber"));
             rowData.put("docDateReduce", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));
             rowData.put("descriptionReduce", dto.get("description"));
