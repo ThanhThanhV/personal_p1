@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;

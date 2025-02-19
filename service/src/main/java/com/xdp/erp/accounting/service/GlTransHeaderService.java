@@ -5,7 +5,7 @@ import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;

@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
