@@ -209,4 +209,8 @@ public class CoElementService {
     public CoElement findByTransactionItemId(Long cid, Long id) {
         return repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
     }
+
+    public List<CoElement> findByTransactionItemIds(List<Long> ids) {
+        return repo.findCoElementByTransactionItemIdIn(ids);
+    }
 }
