@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -156,6 +157,25 @@ public class CoElementApi {
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
         try {
             return ResponseUtils.handlerSuccess(service.findByTransactionItemId(cid, id));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/search-by-transItemIds")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View CoElement by Transaction Item Id List"
+            , description = "Lấy danh sách CoElement theo danh sách transactionItemId"
+            , tags = { "CoElement" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getByTransactionItemIds(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestBody List<Long> ids){
+        try {
+            return ResponseUtils.handlerSuccess(service.findByTransactionItemIds(ids));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

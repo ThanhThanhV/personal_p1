@@ -24,5 +24,6 @@ public interface CoElementRepo extends BaseRepo<CoElement, Long> {
     )
     List<CoElement> findByCompanyIdAndStatus(Long companyId, Integer status);
 
+    List<CoElement> findCoElementByTransactionItemIdIn(List<Long> transactionItemIds);
 }
 
