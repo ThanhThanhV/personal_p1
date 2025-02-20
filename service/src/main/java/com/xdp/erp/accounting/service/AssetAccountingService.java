@@ -598,4 +598,8 @@ public class AssetAccountingService {
 
         return months;
     }
+
+    public List<AssetAccounting> getByStatus(Long companyId, String uid){
+        return repo.findAllByCompanyIdAndAssetStatusIn(companyId, List.of(1,2));
+    }
 }
