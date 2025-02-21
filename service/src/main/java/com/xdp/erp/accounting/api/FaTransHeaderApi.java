@@ -422,6 +422,20 @@ public class FaTransHeaderApi {
         }
     }
 
+    @PostMapping("/asset-tracking-report/print")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity printAssetTrackingReport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestPart(value = "request") String request
+            , @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return service.export(cid, uid, request, file, "pdf");
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/asset-tracking-report/export")
     @ActionMapping(action = Permission.VIEW)
     protected ResponseEntity exportAssetTrackingReport(
@@ -430,7 +444,7 @@ public class FaTransHeaderApi {
             , @RequestPart(value = "request") String request
             , @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
-            return service.export(cid, uid, request, file);
+            return service.export(cid, uid, request, file, "excel");
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

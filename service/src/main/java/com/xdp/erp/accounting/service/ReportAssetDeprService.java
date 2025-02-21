@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import com.aspose.cells.Style;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDTO;
@@ -165,8 +166,8 @@ public class ReportAssetDeprService {
         return new PageImpl<>(result, pageable, dataAsset.getTotalElements());
     }
 
-    public ResponseEntity exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
-                                                    String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file) throws Exception {
+    public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
+                                                    String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file, String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -203,6 +204,8 @@ public class ReportAssetDeprService {
         AtomicInteger rowIndex = new AtomicInteger(1);
         excelSheet.setBody(reportAssetDTOS.stream().map(dto -> {
             Map<String, Object> rowData = new LinkedHashMap<>();
+            Map<String, Object> rowStyle = new LinkedHashMap<>();
+
             rowData.put("stt", rowIndex.getAndIncrement());
             rowData.put("assetCode", dto.getAssetCode());
             rowData.put("assetName", dto.getAssetName());
@@ -219,23 +222,11 @@ public class ReportAssetDeprService {
             rowData.put("usefulLife", dto.getUsefulLife());
             rowData.put("expiredUl", dto.getExpiredUl());
 
-            BigDecimal currentValue = ObjectUtils.isNotEmpty(dto.getCurrentValue())
-                    ? dto.getCurrentValue() //.abs()
-                    : BigDecimal.ZERO;
-            String valueCurrentValue = CommonUtils.formatAmount(currentValue);
-            rowData.put("currentValue", valueCurrentValue);
+            rowData.put("currentValue", ObjectUtils.isNotEmpty(dto.getCurrentValue()) ? dto.getCurrentValue() : BigDecimal.ZERO);
 
-            BigDecimal accumulatedDepr = ObjectUtils.isNotEmpty(dto.getAccumulatedDepr())
-                    ? dto.getAccumulatedDepr() //.abs()
-                    : BigDecimal.ZERO;
-            String valueAccumulatedDepr = CommonUtils.formatAmount(accumulatedDepr);
-            rowData.put("accumulatedDepr", valueAccumulatedDepr);
+            rowData.put("accumulatedDepr", ObjectUtils.isNotEmpty(dto.getAccumulatedDepr()) ? dto.getAccumulatedDepr() : BigDecimal.ZERO);
 
-            BigDecimal remainAmount = ObjectUtils.isNotEmpty(dto.getRemainAmount())
-                    ? dto.getRemainAmount() //.abs()
-                    : BigDecimal.ZERO;
-            String valueRemainAmount = CommonUtils.formatAmount(remainAmount);
-            rowData.put("remainAmount", valueRemainAmount);
+            rowData.put("remainAmount", ObjectUtils.isNotEmpty(dto.getRemainAmount()) ? dto.getRemainAmount() : BigDecimal.ZERO);
 
             String assetStatus = "";
             if(dto.getAssetStatus() != null) {
@@ -243,109 +234,59 @@ public class ReportAssetDeprService {
             }
             rowData.put("assetStatus", assetStatus);
 
+//            rowStyle.put("currentValue", "#,##0.000");
+//            rowStyle.put("accumulatedDepr", "#,##0.000");
+//            rowStyle.put("remainAmount", "#,##0.000");
+
             ExcelRow excelRow = new ExcelRow();
             excelRow.setData(rowData);
+//            excelRow.setStyle(rowStyle);
 
             return excelRow;
+
         }).collect(Collectors.toList()));
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);
 
         //goi ham xu ly export
+
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
 
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-
         HttpHeaders headers = new HttpHeaders();
+
+        switch (type) {
+            case "excel":
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            case "pdf":
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            default:
+                throw new BusinessException("type-not-found");
+        }
+
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", "example.xlsx");
+
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
-    }
-
-    public ResponseEntity<?> exportDataReportAssetDeprV1(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
-                                                         String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file) throws Exception {
-
-        Pageable pageable = Pageable.unpaged();
-
-        Page<ReportAssetDTO> data = getReportAsset(cid, uid, search, strbranchIds
-                , strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable);
-
-        List<ReportAssetDTO> reportAssetDTOS = data.getContent();
-
-        AtomicInteger rowIndex = new AtomicInteger(1);
-
-        List<ExcelRow> excelRows = reportAssetDTOS
-                .stream()
-                .map(dto -> {
-                    //Truyền data vào từng dòng
-                    Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
-                    rowData.put("assetCode", dto.getAssetCode());
-                    rowData.put("assetName", dto.getAssetName());
-                    rowData.put("groupName", dto.getGroupName());
-                    rowData.put("organizationName", dto.getOrganizationName());
-                    rowData.put("startDeprDate", convertDateToString(dto.getStartDeprDate(), DATE_IMPORT_FORMAT));
-
-                    String deprMethod = "";
-                    if(dto.getDeprMethod() != null) {
-                        deprMethod = ConstantsAccounting.ASSET_DEPRMETHOD.fromValue(dto.getDeprMethod()).getDescription();
-                    }
-                    rowData.put("deprMethod", deprMethod);
-
-                    rowData.put("usefulLife", dto.getUsefulLife());
-                    rowData.put("expiredUl", dto.getExpiredUl());
-
-                    BigDecimal currentValue = ObjectUtils.isNotEmpty(dto.getCurrentValue())
-                            ? dto.getCurrentValue() //.abs()
-                            : BigDecimal.ZERO;
-                    String valueCurrentValue = CommonUtils.formatAmount(currentValue);
-                    rowData.put("currentValue", valueCurrentValue);
-
-                    BigDecimal accumulatedDepr = ObjectUtils.isNotEmpty(dto.getAccumulatedDepr())
-                            ? dto.getAccumulatedDepr() //.abs()
-                            : BigDecimal.ZERO;
-                    String valueAccumulatedDepr = CommonUtils.formatAmount(accumulatedDepr);
-                    rowData.put("accumulatedDepr", valueAccumulatedDepr);
-
-                    BigDecimal remainAmount = ObjectUtils.isNotEmpty(dto.getRemainAmount())
-                            ? dto.getRemainAmount() //.abs()
-                            : BigDecimal.ZERO;
-                    String valueRemainAmount = CommonUtils.formatAmount(remainAmount);
-                    rowData.put("remainAmount", valueRemainAmount);
-
-                    String assetStatus = "";
-                    if(dto.getAssetStatus() != null) {
-                        assetStatus = ConstantsAccounting.ASSET_STATUS.fromValue(dto.getAssetStatus()).getDescription();
-                    }
-                    rowData.put("assetStatus", assetStatus);
-
-                    ExcelRow excelRow = new ExcelRow();
-                    excelRow.setData(rowData);
-
-                    return excelRow;
-
-                })
-                .collect(Collectors.toList());
-
-        List<ExcelHeader> excelHeaders = renderExcelHeaderAssetReport();
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, "excel");
     }
 
     private List<ExcelHeader> renderExcelHeaderAssetReport() {
         List<ExcelHeader> listHeader = new ArrayList<>();
 
         Map<String, Object> styleAlignCenter = new HashMap<>();
-        styleAlignCenter.put("align", "center");
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+//        styleAlignCenter.put(com.xdp.document.utils.Constants.BACKGROUND_COLOR_KEY, "blue");
 
         Map<String, Object> styleAlignLeft = new HashMap<>();
-        styleAlignLeft.put("align", "left");
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+//        styleAlignLeft.put(com.xdp.document.utils.Constants.BACKGROUND_COLOR_KEY, "blue");
 
         Map<String, Object> styleAlignRight = new HashMap<>();
-        styleAlignRight.put("align", "right");
+        styleAlignRight.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY);
+//        styleAlignRight.put(com.xdp.document.utils.Constants.BACKGROUND_COLOR_KEY, "blue");
 
         listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
         listHeader.add(new ExcelHeader("assetCode", ConstantsAccounting.getLocalisedText("asset-report-assetCode"), styleAlignLeft));

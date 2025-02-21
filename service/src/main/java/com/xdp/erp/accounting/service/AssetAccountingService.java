@@ -25,6 +25,7 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.http.HttpHeaders;
@@ -613,7 +614,7 @@ public class AssetAccountingService {
         return months;
     }
 
-    public ResponseEntity export(Long cid, String uid, String request, MultipartFile file) throws Exception {
+    public ResponseEntity export(Long cid, String uid, String request, MultipartFile file, String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -633,7 +634,7 @@ public class AssetAccountingService {
             sheetName = ConstantsAccounting.getLocalisedText("export-depr");
             listHeader = renderExcelHeaderDeprSheet(data);
         } else {
-            if(reportRequest.getAssetType() == 2) {
+            if (reportRequest.getAssetType() == 2) {
                 sheetName = ConstantsAccounting.getLocalisedText("export-allocation");
                 listHeader = renderExcelHeaderAllocationSheet(data);
             }
@@ -663,7 +664,7 @@ public class AssetAccountingService {
             rowData.put("asset-code", dto.get("code"));
 
             int i = rowIndex.get();
-            if(i - 1 == data.size()) {
+            if (i - 1 == data.size()) {
                 rowData.put("stt", "");
                 rowData.put("nameCCDC", ConstantsAccounting.getLocalisedText("sum-report"));
             } else {
@@ -674,26 +675,20 @@ public class AssetAccountingService {
             rowData.put("unitName", dto.get("unitName"));
             rowData.put("quantity", dto.get("quantity"));
 
-            BigDecimal currentValue = ObjectUtils.isNotEmpty(dto.get("currentValue"))
+            rowData.put("currentValue", ObjectUtils.isNotEmpty(dto.get("currentValue"))
                     ? (BigDecimal) dto.get("currentValue") //.abs()
-                    : BigDecimal.ZERO;
-            String strCurrentValue = CommonUtils.formatAmount(currentValue);
-            rowData.put("currentValue", strCurrentValue);
+                    : BigDecimal.ZERO);
 
             rowData.put("startDeprDate", DateTimeUtils.convertDateToString((Date) dto.get("startDeprDate"), "dd/MM/yyyy"));
             rowData.put("usefulLife", dto.get("usefulLife"));
 
-            BigDecimal beginingValue = ObjectUtils.isNotEmpty(dto.get("beginingValue"))
+            rowData.put("beginingValue", ObjectUtils.isNotEmpty(dto.get("beginingValue"))
                     ? (BigDecimal) dto.get("beginingValue") //.abs()
-                    : BigDecimal.ZERO;
-            String strBeginingValue = CommonUtils.formatAmount(beginingValue);
-            rowData.put("beginingValue", strBeginingValue);
+                    : BigDecimal.ZERO);
 
-            BigDecimal monthlyAllocationValue = ObjectUtils.isNotEmpty(dto.get("monthlyAllocationValue"))
+            rowData.put("monthlyAllocationValue", ObjectUtils.isNotEmpty(dto.get("monthlyAllocationValue"))
                     ? (BigDecimal) dto.get("monthlyAllocationValue") //.abs()
-                    : BigDecimal.ZERO;
-            String strMonthlyAllocationValue = CommonUtils.formatAmount(monthlyAllocationValue);
-            rowData.put("monthlyAllocationValue", strMonthlyAllocationValue);
+                    : BigDecimal.ZERO);
 
             Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) dto.get("listMonthsDepr");
             List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
@@ -702,27 +697,22 @@ public class AssetAccountingService {
             for (Map<String, Object> monthData : listMonthsDepr) {
                 BigDecimal totalValue = ObjectUtils.isNotEmpty(monthData.get("value")) ? (BigDecimal) monthData.get("value") : BigDecimal.ZERO;
                 String valueTotalValue = ENumberUtils.formatAmount(totalValue);
+
                 String key = "value_" + monthData.get("name");
                 rowData.put(key, valueTotalValue);
             }
 
-            BigDecimal totalValueInMonths = ObjectUtils.isNotEmpty(dto.get("totalValueInMonths"))
+            rowData.put("totalValueInMonths", ObjectUtils.isNotEmpty(dto.get("totalValueInMonths"))
                     ? (BigDecimal) dto.get("totalValueInMonths") //.abs()
-                    : BigDecimal.ZERO;
-            String strTotalValueInMonths = CommonUtils.formatAmount(totalValueInMonths);
-            rowData.put("totalValueInMonths", strTotalValueInMonths);
+                    : BigDecimal.ZERO);
 
-            BigDecimal totalValueEndMonths = ObjectUtils.isNotEmpty(dto.get("totalValueEndMonths"))
+            rowData.put("totalValueEndMonths", ObjectUtils.isNotEmpty(dto.get("totalValueEndMonths"))
                     ? (BigDecimal) dto.get("totalValueEndMonths") //.abs()
-                    : BigDecimal.ZERO;
-            String strTotalValueEndMonths = CommonUtils.formatAmount(totalValueEndMonths);
-            rowData.put("totalValueEndMonths", strTotalValueEndMonths);
+                    : BigDecimal.ZERO);
 
-            BigDecimal residualValue = ObjectUtils.isNotEmpty(dto.get("residualValue"))
+            rowData.put("residualValue", ObjectUtils.isNotEmpty(dto.get("residualValue"))
                     ? (BigDecimal) dto.get("residualValue") //.abs()
-                    : BigDecimal.ZERO;
-            String strResidualValue = CommonUtils.formatAmount(residualValue);
-            rowData.put("residualValue", strResidualValue);
+                    : BigDecimal.ZERO);
 
             ExcelRow excelRow = new ExcelRow();
             excelRow.setData(rowData);
@@ -736,7 +726,6 @@ public class AssetAccountingService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
 
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
 //
 //        Workbook wb = processor.createWorkbook(inputStream, excelSheets,null);
 //
@@ -745,8 +734,22 @@ public class AssetAccountingService {
 //        processor.replace(worksheet, new FindOptions(), "reportname", "export-allocation");
 
         HttpHeaders headers = new HttpHeaders();
+
+        switch (type) {
+            case "excel":
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            case "pdf":
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            default:
+                throw new BusinessException("type-not-found");
+        }
+
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", "example.xlsx");
+
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
@@ -765,16 +768,16 @@ public class AssetAccountingService {
 
         listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
         listHeader.add(new ExcelHeader("groupName", ConstantsAccounting.getLocalisedText("allocation-groupName"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("asset-code", ConstantsAccounting.getLocalisedText("allocation-asset-code"),styleAlignLeft));
-        listHeader.add(new ExcelHeader("nameCCDC", ConstantsAccounting.getLocalisedText("allocation-nameCCDC"),styleAlignLeft));
-        listHeader.add(new ExcelHeader("organizationName", ConstantsAccounting.getLocalisedText("allocation-organizationName"),styleAlignRight));
+        listHeader.add(new ExcelHeader("asset-code", ConstantsAccounting.getLocalisedText("allocation-asset-code"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("nameCCDC", ConstantsAccounting.getLocalisedText("allocation-nameCCDC"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("organizationName", ConstantsAccounting.getLocalisedText("allocation-organizationName"), styleAlignRight));
         listHeader.add(new ExcelHeader("unitName", ConstantsAccounting.getLocalisedText("allocation-unitName"), styleAlignRight));
-        listHeader.add(new ExcelHeader("quantity", ConstantsAccounting.getLocalisedText("allocation-quantity"),styleAlignRight));
-        listHeader.add(new ExcelHeader("currentValue", ConstantsAccounting.getLocalisedText("allocation-currentValue"),styleAlignRight));
-        listHeader.add(new ExcelHeader("startDeprDate", ConstantsAccounting.getLocalisedText("allocation-startDeprDate"),styleAlignRight));
-        listHeader.add(new ExcelHeader("usefulLife", ConstantsAccounting.getLocalisedText("allocation-usefulLife"),styleAlignRight));
-        listHeader.add(new ExcelHeader("beginingValue", ConstantsAccounting.getLocalisedText("allocation-beginingValue"),styleAlignRight));
-        listHeader.add(new ExcelHeader("monthlyAllocationValue", ConstantsAccounting.getLocalisedText("allocation-monthlyAllocationValue"),styleAlignRight));
+        listHeader.add(new ExcelHeader("quantity", ConstantsAccounting.getLocalisedText("allocation-quantity"), styleAlignRight));
+        listHeader.add(new ExcelHeader("currentValue", ConstantsAccounting.getLocalisedText("allocation-currentValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader("startDeprDate", ConstantsAccounting.getLocalisedText("allocation-startDeprDate"), styleAlignRight));
+        listHeader.add(new ExcelHeader("usefulLife", ConstantsAccounting.getLocalisedText("allocation-usefulLife"), styleAlignRight));
+        listHeader.add(new ExcelHeader("beginingValue", ConstantsAccounting.getLocalisedText("allocation-beginingValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader("monthlyAllocationValue", ConstantsAccounting.getLocalisedText("allocation-monthlyAllocationValue"), styleAlignRight));
 
         for (Map<String, Object> map : data) {
             Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) map.get("listMonthsDepr");
@@ -798,9 +801,9 @@ public class AssetAccountingService {
             break;
         }
 
-        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"),styleAlignRight));
-        listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueEndMonths"),styleAlignRight));
-        listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("allocation-residualValue"),styleAlignRight));
+        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
+        listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueEndMonths"), styleAlignRight));
+        listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("allocation-residualValue"), styleAlignRight));
 
         return listHeader;
     }
@@ -818,16 +821,16 @@ public class AssetAccountingService {
 
         listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
         listHeader.add(new ExcelHeader("groupName", ConstantsAccounting.getLocalisedText("depr-groupName"), styleAlignLeft));
-        listHeader.add(new ExcelHeader("asset-code", ConstantsAccounting.getLocalisedText("depr-asset-code"),styleAlignLeft));
-        listHeader.add(new ExcelHeader("nameCCDC", ConstantsAccounting.getLocalisedText("depr-nameCCDC"),styleAlignLeft));
-        listHeader.add(new ExcelHeader("organizationName", ConstantsAccounting.getLocalisedText("depr-organizationName"),styleAlignRight));
+        listHeader.add(new ExcelHeader("asset-code", ConstantsAccounting.getLocalisedText("depr-asset-code"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("nameCCDC", ConstantsAccounting.getLocalisedText("depr-nameCCDC"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("organizationName", ConstantsAccounting.getLocalisedText("depr-organizationName"), styleAlignRight));
         listHeader.add(new ExcelHeader("unitName", ConstantsAccounting.getLocalisedText("depr-unitName"), styleAlignRight));
-        listHeader.add(new ExcelHeader("quantity", ConstantsAccounting.getLocalisedText("depr-quantity"),styleAlignRight));
-        listHeader.add(new ExcelHeader("currentValue", ConstantsAccounting.getLocalisedText("depr-currentValue"),styleAlignRight));
-        listHeader.add(new ExcelHeader("startDeprDate", ConstantsAccounting.getLocalisedText("depr-startDeprDate"),styleAlignRight));
-        listHeader.add(new ExcelHeader("usefulLife", ConstantsAccounting.getLocalisedText("depr-usefulLife"),styleAlignRight));
-        listHeader.add(new ExcelHeader("beginingValue", ConstantsAccounting.getLocalisedText("depr-beginingValue"),styleAlignRight));
-        listHeader.add(new ExcelHeader("monthlyAllocationValue", ConstantsAccounting.getLocalisedText("depr-monthlyAllocationValue"),styleAlignRight));
+        listHeader.add(new ExcelHeader("quantity", ConstantsAccounting.getLocalisedText("depr-quantity"), styleAlignRight));
+        listHeader.add(new ExcelHeader("currentValue", ConstantsAccounting.getLocalisedText("depr-currentValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader("startDeprDate", ConstantsAccounting.getLocalisedText("depr-startDeprDate"), styleAlignRight));
+        listHeader.add(new ExcelHeader("usefulLife", ConstantsAccounting.getLocalisedText("depr-usefulLife"), styleAlignRight));
+        listHeader.add(new ExcelHeader("beginingValue", ConstantsAccounting.getLocalisedText("depr-beginingValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader("monthlyAllocationValue", ConstantsAccounting.getLocalisedText("depr-monthlyAllocationValue"), styleAlignRight));
 
         for (Map<String, Object> map : data) {
             Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) map.get("listMonthsDepr");
@@ -851,9 +854,9 @@ public class AssetAccountingService {
             break;
         }
 
-        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"),styleAlignRight));
-        listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("depr-totalValueEndMonths"),styleAlignRight));
-        listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("depr-residualValue"),styleAlignRight));
+        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
+        listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("depr-totalValueEndMonths"), styleAlignRight));
+        listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("depr-residualValue"), styleAlignRight));
 
         return listHeader;
     }
