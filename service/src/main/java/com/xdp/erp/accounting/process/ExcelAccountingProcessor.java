@@ -59,8 +59,8 @@ public class ExcelAccountingProcessor {
             style.getFont().setSize(Constants.DEFAULT_FONT_SIZE);
             wb.setDefaultStyle(style);
             wb.getSettings().setAutoCompressPictures(true);
-            wb.getSettings().setNumberDecimalSeparator(',');
-            wb.getSettings().setNumberGroupSeparator('.');
+            wb.getSettings().setNumberDecimalSeparator('.');
+            wb.getSettings().setNumberGroupSeparator(',');
             for (ExcelSheet excelSheet : excelSheets) {
                 Worksheet sheet = wb.getWorksheets().get(excelSheet.getName());
                 if (sheet == null) {
@@ -470,18 +470,26 @@ public class ExcelAccountingProcessor {
                 try {
                     BigDecimal value = new BigDecimal(dataCell.toString());
                     currentCell.putValue(value);
-                    styleCell.setCustom(DECIMAL_WITH_GROUP_SEPARATOR_2);
+                    styleCell.setCustom(DECIMAL_WITH_GROUP_SEPARATOR);
                     styleCellFlag.setNumberFormat(true);
                 } catch (Exception ex) {
                     currentCell.putValue(dataCell);
                 }
-            } else {
-                if (dataCell instanceof Date) {
+            } else if (dataCell instanceof Date) {
+                {
                     styleCell.setCustom(DATE_FORMAT);
                     styleCellFlag.setNumberFormat(true);
                 }
                 currentCell.putValue(dataCell);
+
+            } else if(dataCell instanceof BigDecimal) {
+                styleCell.setCustom(DECIMAL_WITH_GROUP_SEPARATOR);
+                styleCellFlag.setNumberFormat(true);
+                currentCell.putValue(dataCell);
+            } else {
+                currentCell.putValue(dataCell);
             }
+
             styleCellFlag.setWrapText(true);
             styleCell.setTextWrapped(true);
 

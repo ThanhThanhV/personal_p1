@@ -1893,7 +1893,7 @@ public class FaTransHeaderService {
         return "success";
     }
 
-    public ResponseEntity export(Long cid, String uid, String request, MultipartFile file) throws Exception {
+    public ResponseEntity export(Long cid, String uid, String request, MultipartFile file, String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -1973,11 +1973,24 @@ public class FaTransHeaderService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
 
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
 
         HttpHeaders headers = new HttpHeaders();
+
+        switch (type) {
+            case "excel":
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            case "pdf":
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            default:
+                throw new BusinessException("type-not-found");
+        }
+
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", "example.xlsx");
+
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
