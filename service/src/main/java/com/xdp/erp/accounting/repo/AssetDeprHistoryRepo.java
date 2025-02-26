@@ -62,6 +62,4 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
 
     @Query("select adh from AssetDeprHistory adh where adh.companyId = :cid and adh.periodId in :periodIds")
     List<AssetDeprHistory> getAssetDeprHistoryByPeriodId(@Param("cid")Long cid, @Param("periodIds")List<Long> periodIds);
-
-    List<AssetDeprHistory> findAllByCompanyIdAndStatus(Long cid, Integer status);
 }
