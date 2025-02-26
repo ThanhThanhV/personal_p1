@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.aspose.cells.Style;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDTO;
@@ -17,14 +16,8 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
-import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
-
-import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AssetDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -37,7 +30,6 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -90,8 +82,7 @@ public class ReportAssetDeprService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds
-            , String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
+    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds, String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
 
         List<Long> branchIds = new ArrayList<>();
         List<Long> organizationIds = new ArrayList<>();
@@ -229,8 +220,9 @@ public class ReportAssetDeprService {
                 deprMethod = ConstantsAccounting.ASSET_DEPRMETHOD.fromValue(dto.getDeprMethod()).getDescription();
                 rowData.put("deprMethod", deprMethod);
             }
+
             rowData.put("usefulLife", dto.getUsefulLife());
-            rowData.put("expiredUl", dto.getUsefulLife() - dto.getExpiredUl());
+            rowData.put("expiredUl", dto.getExpiredUl());
 
             rowData.put("currentValue", ObjectUtils.isNotEmpty(dto.getCurrentValue()) ? dto.getCurrentValue() : BigDecimal.ZERO);
 
@@ -252,8 +244,6 @@ public class ReportAssetDeprService {
         }).collect(Collectors.toList()));
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);
-
-        //goi ham xu ly export
 
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
 
@@ -324,7 +314,7 @@ public class ReportAssetDeprService {
         listHeader.add(new ExcelHeader("assetName", ConstantsAccounting.getLocalisedText("tool-direct-assetName"), styleAlignLeft));
         listHeader.add(new ExcelHeader( "groupName", ConstantsAccounting.getLocalisedText("tool-direct-groupName"), styleAlignLeft));
         listHeader.add(new ExcelHeader( "organizationName", ConstantsAccounting.getLocalisedText("tool-direct-organizationName"), styleAlignLeft));
-        listHeader.add(new ExcelHeader( "quantity", ConstantsAccounting.getLocalisedText("tool-direct-quantity"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "quantity", ConstantsAccounting.getLocalisedText("tool-direct-quantity"), styleAlignRight));
         listHeader.add(new ExcelHeader( "startDeprDate", ConstantsAccounting.getLocalisedText("tool-direct-startDeprDate"), styleAlignCenter));
         listHeader.add(new ExcelHeader( "usefulLife", ConstantsAccounting.getLocalisedText("tool-direct-usefulLife"), styleAlignRight));
         listHeader.add(new ExcelHeader("expiredUl", ConstantsAccounting.getLocalisedText("tool-direct-expiredUl"), styleAlignRight));

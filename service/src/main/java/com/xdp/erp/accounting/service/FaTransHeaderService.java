@@ -1945,17 +1945,13 @@ public class FaTransHeaderService {
             rowData.put("assetCode", dto.get("assetCode"));
             rowData.put("annualDepreciationRate", dto.get("annualDepreciationRate"));
 
-            BigDecimal depreciationLevel = ObjectUtils.isNotEmpty(dto.get("depreciationLevel"))
+            rowData.put("depreciationLevel", ObjectUtils.isNotEmpty(dto.get("depreciationLevel"))
                     ? (BigDecimal) dto.get("depreciationLevel") //.abs()
-                    : BigDecimal.ZERO;
-            String strDepreciationLevel = CommonUtils.formatAmount(depreciationLevel);
-            rowData.put("depreciationLevel", strDepreciationLevel);
+                    : BigDecimal.ZERO);
 
-            BigDecimal deprWhenRecude = ObjectUtils.isNotEmpty(dto.get("deprWhenRecude"))
+            rowData.put("deprWhenRecude", ObjectUtils.isNotEmpty(dto.get("deprWhenRecude"))
                     ? (BigDecimal) dto.get("deprWhenRecude") //.abs()
-                    : BigDecimal.ZERO;
-            String strDeprWhenRecude = CommonUtils.formatAmount(deprWhenRecude);
-            rowData.put("deprWhenRecude", strDeprWhenRecude);
+                    : BigDecimal.ZERO);
 
             rowData.put("printFormatNumberReduce", dto.get("printFormatNumber"));
             rowData.put("docDateReduce", DateTimeUtils.convertDateToString((Date) dto.get("docDate"), "dd/MM/yyyy"));

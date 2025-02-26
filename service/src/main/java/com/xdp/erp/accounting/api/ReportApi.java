@@ -291,14 +291,14 @@ public class ReportApi {
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity<?> exportDataReportAllocation(@Parameter(description = "Id of Company") @RequestHeader Long cid,
-                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                          @RequestParam(value = "search", defaultValue = "#") String search,
-                                                          @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
-                                                          @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
-                                                          @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
-                                                          @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
-                                                          @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
-                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
+                                                           @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                           @RequestParam(value = "search", defaultValue = "#") String search,
+                                                           @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                           @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                           @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                           @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                           @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+                                                           @RequestPart(value = "file", required = false) MultipartFile file) {
         try {
             return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel");
         } catch (Exception e) {
