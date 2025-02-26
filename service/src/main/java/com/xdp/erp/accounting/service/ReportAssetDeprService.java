@@ -222,7 +222,7 @@ public class ReportAssetDeprService {
             }
 
             rowData.put("usefulLife", dto.getUsefulLife());
-            rowData.put("expiredUl", dto.getExpiredUl());
+            rowData.put("expiredUl", dto.getUsefulLife() - dto.getExpiredUl());
 
             rowData.put("currentValue", ObjectUtils.isNotEmpty(dto.getCurrentValue()) ? dto.getCurrentValue() : BigDecimal.ZERO);
 
