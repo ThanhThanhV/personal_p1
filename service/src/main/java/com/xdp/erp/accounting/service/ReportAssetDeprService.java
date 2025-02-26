@@ -184,9 +184,17 @@ public class ReportAssetDeprService {
 
         List<ReportAssetDTO> reportAssetDTOS = data.getContent();
 
-        String sheetName = ConstantsAccounting.getLocalisedText("export-report-asset");
+        String sheetName = null;
+        List<ExcelHeader> listHeader = null;
 
-        List<ExcelHeader> listHeader = renderExcelHeaderAssetReport();
+        if(strassetTypes.equals("1")) {
+            sheetName = ConstantsAccounting.getLocalisedText("export-report-asset-information");
+            listHeader = renderExcelHeaderAssetInforReport();
+        } else {
+            sheetName = ConstantsAccounting.getLocalisedText("export-report-tool-directory");
+            listHeader = renderExcelHeaderToolDirReport();
+        }
+
 //        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
         //tao format ListExcelSheet
         ExcelSheet excelSheet = new ExcelSheet();
@@ -211,16 +219,18 @@ public class ReportAssetDeprService {
             rowData.put("assetName", dto.getAssetName());
             rowData.put("groupName", dto.getGroupName());
             rowData.put("organizationName", dto.getOrganizationName());
+            if(dto.getQuantity() != null ) {
+                rowData.put("quantity", dto.getQuantity());
+            }
             rowData.put("startDeprDate", convertDateToString(dto.getStartDeprDate(), DATE_IMPORT_FORMAT));
 
-            String deprMethod = "";
             if(dto.getDeprMethod() != null) {
+                String deprMethod = "";
                 deprMethod = ConstantsAccounting.ASSET_DEPRMETHOD.fromValue(dto.getDeprMethod()).getDescription();
+                rowData.put("deprMethod", deprMethod);
             }
-            rowData.put("deprMethod", deprMethod);
-
             rowData.put("usefulLife", dto.getUsefulLife());
-            rowData.put("expiredUl", dto.getExpiredUl());
+            rowData.put("expiredUl", dto.getUsefulLife() - dto.getExpiredUl());
 
             rowData.put("currentValue", ObjectUtils.isNotEmpty(dto.getCurrentValue()) ? dto.getCurrentValue() : BigDecimal.ZERO);
 
@@ -234,13 +244,8 @@ public class ReportAssetDeprService {
             }
             rowData.put("assetStatus", assetStatus);
 
-//            rowStyle.put("currentValue", "#,##0.000");
-//            rowStyle.put("accumulatedDepr", "#,##0.000");
-//            rowStyle.put("remainAmount", "#,##0.000");
-
             ExcelRow excelRow = new ExcelRow();
             excelRow.setData(rowData);
-//            excelRow.setStyle(rowStyle);
 
             return excelRow;
 
@@ -273,20 +278,17 @@ public class ReportAssetDeprService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    private List<ExcelHeader> renderExcelHeaderAssetReport() {
+    private List<ExcelHeader> renderExcelHeaderAssetInforReport() {
         List<ExcelHeader> listHeader = new ArrayList<>();
 
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
-//        styleAlignCenter.put(com.xdp.document.utils.Constants.BACKGROUND_COLOR_KEY, "blue");
 
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
-//        styleAlignLeft.put(com.xdp.document.utils.Constants.BACKGROUND_COLOR_KEY, "blue");
 
         Map<String, Object> styleAlignRight = new HashMap<>();
         styleAlignRight.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY);
-//        styleAlignRight.put(com.xdp.document.utils.Constants.BACKGROUND_COLOR_KEY, "blue");
 
         listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
         listHeader.add(new ExcelHeader("assetCode", ConstantsAccounting.getLocalisedText("asset-report-assetCode"), styleAlignLeft));
@@ -301,6 +303,35 @@ public class ReportAssetDeprService {
         listHeader.add(new ExcelHeader( "accumulatedDepr", ConstantsAccounting.getLocalisedText("asset-report-accumulatedDepr"), styleAlignRight));
         listHeader.add(new ExcelHeader( "remainAmount", ConstantsAccounting.getLocalisedText("asset-report-remainAmount"), styleAlignRight));
         listHeader.add(new ExcelHeader("assetStatus", ConstantsAccounting.getLocalisedText("asset-report-assetStatus"), styleAlignCenter));
+
+        return listHeader;
+    }
+
+    private List<ExcelHeader> renderExcelHeaderToolDirReport() {
+        List<ExcelHeader> listHeader = new ArrayList<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY);
+
+        listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
+        listHeader.add(new ExcelHeader("assetCode", ConstantsAccounting.getLocalisedText("tool-direct-assetCode"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("assetName", ConstantsAccounting.getLocalisedText("tool-direct-assetName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "groupName", ConstantsAccounting.getLocalisedText("tool-direct-groupName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "organizationName", ConstantsAccounting.getLocalisedText("tool-direct-organizationName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "quantity", ConstantsAccounting.getLocalisedText("tool-direct-quantity"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "startDeprDate", ConstantsAccounting.getLocalisedText("tool-direct-startDeprDate"), styleAlignCenter));
+        listHeader.add(new ExcelHeader( "usefulLife", ConstantsAccounting.getLocalisedText("tool-direct-usefulLife"), styleAlignRight));
+        listHeader.add(new ExcelHeader("expiredUl", ConstantsAccounting.getLocalisedText("tool-direct-expiredUl"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "currentValue", ConstantsAccounting.getLocalisedText("tool-direct-currentValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "accumulatedDepr", ConstantsAccounting.getLocalisedText("tool-direct-accumulatedDepr"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "remainAmount", ConstantsAccounting.getLocalisedText("tool-direct-remainAmount"), styleAlignRight));
+        listHeader.add(new ExcelHeader("assetStatus", ConstantsAccounting.getLocalisedText("tool-direct-assetStatus"), styleAlignCenter));
 
         return listHeader;
     }

@@ -283,6 +283,29 @@ public class ReportApi {
         }
     }
 
+    @PostMapping("/report-allocation/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Export report detail account"
+            , description = "Export report detail account"
+            , tags = {"Asset report detail account"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> exportDataReportAllocation(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                          @RequestParam(value = "search", defaultValue = "#") String search,
+                                                          @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                          @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                          @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                          @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                          @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel");
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/report-fa-trans/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
