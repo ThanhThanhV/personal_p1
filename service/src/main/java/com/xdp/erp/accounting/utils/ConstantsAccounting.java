@@ -59,4 +59,76 @@ public  class ConstantsAccounting {
     public static String getLocalisedText(String code,Object[] args) {
         return MessageContext.getMessage(code,args);
     }
+
+    public enum ASSET_DEPRMETHOD {
+        STRAIGHT_LINE(1, "Khấu hao đường thẳng"),
+        DECLINING_BALANCE(2, "Khấu hao nhanh");
+
+        private final Integer value;
+        private final String description;
+
+        ASSET_DEPRMETHOD(Integer value, String description) {
+            this.value = value;
+            this.description = description;
+        }
+
+        public Integer getValue() {
+            return value;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+
+        @Override
+        public String toString() {
+            return description;
+        }
+
+        public static ASSET_DEPRMETHOD fromValue(Integer value) {
+            for (ASSET_DEPRMETHOD method : ASSET_DEPRMETHOD.values()) {
+                if (method.getValue().equals(value)) {
+                    return method;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy phương pháp khấu hao với giá trị: " + value);
+        }
+    }
+
+    public enum ASSET_STATUS {
+        in_use(1, "Chưa sử dụng"),
+        not_use(2, "Sử dụng"),
+        liquidated(3, "Đã ghi giảm/thanh lý"),
+        liquidation_proposal(4, "Đề nghị thanh lý");
+
+        private final Integer value;
+        private final String description;
+
+        ASSET_STATUS(Integer value, String description) {
+            this.value = value;
+            this.description = description;
+        }
+
+        public Integer getValue() {
+            return value;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+
+        @Override
+        public String toString() {
+            return description;
+        }
+
+        public static ASSET_STATUS fromValue(Integer value) {
+            for (ASSET_STATUS method : ASSET_STATUS.values()) {
+                if (method.getValue().equals(value)) {
+                    return method;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy trạng thái với giá trị: " + value);
+        }
+    }
 }
