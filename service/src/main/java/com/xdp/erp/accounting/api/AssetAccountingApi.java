@@ -141,7 +141,7 @@ public class AssetAccountingApi {
             Class<AssetAccountingReq> dtoClass = AssetAccountingReq.class;
             Map<Object, Object> objectMap = new HashMap<>();
             objectMap.put(model, dtoClass);
-           List<AssetAccountingDTO> assetAccountingDTOList= service.importAssetAccounting(cid, uid, file, objectMap);
+            List<AssetAccountingDTO> assetAccountingDTOList= service.importAssetAccounting(cid, uid, file, objectMap);
             return ResponseUtils.handlerSuccess(assetAccountingDTOList);
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
@@ -156,6 +156,62 @@ public class AssetAccountingApi {
             @RequestBody ToolAllocationReportRequest request) {
         try {
             return ResponseUtils.handlerSuccess(service.toolAllocationReport(cid, uid, request));
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping(value = "/report-allocation/print")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity printAllocationSheet(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "request") String request,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return service.export(cid, uid, request, file, "pdf");
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping(value = "/report-allocation/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity exportAllocationSheet(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "request") String request,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return service.export(cid, uid, request, file, "excel");
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping(value = "/report-depr/print")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity printDeprStatic(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "request") String request,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return service.export(cid, uid, request, file, "pdf");
+        } catch (Exception exception) {
+            return ResponseUtils.handlerException(exception);
+        }
+    }
+
+    @PostMapping(value = "/report-depr/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity exportDeprStatic(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @RequestPart(value = "request") String request,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return service.export(cid, uid, request, file, "excel");
         } catch (Exception exception) {
             return ResponseUtils.handlerException(exception);
         }
