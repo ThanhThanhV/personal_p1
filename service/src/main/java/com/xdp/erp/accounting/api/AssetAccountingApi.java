@@ -161,34 +161,6 @@ public class AssetAccountingApi {
         }
     }
 
-    @PostMapping(value = "/report-allocation/export-data")
-    @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity exportAllocationSheet(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @RequestBody ToolAllocationReportRequest request,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
-        try {
-            return service.export(cid, uid, request, file);
-        } catch (Exception exception) {
-            return ResponseUtils.handlerException(exception);
-        }
-    }
-
-    @PostMapping(value = "/report-depr/export-data")
-    @ActionMapping(action = Permission.VIEW)
-    public ResponseEntity exportDeprStatic(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @RequestBody ToolAllocationReportRequest request,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
-        try {
-            return service.export(cid, uid, request, file);
-        } catch (Exception exception) {
-            return ResponseUtils.handlerException(exception);
-        }
-    }
-
     @GetMapping(value = "/get-all")
     @ActionMapping(action = Permission.VIEW)
     public ResponseEntity getAll(
