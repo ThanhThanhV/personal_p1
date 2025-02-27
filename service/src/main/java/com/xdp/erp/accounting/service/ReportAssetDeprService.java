@@ -179,7 +179,7 @@ public class ReportAssetDeprService {
         List<ExcelHeader> listHeader = null;
 
         if(strassetTypes.equals("1")) {
-            sheetName = ConstantsAccounting.getLocalisedText("export-report-asset-information");
+            sheetName = ConstantsAccounting.getLocalisedText("export-report-asset");
             listHeader = renderExcelHeaderAssetInforReport();
         } else {
             sheetName = ConstantsAccounting.getLocalisedText("export-report-tool-directory");

@@ -1738,9 +1738,13 @@ public class GlTransHeaderService {
         if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
 
         // Date fromDate = DateTimeUtils.convertStringToDate(req.getFromDate(), "yyyy/MM/dd");
-        Date fromDate = DateTimeUtils.truncMonth(req.getFromDate());
         // Date toDate = DateTimeUtils.convertStringToDate(req.getToDate(), "yyyy/MM/dd");
-        Date toDate = DateTimeUtils.getLastDayOfMonth(req.getToDate());
+
+//        Date fromDate = DateTimeUtils.truncMonth(req.getFromDate());
+//        Date toDate = DateTimeUtils.getLastDayOfMonth(req.getToDate());
+
+        Date fromDate = req.getFromDate();
+        Date toDate = req.getToDate();
 
         List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
