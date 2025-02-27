@@ -30,12 +30,12 @@ public class ReportDetailAccountService {
     private final ApTransDetailsRepo apTransDetailsRepo;
 
     private final GlTransDetailsRepo glTransDetailsRepo;
-
+    private final GlTransHeaderRepo glTransHeaderRepo;
     private final ArTransHeaderRepo arTransHeaderRepo;
 
     private final ApTransHeaderRepo apTransHeaderRepo;
 
-    public ReportDetailAccountService(OffsettingItemRepo offsettingDetailRepo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo) {
+    public ReportDetailAccountService(OffsettingItemRepo offsettingDetailRepo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
         this.offsettingDetailRepo = offsettingDetailRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.accountHistoryRepo = accountHistoryRepo;
@@ -44,6 +44,7 @@ public class ReportDetailAccountService {
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
     public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId) {
@@ -119,6 +120,9 @@ public class ReportDetailAccountService {
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
         List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.STATUS_ACTIVE, new HashSet<>(referenceIds));
+        var glTransHeaderIds = glTransDetails.stream().map(o -> o.getGlTransHeaderId()).collect(Collectors.toList());
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusAndStatus(glTransHeaderIds, Constants.CANCEL_STATUS_NORMAL, Constants.STATUS_ACTIVE);
+        glTransDetails = glTransDetails.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getGlTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetails.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
 
@@ -132,7 +136,7 @@ public class ReportDetailAccountService {
         } else if (reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) > 0) {
             sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         }
-
+        detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
             if(detailAccountDTO.getFuncId() != null) {
                 if(arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
