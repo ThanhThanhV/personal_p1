@@ -231,8 +231,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "left join ApTransHeader aph on aph.id = g.funcId and g.moduleId = 5 " +
             "left join ArTransHeader arh on arh.id = g.funcId and g.moduleId = 2 " +
             "where g.companyId = :cid and g.transactionStage = 3 and g.status = 1 " +
-            "and (aph.cancelStatus in :listCancelStatus " +
-            "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (2,5)) " +
+            "and (g.cancelStatus in :listCancelStatus " +
+            "or aph.cancelStatus in :listCancelStatus " +
+            "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (1,2,5)) " +
             "and g.sobId = :sobId " +
             "and g.postingDate >= :fromDate " +
             "and g.postingDate <= :toDate " +
