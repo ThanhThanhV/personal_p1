@@ -102,12 +102,20 @@ public class AccountBalanceService {
         this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+
+        if(search != null && !search.isEmpty()) {
+            listAccount = listAccount.stream()
+                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+                    .toList();
+        }
+
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
@@ -321,8 +329,8 @@ public class AccountBalanceService {
 
     private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
-        var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
+    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, MultipartFile file,String type) throws Exception {
+        var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId, search);
         result.sort((a1, a2) -> a1.getAccountCode().compareTo(a2.getAccountCode()));
 
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();

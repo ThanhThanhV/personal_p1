@@ -68,11 +68,19 @@ public class TrialBalanceService {
         this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
-    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId) {
+    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search) {
         List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
         }
+
+        if(search != null && !search.isEmpty()) {
+            listAccount = listAccount.stream()
+                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+                    .toList();
+        }
+
         List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
         List<ExtendPeriodDTO> periodDTOS = new ArrayList<>();
         if (Objects.nonNull(fiscalYearId)) {
@@ -394,8 +402,8 @@ public class TrialBalanceService {
         }
     }
 
-    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, MultipartFile file,String type) throws Exception {
-        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId);
+    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, MultipartFile file,String type) throws Exception {
+        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId, search);
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.getAccountTrialBalanceDTO().stream()
                 .map(dto -> {
