@@ -60,7 +60,8 @@ public class GLAccountBalanceService {
                 cid, uid,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
-                reportRequest.getSobId()
+                reportRequest.getSobId(),
+                "" //lọc theo tuwf khóa search
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
