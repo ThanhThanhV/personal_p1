@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.AccountHistoryDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -180,7 +181,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .periodId(request.getPeriodId())
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
-                .cancelStatus(request.getCancelStatus())
+                .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .fiscalYearId(request.getFiscalYearId())
                 .fromCurrencyId(request.getFromCurrencyId())

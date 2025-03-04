@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -114,7 +115,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .approvedBy(request.getApprovedBy())
                 .approvedDate(request.getApprovedDate())
                 .fiscalYearId(request.getFiscalYearId())
-                .cancelStatus(request.getCancelStatus())
+                .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .startDeprDate(request.getStartDeprDate())
                 .positive(request.getPositive() != null ? request.getPositive() : true)
                 .printFormatNumber(request.getPrintFormatNumber())
