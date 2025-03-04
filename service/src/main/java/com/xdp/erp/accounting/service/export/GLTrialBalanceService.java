@@ -61,7 +61,7 @@ public class GLTrialBalanceService {
                 reportRequest.getToPeriod(),
                 reportRequest.getSobId(),
                 reportRequest.getReportId(),
-                "" //từ khóa tìm kiếm
+                reportRequest.getSearch()
         );
 
         List<AccountTrialBalanceDTO> reportDTOs = trialBalanceDTO.getAccountTrialBalanceDTO();
