@@ -131,8 +131,13 @@ public class TrialBalanceService {
 
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
-        Map<Long, Long> mapParentId = erpMdModuleService.getParentAndChildAccountReportForTrialBalance(cid, uid, reportId).stream().collect(Collectors.toMap(o -> MapUtils.getLong(o, "id"), o -> MapUtils.getLong(o, "parentId")));
-        for (AccountDTO accountDTO : listAccount) {
+        Map<Long, Long> mapParentId = erpMdModuleService.getParentAndChildAccountReportForTrialBalance(cid, uid, reportId)
+                .stream()
+                .collect(Collectors.toMap(
+                        o -> MapUtils.getLong(o, "id"),
+                        o -> MapUtils.getLong(o, "parentId"),
+                        (existing, replacement) -> existing // Giữ giá trị đầu tiên, bỏ giá trị trùng lặp
+                ));        for (AccountDTO accountDTO : listAccount) {
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
                     .filter(d -> d.getDebitAccountId().equals(accountDTO.getId()) || d.getCreditAccountId().equals(accountDTO.getId()))
