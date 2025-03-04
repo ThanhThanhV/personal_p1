@@ -131,7 +131,13 @@ public class TrialBalanceService {
 
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
-        Map<Long, Long> mapParentId = erpMdModuleService.getParentAndChildAccountReportForTrialBalance(cid, uid, reportId).stream().collect(Collectors.toMap(o -> MapUtils.getLong(o, "id"), o -> MapUtils.getLong(o, "parentId")));
+        Map<Long, Long> mapParentId = erpMdModuleService.getParentAndChildAccountReportForTrialBalance(cid, uid, reportId)
+                .stream()
+                .collect(Collectors.toMap(
+                        o -> MapUtils.getLong(o, "id"),
+                        o -> MapUtils.getLong(o, "parentId"),
+                        (existing, replacement) -> existing // Giữ giá trị đầu tiên, bỏ giá trị trùng lặp
+                ));
         for (AccountDTO accountDTO : listAccount) {
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
@@ -389,16 +395,16 @@ public class TrialBalanceService {
         }
     }
 
-    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, MultipartFile file,String type) throws Exception {
-        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId);
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, MultipartFile file, String type) throws Exception {
+        var result = reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.getAccountTrialBalanceDTO().stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
                     map.put("accountId", dto.getAccountId().toString());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("debitAmount",formatAmount(dto.getDebitAmount().abs()));
+                    map.put("debitAmount", formatAmount(dto.getDebitAmount().abs()));
                     map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
                     map.put("ptdDebitAmount", formatAmount(dto.getPtdDebitAmount().abs()));
                     map.put("ptdCreditAmount", formatAmount(dto.getPtdCreditAmount().abs()));
@@ -412,12 +418,12 @@ public class TrialBalanceService {
         Map<String, Object> newMap = new HashMap<>();
 
         newMap.put("accountId", null);
-        newMap.put("accountCode","Tổng cộng");
-        newMap.put("accountName",null);
+        newMap.put("accountCode", "Tổng cộng");
+        newMap.put("accountName", null);
         newMap.put("debitAmount", formatAmount(result.getTotalDebitAmount().abs()));
         newMap.put("creditAmount", formatAmount(result.getTotalCreditAmount().abs()));
         newMap.put("ptdDebitAmount", formatAmount(result.getTotalPtdDebitAmount().abs()));
-        newMap.put("ptdCreditAmount",formatAmount(result.getTotalPtdCreditAmount().abs()));
+        newMap.put("ptdCreditAmount", formatAmount(result.getTotalPtdCreditAmount().abs()));
         newMap.put("endDebitAmount", formatAmount(result.getTotalEndDebitAmount().abs()));
         newMap.put("endCreditAmount", formatAmount(result.getTotalEndCreditAmount().abs()));
         resultMapList.add(newMap);
@@ -426,9 +432,8 @@ public class TrialBalanceService {
 //        listDataFieldsTemplate.put("fromDate",fromDate);
 //        listDataFieldsTemplate.put("toDate",toDate);
 
-        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return AccountBalanceExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
     }
-
 
 
     public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
@@ -492,7 +497,7 @@ public class TrialBalanceService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code")));
         listHeader.add(new ExcelHeader("accountName", ConstantsAccounting.getLocalisedText("account-name")));
 
         ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
@@ -523,27 +528,24 @@ public class TrialBalanceService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    private  String formatAmount(BigDecimal amount) {
+    private String formatAmount(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
