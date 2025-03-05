@@ -109,12 +109,12 @@ public class AccountBalanceService {
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
 
-        if(search != null && !search.isEmpty()) {
-            listAccount = listAccount.stream()
-                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
-                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
-                    .toList();
-        }
+//        if(search != null && !search.isEmpty()) {
+//            listAccount = listAccount.stream()
+//                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+//                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+//                    .toList();
+//        }
 
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
@@ -303,7 +303,18 @@ public class AccountBalanceService {
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
-        return result;
+        List<AccountBalanceDTO> response = new ArrayList<>();
+
+        if (search != null && !search.isEmpty()) {
+            String searchLower = search.toLowerCase();
+            response = result.stream()
+                    .filter(dto -> dto.getAccountCode().toLowerCase().contains(searchLower)
+                            || dto.getAccountName().toLowerCase().contains(searchLower))
+                    .collect(Collectors.toList());
+        } else {
+            response = result;
+        }
+        return response;
     }
 
     private BigDecimal getAmount(BigDecimal amount, DetailAccountDTO detailAccountDTO) {
