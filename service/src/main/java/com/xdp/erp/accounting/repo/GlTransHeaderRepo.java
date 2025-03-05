@@ -95,6 +95,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (th.currencyId in (:currencyIdsToQuery) or 0 in (:currencyIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+//            " and (th.cancelStatus in (:cancelStatus) or 4 in (:cancelStatus)) " +
             " and (th.cancelStatus in (:cancelStatus)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
