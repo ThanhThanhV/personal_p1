@@ -52,7 +52,7 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "transactionTypeIds", defaultValue = "0") String transactionTypeIds
             , @RequestParam(value = "currencyIds", defaultValue = "0") String currencyIds
             , @RequestParam(value = "transactionStages", defaultValue = "0") String transactionStages
-            , @RequestParam(value = "cancelStatuses") String cancelStatuses
+            , @RequestParam(value = "cancelStatuses", defaultValue = "0,1,2,3") String cancelStatuses
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
