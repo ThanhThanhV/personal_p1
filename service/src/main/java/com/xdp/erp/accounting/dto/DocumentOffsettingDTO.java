@@ -41,9 +41,9 @@ public class DocumentOffsettingDTO {
 
     private Integer cancelStatus;
 
-    private Long editFromId;
+    private String editFromDocNumber;
 
-    private Long cancelFromId;
+    private String cancelFromDocNumber;
 
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId,
                                  Long documentTypeId, Date postingDate, Long periodId,
@@ -68,7 +68,7 @@ public class DocumentOffsettingDTO {
                                  Long documentTypeId, Date postingDate, Long periodId,
                                  String description, Long exchangeRateId, Long currencyId,
                                  String updateBy, Date updateDate, String createdBy, Date createdDate,
-                                 Integer cancelStatus, Long editFromId, Long cancelFromId) {
+                                 Integer cancelStatus, String editFromDocNumber, String cancelFromDocNumber) {
         this.transHeaderId = transHeaderId;
         this.documentNumber = documentNumber;
         this.fiscalYearId = fiscalYearId;
@@ -83,8 +83,8 @@ public class DocumentOffsettingDTO {
         this.updateDate = updateDate;
         this.createdDate = createdDate;
         this.cancelStatus = cancelStatus;
-        this.editFromId = editFromId;
-        this.cancelFromId = cancelFromId;
+        this.editFromDocNumber = editFromDocNumber;
+        this.cancelFromDocNumber = cancelFromDocNumber;
     }
 
     public DocumentOffsettingDTO(Long transHeaderId, String documentNumber, Long fiscalYearId, Long documentTypeId,

@@ -127,10 +127,11 @@ public class ReportApi {
                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
                                                     @RequestParam(value = "fromDate") Date fromDate,
                                                     @RequestParam(value = "toDate") Date toDate,
-                                                    @RequestParam(value = "accountId") Long accountId
+                                                    @RequestParam(value = "accountId") Long accountId,
+                                                    @RequestParam(value = "search", required = false) String search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
+            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

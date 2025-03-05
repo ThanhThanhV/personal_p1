@@ -109,12 +109,12 @@ public class AccountBalanceService {
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
 
-        if(search != null && !search.isEmpty()) {
-            listAccount = listAccount.stream()
-                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
-                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
-                    .toList();
-        }
+//        if(search != null && !search.isEmpty()) {
+//            listAccount = listAccount.stream()
+//                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+//                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+//                    .toList();
+//        }
 
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
@@ -303,6 +303,15 @@ public class AccountBalanceService {
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
+
+        if (search != null && !search.isEmpty()) {
+            String searchLower = search.toLowerCase();
+            result = (ArrayList<AccountBalanceDTO>) result.stream()
+                    .filter(dto -> dto.getAccountCode().toLowerCase().contains(searchLower)
+                            || dto.getAccountName().toLowerCase().contains(searchLower))
+                    .collect(Collectors.toList());
+        }
+
         return result;
     }
 
