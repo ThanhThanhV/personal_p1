@@ -1938,8 +1938,7 @@ public class GlTransHeaderService {
             String search = req.getSearch().toLowerCase();
 
             listResult = listResult.stream()
-                    .filter(i -> (i.get("documentType") != null && i.get("documentType").toString().toLowerCase().contains(search)) ||
-                            (i.get("documentNumber") != null && i.get("documentNumber").toString().toLowerCase().contains(search)) ||
+                    .filter(i -> (i.get("documentNumber") != null && i.get("documentNumber").toString().toLowerCase().contains(search)) ||
                             (i.get("managementEntity") != null && i.get("managementEntity").toString().toLowerCase().contains(search)) ||
                             (i.get("generalDescription") != null && i.get("generalDescription").toString().toLowerCase().contains(search)) ||
                             (i.get("account") != null && i.get("account").toString().toLowerCase().contains(search)) ||
