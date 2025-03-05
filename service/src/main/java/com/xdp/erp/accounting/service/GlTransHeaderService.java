@@ -28,6 +28,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.camunda.feel.syntaxtree.In;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -169,11 +170,12 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Date fromDate, Date toDate, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
+        var cancelStatusToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
@@ -187,7 +189,11 @@ public class GlTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        for(String x : cancelStatuses.split(",")) {
+            cancelStatusToQuery.add(Integer.parseInt(x));
+        }
+
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, pageable);
 
         return result;
     }
@@ -1946,8 +1952,7 @@ public class GlTransHeaderService {
             String search = req.getSearch().toLowerCase();
 
             listResult = listResult.stream()
-                    .filter(i -> (i.get("documentType") != null && i.get("documentType").toString().toLowerCase().contains(search)) ||
-                            (i.get("documentNumber") != null && i.get("documentNumber").toString().toLowerCase().contains(search)) ||
+                    .filter(i -> (i.get("documentNumber") != null && i.get("documentNumber").toString().toLowerCase().contains(search)) ||
                             (i.get("managementEntity") != null && i.get("managementEntity").toString().toLowerCase().contains(search)) ||
                             (i.get("generalDescription") != null && i.get("generalDescription").toString().toLowerCase().contains(search)) ||
                             (i.get("account") != null && i.get("account").toString().toLowerCase().contains(search)) ||
