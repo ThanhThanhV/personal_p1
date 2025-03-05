@@ -68,11 +68,19 @@ public class TrialBalanceService {
         this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
-    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId) {
+    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search) {
         List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
         }
+
+        if(search != null && !search.isEmpty()) {
+            listAccount = listAccount.stream()
+                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+                    .toList();
+        }
+
         List<Long> accountIds = listAccount.stream().map(AccountDTO::getId).collect(Collectors.toList());
         List<ExtendPeriodDTO> periodDTOS = new ArrayList<>();
         if (Objects.nonNull(fiscalYearId)) {
