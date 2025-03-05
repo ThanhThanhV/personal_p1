@@ -1844,22 +1844,32 @@ public class GlTransHeaderService {
                         && (coElementCredit.getSegment08() != null && !req.getSegmentValues().contains(coElementCredit.getSegment08()))
                         && (coElementCredit.getSegment09() != null && !req.getSegmentValues().contains(coElementCredit.getSegment09()))
                         && (coElementCredit.getSegment10() != null && !req.getSegmentValues().contains(coElementCredit.getSegment10()))
+                         && coElementDebit != null && (coElementDebit.getSegment01() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment01()))
+                                && (coElementDebit.getSegment02() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment02()))
+                                && (coElementDebit.getSegment03() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment03()))
+                                && (coElementDebit.getSegment04() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment04()))
+                                && (coElementDebit.getSegment05() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment05()))
+                                && (coElementDebit.getSegment06() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment06()))
+                                && (coElementDebit.getSegment07() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment07()))
+                                && (coElementDebit.getSegment08() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment08()))
+                                && (coElementDebit.getSegment09() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment09()))
+                                && (coElementDebit.getSegment10() != null && !req.getSegmentValues().contains(coElementDebit.getSegment10()))
                         ) {
                             continue;
                         }
-                        if(coElementDebit != null && (coElementDebit.getSegment01() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment01()))
-                        && (coElementDebit.getSegment02() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment02()))
-                        && (coElementDebit.getSegment03() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment03()))
-                        && (coElementDebit.getSegment04() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment04()))
-                        && (coElementDebit.getSegment05() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment05()))
-                        && (coElementDebit.getSegment06() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment06()))
-                        && (coElementDebit.getSegment07() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment07()))
-                        && (coElementDebit.getSegment08() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment08()))
-                        && (coElementDebit.getSegment09() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment09()))
-                        && (coElementDebit.getSegment10() != null && !req.getSegmentValues().contains(coElementDebit.getSegment10()))
-                        ) {
-                            continue;
-                        }
+//                        if(coElementDebit != null && (coElementDebit.getSegment01() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment01()))
+//                        && (coElementDebit.getSegment02() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment02()))
+//                        && (coElementDebit.getSegment03() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment03()))
+//                        && (coElementDebit.getSegment04() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment04()))
+//                        && (coElementDebit.getSegment05() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment05()))
+//                        && (coElementDebit.getSegment06() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment06()))
+//                        && (coElementDebit.getSegment07() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment07()))
+//                        && (coElementDebit.getSegment08() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment08()))
+//                        && (coElementDebit.getSegment09() != null &&  !req.getSegmentValues().contains(coElementDebit.getSegment09()))
+//                        && (coElementDebit.getSegment10() != null && !req.getSegmentValues().contains(coElementDebit.getSegment10()))
+//                        ) {
+//                            continue;
+//                        }
 
                     }
 
