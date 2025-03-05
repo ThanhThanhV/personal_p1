@@ -21,8 +21,11 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             "new com.xdp.erp.accounting.dto.DocumentOffsettingDTO(th.id, th.documentNumber, " +
             "th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, th.description, " +
             "th.currencyId, th.currencyId, th.updateBy, th.modifiedDate, th.createBy, th.createDate, th.cancelStatus, " +
-            "th.editFromId, th.cancelFromId) " +
+            "thp.documentNumber as editFromDocNumber, " +
+            "thc.documentNumber as cancelFromDocNumber) " +
             "from GlTransHeader th " +
+            "left join GlTransHeader thp on thp.id = th.editFromId and thp.status = 1 " +
+            "left join GlTransHeader thc on thc.id = th.cancelFromId and thc.status = 1 " +
             "where th.companyId = :cid and th.status = 1 " +
             "and th.transactionStage = :stage " +
             "and (coalesce(:offsetStatus, null) is null " +
