@@ -9,6 +9,7 @@ import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import jakarta.xml.soap.Detail;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -46,7 +47,7 @@ public class ReportDetailAccountService {
         this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
-    public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId) {
+    public ReportDetailAccountDTO reportDetailAccount(Long cid, String uid, Date fromDate, Date toDate, Long accountId, String search) {
         ReportDetailAccountDTO reportDetailAccountDTO = new ReportDetailAccountDTO();
         PeriodDTO fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
         if (fromPeriodDTO == null) {
@@ -247,6 +248,15 @@ public class ReportDetailAccountService {
                 detailAccountResponse.add(detailAccountDebit);
             }
         }
+
+        if(search != null && !search.isEmpty()) {
+            String searchKey = search.toLowerCase();
+            detailAccountResponse = detailAccountResponse.stream().filter(
+                    dto -> dto.getDocumentNumber().toLowerCase().contains(searchKey)
+                    || dto.getDescription().toLowerCase().contains(searchKey)
+            ).toList();
+        }
+
         balance = balance.subtract(totalCreditAmount.multiply(new BigDecimal(-1))).add(totalDebitAmount);
         reportDetailAccountDTO.setTotalCreditAmount(totalCreditAmount);
         reportDetailAccountDTO.setTotalDebitAmount(totalDebitAmount);

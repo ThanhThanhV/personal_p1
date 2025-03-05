@@ -303,18 +303,16 @@ public class AccountBalanceService {
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
-        List<AccountBalanceDTO> response = new ArrayList<>();
 
         if (search != null && !search.isEmpty()) {
             String searchLower = search.toLowerCase();
-            response = result.stream()
+            result = (ArrayList<AccountBalanceDTO>) result.stream()
                     .filter(dto -> dto.getAccountCode().toLowerCase().contains(searchLower)
                             || dto.getAccountName().toLowerCase().contains(searchLower))
                     .collect(Collectors.toList());
-        } else {
-            response = result;
         }
-        return response;
+
+        return result;
     }
 
     private BigDecimal getAmount(BigDecimal amount, DetailAccountDTO detailAccountDTO) {
