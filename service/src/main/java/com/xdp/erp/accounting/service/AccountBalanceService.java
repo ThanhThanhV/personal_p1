@@ -88,8 +88,9 @@ public class AccountBalanceService {
     private final ArTransHeaderRepo arTransHeaderRepo;
 
     private final ApTransHeaderRepo apTransHeaderRepo;
+    private final GlTransHeaderRepo glTransHeaderRepo;
 
-    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingItemRepo offsettingItemRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo) {
+    public AccountBalanceService(AccountBalanceRepo repo, ErpMdModuleService erpMdModuleService, AccountHistoryRepo accountHistoryRepo, OffsettingItemRepo offsettingItemRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
         this.repo = repo;
 
         this.erpMdModuleService = erpMdModuleService;
@@ -100,6 +101,7 @@ public class AccountBalanceService {
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
     public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search) {
@@ -153,12 +155,15 @@ public class AccountBalanceService {
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
+        var glTransHeaderIds = detailAccountDTOS.stream().map(o -> o.getTransHeaderId()).collect(Collectors.toList());
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusAndStatus(glTransHeaderIds, Constants.CANCEL_STATUS_NORMAL, Constants.STATUS_ACTIVE);
+
         var listAccountHistoryPeriods = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, listAccountIds, periodDTO.getId(), Constants.ENTITY_ACTIVE);
         Map<Long, AccountHistory> listAccountHistoryMap = listAccountHistoryPeriods.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
 
         var listAccountHistoryPeriodsBefore = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndStatus(cid, listAccountIds, listBeforeFromPeriod.stream().map(PeriodDTO::getId).collect(Collectors.toList()), Constants.ENTITY_ACTIVE);
         Map<Long, List<AccountHistory>> listAccountHistoryPeriodsBeforeMap = listAccountHistoryPeriodsBefore.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
-
+        detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         for (var account : listAccount) {
 
             var accountBalanceDTO = new AccountBalanceDTO();

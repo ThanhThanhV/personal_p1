@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
@@ -178,8 +179,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long processInstanceId;
 
-//    @Column
-//    private String processInstanceName; // giải pháp tạm thời
+    @Column
+    private String processInstanceName; // giải pháp tạm thời
 
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
