@@ -1940,8 +1940,11 @@ public class GlTransHeaderService {
                             mapDetailDebit.put("count", count++);
                             totalDebit = totalDebit.add(amount);
                             listResult.add(mapDetailDebit);
-                            totalDebit = totalDebit.add(amount);
                         }
+                    } else {
+                        mapDetailDebit.put("count", count++);
+                        totalDebit = totalDebit.add(amount);
+                        listResult.add(mapDetailDebit);
                     }
 
                     //tao ban ghi credit
@@ -1970,9 +1973,11 @@ public class GlTransHeaderService {
                             mapDetailCredit.put("count", count++);
                             totalCredit = totalCredit.add(amount);
                             listResult.add(mapDetailCredit);
-
-                            totalCredit = totalCredit.add(amount);
                         }
+                    } else {
+                        mapDetailDebit.put("count", count++);
+                        totalDebit = totalDebit.add(amount);
+                        listResult.add(mapDetailDebit);
                     }
                 }
             }
