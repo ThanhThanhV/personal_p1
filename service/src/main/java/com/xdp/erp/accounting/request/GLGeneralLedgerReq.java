@@ -27,6 +27,6 @@ public class GLGeneralLedgerReq {
     private List<Integer> segmentIds;
     private List<Long> segmentValues;
 
-    private String search;
+    private String search = "";
 
 }
