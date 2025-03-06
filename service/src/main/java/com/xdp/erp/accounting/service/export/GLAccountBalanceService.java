@@ -60,7 +60,8 @@ public class GLAccountBalanceService {
                 cid, uid,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
-                reportRequest.getSobId()
+                reportRequest.getSobId(),
+                reportRequest.getSearch()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
@@ -203,7 +204,8 @@ public class GLAccountBalanceService {
                 cid, uid,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
-                reportRequest.getAccountId()
+                reportRequest.getAccountId(),
+                reportRequest.getSearch()
         );
 
         List<DetailAccountDTO> reportDTOs = reportDetailDTO.getDetailAccountDTOs();

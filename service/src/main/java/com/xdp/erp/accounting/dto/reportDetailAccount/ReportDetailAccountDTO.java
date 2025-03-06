@@ -23,4 +23,5 @@ public class ReportDetailAccountDTO {
     String accountCode;
     String accountName;
 
+    String search = ""; //tìm kiếm theo từ khóa
 }

@@ -28,6 +28,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.camunda.feel.syntaxtree.In;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -171,11 +172,12 @@ public class GlTransHeaderService {
         return obj.toDTO();
     }
 
-    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
+    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String currencyIds, String transactionStages, String cancelStatuses, Date fromDate, Date toDate, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var currencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
+        var cancelStatusToQuery = new ArrayList<Integer>();
 
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
@@ -189,7 +191,11 @@ public class GlTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
+        for(String x : cancelStatuses.split(",")) {
+            cancelStatusToQuery.add(Integer.parseInt(x));
+        }
+
+        var result = repo.search(cid, search, transactionTypeIdsToQuery, currencyIdsToQuery, transactionStagesToQuery, cancelStatusToQuery, fromDate, toDate, pageable);
 
         return result;
     }
@@ -1922,9 +1928,22 @@ public class GlTransHeaderService {
                     if(coElementDebit != null) {
                         mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment));
                     }
-                    mapDetailDebit.put("count", count++);
-                    listResult.add(mapDetailDebit);
-                    totalDebit = totalDebit.add(amount);
+                    //Tìm kiếm theo từ khóa search
+                    if(req.getSearch() != null && !req.getSearch().isEmpty()) {
+                        String search = req.getSearch().toLowerCase();
+
+                        if ((mapDetailDebit.get("documentNumber") != null && mapDetailDebit.get("documentNumber").toString().toLowerCase().contains(search)) ||
+                                        (mapDetailDebit.get("managementEntity") != null && mapDetailDebit.get("managementEntity").toString().toLowerCase().contains(search)) ||
+                                        (mapDetailDebit.get("generalDescription") != null && mapDetailDebit.get("generalDescription").toString().toLowerCase().contains(search)) ||
+                                        (mapDetailDebit.get("account") != null && mapDetailDebit.get("account").toString().toLowerCase().contains(search)) ||
+                                        (mapDetailDebit.get("offsetAccount") != null && mapDetailDebit.get("offsetAccount").toString().toLowerCase().contains(search))) {
+                            mapDetailDebit.put("count", count++);
+                            totalDebit = totalDebit.add(amount);
+                            listResult.add(mapDetailDebit);
+                            totalDebit = totalDebit.add(amount);
+                        }
+                    }
+
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
@@ -1935,22 +1954,37 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("offsetAccount", codeDebitAccount);
                     mapDetailCredit.put("amountOwed", null);
                     mapDetailCredit.put("amountOwned", amount);
-                    mapDetailCredit.put("count", count++);
 
                     if(coElementCredit != null) {
                         mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment));
                     }
-                    listResult.add(mapDetailCredit);
-                    totalCredit = totalCredit.add(amount);
+                    //Tìm kiếm theo từ khóa search
+                    if(req.getSearch() != null && !req.getSearch().isEmpty()) {
+                        String search = req.getSearch().toLowerCase();
+
+                        if ((mapDetailCredit.get("documentNumber") != null && mapDetailCredit.get("documentNumber").toString().toLowerCase().contains(search)) ||
+                                (mapDetailCredit.get("managementEntity") != null && mapDetailCredit.get("managementEntity").toString().toLowerCase().contains(search)) ||
+                                (mapDetailCredit.get("generalDescription") != null && mapDetailCredit.get("generalDescription").toString().toLowerCase().contains(search)) ||
+                                (mapDetailCredit.get("account") != null && mapDetailCredit.get("account").toString().toLowerCase().contains(search)) ||
+                                (mapDetailCredit.get("offsetAccount") != null && mapDetailCredit.get("offsetAccount").toString().toLowerCase().contains(search))) {
+                            mapDetailCredit.put("count", count++);
+                            totalCredit = totalCredit.add(amount);
+                            listResult.add(mapDetailCredit);
+
+                            totalCredit = totalCredit.add(amount);
+                        }
+                    }
                 }
             }
         }
+
         Map<String, Object> mapTotal = new LinkedHashMap<>();
         mapTotal.put("documentType", ConstantsAccounting.getLocalisedText("total"));
         mapTotal.put("amountOwed", totalDebit);
         mapTotal.put("amountOwned", totalCredit);
         mapTotal.put("description", ConstantsAccounting.getLocalisedText("total"));
         listResult.add(mapTotal);
+
         return listResult;
     }
 
