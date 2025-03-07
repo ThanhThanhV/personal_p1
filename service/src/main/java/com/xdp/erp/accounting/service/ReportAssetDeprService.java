@@ -1,5 +1,7 @@
 package com.xdp.erp.accounting.service;
 
+import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDTO;
@@ -9,8 +11,13 @@ import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.FaTransDetails;
 import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
+import com.xdp.erp.accounting.process.ExcelHeader;
+import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.AssetDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -20,16 +27,28 @@ import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import io.vertx.core.json.JsonObject;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.accounting.utils.ConstantsAccounting.DATE_IMPORT_FORMAT;
+import static com.xdp.erp.accounting.utils.DateTimeUtils.convertDateToString;
 
 @Service
 public class ReportAssetDeprService {
@@ -136,6 +155,175 @@ public class ReportAssetDeprService {
             item.setRemainAmount(item.getCurrentValue().subtract(sum));
         }
         return new PageImpl<>(result, pageable, dataAsset.getTotalElements());
+    }
+
+    public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
+                                                       String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file, String type) throws Exception {
+        InputStream inputStream = null;
+        if (file != null) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception ex) {
+                System.out.println(ex);
+            }
+        }
+
+        Pageable pageable = Pageable.unpaged();
+
+        Page<ReportAssetDTO> data = getReportAsset(cid, uid, search, strbranchIds
+                , strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable);
+
+        List<ReportAssetDTO> reportAssetDTOS = data.getContent();
+
+        String sheetName = null;
+        List<ExcelHeader> listHeader = null;
+
+        if(strassetTypes.equals("1")) {
+            sheetName = ConstantsAccounting.getLocalisedText("export-report-asset");
+            listHeader = renderExcelHeaderAssetInforReport();
+        } else {
+            sheetName = ConstantsAccounting.getLocalisedText("export-report-tool-directory");
+            listHeader = renderExcelHeaderToolDirReport();
+        }
+
+//        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
+        //tao format ListExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+        //ten trung voi ten sheet trong template hoac de trong
+        excelSheet.setName("Sheet1"); //export-allocation
+        excelSheet.setCode(sheetName);
+        //tao style cho sheet
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+
+        excelSheet.setHeaders(listHeader);
+        AtomicInteger rowIndex = new AtomicInteger(1);
+        excelSheet.setBody(reportAssetDTOS.stream().map(dto -> {
+            Map<String, Object> rowData = new LinkedHashMap<>();
+            Map<String, Object> rowStyle = new LinkedHashMap<>();
+
+            rowData.put("stt", rowIndex.getAndIncrement());
+            rowData.put("assetCode", dto.getAssetCode());
+            rowData.put("assetName", dto.getAssetName());
+            rowData.put("groupName", dto.getGroupName());
+            rowData.put("organizationName", dto.getOrganizationName());
+            if(dto.getQuantity() != null ) {
+                rowData.put("quantity", dto.getQuantity());
+            }
+            rowData.put("startDeprDate", convertDateToString(dto.getStartDeprDate(), DATE_IMPORT_FORMAT));
+
+            if(dto.getDeprMethod() != null) {
+                String deprMethod = "";
+                deprMethod = ConstantsAccounting.ASSET_DEPRMETHOD.fromValue(dto.getDeprMethod()).getDescription();
+                rowData.put("deprMethod", deprMethod);
+            }
+
+            rowData.put("usefulLife", dto.getUsefulLife());
+            rowData.put("expiredUl", dto.getUsefulLife() - dto.getExpiredUl());
+
+            rowData.put("currentValue", ObjectUtils.isNotEmpty(dto.getCurrentValue()) ? dto.getCurrentValue() : BigDecimal.ZERO);
+
+            rowData.put("accumulatedDepr", ObjectUtils.isNotEmpty(dto.getAccumulatedDepr()) ? dto.getAccumulatedDepr() : BigDecimal.ZERO);
+
+            rowData.put("remainAmount", ObjectUtils.isNotEmpty(dto.getRemainAmount()) ? dto.getRemainAmount() : BigDecimal.ZERO);
+
+            String assetStatus = "";
+            if(dto.getAssetStatus() != null) {
+                assetStatus = ConstantsAccounting.ASSET_STATUS.fromValue(dto.getAssetStatus()).getDescription();
+            }
+            rowData.put("assetStatus", assetStatus);
+
+            ExcelRow excelRow = new ExcelRow();
+            excelRow.setData(rowData);
+
+            return excelRow;
+
+        }).collect(Collectors.toList()));
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        HttpHeaders headers = new HttpHeaders();
+
+        switch (type) {
+            case "excel":
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            case "pdf":
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            default:
+                throw new BusinessException("type-not-found");
+        }
+
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private List<ExcelHeader> renderExcelHeaderAssetInforReport() {
+        List<ExcelHeader> listHeader = new ArrayList<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY);
+
+        listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
+        listHeader.add(new ExcelHeader("assetCode", ConstantsAccounting.getLocalisedText("asset-report-assetCode"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("assetName", ConstantsAccounting.getLocalisedText("asset-report-assetName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "groupName", ConstantsAccounting.getLocalisedText("asset-report-groupName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "organizationName", ConstantsAccounting.getLocalisedText("asset-report-organizationName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "startDeprDate", ConstantsAccounting.getLocalisedText("asset-report-startDeprDate"), styleAlignCenter));
+        listHeader.add(new ExcelHeader( "deprMethod", ConstantsAccounting.getLocalisedText("asset-report-deprMethod"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "usefulLife", ConstantsAccounting.getLocalisedText("asset-report-usefulLife"), styleAlignRight));
+        listHeader.add(new ExcelHeader("expiredUl", ConstantsAccounting.getLocalisedText("asset-report-expiredUl"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "currentValue", ConstantsAccounting.getLocalisedText("asset-report-currentValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "accumulatedDepr", ConstantsAccounting.getLocalisedText("asset-report-accumulatedDepr"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "remainAmount", ConstantsAccounting.getLocalisedText("asset-report-remainAmount"), styleAlignRight));
+        listHeader.add(new ExcelHeader("assetStatus", ConstantsAccounting.getLocalisedText("asset-report-assetStatus"), styleAlignCenter));
+
+        return listHeader;
+    }
+
+    private List<ExcelHeader> renderExcelHeaderToolDirReport() {
+        List<ExcelHeader> listHeader = new ArrayList<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
+
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleAlignRight = new HashMap<>();
+        styleAlignRight.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_RIGHT_KEY);
+
+        listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
+        listHeader.add(new ExcelHeader("assetCode", ConstantsAccounting.getLocalisedText("tool-direct-assetCode"), styleAlignLeft));
+        listHeader.add(new ExcelHeader("assetName", ConstantsAccounting.getLocalisedText("tool-direct-assetName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "groupName", ConstantsAccounting.getLocalisedText("tool-direct-groupName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "organizationName", ConstantsAccounting.getLocalisedText("tool-direct-organizationName"), styleAlignLeft));
+        listHeader.add(new ExcelHeader( "quantity", ConstantsAccounting.getLocalisedText("tool-direct-quantity"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "startDeprDate", ConstantsAccounting.getLocalisedText("tool-direct-startDeprDate"), styleAlignCenter));
+        listHeader.add(new ExcelHeader( "usefulLife", ConstantsAccounting.getLocalisedText("tool-direct-usefulLife"), styleAlignRight));
+        listHeader.add(new ExcelHeader("expiredUl", ConstantsAccounting.getLocalisedText("tool-direct-expiredUl"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "currentValue", ConstantsAccounting.getLocalisedText("tool-direct-currentValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "accumulatedDepr", ConstantsAccounting.getLocalisedText("tool-direct-accumulatedDepr"), styleAlignRight));
+        listHeader.add(new ExcelHeader( "remainAmount", ConstantsAccounting.getLocalisedText("tool-direct-remainAmount"), styleAlignRight));
+        listHeader.add(new ExcelHeader("assetStatus", ConstantsAccounting.getLocalisedText("tool-direct-assetStatus"), styleAlignCenter));
+
+        return listHeader;
     }
 
     public ReportFaTransDTO getReportFaTransByAssetIdAndCreateDate(Long cid, String uid, ReportAssetDeprReq req) {

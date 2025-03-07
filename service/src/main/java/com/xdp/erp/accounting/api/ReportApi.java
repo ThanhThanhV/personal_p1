@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
+
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.*;
 import com.xdp.erp.accounting.service.ReportDetailAccountService;
@@ -55,10 +56,11 @@ public class ReportApi {
                                              @RequestParam(value = "fromPeriod") Long fromPeriod,
                                              @RequestParam(value = "toPeriod") Long toPeriod,
                                              @RequestParam(value = "sobId") Long sobId,
-                                             @RequestParam(value = "reportId", defaultValue = "0") Long reportId
+                                             @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
+                                             @RequestParam(value = "search", defaultValue = "") String search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId));
+            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -125,10 +127,11 @@ public class ReportApi {
                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
                                                     @RequestParam(value = "fromDate") Date fromDate,
                                                     @RequestParam(value = "toDate") Date toDate,
-                                                    @RequestParam(value = "accountId") Long accountId
+                                                    @RequestParam(value = "accountId") Long accountId,
+                                                    @RequestParam(value = "search", required = false) String search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
+            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -236,6 +239,75 @@ public class ReportApi {
         }
     }
 
+    @PostMapping("/report-asset-depr/print")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Export report detail account"
+            , description = "Export report detail account"
+            , tags = {"Asset report detail account"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> printReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                     @RequestParam(value = "search", defaultValue = "#") String search,
+                                                     @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                     @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                     @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                     @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                     @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+                                                     @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "pdf");
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/report-asset-depr/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Export report detail account"
+            , description = "Export report detail account"
+            , tags = {"Asset report detail account"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> exportDataReportAssetDepr(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                          @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                          @RequestParam(value = "search", defaultValue = "#") String search,
+                                                          @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                          @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                          @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                          @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                          @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel");
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/report-allocation/export-data")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Export report detail account"
+            , description = "Export report detail account"
+            , tags = {"Asset report detail account"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity<?> exportDataReportAllocation(@Parameter(description = "Id of Company") @RequestHeader Long cid,
+                                                           @Parameter(description = "Id of User") @RequestHeader String uid,
+                                                           @RequestParam(value = "search", defaultValue = "#") String search,
+                                                           @RequestParam(value = "branchIds", defaultValue = "") String branchIds,
+                                                           @RequestParam(value = "organizationIds", defaultValue = "") String organizationIds,
+                                                           @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
+                                                           @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
+                                                           @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
+                                                           @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel");
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
     @GetMapping("/report-fa-trans/{id}")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View report detail account"
@@ -311,12 +383,13 @@ public class ReportApi {
                                                 @RequestParam(value = "toPeriod") Long toPeriod,
                                                 @RequestParam(value = "sobId") Long sobId,
                                                 @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
+                                                @RequestParam(value = "search", defaultValue = "") String search,
                                                 @RequestParam(value = "file", required = false) MultipartFile file,
                                                 @RequestParam(value = "type") String type
     ) {
         try {
 
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, file, type);
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

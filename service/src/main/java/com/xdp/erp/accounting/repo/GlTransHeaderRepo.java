@@ -15,8 +15,7 @@ import java.util.*;
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
 
     List<GlTransHeader> findByTransactionStage(Integer stage);
-
-
+    List<GlTransHeader> findByIdInAndCancelStatusAndStatus(List<Long> ids, Integer cancelstatus, Integer status);
     Optional<GlTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
     Optional<GlTransHeader> findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(Long cid, String documentNumber, Long periodId, Integer status);
 
@@ -95,6 +94,8 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
             " and (th.currencyId in (:currencyIdsToQuery) or 0 in (:currencyIdsToQuery)) " +
             " and (th.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
+//            " and (th.cancelStatus in (:cancelStatus) or 4 in (:cancelStatus)) " +
+            " and (th.cancelStatus in (:cancelStatus)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
             " and (lower(concat(coalesce(th.documentNumber, ''),coalesce(th.printFormatNumber,'') , coalesce(th.description, '')))" +
@@ -109,6 +110,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
             , @Param("currencyIdsToQuery") List<Long> currencyIdsToQuery
             , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
+            , @Param("cancelStatus") List<Integer> cancelStatusToQuery
             , @Param("fromDate") Date fromDate
             , @Param("toDate") Date toDate
             , Pageable pageable
@@ -232,8 +234,9 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "left join ApTransHeader aph on aph.id = g.funcId and g.moduleId = 5 " +
             "left join ArTransHeader arh on arh.id = g.funcId and g.moduleId = 2 " +
             "where g.companyId = :cid and g.transactionStage = 3 and g.status = 1 " +
-            "and (aph.cancelStatus in :listCancelStatus " +
-            "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (2,5)) " +
+            "and (g.cancelStatus in :listCancelStatus " +
+            "or aph.cancelStatus in :listCancelStatus " +
+            "or arh.cancelStatus in :listCancelStatus or g.moduleId not in (1,2,5)) " +
             "and g.sobId = :sobId " +
             "and g.postingDate >= :fromDate " +
             "and g.postingDate <= :toDate " +

@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.md.share.utils.Constants;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
@@ -225,7 +226,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .apDocType(request.getApDocType())
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
-                .cancelStatus(request.getCancelStatus())
+                .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())

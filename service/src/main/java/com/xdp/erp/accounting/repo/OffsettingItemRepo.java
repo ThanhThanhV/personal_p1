@@ -96,7 +96,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "i.invoiceNumber) " +
             "from ApTransHeader ap " +
             "inner join ApTransDetails ad on ap.id = ad.apTransHeaderId " +
-            "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber " +
+            "inner join GlTransHeader gl on gl.documentNumber = ap.documentNumber and gl.postingDate = ap.postingDate " +
             "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
             "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
             "left join Invoice i on i.transHeaderId = ap.id " +
@@ -138,7 +138,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "i.invoiceNumber) " +
             "from ArTransHeader ar " +
             "inner join ArTransDetails ad on ar.id = ad.arTransHeaderId " +
-            "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber " +
+            "inner join GlTransHeader gl on gl.documentNumber = ar.documentNumber and gl.postingDate = ar.postingDate " +
             "inner join OffsettingAccountHeader oh on oh.transHeaderId = gl.id " +
             "inner join OffsettingAccountItem oi on oh.id = oi.offsetHeaderId " +
             "left join Invoice i on i.transHeaderId = ar.id " +

@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -197,7 +198,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
-                .cancelStatus(request.getCancelStatus())
+                .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
                 .build();
     }
