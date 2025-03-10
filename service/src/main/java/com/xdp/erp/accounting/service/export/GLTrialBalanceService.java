@@ -6,16 +6,19 @@ import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -41,6 +44,8 @@ import java.util.stream.Collectors;
 public class GLTrialBalanceService {
 
     static Logger LOGGER = LoggerFactory.getLogger(GLTrialBalanceService.class);
+
+    private final ErpMdModuleService erpMdModuleService;
 
     TrialBalanceService trialBalanceService;
 
@@ -159,6 +164,18 @@ public class GLTrialBalanceService {
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportTrialBalance(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
+                        .findFirst().orElse(null);
+
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp"));
+        listDataFieldsTemplate.put("reportId", erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+        listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
+        listDataFieldsTemplate.put("fromPeriod", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("toPeriod", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
