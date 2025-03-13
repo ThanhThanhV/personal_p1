@@ -170,18 +170,21 @@ public class GLTrialBalanceService {
                         .findFirst().orElse(null);
 
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp"));
-        listDataFieldsTemplate.put("reportId", erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
-        listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
-        listDataFieldsTemplate.put("fromPeriod", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
-        listDataFieldsTemplate.put("toPeriod", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+        listDataFieldsTemplate.put("fiscalYear", "Năm tài chính: " + ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fromDate-Period", "Từ kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("toDate-Period", "Đến kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
-        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+        listDataFieldsTemplate.put("sobId", "Sổ kế toán: " + erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeaderReportTrialBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -192,6 +195,7 @@ public class GLTrialBalanceService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 

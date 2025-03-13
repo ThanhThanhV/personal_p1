@@ -18,6 +18,8 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AssetDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -159,51 +161,15 @@ public class ReportAssetDeprService {
 
     public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
                                                        String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file, String type) throws Exception {
-        InputStream inputStream = null;
-        if (file != null) {
-            try {
-                inputStream = file.getInputStream();
-            } catch (Exception ex) {
-                System.out.println(ex);
-            }
-        }
-
         Pageable pageable = Pageable.unpaged();
 
-        Page<ReportAssetDTO> data = getReportAsset(cid, uid, search, strbranchIds
-                , strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable);
+        List<ReportAssetDTO> reportAssetDTOS = getReportAsset(cid, uid, search, strbranchIds, strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable).getContent();
 
-        List<ReportAssetDTO> reportAssetDTOS = data.getContent();
+        List<ExcelHeader> excelHeaders;
 
-        String sheetName = null;
-        List<ExcelHeader> listHeader = null;
-
-        if(strassetTypes.equals("1")) {
-            sheetName = ConstantsAccounting.getLocalisedText("export-report-asset");
-            listHeader = renderExcelHeaderAssetInforReport();
-        } else {
-            sheetName = ConstantsAccounting.getLocalisedText("export-report-tool-directory");
-            listHeader = renderExcelHeaderToolDirReport();
-        }
-
-//        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
-        //tao format ListExcelSheet
-        ExcelSheet excelSheet = new ExcelSheet();
-        //ten trung voi ten sheet trong template hoac de trong
-        excelSheet.setName("Sheet1"); //export-allocation
-        excelSheet.setCode(sheetName);
-        //tao style cho sheet
-        Map<String, Object> styleExcelSheet = new HashMap<>();
-        Map<String, Object> paperSetup = new HashMap<>();
-        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
-        styleExcelSheet.put("paperSetup", paperSetup);
-        excelSheet.setStyle(styleExcelSheet);
-
-        excelSheet.setHeaders(listHeader);
         AtomicInteger rowIndex = new AtomicInteger(1);
-        excelSheet.setBody(reportAssetDTOS.stream().map(dto -> {
+        List<ExcelRow> excelRows = reportAssetDTOS.stream().map(dto -> {
             Map<String, Object> rowData = new LinkedHashMap<>();
-            Map<String, Object> rowStyle = new LinkedHashMap<>();
 
             rowData.put("stt", rowIndex.getAndIncrement());
             rowData.put("assetCode", dto.getAssetCode());
@@ -241,31 +207,21 @@ public class ReportAssetDeprService {
 
             return excelRow;
 
-        }).collect(Collectors.toList()));
+        }).collect(Collectors.toList());
 
-        List<ExcelSheet> excelSheets = List.of(excelSheet);
 
-        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        Map<String, Object> listDataFieldsTemplate = new LinkedHashMap<>();
+        if(strassetTypes.equals("1")) {
+            excelHeaders = renderExcelHeaderAssetInforReport();
+            listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("export-report-asset"));
 
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        HttpHeaders headers = new HttpHeaders();
-
-        switch (type) {
-            case "excel":
-                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
-                break;
-            case "pdf":
-                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
-                break;
-            default:
-                throw new BusinessException("type-not-found");
+        } else {
+            excelHeaders = renderExcelHeaderToolDirReport();
+            listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("export-report-tool-directory"));
         }
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-
-        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, type);
     }
 
     private List<ExcelHeader> renderExcelHeaderAssetInforReport() {
