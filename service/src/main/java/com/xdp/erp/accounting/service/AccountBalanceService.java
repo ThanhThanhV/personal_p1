@@ -104,12 +104,20 @@ public class AccountBalanceService {
         this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+
+//        if(search != null && !search.isEmpty()) {
+//            listAccount = listAccount.stream()
+//                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
+//                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
+//                    .toList();
+//        }
+
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
             listAccountIds.add(account.getId());
@@ -192,7 +200,7 @@ public class AccountBalanceService {
                     if (detailAccountDTO.getCreditAccountId().equals(account.getId())) {
                         transactionCrAmount = getAmount(transactionCrAmount, detailAccountDTO);
                     }
-                 } else if (account.getReconAccountType() != null && account.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
+                } else if (account.getReconAccountType() != null && account.getReconAccountType().equals(Constants.RECON_ACCOUNT_TYPE.customer.v())) {
                     if (detailAccountDTO.getDebitAccountId().equals(account.getId()) && !detailAccountDTO.getCreditAccountId().equals(account.getId())) {
                         transactionDrAmount = getAmount(transactionDrAmount, detailAccountDTO);
                     } else if (detailAccountDTO.getCreditAccountId().equals(account.getId()) && !detailAccountDTO.getDebitAccountId().equals(account.getId())) {
@@ -255,7 +263,7 @@ public class AccountBalanceService {
             } else if (listAccountHistoryPeriodsBeforeMap.containsKey(account.getId())) {
                 List<AccountHistory> accountHistories = listAccountHistoryPeriodsBeforeMap.get(account.getId());
 
-                if(accountHistories != null && !accountHistories.isEmpty()) {
+                if (accountHistories != null && !accountHistories.isEmpty()) {
                     Comparator<AccountHistory> comParseAccount = (f1, f2) -> {
                         PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
                         PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
@@ -300,6 +308,15 @@ public class AccountBalanceService {
             accountBalanceDTO.setCbType(cbType);
             result.add(accountBalanceDTO);
         }
+
+        if (search != null && !search.isEmpty()) {
+            String searchLower = search.toLowerCase();
+            result = (ArrayList<AccountBalanceDTO>) result.stream()
+                    .filter(dto -> dto.getAccountCode().toLowerCase().contains(searchLower)
+                            || dto.getAccountName().toLowerCase().contains(searchLower))
+                    .collect(Collectors.toList());
+        }
+
         return result;
     }
 
@@ -326,58 +343,57 @@ public class AccountBalanceService {
 
     private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, MultipartFile file,String type) throws Exception {
-        var result=  getDataAccountBalance( cid,  uid,  fromDate,  toDate,  sobId);
+    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, MultipartFile file, String type) throws Exception {
+        var result = getDataAccountBalance(cid, uid, fromDate, toDate, sobId, search);
         result.sort((a1, a2) -> a1.getAccountCode().compareTo(a2.getAccountCode()));
 
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.stream()
                 .map(dto -> {
                     Map<String, Object> map = new HashMap<>();
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("transactionDrAmount",  formatAmount(dto.getTransactionDrAmount().abs()));
-                    map.put("transactionCrAmount",formatAmount(dto.getTransactionCrAmount().abs()));
+                    map.put("transactionDrAmount", formatAmount(dto.getTransactionDrAmount().abs()));
+                    map.put("transactionCrAmount", formatAmount(dto.getTransactionCrAmount().abs()));
 
-                    if(dto.getObType()==0){
-                        map.put("colum1",0);
-                        map.put("colum2",0);
+                    if (dto.getObType() == 0) {
+                        map.put("colum1", 0);
+                        map.put("colum2", 0);
                     }
-                    if(dto.getObType()==1){
-                        map.put("colum1",formatAmount(dto.getOpeningBalance().abs()));
-                        map.put("colum2",0);
+                    if (dto.getObType() == 1) {
+                        map.put("colum1", formatAmount(dto.getOpeningBalance().abs()));
+                        map.put("colum2", 0);
                     }
-                    if(dto.getObType()==2){
-                        map.put("colum2",formatAmount(dto.getOpeningBalance().abs()));
-                        map.put("colum1",0);
+                    if (dto.getObType() == 2) {
+                        map.put("colum2", formatAmount(dto.getOpeningBalance().abs()));
+                        map.put("colum1", 0);
                     }
-                    if(dto.getCbType()==0){
-                        map.put("colum5",0);
-                        map.put("colum6",0);
+                    if (dto.getCbType() == 0) {
+                        map.put("colum5", 0);
+                        map.put("colum6", 0);
                     }
-                    if(dto.getCbType()==1){
-                        map.put("colum5",formatAmount(dto.getClosingBalance().abs()));
-                        map.put("colum6",0);
+                    if (dto.getCbType() == 1) {
+                        map.put("colum5", formatAmount(dto.getClosingBalance().abs()));
+                        map.put("colum6", 0);
                     }
-                    if(dto.getCbType()==2){
-                        map.put("colum6",formatAmount(dto.getClosingBalance().abs()));
-                        map.put("colum5",0);
+                    if (dto.getCbType() == 2) {
+                        map.put("colum6", formatAmount(dto.getClosingBalance().abs()));
+                        map.put("colum5", 0);
                     }
 
                     return map;
                 })
                 .collect(Collectors.toList());
 
-        listDataFieldsTemplate.put("fromDate",fromDate);
-        listDataFieldsTemplate.put("toDate",toDate);
+        listDataFieldsTemplate.put("fromDate", fromDate);
+        listDataFieldsTemplate.put("toDate", toDate);
 
-        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return AccountBalanceExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
 
     }
 
 
-
-    public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate,String type) throws Exception {
+    public ResponseEntity AccountBalanceExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
         InputStream inputStream = null;
         if (file != null) {
             try {
@@ -438,7 +454,7 @@ public class AccountBalanceService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code")));
         listHeader.add(new ExcelHeader("accountName", ConstantsAccounting.getLocalisedText("account-name")));
 
         ExcelHeader cellDocument1 = new ExcelHeader("openingBalance", ConstantsAccounting.getLocalisedText("opening-balance"), styleAlignLeft);
@@ -468,36 +484,33 @@ public class AccountBalanceService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    private  String formatAmount(BigDecimal amount){
-    DecimalFormatSymbols symbols = new DecimalFormatSymbols();
-    symbols.setGroupingSeparator(',');
-    symbols.setDecimalSeparator('.');
+    private String formatAmount(BigDecimal amount) {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols();
+        symbols.setGroupingSeparator(',');
+        symbols.setDecimalSeparator('.');
 
-    String pattern = "#,##0";
-    DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
+        String pattern = "#,##0";
+        DecimalFormat decimalFormat = new DecimalFormat(pattern, symbols);
 
-    String result = decimalFormat.format(amount);
-    return result;
-}
+        String result = decimalFormat.format(amount);
+        return result;
+    }
 
 }
