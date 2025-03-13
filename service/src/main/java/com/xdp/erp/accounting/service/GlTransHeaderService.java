@@ -28,6 +28,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.checkerframework.checker.units.qual.C;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -554,26 +555,30 @@ public class GlTransHeaderService {
     }
 
     public void updateCoElement(Long cid, String uid, List<GlTransDetailsDTO> items, List<GlTransDetails> oldItems) {
-
+        var ids = items.stream().map(o -> o.getId()).collect(Collectors.toList());
+        var cos = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, ids);
+        var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
+        var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
+        List<CoElement> saveCos = new ArrayList<>();
         for (var itemDTO: items) {
-            var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, itemDTO.getId()).orElse(new CoElement());
+            var co = cos.stream().filter(o -> o.getTransactionItemId().equals(itemDTO.getId())).findFirst().orElse(new CoElement());
             if (co.isNew()) {
                 if (hasSegment(itemDTO)) {
                     //create coElement
                     CoElementDTO coElementDTO = CoElement.toDTOFromTransDetailsDTO(cid, uid, itemDTO);
-                    CoElement coElement = CoElement.of(cid, uid, coElementDTO);
+                    co = CoElement.of(cid, uid, coElementDTO);
 
-                    coElement.setCompanyId(cid);
-                    coElement.setCreateBy(uid);
-                    coElement.setUpdateBy(uid);
-                    coElement.setStatus(Constants.ENTITY_ACTIVE);
+                    co.setCompanyId(cid);
+                    co.setCreateBy(uid);
+                    co.setUpdateBy(uid);
+                    co.setStatus(Constants.ENTITY_ACTIVE);
 
-                    coElement.setTransactionItemId(itemDTO.getId());
-                    co = coElementRepo.save(coElement);
+                    co.setTransactionItemId(itemDTO.getId());
+//                    co = coElementRepo.save(coElement);
                 }
             }
-            if (hasSegment(itemDTO)) {
-                var account = erpMdModuleService.getAccountById(uid, cid, co.getAccountId());
+            if (hasSegment(itemDTO) && co.getAccountId() != null) {
+                var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
                 if (account != null) {
                     if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
                         co.setStatus(Constants.ENTITY_INACTIVE);
@@ -590,10 +595,11 @@ public class GlTransHeaderService {
                     } else {
                         co.setStatus(Constants.ENTITY_ACTIVE);
                     }
-                    coElementRepo.save(co);
                 }
             }
+            saveCos.add(co);
         }
+        coElementRepo.saveAll(saveCos);
         var listItemIds = items.stream().map(o -> o.getId()).collect(Collectors.toList());
         var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
         var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, oldItems.stream()
