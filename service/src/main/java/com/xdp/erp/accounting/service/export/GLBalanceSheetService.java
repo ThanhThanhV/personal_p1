@@ -6,12 +6,16 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.BalanceSheetReportService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.*;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AccessLevel;
@@ -38,6 +42,8 @@ import java.util.stream.Collectors;
 public class GLBalanceSheetService {
 
     BalanceSheetReportService balanceSheetReportService;
+
+    final ErpMdModuleService erpMdModuleService;
 
     /**
      * Bảng cân đối kế toán
@@ -157,11 +163,26 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
+                .findFirst().orElse(null);
+
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-financial-position-rp"));
+        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+        listDataFieldsTemplate.put("fiscalYear", "Năm tài chính: " + ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fromDate-Period", "Từ kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("toDate-Period", "Đến kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
+            listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+//        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeaderReportBalanceSheet(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -171,6 +192,7 @@ public class GLBalanceSheetService {
         Map<String, Object> styleWithAlign = new HashMap<>();
         styleWithAlign.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlign)),
                 styleAlignLeft

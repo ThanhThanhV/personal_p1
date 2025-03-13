@@ -236,7 +236,7 @@ public class ExcelAccountingProcessor {
                         String name = matcher.group(NAME_KEY);
                         if (!name.equalsIgnoreCase(Constants.DATA_KEY)) {
                             String value = found.getValue().toString();
-                            value = value.replace("${" + name + "}", excelSheet.getCode());
+                            value = value.replace("${" + name + "}", "");
                             found.setValue(value);
                         }
                     }

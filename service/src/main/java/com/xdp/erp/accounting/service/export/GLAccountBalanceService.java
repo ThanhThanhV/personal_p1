@@ -8,9 +8,12 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.AccountBalanceService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.ReportDetailAccountService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
@@ -20,10 +23,9 @@ import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,17 +36,21 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import java.lang.String;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class GLAccountBalanceService {
 
-    static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
+//    static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
 
     AccountBalanceService accountBalanceService;
     ReportDetailAccountService reportDetailAccountService;
+
+    private final ErpMdModuleService erpMdModuleService;
 
     /**
      * Báo cáo số dư tài khoản
@@ -115,8 +121,8 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
-                    rowData.put("transactionDrAmount", valueTransactionDrAmount);
-                    rowData.put("transactionCrAmount", valueTransactionCrAmount);
+                    rowData.put("transactionDrAmount", transactionDrAmount);
+                    rowData.put("transactionCrAmount", transactionCrAmount);
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
                         switch (dto.getObType()) {
@@ -125,13 +131,13 @@ public class GLAccountBalanceService {
                                 rowData.put("openingBalanceCredit", BigDecimal.ZERO);
                                 break;
                             case 1:
-                                rowData.put("openingBalanceDebit", valueOpeningBalance);
+                                rowData.put("openingBalanceDebit", openingBalance);
                                 rowData.put("openingBalanceCredit", BigDecimal.ZERO);
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             case 2:
                                 rowData.put("openingBalanceDebit", BigDecimal.ZERO);
-                                rowData.put("openingBalanceCredit", valueOpeningBalance);
+                                rowData.put("openingBalanceCredit", openingBalance);
                                 lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             default:
@@ -145,17 +151,17 @@ public class GLAccountBalanceService {
                     if (ObjectUtils.isNotEmpty(dto.getCbType())) {
                         switch (dto.getCbType()) {
                             case 0:
-                                rowData.put("closingBalanceDebit", 0);
-                                rowData.put("closingBalanceCredit", 0);
+                                rowData.put("closingBalanceDebit", BigDecimal.ZERO);
+                                rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                                 break;
                             case 1:
-                                rowData.put("closingBalanceDebit", valueClosingBalance);
-                                rowData.put("closingBalanceCredit", 0);
+                                rowData.put("closingBalanceDebit", closingBalance);
+                                rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                                 lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             case 2:
-                                rowData.put("closingBalanceDebit", 0);
-                                rowData.put("closingBalanceCredit", valueClosingBalance);
+                                rowData.put("closingBalanceDebit", BigDecimal.ZERO);
+                                rowData.put("closingBalanceCredit", closingBalance);
                                 lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             default:
@@ -187,8 +193,15 @@ public class GLAccountBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-report"));
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("fromDate-Period", "Từ ngày: " + DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate-Period", "Đến ngày: " + DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("sobId", "Sổ kế toán: " + erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
+
 
     /**
      * Báo cáo số dư tài khoản chi tiết
@@ -477,6 +490,9 @@ public class GLAccountBalanceService {
     private List<ExcelHeader> renderExcelHeaderReportAccountBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
+
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
@@ -486,6 +502,7 @@ public class GLAccountBalanceService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 
@@ -533,6 +550,7 @@ public class GLAccountBalanceService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignLeft));
         renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày ghi sổ", styleAlignLeft));
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
         renderHeaderExcel.put("docTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
@@ -626,3 +644,4 @@ public class GLAccountBalanceService {
     }
 
 }
+

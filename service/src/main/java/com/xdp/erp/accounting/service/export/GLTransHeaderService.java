@@ -7,9 +7,12 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
@@ -40,6 +43,7 @@ public class GLTransHeaderService {
 
     GlTransHeaderRepo repo;
     GlTransHeaderService glTransHeaderService;
+    ErpMdModuleService erpMdModuleService;
 
     /**
      * Sổ nhật ký chung
@@ -97,6 +101,12 @@ public class GLTransHeaderService {
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportGeneralLedger(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("public-diary"));
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("fromDate-Period", "Từ ngày: " + DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate-Period", "Đến ngày: " + DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("sobId", "Sổ kế toán: " + erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }

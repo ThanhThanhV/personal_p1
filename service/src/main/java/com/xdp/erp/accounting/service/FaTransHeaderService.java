@@ -1894,38 +1894,15 @@ public class FaTransHeaderService {
     }
 
     public ResponseEntity export(Long cid, String uid, String request, MultipartFile file, String type) throws Exception {
-        InputStream inputStream = null;
-        if (file != null) {
-            try {
-                inputStream = file.getInputStream();
-            } catch (Exception ex) {
-                System.out.println(ex);
-            }
-        }
 
         AssetTrackingReportRequest reportRequest = ExcelUtils.convertJsonToDTO(request, AssetTrackingReportRequest.class);
 
         List<Map<String, Object>> data = assetTrackingReport(cid, uid, reportRequest);
 
-        String sheetName = ConstantsAccounting.getLocalisedText("export-asset-book");
-
         List<ExcelHeader> listHeader = renderExcelHeaderAssetTrackingReport(data);
-//        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
-        //tao format ListExcelSheet
-        ExcelSheet excelSheet = new ExcelSheet();
-        //ten trung voi ten sheet trong template hoac de trong
-        excelSheet.setName("Sheet1"); //export-allocation
-        excelSheet.setCode(sheetName);
-        //tao style cho sheet
-        Map<String, Object> styleExcelSheet = new HashMap<>();
-        Map<String, Object> paperSetup = new HashMap<>();
-        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
-        styleExcelSheet.put("paperSetup", paperSetup);
-        excelSheet.setStyle(styleExcelSheet);
 
-        excelSheet.setHeaders(listHeader);
         AtomicInteger rowIndex = new AtomicInteger(1);
-        excelSheet.setBody(data.stream().map(dto -> {
+        List<ExcelRow> excelRows =data.stream().map(dto -> {
             Map<String, Object> rowData = new LinkedHashMap<>();
 
             rowData.put("stt", rowIndex.getAndIncrement());
@@ -1961,33 +1938,14 @@ public class FaTransHeaderService {
             excelRow.setData(rowData);
 
             return excelRow;
-        }).collect(Collectors.toList()));
+        }).toList();
 
-        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        Map<String, Object> listDataFieldsTemplate = new LinkedHashMap<>();
 
-        //goi ham xu ly export
-        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("export-asset-book"));
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-
-        HttpHeaders headers = new HttpHeaders();
-
-        switch (type) {
-            case "excel":
-                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
-                break;
-            case "pdf":
-                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
-                break;
-            default:
-                throw new BusinessException("type-not-found");
-        }
-
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-
-        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, listHeader, excelRows, type);
     }
 
     private List<ExcelHeader> renderExcelHeaderAssetTrackingReport(List<Map<String, Object>> data) {
