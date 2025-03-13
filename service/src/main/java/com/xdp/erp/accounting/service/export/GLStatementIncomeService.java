@@ -5,18 +5,21 @@ import com.xdp.erp.accounting.dto.statementOfIncome.StatementIncomeDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.StatementIncomeReportService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.*;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +40,8 @@ import java.util.stream.Collectors;
 public class GLStatementIncomeService {
 
     StatementIncomeReportService statementIncomeReportService;
+
+    private final ErpMdModuleService erpMdModuleService;
 
     /**
      * Báo cáo kết quả hoạt động kinh doanh
@@ -157,11 +162,42 @@ public class GLStatementIncomeService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        FiscalYearDTO thisFiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+                .filter(dto -> dto.getId().equals(reportRequest.getThisFiscalYearId()))
+                .findFirst().orElse(null);
+
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-income-rp"));
+        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+
+        listDataFieldsTemplate.put("fiscalYear", "Năm nay: " + ((thisFiscalYearDTO == null) ? "" : thisFiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fromDate-Period", "Từ kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
+        listDataFieldsTemplate.put("toDate-Period", "Đến kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear()).getPeriodName());
+
+        FiscalYearDTO prevFiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+                .filter(dto -> dto.getId().equals(reportRequest.getPrevFiscalYearId()))
+                .findFirst().orElse(null);
+
+        Long fromPeriodPrevYearId = reportRequest.getFromPeriodPrevYear();
+        Long toPeriodPrevYearId = reportRequest.getToPeriodPrevYear();
+
+        String fromPeriodPrevYear = (fromPeriodPrevYearId != null && fromPeriodPrevYearId != 0) ? erpMdModuleService.getPeriod(cid, uid, fromPeriodPrevYearId).getPeriodName() : "";
+        String toPeriodPrevYear = (toPeriodPrevYearId != null && toPeriodPrevYearId != 0) ? erpMdModuleService.getPeriod(cid, uid, toPeriodPrevYearId).getPeriodName() : "";
+
+        listDataFieldsTemplate.put("prevFiscalYear", "Năm trước: " + ((prevFiscalYearDTO == null) ? "" : prevFiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("prevFromDate-Period", "Từ kỳ: " + fromPeriodPrevYear);
+        listDataFieldsTemplate.put("prevToDate-Period", "Đến kỳ: " + toPeriodPrevYear);
+
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+//        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeaderReportStatementIncome(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -177,6 +213,7 @@ public class GLStatementIncomeService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlignLeft)),
                 styleAlignLeft

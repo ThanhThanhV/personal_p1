@@ -6,10 +6,11 @@ import org.apache.commons.lang.StringUtils;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.time.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class DateTimeUtils extends DateUtil {
@@ -17,6 +18,7 @@ public class DateTimeUtils extends DateUtil {
     public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
     public static final String FORMAT_3 = "yyyy/MM/dd";
     public static final String FORMAT_4 = "dd/MM/yyyy";
+    public static final String FORMAT_5 = "HH:mm:ss dd/MM/yyyy";
 
     public static Date minDate() {
         try {
@@ -201,4 +203,8 @@ public class DateTimeUtils extends DateUtil {
         return dateFormat.format(date);
     }
 
+    public static String getDateTimeNow() {
+        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_5);
+        return LocalDateTime.now().format(dateTimeFormatter);
+    }
 }

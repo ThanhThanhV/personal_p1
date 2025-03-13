@@ -615,48 +615,14 @@ public class AssetAccountingService {
     }
 
     public ResponseEntity export(Long cid, String uid, String request, MultipartFile file, String type) throws Exception {
-        InputStream inputStream = null;
-        if (file != null) {
-            try {
-                inputStream = file.getInputStream();
-            } catch (Exception ex) {
-                System.out.println(ex);
-            }
-        }
 
         ToolAllocationReportRequest reportRequest = ExcelUtils.convertJsonToDTO(request, ToolAllocationReportRequest.class);
-        String sheetName = "";
 
-        List<ExcelHeader> listHeader = new LinkedList<>();
+        List<ExcelHeader> listHeader = new ArrayList<>();
         List<Map<String, Object>> data = toolAllocationReport(cid, uid, reportRequest);
 
-        if (reportRequest.getAssetType() == 1) {
-            sheetName = ConstantsAccounting.getLocalisedText("export-depr");
-            listHeader = renderExcelHeaderDeprSheet(data);
-        } else {
-            if (reportRequest.getAssetType() == 2) {
-                sheetName = ConstantsAccounting.getLocalisedText("export-allocation");
-                listHeader = renderExcelHeaderAllocationSheet(data);
-            }
-        }
-//        List<Map<String, Object>> listResult = GLGeneralLedger(cid, uid, req);
-        //tao format ListExcelSheet
-        ExcelSheet excelSheet = new ExcelSheet();
-        //ten trung voi ten sheet trong template hoac de trong
-        excelSheet.setName("Sheet1"); //export-allocation
-        excelSheet.setCode(sheetName);
-        //tao style cho sheet
-        Map<String, Object> styleExcelSheet = new HashMap<>();
-        Map<String, Object> paperSetup = new HashMap<>();
-        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
-        styleExcelSheet.put("paperSetup", paperSetup);
-        excelSheet.setStyle(styleExcelSheet);
-        // tao cac cot
-        // cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
-
-        excelSheet.setHeaders(listHeader);
         AtomicInteger rowIndex = new AtomicInteger(1);
-        excelSheet.setBody(data.stream().map(dto -> {
+        List<ExcelRow> excelRows = data.stream().map(dto -> {
             Map<String, Object> rowData = new LinkedHashMap<>();
 
             rowData.put("stt", rowIndex.getAndIncrement());
@@ -718,39 +684,23 @@ public class AssetAccountingService {
             excelRow.setData(rowData);
 
             return excelRow;
-        }).collect(Collectors.toList()));
+        }).toList();
 
-        List<ExcelSheet> excelSheets = List.of(excelSheet);
+        Map<String, Object> listDataFieldsTemplate = new LinkedHashMap<>();
 
-        //goi ham xu ly export
-        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
-
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-//
-//        Workbook wb = processor.createWorkbook(inputStream, excelSheets,null);
-//
-//        Worksheet worksheet = wb.getWorksheets().get(excelSheet.getName());
-//
-//        processor.replace(worksheet, new FindOptions(), "reportname", "export-allocation");
-
-        HttpHeaders headers = new HttpHeaders();
-
-        switch (type) {
-            case "excel":
-                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
-                break;
-            case "pdf":
-                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
-                break;
-            default:
-                throw new BusinessException("type-not-found");
+        if (reportRequest.getAssetType() == 1) {
+            listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("export-depr"));
+            listHeader = renderExcelHeaderDeprSheet(data);
+        } else {
+            if (reportRequest.getAssetType() == 2) {
+                listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("export-allocation"));
+                listHeader = renderExcelHeaderAllocationSheet(data);
+            }
         }
 
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
-        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+        return ExcelUtils.processExportData(file, listDataFieldsTemplate, listHeader, excelRows, type);
     }
 
     private List<ExcelHeader> renderExcelHeaderAllocationSheet(List<Map<String, Object>> data) {

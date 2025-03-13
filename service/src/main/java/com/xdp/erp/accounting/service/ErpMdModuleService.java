@@ -1564,6 +1564,28 @@ public class ErpMdModuleService {
 
     }
 
+    //-------------------------------------------------Report-------------------------------------------------
+
+    public ReportDTO getReportById(Long cid, String uid, Long reportId) {
+        String url = ErpMDServiceURL + "/report/" + reportId;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<ReportDTO>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ReportDTO();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
 
     //-------------------------------------------------ReportCriteria-------------------------------------------------
     public List<ReportCriteriaDTO> getReportCriteriaByReportId(String uid, Long cid, Long reportId) {
@@ -1833,6 +1855,27 @@ public class ErpMdModuleService {
                     });
             if (ObjectUtils.isEmpty(response.getBody())) {
                 return new ArrayList<>();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public SetOfBookDTO getSetOfBookDTO(Long cid, String uid, Long sobId) {
+        String url = ErpMDServiceURL + "/set-of-book/" + sobId;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<SetOfBookDTO>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new SetOfBookDTO();
             }
             return response.getBody().getData();
         } catch (Exception e) {
