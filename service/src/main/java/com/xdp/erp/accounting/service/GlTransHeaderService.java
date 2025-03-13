@@ -581,6 +581,8 @@ public class GlTransHeaderService {
                     co.setTransactionItemId(itemDTO.getId());
 //                    co = coElementRepo.save(coElement);
                 }
+            } else {
+                MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId");
             }
             if (hasSegment(itemDTO) && co.getAccountId() != null) {
                 var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
