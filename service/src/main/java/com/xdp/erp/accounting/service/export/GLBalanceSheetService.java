@@ -111,19 +111,19 @@ public class GLBalanceSheetService {
                         switch (dto.getBsType()) {
                             case 1: // Tai san
                                 valueOpenBalance = ExcelUtils.formatAmountWithParentheses1(openBalance);
-                                rowData.put("openBalance", valueOpenBalance);
+                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) ? openBalance.abs() : BigDecimal.ZERO);
 
                                 valueEndBalance = ExcelUtils.formatAmountWithParentheses1(endBalance);
-                                rowData.put("endBalance", valueEndBalance);
+                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) ? endBalance.abs() : BigDecimal.ZERO);
                                 break;
 
                             case 2: // Nguon von
                                 // Neu la loai Nguon von thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueOpenBalance = ExcelUtils.formatAmountWithParentheses2(openBalance);
-                                rowData.put("openBalance", valueOpenBalance);
+                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) ? openBalance.abs() : BigDecimal.ZERO);
 
                                 valueEndBalance = ExcelUtils.formatAmountWithParentheses2(endBalance);
-                                rowData.put("endBalance", valueEndBalance);
+                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) ? endBalance.abs() : BigDecimal.ZERO);
                                 break;
                         }
                     } else {

@@ -107,27 +107,27 @@ public class GLStatementIncomeService {
                         switch (dto.getPnlType()) {
                             case 1: // Doanh thu
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
-                                rowData.put("totalThisYear", valueTotalThisYear);
+                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
-                                rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
                                 break;
 
                             case 2: // Chi phi
                                 // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses2(totalThisYear);
-                                rowData.put("totalThisYear", valueTotalThisYear);
+                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses2(totalPreviousYear);
-                                rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
                                 break;
                         }
                     } else {
                         valueTotalThisYear = CommonUtils.formatAmount(totalThisYear);
                         valueTotalPreviousYear = CommonUtils.formatAmount(totalPreviousYear);
 
-                        rowData.put("totalThisYear", valueTotalThisYear);
-                        rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
+                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
                     }
 
                     String finalValueTotalThisYear = valueTotalThisYear;
