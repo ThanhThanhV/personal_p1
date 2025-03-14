@@ -105,8 +105,8 @@ public class GLCashFlowService {
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    rowData.put("totalThisYear", valueTotalThisYear);
-                    rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
+                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
 
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));
