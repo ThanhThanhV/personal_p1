@@ -1276,7 +1276,7 @@ public class GlTransHeaderService {
                         th.setCancelFromId(transactionHeader.getId());
                         repo.save(th);
                         if (th.getFuncType().equals(Constants.FUNC_TYPE.carry_forward.v())) {
-                            CarryForward carry = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, th.getFuncId(), Constants.ENTITY_ACTIVE).orElseThrow(null);
+                            CarryForward carry = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, th.getFuncId(), Constants.ENTITY_ACTIVE).orElse(null);
                             if (carry != null) {
                                 carry.setStatus(Constants.ENTITY_INACTIVE);
                                 carry.setUpdateBy(uid);
