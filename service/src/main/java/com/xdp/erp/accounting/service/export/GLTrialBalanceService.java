@@ -102,12 +102,12 @@ public class GLTrialBalanceService {
                     rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
-                    rowData.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount())); // .abs()
-                    rowData.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount())); // .abs()
-                    rowData.put("ptdDebitAmount", CommonUtils.formatAmount(dto.getPtdDebitAmount().abs()));
-                    rowData.put("ptdCreditAmount", CommonUtils.formatAmount(dto.getPtdCreditAmount().abs()));
-                    rowData.put("endDebitAmount", CommonUtils.formatAmount(dto.getEndDebitAmount().abs()));
-                    rowData.put("endCreditAmount", CommonUtils.formatAmount(dto.getEndCreditAmount().abs()));
+                    rowData.put("debitAmount",ObjectUtils.isNotEmpty(dto.getDebitAmount()) ? dto.getDebitAmount().abs() : BigDecimal.ZERO); // .abs()
+                    rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("ptdDebitAmount", ObjectUtils.isNotEmpty(dto.getPtdDebitAmount()) ? dto.getPtdDebitAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("ptdCreditAmount", ObjectUtils.isNotEmpty(dto.getPtdCreditAmount()) ? dto.getPtdCreditAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("endDebitAmount", ObjectUtils.isNotEmpty(dto.getEndDebitAmount()) ? dto.getEndDebitAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("endCreditAmount", ObjectUtils.isNotEmpty(dto.getEndCreditAmount()) ? dto.getEndCreditAmount().abs() : BigDecimal.ZERO);
 
                     ExcelRow excelRow = new ExcelRow();
                     excelRow.setStyle(styleAlignLeft);
@@ -134,12 +134,12 @@ public class GLTrialBalanceService {
         ExcelRow excelRow = new ExcelRow();
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("accountCode", "Tổng cộng");
-        sumRow.put("debitAmount", valueTotalDebitAmount);
-        sumRow.put("creditAmount", valueTotalCreditAmount);
-        sumRow.put("ptdDebitAmount", valueTotalPtdDebitAmount);
-        sumRow.put("ptdCreditAmount", valueTotalPtdCreditAmount);
-        sumRow.put("endDebitAmount", valueTotalEndDebitAmount);
-        sumRow.put("endCreditAmount", valueTotalEndCreditAmount);
+        sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) ? totalDebitAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) ? totalCreditAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) ? totalPtdDebitAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) ? totalPtdCreditAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) ? totalEndDebitAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) ? totalEndCreditAmount.abs() : BigDecimal.ZERO);
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(

@@ -75,11 +75,13 @@ public class GLTransHeaderService {
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
+                    BigDecimal amountOwed  = (BigDecimal) item.get("amountOwed");
                     String valueAmountOwed = getAmountInRowData(rowData, "amountOwed", false);
-                    rowData.put("amountOwed", valueAmountOwed);
+                    rowData.put("amountOwed", ObjectUtils.isNotEmpty(amountOwed) ? amountOwed.abs() : BigDecimal.ZERO);
 
+                    BigDecimal amountOwned  = (BigDecimal) item.get("amountOwned");
                     String valueAmountOwned = getAmountInRowData(rowData, "amountOwned", false);
-                    rowData.put("amountOwned", valueAmountOwned);
+                    rowData.put("amountOwned", ObjectUtils.isNotEmpty(amountOwned) ? amountOwned.abs() : BigDecimal.ZERO);
 
                     lengthAmountOwed.updateAndGet(v -> Math.max(v, valueAmountOwed.length()));
                     lengthAmountOwned.updateAndGet(v -> Math.max(v, valueAmountOwned.length()));
