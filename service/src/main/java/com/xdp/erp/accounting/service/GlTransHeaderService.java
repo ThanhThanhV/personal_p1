@@ -91,10 +91,11 @@ public class GlTransHeaderService {
     private final OffsettingAccountService offsettingAccountService;
 
     private final OffsettingItemRepo offsettingItemRepo;
+    private final CarryForwardRepo carryForwardRepo;
 
     public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo,
                                 CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService,
-                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService, OffsettingItemRepo offsettingItemRepo) {
+                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService, OffsettingItemRepo offsettingItemRepo, CarryForwardRepo carryForwardRepo) {
         this.repo = repo;
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -110,6 +111,7 @@ public class GlTransHeaderService {
         this.invoiceRepo = invoiceRepo;
         this.offsettingAccountService = offsettingAccountService;
         this.offsettingItemRepo = offsettingItemRepo;
+        this.carryForwardRepo = carryForwardRepo;
     }
 
     /**
@@ -1273,6 +1275,14 @@ public class GlTransHeaderService {
                         //update cancelto
                         th.setCancelFromId(transactionHeader.getId());
                         repo.save(th);
+                        if (th.getFuncType().equals(Constants.FUNC_TYPE.carry_forward.v())) {
+                            CarryForward carry = carryForwardRepo.findByCompanyIdAndIdAndStatus(cid, th.getFuncId(), Constants.ENTITY_ACTIVE).orElse(null);
+                            if (carry != null) {
+                                carry.setStatus(Constants.ENTITY_INACTIVE);
+                                carry.setUpdateBy(uid);
+                                carryForwardRepo.save(carry);
+                            }
+                        }
                     } else {
                         throw new BusinessException("Không tìm thấy bản ghi bị hủy");
                     }
