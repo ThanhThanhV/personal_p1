@@ -61,7 +61,8 @@ public class GLAccountBalanceService {
                 reportRequest.getFromDate(),
                 reportRequest.getToDate(),
                 reportRequest.getSobId(),
-                reportRequest.getSearch()
+                reportRequest.getSearch(),
+                reportRequest.getLevel()
         );
 
         if (ObjectUtils.isEmpty(reportDTOs)) {
