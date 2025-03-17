@@ -6,6 +6,7 @@ import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.md.share.dto.AccountLevelDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -104,12 +105,20 @@ public class AccountBalanceService {
         this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
+        if (level != null) {
+            var _listAccountLevel = erpMdModuleService.listAccountByLevel(cid, uid, level);
+            listAccountLevel = _listAccountLevel;
+            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
+            listAccount = listAccount.stream().filter(o -> _listAccountLevelChild.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+        }
+
 
 //        if(search != null && !search.isEmpty()) {
 //            listAccount = listAccount.stream()
@@ -316,6 +325,55 @@ public class AccountBalanceService {
                             || dto.getAccountName().toLowerCase().contains(searchLower))
                     .collect(Collectors.toList());
         }
+        if (level != null) {
+            var resultLevel = new ArrayList<AccountBalanceDTO>();
+            var rsAccount = listAccountLevel.stream().filter(o -> o.getLevel() == level).collect(Collectors.toList());
+            for (AccountLevelDTO item: rsAccount) {
+                var childs = listAccountLevel.stream().filter(o -> o.getParentId() != null && o.getParentId().equals(item.getAccountId())).collect(Collectors.toList());
+                var rp = result.stream().filter(o -> childs.stream().filter(x -> x.getAccountId().equals(o.getAccountId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+
+                BigDecimal transactionDrAmount = BigDecimal.ZERO;
+                BigDecimal transactionCrAmount = BigDecimal.ZERO;
+                BigDecimal openingBalance = BigDecimal.ZERO;
+                var obType = 0;
+                var cbType = 0;
+                for (AccountBalanceDTO itemRp: rp) {
+                    transactionDrAmount = transactionDrAmount.add(itemRp.getTransactionDrAmount());
+                    transactionCrAmount=  transactionCrAmount.add(itemRp.getTransactionCrAmount());
+                    openingBalance = openingBalance.add(itemRp.getOpeningBalance());
+                }
+
+                if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                    obType = 1;
+                } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    obType = 2;
+                }
+
+                //du cuoi ky
+                BigDecimal closingBalance;
+                closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
+
+                //no/co cuoi ky
+                if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                    cbType = 1;
+                } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    cbType = 2;
+                }
+
+                var accountBalanceDTO = new AccountBalanceDTO();
+                accountBalanceDTO.setAccountId(item.getAccountId());
+                accountBalanceDTO.setAccountCode(item.getAccountCode());
+                accountBalanceDTO.setAccountName(item.getAccountName());
+                accountBalanceDTO.setOpeningBalance(openingBalance);
+                accountBalanceDTO.setTransactionDrAmount(transactionDrAmount);
+                accountBalanceDTO.setTransactionCrAmount(transactionCrAmount);
+                accountBalanceDTO.setClosingBalance(closingBalance);
+                accountBalanceDTO.setObType(obType);
+                accountBalanceDTO.setCbType(cbType);
+                resultLevel.add(accountBalanceDTO);
+            }
+            return resultLevel;
+        }
 
         return result;
     }
@@ -343,8 +401,8 @@ public class AccountBalanceService {
 
     private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy/MM/dd");
 
-    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, MultipartFile file, String type) throws Exception {
-        var result = getDataAccountBalance(cid, uid, fromDate, toDate, sobId, search);
+    public Object ExportAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, MultipartFile file, String type, Integer level) throws Exception {
+        var result = getDataAccountBalance(cid, uid, fromDate, toDate, sobId, search, level);
         result.sort((a1, a2) -> a1.getAccountCode().compareTo(a2.getAccountCode()));
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();

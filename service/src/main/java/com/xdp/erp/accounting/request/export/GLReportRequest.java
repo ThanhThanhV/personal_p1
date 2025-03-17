@@ -67,4 +67,5 @@ public class GLReportRequest extends ReportRequest {
     //từ khóa tìm kiếm
 
     String search = "";
+    Integer level = null;
 }
