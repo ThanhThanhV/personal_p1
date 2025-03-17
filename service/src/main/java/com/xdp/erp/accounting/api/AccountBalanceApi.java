@@ -43,11 +43,12 @@ public class AccountBalanceApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "from Date") @RequestParam Date fromDate
             , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "level") @RequestParam Integer level
             , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
     ) {
         try {
-            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, search);
+            List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, search, level);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -71,9 +72,10 @@ public class AccountBalanceApi {
             , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
+            , @RequestParam(value = "level") Integer level
     ) {
         try {
-            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDate,toDate, sobId, search, file,type);
+            return (ResponseEntity) service.ExportAccountBalance(cid, uid, fromDate,toDate, sobId, search, file,type, level);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

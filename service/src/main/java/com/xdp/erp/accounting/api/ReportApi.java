@@ -57,10 +57,11 @@ public class ReportApi {
                                              @RequestParam(value = "toPeriod") Long toPeriod,
                                              @RequestParam(value = "sobId") Long sobId,
                                              @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
-                                             @RequestParam(value = "search", defaultValue = "") String search
+                                             @RequestParam(value = "search", defaultValue = "") String search,
+                                             @RequestParam(value = "level") Integer level
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search));
+            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, level));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -385,11 +386,12 @@ public class ReportApi {
                                                 @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
                                                 @RequestParam(value = "search", defaultValue = "") String search,
                                                 @RequestParam(value = "file", required = false) MultipartFile file,
-                                                @RequestParam(value = "type") String type
+                                                @RequestParam(value = "type") String type,
+                                                @RequestParam(value = "level") Integer level
     ) {
         try {
 
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, file, type);
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, file, type, level);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -524,6 +524,35 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountLevelDTO> listAccountByLevel(Long cid, String uid, Integer level) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-level/getByLevel").queryParam("level", level);
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountLevelDTO>>>() {
+        };
+
+
+        List<AccountLevelDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
 
     //-------------------------------------------------Customer-------------------------------------------------
     public List<CustomerDTO> getAllCustomerByCid(Long cid, String uid) {

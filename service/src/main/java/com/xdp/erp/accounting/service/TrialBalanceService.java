@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.dto.trialBalance.AccountTrialBalanceDTO;
 import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
@@ -13,6 +14,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.AccountLevelDTO;
 import com.xdp.erp.md.share.dto.ExtendPeriodDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -68,10 +70,17 @@ public class TrialBalanceService {
         this.apTransHeaderRepo = apTransHeaderRepo;
     }
 
-    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search) {
+    public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {
         List<AccountDTO> listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (ObjectUtils.isEmpty(listAccount)) {
             return new TrialBalanceDTO();
+        }
+        List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
+        if (level != null) {
+            var _listAccountLevel = erpMdModuleService.listAccountByLevel(cid, uid, level);
+            listAccountLevel = _listAccountLevel;
+            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
+            listAccount = listAccount.stream().filter(o -> _listAccountLevelChild.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
 
         if(search != null && !search.isEmpty()) {
@@ -321,6 +330,52 @@ public class TrialBalanceService {
 //            totalEndCreditAmount = totalEndCreditAmount.add(accountTrialDTO.getEndCreditAmount());
 //        }
         calculateParentValues(accountTrialBalanceDTOS);
+        if (level != null) {
+
+            List<AccountTrialBalanceDTO> resultLevel = new ArrayList<>();
+            var rsAccount = listAccountLevel.stream().filter(o -> o.getLevel() == level).collect(Collectors.toList());
+            for (AccountLevelDTO item: rsAccount) {
+                var childs = listAccountLevel.stream().filter(o -> o.getParentId() != null && o.getParentId().equals(item.getAccountId())).collect(Collectors.toList());
+                var rp = accountTrialBalanceDTOS.stream().filter(o -> childs.stream().filter(x -> x.getAccountId().equals(o.getAccountId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+
+                AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
+                accountTrial.setAccountId(item.getAccountId());
+                accountTrial.setAccountName(item.getAccountName());
+                accountTrial.setAccountCode(item.getAccountCode());
+                if (mapParentId.get(item.getAccountId()) != null) {
+                    accountTrial.setParentId(mapParentId.get(item.getAccountId()));
+                } else {
+                    accountTrial.setParentId(0L);
+                }
+                BigDecimal ptdDebitAmount = BigDecimal.ZERO;
+                BigDecimal ptdCreditAmount = BigDecimal.ZERO;
+
+                BigDecimal debitAmount = BigDecimal.ZERO;
+                BigDecimal creditAmount = BigDecimal.ZERO;
+
+                BigDecimal endDebitAmount = BigDecimal.ZERO;
+                BigDecimal endCreditAmount = BigDecimal.ZERO;
+                for (AccountTrialBalanceDTO itemRp: rp) {
+                    ptdDebitAmount = ptdDebitAmount.add(itemRp.getPtdDebitAmount());
+                    ptdCreditAmount=  ptdCreditAmount.add(itemRp.getPtdCreditAmount());
+                    debitAmount = debitAmount.add(itemRp.getDebitAmount());
+                    creditAmount = creditAmount.add(itemRp.getCreditAmount());
+                    endDebitAmount = endDebitAmount.add(itemRp.getEndDebitAmount());
+                    endCreditAmount = endCreditAmount.add(itemRp.getEndCreditAmount());
+                }
+
+                accountTrial.setPtdDebitAmount(ptdDebitAmount);
+                accountTrial.setPtdCreditAmount(ptdCreditAmount);
+                accountTrial.setDebitAmount(debitAmount);
+                accountTrial.setCreditAmount(creditAmount);
+                accountTrial.setEndDebitAmount(endDebitAmount);
+                accountTrial.setEndCreditAmount(endCreditAmount);
+
+                resultLevel.add(accountTrial);
+            }
+            accountTrialBalanceDTOS = resultLevel;
+        }
+
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);
         trialBalanceDTO.setTotalPtdDebitAmount(totalPtdDebitAmount);
@@ -403,8 +458,8 @@ public class TrialBalanceService {
         }
     }
 
-    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, MultipartFile file,String type) throws Exception {
-        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId, search);
+    public Object ExportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, MultipartFile file,String type, Integer level) throws Exception {
+        var result = reportTrialBalance(cid,uid,fiscalYearId,fromPeriod,toPeriod,sobId,reportId, search, level);
         Map<String,Object> listDataFieldsTemplate = new HashMap<>();
         List<Map<String, Object>> resultMapList = result.getAccountTrialBalanceDTO().stream()
                 .map(dto -> {
