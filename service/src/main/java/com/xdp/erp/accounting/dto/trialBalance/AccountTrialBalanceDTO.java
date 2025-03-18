@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 public class AccountTrialBalanceDTO {
 
     private Long accountId;
+    private Integer level;
 
     private String accountName;
 
