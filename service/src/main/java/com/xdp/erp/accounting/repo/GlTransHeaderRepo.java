@@ -16,7 +16,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<GlTransHeader> findAllByCompanyId(Long cid);
 
     List<GlTransHeader> findByTransactionStage(Integer stage);
-    List<GlTransHeader> findByIdInAndCancelStatusAndStatus(List<Long> ids, Integer cancelstatus, Integer status);
+    List<GlTransHeader> findByIdInAndCancelStatusInAndStatus(List<Long> ids, List<Integer> cancelstatus, Integer status);
     Optional<GlTransHeader> findByCompanyIdAndDocumentNumberAndStatus(Long cid, String documentNumber, Integer status);
     Optional<GlTransHeader> findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(Long cid, String documentNumber, Long periodId, Integer status);
 
