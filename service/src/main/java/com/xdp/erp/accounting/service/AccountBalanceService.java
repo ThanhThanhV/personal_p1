@@ -112,20 +112,21 @@ public class AccountBalanceService {
         // lay danh sach tai khoan theo sob
         var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
+        Set<Long> parentIds = new HashSet<>();
         if (level != null) {
-            var _listAccountLevel = erpMdModuleService.listAccountByLevel(cid, uid, level);
+            var _listAccountLevel = erpMdModuleService.listAccountLevel(cid, uid);
             listAccountLevel = _listAccountLevel;
-            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
-            listAccount = listAccount.stream().filter(o -> _listAccountLevelChild.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+            parentIds = listAccountLevel.stream()
+                    .map(AccountLevelDTO::getParentId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            var _parentIds = parentIds;
+            List<AccountLevelDTO> leafNodes = listAccountLevel.stream()
+                    .filter(a -> !_parentIds.contains(a.getAccountId()))
+                    .collect(Collectors.toList());
+            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
-
-
-//        if(search != null && !search.isEmpty()) {
-//            listAccount = listAccount.stream()
-//                    .filter(acc -> acc.getAccountCode().toLowerCase().contains(search.toLowerCase())
-//                    || acc.getAccountName().toLowerCase().contains(search.toLowerCase()))
-//                    .toList();
-//        }
 
         var listAccountIds = new ArrayList<Long>();
         for (var account : listAccount) {
@@ -326,53 +327,112 @@ public class AccountBalanceService {
                     .collect(Collectors.toList());
         }
         if (level != null) {
-            var resultLevel = new ArrayList<AccountBalanceDTO>();
-            var rsAccount = listAccountLevel.stream().filter(o -> o.getLevel() == level).collect(Collectors.toList());
-            for (AccountLevelDTO item: rsAccount) {
-                var childs = listAccountLevel.stream().filter(o -> o.getParentId() != null && o.getParentId().equals(item.getAccountId())).collect(Collectors.toList());
-                var rp = result.stream().filter(o -> childs.stream().filter(x -> x.getAccountId().equals(o.getAccountId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
 
-                BigDecimal transactionDrAmount = BigDecimal.ZERO;
-                BigDecimal transactionCrAmount = BigDecimal.ZERO;
-                BigDecimal openingBalance = BigDecimal.ZERO;
-                var obType = 0;
-                var cbType = 0;
-                for (AccountBalanceDTO itemRp: rp) {
-                    transactionDrAmount = transactionDrAmount.add(itemRp.getTransactionDrAmount());
-                    transactionCrAmount=  transactionCrAmount.add(itemRp.getTransactionCrAmount());
-                    openingBalance = openingBalance.add(itemRp.getOpeningBalance());
+            Map<Long, AccountBalanceDTO> amountMap = new HashMap<>();
+            int maxLevel = listAccountLevel.stream()
+                    .mapToInt(AccountLevelDTO::getLevel)
+                    .max()
+                    .orElse(0);
+
+            // Bước 3: Cộng dồn localAmount cho leaf nodes trước
+            for (AccountLevelDTO acc : listAccountLevel) {
+                if (!parentIds.contains(acc.getAccountId())) {
+                    var vals = result.stream().filter(o -> o.getAccountId().equals(acc.getAccountId())).findFirst().orElse(null);
+                    BigDecimal transactionDrAmount = BigDecimal.ZERO;
+                    BigDecimal transactionCrAmount = BigDecimal.ZERO;
+                    BigDecimal openingBalance = BigDecimal.ZERO;
+                    var obType = 0;
+                    var cbType = 0;
+                    if (vals != null) {
+                        transactionDrAmount = transactionDrAmount.add(vals.getTransactionDrAmount());
+                        transactionCrAmount=  transactionCrAmount.add(vals.getTransactionCrAmount());
+                        openingBalance = openingBalance.add(vals.getOpeningBalance());
+                    }
+
+                    if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        obType = 1;
+                    } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                        obType = 2;
+                    }
+
+                    //du cuoi ky
+                    BigDecimal closingBalance;
+                    closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
+
+                    //no/co cuoi ky
+                    if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        cbType = 1;
+                    } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                        cbType = 2;
+                    }
+
+                    var accountBalanceDTO = new AccountBalanceDTO();
+                    accountBalanceDTO.setAccountId(acc.getAccountId());
+                    accountBalanceDTO.setParentId(acc.getParentId());
+                    accountBalanceDTO.setLevel(acc.getLevel());
+                    accountBalanceDTO.setAccountCode(acc.getAccountCode());
+                    accountBalanceDTO.setAccountName(acc.getAccountName());
+                    accountBalanceDTO.setOpeningBalance(openingBalance);
+                    accountBalanceDTO.setTransactionDrAmount(transactionDrAmount);
+                    accountBalanceDTO.setTransactionCrAmount(transactionCrAmount);
+                    accountBalanceDTO.setClosingBalance(closingBalance);
+                    accountBalanceDTO.setObType(obType);
+                    accountBalanceDTO.setCbType(cbType);
+
+                    amountMap.put(acc.getAccountId(), accountBalanceDTO);
+                } else {
+                    var accountBalanceDTO = new AccountBalanceDTO();
+                    accountBalanceDTO.setAccountId(acc.getAccountId());
+                    accountBalanceDTO.setParentId(acc.getParentId());
+                    accountBalanceDTO.setLevel(acc.getLevel());
+                    accountBalanceDTO.setAccountCode(acc.getAccountCode());
+                    accountBalanceDTO.setAccountName(acc.getAccountName());
+                    accountBalanceDTO.setOpeningBalance(BigDecimal.ZERO);
+                    accountBalanceDTO.setTransactionDrAmount(BigDecimal.ZERO);
+                    accountBalanceDTO.setTransactionCrAmount(BigDecimal.ZERO);
+                    accountBalanceDTO.setClosingBalance(BigDecimal.ZERO);
+                    amountMap.put(acc.getAccountId(), accountBalanceDTO);
                 }
-
-                if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                    obType = 1;
-                } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                    obType = 2;
-                }
-
-                //du cuoi ky
-                BigDecimal closingBalance;
-                closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
-
-                //no/co cuoi ky
-                if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                    cbType = 1;
-                } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                    cbType = 2;
-                }
-
-                var accountBalanceDTO = new AccountBalanceDTO();
-                accountBalanceDTO.setAccountId(item.getAccountId());
-                accountBalanceDTO.setAccountCode(item.getAccountCode());
-                accountBalanceDTO.setAccountName(item.getAccountName());
-                accountBalanceDTO.setOpeningBalance(openingBalance);
-                accountBalanceDTO.setTransactionDrAmount(transactionDrAmount);
-                accountBalanceDTO.setTransactionCrAmount(transactionCrAmount);
-                accountBalanceDTO.setClosingBalance(closingBalance);
-                accountBalanceDTO.setObType(obType);
-                accountBalanceDTO.setCbType(cbType);
-                resultLevel.add(accountBalanceDTO);
             }
-            return resultLevel;
+
+            for (Integer i = maxLevel; i > 1; i--) {
+                var checkLevel = i;
+                var accLevels = listAccountLevel.stream().filter(o -> o.getLevel() == checkLevel).collect(Collectors.toList());
+                for (AccountLevelDTO acc : accLevels) {
+                    var vals = amountMap.get(acc.getAccountId());
+                    var prVals = amountMap.get(acc.getParentId());
+                    var obType = 0;
+                    var cbType = 0;
+                    prVals.setTransactionDrAmount(prVals.getTransactionDrAmount().add(vals.getTransactionDrAmount()));
+                    prVals.setTransactionCrAmount(prVals.getTransactionCrAmount().add(vals.getTransactionCrAmount()));
+                    prVals.setOpeningBalance(prVals.getOpeningBalance().add(vals.getOpeningBalance()));
+
+                    if (prVals.getOpeningBalance().compareTo(BigDecimal.ZERO) > 0) {
+                        obType = 1;
+                    } else if (prVals.getOpeningBalance().compareTo(BigDecimal.ZERO) < 0) {
+                        obType = 2;
+                    }
+
+                    //du cuoi ky
+                    BigDecimal closingBalance;
+                    closingBalance = prVals.getOpeningBalance().add(prVals.getTransactionDrAmount()).subtract(prVals.getTransactionCrAmount());
+
+                    //no/co cuoi ky
+                    if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                        cbType = 1;
+                    } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                        cbType = 2;
+                    }
+
+                    prVals.setClosingBalance(closingBalance);
+                    prVals.setObType(obType);
+                    prVals.setCbType(cbType);
+                    amountMap.put(prVals.getAccountId(), prVals);
+                }
+            }
+            var resLevels = new ArrayList<>(amountMap.values());
+
+            return resLevels.stream().filter(o -> o.getLevel() <= level).collect(Collectors.toList());
         }
 
         return result;

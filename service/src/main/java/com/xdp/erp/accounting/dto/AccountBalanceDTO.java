@@ -14,6 +14,8 @@ import java.util.Date;
 @NoArgsConstructor
 public class AccountBalanceDTO {
     private Long accountId;
+    private Long parentId;
+    private Integer level;
 
     private String accountCode;
 
