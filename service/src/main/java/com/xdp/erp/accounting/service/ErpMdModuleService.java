@@ -524,7 +524,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AccountLevelDTO> listAccountByLevel(Long cid, String uid, Integer level) {
+    public List<AccountLevelDTO> listAccountLevel(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -537,7 +537,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-level/getByLevel").queryParam("level", level);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-level/search");
 
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountLevelDTO>>>() {
         };
