@@ -122,7 +122,7 @@ public class ReportDetailAccountService {
 
         List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.STATUS_ACTIVE, new HashSet<>(referenceIds));
         var glTransHeaderIds = glTransDetails.stream().map(o -> o.getGlTransHeaderId()).collect(Collectors.toList());
-        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusAndStatus(glTransHeaderIds, Constants.CANCEL_STATUS_NORMAL, Constants.STATUS_ACTIVE);
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
         glTransDetails = glTransDetails.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getGlTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetails.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 

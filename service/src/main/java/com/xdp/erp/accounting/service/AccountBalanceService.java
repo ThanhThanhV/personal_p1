@@ -165,7 +165,7 @@ public class AccountBalanceService {
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
         var glTransHeaderIds = detailAccountDTOS.stream().map(o -> o.getTransHeaderId()).collect(Collectors.toList());
-        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusAndStatus(glTransHeaderIds, Constants.CANCEL_STATUS_NORMAL, Constants.STATUS_ACTIVE);
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
 
         var listAccountHistoryPeriods = accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(cid, listAccountIds, periodDTO.getId(), Constants.ENTITY_ACTIVE);
         Map<Long, AccountHistory> listAccountHistoryMap = listAccountHistoryPeriods.stream().collect(Collectors.toMap(AccountHistory::getAccountId, Function.identity()));
