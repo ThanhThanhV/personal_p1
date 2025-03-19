@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -163,15 +164,30 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
-                .findFirst().orElse(null);
+//        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+//                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
+//                .findFirst().orElse(null);
 
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-financial-position-rp"));
-        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
-        listDataFieldsTemplate.put("fiscalYear", "Năm tài chính: " + ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
-        listDataFieldsTemplate.put("fromDate-Period", "Từ kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
-        listDataFieldsTemplate.put("toDate-Period", "Đến kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("account-balance-detail-rp").toUpperCase());
+//        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+//        listDataFieldsTemplate.put("fiscalYear", "Năm tài chính: " + ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
             listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 //        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
 

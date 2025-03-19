@@ -18,6 +18,8 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -194,11 +196,25 @@ public class GLAccountBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-report"));
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-report").toUpperCase());
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
-        listDataFieldsTemplate.put("fromDate-Period", "Từ ngày: " + DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
-        listDataFieldsTemplate.put("toDate-Period", "Đến ngày: " + DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
-        listDataFieldsTemplate.put("sobId", "Sổ kế toán: " + erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+        listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
@@ -484,6 +500,27 @@ public class GLAccountBalanceService {
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportAccountBalanceDetail(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        String account = reportDetailDTO.getAccountName() == null  ? "" : reportDetailDTO.getAccountName();
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("account", account);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp").toUpperCase());
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
