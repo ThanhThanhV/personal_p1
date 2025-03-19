@@ -44,7 +44,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long exchangeRateId;
 
-    @Column(columnDefinition = "NUMERIC(19,3)")
+    @Column
     private BigDecimal exchangeRate;
 
     @Column
