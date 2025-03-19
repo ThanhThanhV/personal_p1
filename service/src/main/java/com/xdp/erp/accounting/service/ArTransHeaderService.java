@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.*;
 import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
 import com.xdp.erp.md.share.dto.*;
@@ -3055,7 +3056,7 @@ public class ArTransHeaderService {
 
         var response = new ArrayList<ArTrialBalanceDetailReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -3064,13 +3065,6 @@ public class ArTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : customerIds.split(",")) {
             listCustomerIds.add(Long.parseLong(customer));
@@ -3906,7 +3900,7 @@ public class ArTransHeaderService {
     public List<ArAccountsReceivablePaymentsReportDTO> accountsReceivablePaymentsReportVer3(Long cid, String uid, String customerIds, Long customerIdSelected, String accountIds, Date fromDate, Date toDate) {
         var response = new ArrayList<ArAccountsReceivablePaymentsReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -3915,13 +3909,6 @@ public class ArTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : customerIds.split(",")) {
             listCustomerIds.add(Long.parseLong(customer));
