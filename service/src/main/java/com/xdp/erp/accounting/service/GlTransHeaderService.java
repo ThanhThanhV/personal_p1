@@ -1736,16 +1736,16 @@ public class GlTransHeaderService {
         if (coElement == null) {
             return true;
         }
-        return (coElement.getSegment01() == 0 || !segmentValues.contains(coElement.getSegment01()))
-                && (coElement.getSegment02() == 0 || !segmentValues.contains(coElement.getSegment02()))
-                && (coElement.getSegment03() == 0 || !segmentValues.contains(coElement.getSegment03()))
-                && (coElement.getSegment04() == 0 || !segmentValues.contains(coElement.getSegment04()))
-                && (coElement.getSegment05() == 0 || !segmentValues.contains(coElement.getSegment05()))
-                && (coElement.getSegment06() == 0 || !segmentValues.contains(coElement.getSegment06()))
-                && (coElement.getSegment07() == 0 || !segmentValues.contains(coElement.getSegment07()))
-                && (coElement.getSegment08() == 0 || !segmentValues.contains(coElement.getSegment08()))
-                && (coElement.getSegment09() == 0 || !segmentValues.contains(coElement.getSegment09()))
-                && (coElement.getSegment10() == 0 || !segmentValues.contains(coElement.getSegment10()));
+        return (coElement.getSegment01() == null || coElement.getSegment01() == 0 || !segmentValues.contains(coElement.getSegment01()))
+                && (coElement.getSegment02() == null || coElement.getSegment02() == 0 || !segmentValues.contains(coElement.getSegment02()))
+                && (coElement.getSegment03() == null || coElement.getSegment03() == 0 || !segmentValues.contains(coElement.getSegment03()))
+                && (coElement.getSegment04() == null || coElement.getSegment04() == 0 || !segmentValues.contains(coElement.getSegment04()))
+                && (coElement.getSegment05() == null || coElement.getSegment05() == 0 || !segmentValues.contains(coElement.getSegment05()))
+                && (coElement.getSegment06() == null || coElement.getSegment06() == 0 || !segmentValues.contains(coElement.getSegment06()))
+                && (coElement.getSegment07() == null || coElement.getSegment07() == 0 || !segmentValues.contains(coElement.getSegment07()))
+                && (coElement.getSegment08() == null || coElement.getSegment08() == 0 || !segmentValues.contains(coElement.getSegment08()))
+                && (coElement.getSegment09() == null || coElement.getSegment09() == 0 || !segmentValues.contains(coElement.getSegment09()))
+                && (coElement.getSegment10() == null || coElement.getSegment10() == 0 || !segmentValues.contains(coElement.getSegment10()));
     }
 
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
