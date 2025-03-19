@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -685,7 +686,7 @@ public class AccountCustomerHistoryService {
 
         List<ARTrialBalanceReportDTO> result = new ArrayList<ARTrialBalanceReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -693,13 +694,6 @@ public class AccountCustomerHistoryService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : customerIds.split(",")) {
             listCustomerIds.add(Long.parseLong(customer));

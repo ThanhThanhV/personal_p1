@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.inv.share.dto.PoPostingDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
@@ -2767,7 +2768,7 @@ public class ApTransHeaderService {
     public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
         var response = new ArrayList<ApTrialBalanceDetailReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -2776,13 +2777,6 @@ public class ApTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));
@@ -3766,7 +3760,7 @@ public class ApTransHeaderService {
     public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
         var response = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -3775,13 +3769,6 @@ public class ApTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));
