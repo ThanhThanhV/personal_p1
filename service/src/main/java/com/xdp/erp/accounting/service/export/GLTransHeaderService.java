@@ -104,11 +104,25 @@ public class GLTransHeaderService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("public-diary"));
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
-        listDataFieldsTemplate.put("fromDate-Period", "Từ ngày: " + DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
-        listDataFieldsTemplate.put("toDate-Period", "Đến ngày: " + DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
-        listDataFieldsTemplate.put("sobId", "Sổ kế toán: " + erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+        listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }

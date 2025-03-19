@@ -18,7 +18,6 @@ public class DateTimeUtils extends DateUtil {
     public static final String FORMAT_2 = "yyyy-MM-dd HH:mm:ss";
     public static final String FORMAT_3 = "yyyy/MM/dd";
     public static final String FORMAT_4 = "dd/MM/yyyy";
-    public static final String FORMAT_5 = "HH:mm:ss dd/MM/yyyy";
 
     public static Date minDate() {
         try {
@@ -204,7 +203,7 @@ public class DateTimeUtils extends DateUtil {
     }
 
     public static String getDateTimeNow() {
-        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_5);
+        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_4);
         return LocalDateTime.now().format(dateTimeFormatter);
     }
 }
