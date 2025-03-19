@@ -199,7 +199,7 @@ public class GLStatementIncomeService {
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp").toUpperCase());
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-income-rp").toUpperCase());
 //        listDataFieldsTemplate.put("prevFiscalYear", "Năm trước: " + ((prevFiscalYearDTO == null) ? "" : prevFiscalYearDTO.getFiscalYear()));
 //        listDataFieldsTemplate.put("prevFromDate-Period", "Từ kỳ: " + fromPeriodPrevYear);
 //        listDataFieldsTemplate.put("prevToDate-Period", "Đến kỳ: " + toPeriodPrevYear);
