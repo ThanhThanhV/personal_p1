@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
@@ -166,26 +167,42 @@ public class GLStatementIncomeService {
                 .filter(dto -> dto.getId().equals(reportRequest.getThisFiscalYearId()))
                 .findFirst().orElse(null);
 
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-income-rp"));
-        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+//        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-income-rp"));
+//        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+//
+        listDataFieldsTemplate.put("fiscalYear", (thisFiscalYearDTO == null) ? "" : thisFiscalYearDTO.getFiscalYear());
+        listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
+        listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear()).getPeriodName());
 
-        listDataFieldsTemplate.put("fiscalYear", "Năm nay: " + ((thisFiscalYearDTO == null) ? "" : thisFiscalYearDTO.getFiscalYear()));
-        listDataFieldsTemplate.put("fromDate-Period", "Từ kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
-        listDataFieldsTemplate.put("toDate-Period", "Đến kỳ: " + erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear()).getPeriodName());
+//        FiscalYearDTO prevFiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+//                .filter(dto -> dto.getId().equals(reportRequest.getPrevFiscalYearId()))
+//                .findFirst().orElse(null);
 
-        FiscalYearDTO prevFiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getPrevFiscalYearId()))
-                .findFirst().orElse(null);
+//        Long fromPeriodPrevYearId = reportRequest.getFromPeriodPrevYear();
+//        Long toPeriodPrevYearId = reportRequest.getToPeriodPrevYear();
 
-        Long fromPeriodPrevYearId = reportRequest.getFromPeriodPrevYear();
-        Long toPeriodPrevYearId = reportRequest.getToPeriodPrevYear();
+//        String fromPeriodPrevYear = (fromPeriodPrevYearId != null && fromPeriodPrevYearId != 0) ? erpMdModuleService.getPeriod(cid, uid, fromPeriodPrevYearId).getPeriodName() : "";
+//        String toPeriodPrevYear = (toPeriodPrevYearId != null && toPeriodPrevYearId != 0) ? erpMdModuleService.getPeriod(cid, uid, toPeriodPrevYearId).getPeriodName() : "";
 
-        String fromPeriodPrevYear = (fromPeriodPrevYearId != null && fromPeriodPrevYearId != 0) ? erpMdModuleService.getPeriod(cid, uid, fromPeriodPrevYearId).getPeriodName() : "";
-        String toPeriodPrevYear = (toPeriodPrevYearId != null && toPeriodPrevYearId != 0) ? erpMdModuleService.getPeriod(cid, uid, toPeriodPrevYearId).getPeriodName() : "";
+        String companyName = "", companyAddress = "", currencyName = "";
 
-        listDataFieldsTemplate.put("prevFiscalYear", "Năm trước: " + ((prevFiscalYearDTO == null) ? "" : prevFiscalYearDTO.getFiscalYear()));
-        listDataFieldsTemplate.put("prevFromDate-Period", "Từ kỳ: " + fromPeriodPrevYear);
-        listDataFieldsTemplate.put("prevToDate-Period", "Đến kỳ: " + toPeriodPrevYear);
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp").toUpperCase());
+//        listDataFieldsTemplate.put("prevFiscalYear", "Năm trước: " + ((prevFiscalYearDTO == null) ? "" : prevFiscalYearDTO.getFiscalYear()));
+//        listDataFieldsTemplate.put("prevFromDate-Period", "Từ kỳ: " + fromPeriodPrevYear);
+//        listDataFieldsTemplate.put("prevToDate-Period", "Đến kỳ: " + toPeriodPrevYear);
 
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 //        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
