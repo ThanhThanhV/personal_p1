@@ -183,7 +183,7 @@ public class GLBalanceSheetService {
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("account-balance-detail-rp").toUpperCase());
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
 //        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
 //        listDataFieldsTemplate.put("fiscalYear", "Năm tài chính: " + ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
         listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());

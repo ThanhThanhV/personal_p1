@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service.export;
 
+import camundajar.impl.scala.collection.immutable.Stream;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
@@ -17,6 +18,8 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
@@ -84,6 +87,10 @@ public class GLAccountBalanceService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
+        Map<String, Object> styleAlignLeftAndBold = new LinkedHashMap<>();
+        styleAlignLeftAndBold.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleAlignLeftAndBold.put(Constants.FONT_STYLE_KEY, Constants.BOLD_STYLE_KEY);
+
         AtomicReference<Double> lengthAccountName = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionDrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionCrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
@@ -91,6 +98,18 @@ public class GLAccountBalanceService {
         AtomicReference<Double> lengthOpeningBalanceDebit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthClosingBalanceDebit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthClosingBalanceCredit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("accountCode", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("accountName", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("transactionDrAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("transactionCrAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("openingBalanceDebit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("openingBalanceCredit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("closingBalanceDebit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("closingBalanceCredit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0))
+
+        );
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<ExcelRow> excelRows = reportDTOs
@@ -175,8 +194,15 @@ public class GLAccountBalanceService {
                         rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                     }
 
+                    List<String> fontStyles = new ArrayList<>();
+                    if (dto.getLevel() != null && dto.getLevel() == 1) {
+                        fontStyles.add(Constants.BOLD_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+
                     ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setStyle(styleCustomMap);
+
                     excelRow.setData(rowData);
 
                     return excelRow;
@@ -200,7 +226,7 @@ public class GLAccountBalanceService {
 
         Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
 
-        if(companyCodeDTO != null) {
+        if (companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
             companyName = (String) companyCodeDTO.get("companyName");
             companyAddress = (String) companyCodeDTO.get("address");
@@ -505,7 +531,7 @@ public class GLAccountBalanceService {
 
         Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
 
-        if(companyCodeDTO != null) {
+        if (companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
             companyName = (String) companyCodeDTO.get("companyName");
             companyAddress = (String) companyCodeDTO.get("address");
@@ -513,7 +539,7 @@ public class GLAccountBalanceService {
 
         }
 
-        String account = reportDetailDTO.getAccountName() == null  ? "" : reportDetailDTO.getAccountName();
+        String account = reportDetailDTO.getAccountName() == null ? "" : reportDetailDTO.getAccountName();
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
@@ -530,10 +556,12 @@ public class GLAccountBalanceService {
 
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
+        styleAlignCenter.put("widthRow", styleWidthRow);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put("widthRow", styleWidthRow);
 
         // Custom style align phai
         Map<String, Object> styleWidthAlignRight = new HashMap<>();
