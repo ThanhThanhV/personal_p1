@@ -545,7 +545,7 @@ public class GLAccountBalanceService {
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("account", account);
-        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp").toUpperCase());
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
