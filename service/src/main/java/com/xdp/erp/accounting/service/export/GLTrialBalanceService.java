@@ -14,6 +14,8 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
@@ -30,10 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -95,7 +94,18 @@ public class GLTrialBalanceService {
         BigDecimal totalEndDebitAmount = trialBalanceDTO.getTotalEndDebitAmount();
         BigDecimal totalEndCreditAmount = trialBalanceDTO.getTotalEndCreditAmount();
 
-        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("accountCode", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("accountName", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("debitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("creditAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("ptdDebitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("ptdCreditAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("endDebitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("endCreditAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0))
+
+        );
+
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(dto -> {
@@ -110,7 +120,14 @@ public class GLTrialBalanceService {
                     rowData.put("endCreditAmount", ObjectUtils.isNotEmpty(dto.getEndCreditAmount()) ? dto.getEndCreditAmount().abs() : BigDecimal.ZERO);
 
                     ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
+
+                    List<String> fontStyles = new ArrayList<>();
+                    if (dto.getLevel() != null && dto.getLevel() == 1) {
+                        fontStyles.add(Constants.BOLD_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+                    excelRow.setStyle(styleCustomMap);
+
                     excelRow.setData(rowData);
 
                     return excelRow;
