@@ -539,12 +539,12 @@ public class GLAccountBalanceService {
 
         }
 
-        String account = reportDetailDTO.getAccountName() == null ? "" : reportDetailDTO.getAccountName();
+        AccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, reportRequest.getAccountId());
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
-        listDataFieldsTemplate.put("account", account);
+        listDataFieldsTemplate.put("account", accountDTO != null ? accountDTO.getAccountName() : "");
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
         listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
