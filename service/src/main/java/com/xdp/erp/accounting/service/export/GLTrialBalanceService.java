@@ -100,7 +100,6 @@ public class GLTrialBalanceService {
                 .stream()
                 .map(dto -> {
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
                     rowData.put("debitAmount",ObjectUtils.isNotEmpty(dto.getDebitAmount()) ? dto.getDebitAmount().abs() : BigDecimal.ZERO); // .abs()
@@ -209,7 +208,6 @@ public class GLTrialBalanceService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 
