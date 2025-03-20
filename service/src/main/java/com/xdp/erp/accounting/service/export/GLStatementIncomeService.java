@@ -99,7 +99,7 @@ public class GLStatementIncomeService {
                     String valueTotalPreviousYear = StringUtils.EMPTY;
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
+
                     rowData.put("criteriaCode", dto.getCriteriaCode());
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
@@ -230,7 +230,6 @@ public class GLStatementIncomeService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlignLeft)),
                 styleAlignLeft

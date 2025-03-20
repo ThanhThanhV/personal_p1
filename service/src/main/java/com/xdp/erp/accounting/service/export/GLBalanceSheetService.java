@@ -103,7 +103,7 @@ public class GLBalanceSheetService {
                     String valueEndBalance = StringUtils.EMPTY;
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
+
                     rowData.put("criteriaCode", dto.getCriteriaCode());
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
@@ -164,9 +164,9 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-//        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
-//                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
-//                .findFirst().orElse(null);
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
+                .findFirst().orElse(null);
 
         String companyName = "", companyAddress = "", currencyName = "";
 
@@ -185,7 +185,7 @@ public class GLBalanceSheetService {
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-financial-position-rp").toUpperCase());
 //        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
-//        listDataFieldsTemplate.put("fiscalYear", "Năm tài chính: " + ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
         listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
         listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
             listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
@@ -208,7 +208,7 @@ public class GLBalanceSheetService {
         Map<String, Object> styleWithAlign = new HashMap<>();
         styleWithAlign.put("widthRow", styleWidthRow);
 
-        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
+
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlign)),
                 styleAlignLeft

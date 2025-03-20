@@ -12,9 +12,12 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -633,6 +636,27 @@ public class ReportDetailAccountServiceV2 {
                     .renderExcelHeaderReportAccountBalanceDetail(styleWidthRow);
 
             Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+            String companyName = "", companyAddress = "", currencyName = "";
+
+            Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+            if (companyCodeDTO != null) {
+                CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+                companyName = (String) companyCodeDTO.get("companyName");
+                companyAddress = (String) companyCodeDTO.get("address");
+                currencyName = currencyDTO.getCurrencyName();
+
+            }
+
+            String account = reportDTO.getAccountName() == null ? "" : reportDTO.getAccountName();
+
+            listDataFieldsTemplate.put("companyName", companyName);
+            listDataFieldsTemplate.put("companyAddress", companyAddress);
+            listDataFieldsTemplate.put("localCurrency", currencyName);
+            listDataFieldsTemplate.put("account", account);
+            listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
+            listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
             try {
                 OutputStreamDTO outputStreamDTO = ExcelUtils.processOutputStreamDTO(
