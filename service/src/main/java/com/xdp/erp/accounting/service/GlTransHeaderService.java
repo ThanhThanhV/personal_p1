@@ -1909,6 +1909,8 @@ public class GlTransHeaderService {
                         }
                     }
                     Map<String, Object> mapDetail = new LinkedHashMap<>();
+
+                    mapDetail.put("transHeaderId", glTransHeader.getId());
                     mapDetail.put("ledgerRecorded", "x");
                     mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
                     mapDetail.put("documentDate", detailAccountDTO.getDocDate());
