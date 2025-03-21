@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service.export;
 
+import camundajar.impl.scala.collection.immutable.Stream;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
@@ -8,22 +9,28 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.AccountBalanceService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.ReportDetailAccountService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.CompanyCodeDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,17 +41,21 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import java.lang.String;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class GLAccountBalanceService {
 
-    static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
+//    static Logger LOGGER = LoggerFactory.getLogger(GLAccountBalanceService.class);
 
     AccountBalanceService accountBalanceService;
     ReportDetailAccountService reportDetailAccountService;
+
+    private final ErpMdModuleService erpMdModuleService;
 
     /**
      * Báo cáo số dư tài khoản
@@ -76,6 +87,10 @@ public class GLAccountBalanceService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
+        Map<String, Object> styleAlignLeftAndBold = new LinkedHashMap<>();
+        styleAlignLeftAndBold.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleAlignLeftAndBold.put(Constants.FONT_STYLE_KEY, Constants.BOLD_STYLE_KEY);
+
         AtomicReference<Double> lengthAccountName = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionDrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTransactionCrAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
@@ -83,6 +98,18 @@ public class GLAccountBalanceService {
         AtomicReference<Double> lengthOpeningBalanceDebit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthClosingBalanceDebit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthClosingBalanceCredit = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("accountCode", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("accountName", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("transactionDrAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("transactionCrAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("openingBalanceDebit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("openingBalanceCredit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("closingBalanceDebit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("closingBalanceCredit", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0))
+
+        );
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<ExcelRow> excelRows = reportDTOs
@@ -116,8 +143,8 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
-                    rowData.put("transactionDrAmount", valueTransactionDrAmount);
-                    rowData.put("transactionCrAmount", valueTransactionCrAmount);
+                    rowData.put("transactionDrAmount", transactionDrAmount);
+                    rowData.put("transactionCrAmount", transactionCrAmount);
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
                         switch (dto.getObType()) {
@@ -126,13 +153,13 @@ public class GLAccountBalanceService {
                                 rowData.put("openingBalanceCredit", BigDecimal.ZERO);
                                 break;
                             case 1:
-                                rowData.put("openingBalanceDebit", valueOpeningBalance);
+                                rowData.put("openingBalanceDebit", openingBalance);
                                 rowData.put("openingBalanceCredit", BigDecimal.ZERO);
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             case 2:
                                 rowData.put("openingBalanceDebit", BigDecimal.ZERO);
-                                rowData.put("openingBalanceCredit", valueOpeningBalance);
+                                rowData.put("openingBalanceCredit", openingBalance);
                                 lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             default:
@@ -146,17 +173,17 @@ public class GLAccountBalanceService {
                     if (ObjectUtils.isNotEmpty(dto.getCbType())) {
                         switch (dto.getCbType()) {
                             case 0:
-                                rowData.put("closingBalanceDebit", 0);
-                                rowData.put("closingBalanceCredit", 0);
+                                rowData.put("closingBalanceDebit", BigDecimal.ZERO);
+                                rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                                 break;
                             case 1:
-                                rowData.put("closingBalanceDebit", valueClosingBalance);
-                                rowData.put("closingBalanceCredit", 0);
+                                rowData.put("closingBalanceDebit", closingBalance);
+                                rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                                 lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             case 2:
-                                rowData.put("closingBalanceDebit", 0);
-                                rowData.put("closingBalanceCredit", valueClosingBalance);
+                                rowData.put("closingBalanceDebit", BigDecimal.ZERO);
+                                rowData.put("closingBalanceCredit", closingBalance);
                                 lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             default:
@@ -167,8 +194,15 @@ public class GLAccountBalanceService {
                         rowData.put("closingBalanceCredit", BigDecimal.ZERO);
                     }
 
+                    List<String> fontStyles = new ArrayList<>();
+                    if (dto.getLevel() != null && dto.getLevel() == 1) {
+                        fontStyles.add(Constants.BOLD_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+
                     ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
+                    excelRow.setStyle(styleCustomMap);
+
                     excelRow.setData(rowData);
 
                     return excelRow;
@@ -188,8 +222,29 @@ public class GLAccountBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if (companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-report").toUpperCase());
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
+
 
     /**
      * Báo cáo số dư tài khoản chi tiết
@@ -472,21 +527,48 @@ public class GLAccountBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if (companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        AccountDTO accountDTO = erpMdModuleService.getAccountById(uid, cid, reportRequest.getAccountId());
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("account", accountDTO != null ? accountDTO.getAccountName() : "");
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeaderReportAccountBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
 
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
+        styleAlignCenter.put("widthRow", styleWidthRow);
+
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+        styleAlignLeft.put("widthRow", styleWidthRow);
 
         // Custom style align phai
         Map<String, Object> styleWidthAlignRight = new HashMap<>();
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignCenter));
         renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("accountName", new ExcelHeaderDTO("Tên tài khoản", styleAlignLeft));
 
@@ -534,6 +616,7 @@ public class GLAccountBalanceService {
         styleWidthAlignRight.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
         styleWidthAlignRight.put("widthRow", styleWidthRow);
 
+        renderHeaderExcel.put("stt", new ExcelHeaderDTO("STT", styleAlignLeft));
         renderHeaderExcel.put("docDate", new ExcelHeaderDTO("Ngày ghi sổ", styleAlignLeft));
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày chứng từ", styleAlignLeft));
         renderHeaderExcel.put("docTypeName", new ExcelHeaderDTO("Loại chứng từ", styleAlignLeft));
@@ -627,3 +710,4 @@ public class GLAccountBalanceService {
     }
 
 }
+

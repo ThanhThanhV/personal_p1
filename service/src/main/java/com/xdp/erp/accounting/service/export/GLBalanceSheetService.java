@@ -6,12 +6,17 @@ import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.service.BalanceSheetReportService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.*;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AccessLevel;
@@ -38,6 +43,8 @@ import java.util.stream.Collectors;
 public class GLBalanceSheetService {
 
     BalanceSheetReportService balanceSheetReportService;
+
+    final ErpMdModuleService erpMdModuleService;
 
     /**
      * Bảng cân đối kế toán
@@ -96,7 +103,7 @@ public class GLBalanceSheetService {
                     String valueEndBalance = StringUtils.EMPTY;
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
+
                     rowData.put("criteriaCode", dto.getCriteriaCode());
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
@@ -105,19 +112,19 @@ public class GLBalanceSheetService {
                         switch (dto.getBsType()) {
                             case 1: // Tai san
                                 valueOpenBalance = ExcelUtils.formatAmountWithParentheses1(openBalance);
-                                rowData.put("openBalance", valueOpenBalance);
+                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) ? openBalance.abs() : BigDecimal.ZERO);
 
                                 valueEndBalance = ExcelUtils.formatAmountWithParentheses1(endBalance);
-                                rowData.put("endBalance", valueEndBalance);
+                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) ? endBalance.abs() : BigDecimal.ZERO);
                                 break;
 
                             case 2: // Nguon von
                                 // Neu la loai Nguon von thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueOpenBalance = ExcelUtils.formatAmountWithParentheses2(openBalance);
-                                rowData.put("openBalance", valueOpenBalance);
+                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) ? openBalance.abs() : BigDecimal.ZERO);
 
                                 valueEndBalance = ExcelUtils.formatAmountWithParentheses2(endBalance);
-                                rowData.put("endBalance", valueEndBalance);
+                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) ? endBalance.abs() : BigDecimal.ZERO);
                                 break;
                         }
                     } else {
@@ -157,11 +164,41 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
+                .findFirst().orElse(null);
+
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (String) companyCodeDTO.get("companyName");
+            companyAddress = (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-financial-position-rp").toUpperCase());
+//        listDataFieldsTemplate.put("reportId", "Báo cáo: " + erpMdModuleService.getReportById(cid, uid, reportRequest.getReportId()).getReportName());
+        listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
+        listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod()).getPeriodName());
+        listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod()).getPeriodName());
+            listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+//        listDataFieldsTemplate.put("sobId", erpMdModuleService.getSetOfBookDTO(cid, uid, reportRequest.getSobId()).getSobCode());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeaderReportBalanceSheet(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -170,6 +207,7 @@ public class GLBalanceSheetService {
         // Custom style align
         Map<String, Object> styleWithAlign = new HashMap<>();
         styleWithAlign.put("widthRow", styleWidthRow);
+
 
         renderHeaderExcel.put("criteriaName", new ExcelHeaderDTO("Chỉ tiêu",
                 List.of(new ExcelHeaderChildDTO("criteriaName", "1", styleWithAlign)),
