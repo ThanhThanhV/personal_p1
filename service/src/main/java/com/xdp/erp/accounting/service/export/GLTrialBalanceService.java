@@ -33,7 +33,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -182,9 +181,7 @@ public class GLTrialBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
-                        .findFirst().orElse(null);
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getFiscalYearId());
 
         String companyName = "", companyAddress = "", currencyName = "";
 

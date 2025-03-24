@@ -22,7 +22,6 @@ import com.xdp.lib.utils.MapperUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -164,9 +163,7 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
-                .findFirst().orElse(null);
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
 
         String companyName = "", companyAddress = "", currencyName = "";
 

@@ -21,7 +21,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -138,9 +137,7 @@ public class GLCashFlowService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO thisFiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getThisFiscalYearId()))
-                .findFirst().orElse(null);
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
 
         Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
         String companyName = "", companyAddress = "", currencyName = "";
@@ -157,7 +154,7 @@ public class GLCashFlowService {
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-cashflow-rp"));
-        listDataFieldsTemplate.put("fiscalYear", ((thisFiscalYearDTO == null) ? "" : thisFiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fiscalYear", ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
         listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
         listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear()).getPeriodName());
 
