@@ -196,13 +196,13 @@ public class GLTrialBalanceService {
 
         }
 
-        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear());
-        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear());
+        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod());
+        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod());
 
         String strPeriod1 = "", strPeriod2 = "";
 
         if(period1 != null) strPeriod1 = period1.getPeriodName();
-        if(period2 != null) strPeriod2 = period1.getPeriodName();
+        if(period2 != null) strPeriod2 = period2.getPeriodName();
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);

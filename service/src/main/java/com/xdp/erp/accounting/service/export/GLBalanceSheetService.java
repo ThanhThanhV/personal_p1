@@ -164,7 +164,7 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getFiscalYearId());
 
         String companyName = "", companyAddress = "", currencyName = "";
 
@@ -178,13 +178,13 @@ public class GLBalanceSheetService {
 
         }
 
-        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear());
-        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear());
+        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod());
+        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod());
 
         String strPeriod1 = "", strPeriod2 = "";
 
         if(period1 != null) strPeriod1 = period1.getPeriodName();
-        if(period2 != null) strPeriod2 = period1.getPeriodName();
+        if(period2 != null) strPeriod2 = period2.getPeriodName();
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
