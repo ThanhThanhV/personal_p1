@@ -164,7 +164,7 @@ public class GLBalanceSheetService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
                 .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
                 .findFirst().orElse(null);
 
