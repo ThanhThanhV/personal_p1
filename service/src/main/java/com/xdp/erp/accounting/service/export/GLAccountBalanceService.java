@@ -229,7 +229,7 @@ public class GLAccountBalanceService {
         if (companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
             companyName = (String) companyCodeDTO.get("companyName");
-            companyAddress = (String) companyCodeDTO.get("address");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
             currencyName = currencyDTO.getCurrencyName();
 
         }
