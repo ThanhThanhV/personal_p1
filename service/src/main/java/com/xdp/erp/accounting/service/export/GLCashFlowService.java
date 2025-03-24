@@ -138,7 +138,7 @@ public class GLCashFlowService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO thisFiscalYearDTO = erpMdModuleService.getFiscalYearDTOs(cid, uid).stream()
+        FiscalYearDTO thisFiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
                 .filter(dto -> dto.getId().equals(reportRequest.getThisFiscalYearId()))
                 .findFirst().orElse(null);
 

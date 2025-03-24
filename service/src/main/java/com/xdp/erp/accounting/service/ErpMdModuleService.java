@@ -2016,6 +2016,30 @@ public class ErpMdModuleService {
         }
     }
 
+    public List<FiscalYearDTO> getAllFiscalYearDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/fiscal-year/list-all";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<FiscalYearDTO>>>() {
+                    });
+
+            BaseResponse<List<FiscalYearDTO>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
     public List<BankDTO> getBankDTOs(Long cid, String uid) {
         String url = ErpMDServiceURL + "/bank/list";
         try {
