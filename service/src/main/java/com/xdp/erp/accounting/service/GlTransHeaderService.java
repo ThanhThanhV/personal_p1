@@ -514,7 +514,7 @@ public class GlTransHeaderService {
                                 itemDTO.setTransactionAmount(item.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
-
+                        item.setCompanyId(cid);
                         item.setUpdateBy(uid);
                         item = glTransDetailsRepo.save(item);
                         currentItems.add(itemDTO);
