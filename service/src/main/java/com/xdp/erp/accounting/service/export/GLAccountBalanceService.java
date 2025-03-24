@@ -228,7 +228,7 @@ public class GLAccountBalanceService {
 
         if (companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
-            companyName = (String) companyCodeDTO.get("companyName");
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
             companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
             currencyName = currencyDTO.getCurrencyName();
 
@@ -478,8 +478,8 @@ public class GLAccountBalanceService {
                         String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
                         String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
 
-                        rowData.put("debitAmount", valueDebitAmount);
-                        rowData.put("creditAmount", valueCreditAmount);
+                        rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) ? debitAmount.abs() : BigDecimal.ZERO);
+                        rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) ? creditAmount.abs() : BigDecimal.ZERO);
 
                         lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
                         lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
@@ -495,15 +495,15 @@ public class GLAccountBalanceService {
 
                     if (amountBalance.doubleValue() > 0) {
                         valueBalance = CommonUtils.formatAmount(amountBalance);
-                        rowData.put("outstandingBalance", valueBalance);
+                        rowData.put("outstandingBalance", ObjectUtils.isNotEmpty(amountBalance) ? amountBalance.abs() : BigDecimal.ZERO);
                         lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                     } else if (amountBalance.doubleValue() < 0) {
                         valueBalance = CommonUtils.formatAmount(amountBalance.abs());
-                        rowData.put("redundantBalance", valueBalance);
+                        rowData.put("redundantBalance", ObjectUtils.isNotEmpty(amountBalance) ? amountBalance.abs() : BigDecimal.ZERO);
                         lengthRedundantBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                     } else {
-                        rowData.put("outstandingBalance", StringUtils.EMPTY);
-                        rowData.put("redundantBalance", StringUtils.EMPTY);
+                        rowData.put("outstandingBalance", BigDecimal.ZERO);
+                        rowData.put("redundantBalance", BigDecimal.ZERO);
                     }
 
                     ExcelRow childExcelRow = new ExcelRow();
@@ -533,8 +533,8 @@ public class GLAccountBalanceService {
 
         if (companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
-            companyName = (String) companyCodeDTO.get("companyName");
-            companyAddress = (String) companyCodeDTO.get("address");
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
             currencyName = currencyDTO.getCurrencyName();
 
         }
