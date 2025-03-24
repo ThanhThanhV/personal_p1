@@ -64,9 +64,9 @@ public class GLStatementIncomeService {
                 reportRequest.getToPeriodPrevYear()
         );
 
-//        if (ObjectUtils.isEmpty(reportDTOs)) {
-//            throw new BusinessException("common.export.not_found.data");
-//        }
+        if (ObjectUtils.isEmpty(reportDTOs)) {
+            throw new BusinessException("common.export.not_found.data");
+        }
 
         List<StatementIncomeDTO> newReportDTOs = new ArrayList<>();
         for (StatementIncomeDTO dto : reportDTOs) {
@@ -163,7 +163,7 @@ public class GLStatementIncomeService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
 
         listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
         listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
