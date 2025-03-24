@@ -138,9 +138,7 @@ public class GLCashFlowService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO thisFiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getThisFiscalYearId()))
-                .findFirst().orElse(null);
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTO(cid, uid, reportRequest.getFiscalYearId());
 
         Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
         String companyName = "", companyAddress = "", currencyName = "";
@@ -157,7 +155,7 @@ public class GLCashFlowService {
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-cashflow-rp"));
-        listDataFieldsTemplate.put("fiscalYear", ((thisFiscalYearDTO == null) ? "" : thisFiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fiscalYear", ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
         listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
         listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear()).getPeriodName());
 

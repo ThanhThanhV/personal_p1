@@ -182,9 +182,7 @@ public class GLTrialBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
-        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTOs(cid, uid).stream()
-                .filter(dto -> dto.getId().equals(reportRequest.getFiscalYearId()))
-                        .findFirst().orElse(null);
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getAllFiscalYearDTO(cid, uid, reportRequest.getFiscalYearId());
 
         String companyName = "", companyAddress = "", currencyName = "";
 
