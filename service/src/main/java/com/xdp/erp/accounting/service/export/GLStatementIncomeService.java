@@ -17,6 +17,7 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.FiscalYearDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -165,9 +166,17 @@ public class GLStatementIncomeService {
 
         FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
 
+        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear());
+        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear());
+
+        String strPeriod1 = "", strPeriod2 = "";
+
+        if(period1 != null) strPeriod1 = period1.getPeriodName();
+        if(period2 != null) strPeriod2 = period1.getPeriodName();
+
         listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
-        listDataFieldsTemplate.put("fromDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear()).getPeriodName());
-        listDataFieldsTemplate.put("toDate", erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear()).getPeriodName());
+        listDataFieldsTemplate.put("fromDate", strPeriod1);
+        listDataFieldsTemplate.put("toDate", strPeriod2);
 
         String companyName = "", companyAddress = "", currencyName = "";
 
@@ -175,8 +184,8 @@ public class GLStatementIncomeService {
 
         if(companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
-            companyName = (String) companyCodeDTO.get("companyName");
-            companyAddress = (String) companyCodeDTO.get("address");
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
             currencyName = currencyDTO.getCurrencyName();
 
         }
