@@ -110,8 +110,8 @@ public class GLTransHeaderService {
 
         if(companyCodeDTO != null) {
             CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
-            companyName = (String) companyCodeDTO.get("companyName");
-            companyAddress = (String) companyCodeDTO.get("address");
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
             currencyName = currencyDTO.getCurrencyName();
 
         }
