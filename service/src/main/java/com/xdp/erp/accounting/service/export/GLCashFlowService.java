@@ -157,7 +157,7 @@ public class GLCashFlowService {
         String strPeriod1 = "", strPeriod2 = "";
 
         if(period1 != null) strPeriod1 = period1.getPeriodName();
-        if(period2 != null) strPeriod2 = period1.getPeriodName();
+        if(period2 != null) strPeriod2 = period2.getPeriodName();
 
         listDataFieldsTemplate.put("companyName", companyName);
         listDataFieldsTemplate.put("companyAddress", companyAddress);
