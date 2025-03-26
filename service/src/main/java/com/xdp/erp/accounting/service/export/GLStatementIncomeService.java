@@ -138,10 +138,10 @@ public class GLStatementIncomeService {
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, finalValueTotalPreviousYear.length()));
 
                     List<String> fontStyles = new ArrayList<>();
-                    if (dto.getIsBold()) {
+                    if (dto.getIsBold() != null && dto.getIsBold()) {
                         fontStyles.add(Constants.BOLD_STYLE_KEY);
                     }
-                    if (dto.getIsItalic()) {
+                    if (dto.getIsItalic() != null && dto.getIsItalic()) {
                         fontStyles.add(Constants.ITALIC_STYLE_KEY);
                     }
                     Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
