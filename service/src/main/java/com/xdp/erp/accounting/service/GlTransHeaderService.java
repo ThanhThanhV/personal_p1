@@ -1322,6 +1322,11 @@ public class GlTransHeaderService {
 
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
 
+                //Auto doi ung
+                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(transactionHeader.getId()));
+                }
+
                 for (var item : listTransactionItem) {
 
                     //Save account history
