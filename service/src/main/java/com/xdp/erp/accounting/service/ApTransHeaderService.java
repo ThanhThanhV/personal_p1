@@ -639,7 +639,7 @@ public class ApTransHeaderService {
                             existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
-
+                    existItems.setCompanyId(cid);
                     existItems.setUpdateBy(uid);
                     existItems.setLocalAmount(existItems.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     existItems = apTransDetailsRepo.save(existItems);
@@ -746,7 +746,7 @@ public class ApTransHeaderService {
                                 item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
-
+                        item.setCompanyId(cid);
                         item.setUpdateBy(uid);
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = apTransDetailsRepo.save(item);

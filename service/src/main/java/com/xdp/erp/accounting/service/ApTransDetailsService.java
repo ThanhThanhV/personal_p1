@@ -58,6 +58,7 @@ public class ApTransDetailsService {
     public ApTransDetailDTO update(Long cid, String uid,  Long id,ApTransDetailDTO request) {
         ApTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
+        obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
