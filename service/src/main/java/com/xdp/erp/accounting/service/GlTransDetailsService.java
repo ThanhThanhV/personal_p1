@@ -84,6 +84,7 @@ public class GlTransDetailsService {
 //        valid(cid, request);
         GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
+        obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
