@@ -478,8 +478,8 @@ public class GLAccountBalanceService {
                         String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
                         String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
 
-                        rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) ? debitAmount.abs() : BigDecimal.ZERO);
-                        rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) ? creditAmount.abs() : BigDecimal.ZERO);
+                        rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) ? debitAmount : BigDecimal.ZERO);
+                        rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) ? creditAmount : BigDecimal.ZERO);
 
                         lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
                         lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
