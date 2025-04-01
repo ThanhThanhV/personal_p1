@@ -1808,7 +1808,7 @@ public class GlTransHeaderService {
 
         List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
-        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL));
+        List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED));
         if (req.getCancelDoc() != null && req.getCancelDoc()) {
             listCancelStatus.add(Constants.CANCEL_STATUS_OPEN);
             listCancelStatus.add(Constants.CANCEL_STATUS_CANCEL);
