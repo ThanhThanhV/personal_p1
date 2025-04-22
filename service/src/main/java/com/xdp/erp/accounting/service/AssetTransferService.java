@@ -180,4 +180,47 @@ public class AssetTransferService {
 
         return AssetTransfer.toDTO(assetTransfer);
     }
+
+    public AssetTransferDTO createHcm(Long cid, String uid, AssetTransferDTO request) {
+//        valid(cid, request);
+
+        AssetTransfer obj = AssetTransfer.of(cid, uid, request);
+        obj.setDocumentNumber(null);
+        obj.setCompanyId(cid);
+        obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+//        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        obj.setAppication("HCM");
+        obj = repo.save(obj);
+
+        var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
+        if (document != null) {
+            var invoiceFormatLog = new InvoiceFormatLogDTO();
+            invoiceFormatLog.setHeaderTransId(obj.getId());
+            invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
+            InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
+            if (invoice != null) {
+                obj.setDocumentNumber(invoice.getNumberRange());
+                repo.save(obj);
+            }
+        }
+//        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
+//        if (asset != null) {
+//            asset.setAssetUserId(request.getNewAssetUserId());
+//            asset.setInchargeUserId(request.getDestEmployeeId());
+//            asset.setOrganizationId(request.getDestOrgId());
+//            erpMdModuleService.putAssetDTOById(cid, uid, asset);
+//        }
+//        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
+//        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
+//        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
+//        assetTransferMassChangeDTO.setInchargeUserId(request.getDestEmployeeId());
+//        assetTransferMassChangeDTO.setAssetUserId(request.getNewAssetUserId());
+//        assetTransferMassChangeDTO.setUpdateBy(request.getUpdateBy());
+//        erpMdModuleService.massChangeAssetTransfer(cid, uid, assetTransferMassChangeDTO, request.getAssetId());
+
+
+        return obj.toDTO();
+    }
 }

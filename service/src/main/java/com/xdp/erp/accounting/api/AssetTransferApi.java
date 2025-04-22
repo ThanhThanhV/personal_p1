@@ -173,4 +173,23 @@ public class AssetTransferApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/create-hcm")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create AssetTransfer"
+            , description = "Create AssetTransfer"
+            , tags = { "AssetTransfer" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createHcm(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody AssetTransferDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createHcm(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
 }
