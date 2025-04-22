@@ -41,4 +41,7 @@ public class AssetTransferDTO extends XDPBaseDTO {
 
     private Integer transactionHeaderStage;
 
+    private String appication;
+
+
 }
