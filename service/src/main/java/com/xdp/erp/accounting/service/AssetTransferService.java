@@ -193,16 +193,17 @@ public class AssetTransferService {
 //        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj.setAppication("HCM");
         obj = repo.save(obj);
-
-        var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
-        if (document != null) {
-            var invoiceFormatLog = new InvoiceFormatLogDTO();
-            invoiceFormatLog.setHeaderTransId(obj.getId());
-            invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
-            InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
-            if (invoice != null) {
-                obj.setDocumentNumber(invoice.getNumberRange());
-                repo.save(obj);
+        if (request.getDocumentTypeId() != null) {
+            var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
+            if (document != null) {
+                var invoiceFormatLog = new InvoiceFormatLogDTO();
+                invoiceFormatLog.setHeaderTransId(obj.getId());
+                invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
+                InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
+                if (invoice != null) {
+                    obj.setDocumentNumber(invoice.getNumberRange());
+                    repo.save(obj);
+                }
             }
         }
 //        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
