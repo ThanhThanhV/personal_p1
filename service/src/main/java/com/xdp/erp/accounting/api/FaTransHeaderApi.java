@@ -449,4 +449,24 @@ public class FaTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/create-hcm")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create FaTransHeader with mutil Items"
+            , description = "Create FaTransHeader with mutil Items"
+            , tags = {"FaTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createHcm(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateFaTransHeader request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createHcm(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 }
