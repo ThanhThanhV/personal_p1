@@ -463,9 +463,10 @@ public class FaTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody CreateFaTransHeader request) {
         try {
-            return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.createHcm(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
     }
+
 }
