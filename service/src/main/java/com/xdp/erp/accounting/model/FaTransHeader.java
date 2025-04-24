@@ -89,6 +89,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long idFrom;
 
+    private String application;
+
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
 
@@ -121,6 +123,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatNumber(request.getPrintFormatNumber())
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
+                .application(request.getApplication())
                 .build();
 
     }
@@ -164,6 +167,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatNumber(request.getPrintFormatNumber())
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
+                .application(request.getApplication())
                 .build();
     }
 
@@ -208,6 +212,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatNumber(request.getPrintFormatNumber())
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
+                .application(request.getApplication())
                 .build();
     }
 

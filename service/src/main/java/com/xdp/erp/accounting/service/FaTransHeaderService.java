@@ -2193,6 +2193,7 @@ public class FaTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setApplication("HCM");
         obj = repo.save(obj);
 
 //        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
