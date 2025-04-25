@@ -32,7 +32,7 @@ public class InventoryService {
         if(checkExist.isPresent()){
             throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
         }
-        Inventory inventory = checkExist.get();
+        Inventory inventory = new Inventory();
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
         inventory.setName(inventoryDTO.getName());
         Inventory inventorySave = inventoryRepository.save(inventory);
@@ -285,7 +285,7 @@ public class InventoryService {
         if(checkExist.isPresent()){
             throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
         }
-        Inventory inventory = checkExist.get();
+        Inventory inventory = new Inventory();
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
         inventory.setName(inventoryDTO.getName());
         inventory.setApplication("HCM");
