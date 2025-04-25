@@ -17,4 +17,6 @@ public class InventoryCommitteeDTO {
     private String representative;
     private String role;
     private Long inventoryId;
+    private String application;
+
 }
