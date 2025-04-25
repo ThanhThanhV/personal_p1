@@ -35,6 +35,8 @@ public class InventoryService {
         Inventory inventory = new Inventory();
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
         inventory.setName(inventoryDTO.getName());
+        inventory.setCompanyId(cid);
+        inventory.setCreateBy(uid);
         Inventory inventorySave = inventoryRepository.save(inventory);
 
         List<InventoryDetails> inventoryDetailList = new ArrayList<>();
@@ -289,6 +291,8 @@ public class InventoryService {
         inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
         inventory.setName(inventoryDTO.getName());
         inventory.setApplication("HCM");
+        inventory.setCompanyId(cid);
+        inventory.setCreateBy(uid);
         Inventory inventorySave = inventoryRepository.save(inventory);
 
         List<InventoryDetails> inventoryDetailList = new ArrayList<>();
