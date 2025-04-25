@@ -278,4 +278,63 @@ public class InventoryService {
         inventoryRepository.saveAll(inventoryList);
         return "success";
     }
+
+    public Inventory createHcm(Long cid, String uid, InventoryDTO inventoryDTO) {
+        Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
+
+        if(!checkExist.isPresent()){
+            throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
+        }
+        Inventory inventory = checkExist.get();
+        inventory.setInventoryPeriod(inventoryDTO.getInventoryPeriod());
+        inventory.setName(inventoryDTO.getName());
+        inventory.setApplication("HCM");
+        Inventory inventorySave = inventoryRepository.save(inventory);
+
+        List<InventoryDetails> inventoryDetailList = new ArrayList<>();
+        for(InventoryDetailDTO itemDto : inventoryDTO.getInventoryDetailList()){
+            InventoryDetails inventoryDetails = InventoryDetails.builder()
+//                    .id(id == null ? null : id)
+                    .assetId(itemDto.getAssetId())
+                    .assetAccountId(itemDto.getAssetAccountId())
+                    .quantityInventory(itemDto.getQuantityInventory())
+                    .initialValueInventory(itemDto.getInitialValueInventory())
+                    .currentValueInventory(itemDto.getCurrentValueInventory())
+                    .quantityDifference(itemDto.getQuantityDifference())
+                    .initialValueDifference(itemDto.getInitialValueDifference())
+                    .currentValueDifference(itemDto.getCurrentValueDifference())
+                    .inventoryId(inventorySave.getId())
+                    .createBy(uid)
+                    .updateBy(uid)
+                    .note(itemDto.getNote())
+                    .organizationId(itemDto.getOrganizationId())       //Bo phan su dung
+                    .companyCodeId(itemDto.getCompanyCodeId())            //Don vi kinh doanh
+                    .managermentId(itemDto.getManagermentId())
+                    .companyId(cid)
+                    .application("HCM")
+                    .build();
+            inventoryDetailList.add(inventoryDetails);
+        }
+
+        List<InventoryCommittee> inventoryComitteeList = new ArrayList<>();
+        for(InventoryCommitteeDTO itemDto : inventoryDTO.getInventoryCommitteeList()){
+            InventoryCommittee inventoryCommittee = InventoryCommittee.builder()
+//                    .id(id == null ? null : itemDto.getId())
+                    .companyId(cid)
+                    .createBy(uid)
+                    .updateBy(uid)
+                    .name(itemDto.getName())
+                    .position(itemDto.getPosition())
+                    .representative(itemDto.getRepresentative())
+                    .role(itemDto.getRole())
+                    .inventoryId(inventorySave.getId())
+                    .application("HCM")
+                    .build();
+            inventoryComitteeList.add(inventoryCommittee);
+        }
+
+        List<InventoryDetails> inventoryDetailsListsave = inventoryDetailsRepository.saveAll(inventoryDetailList);
+        List<InventoryCommittee> InventoryCommitteeListSave = inventoryComitteeRepository.saveAll(inventoryComitteeList);
+        return inventorySave;
+    }
 }

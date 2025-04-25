@@ -30,6 +30,7 @@ public class InventoryCommittee extends XDPBasePersistModel<Long> {
     private String representative;
     private String role;
     private Long inventoryId;
+    private String application;
 
     public static InventoryCommittee of(Long cid, String uid, InventoryCommitteeDTO itemDto, Long inventoryId) {
         return InventoryCommittee.builder()
@@ -42,6 +43,7 @@ public class InventoryCommittee extends XDPBasePersistModel<Long> {
                 .representative(itemDto.getRepresentative())
                 .role(itemDto.getRole())
                 .inventoryId(inventoryId)
+                .application(itemDto.getApplication())
                 .build();
     }
 
@@ -53,6 +55,7 @@ public class InventoryCommittee extends XDPBasePersistModel<Long> {
         dto.setRepresentative(this.representative);
         dto.setRole(this.role);
         dto.setInventoryId(this.inventoryId);
+        dto.setApplication(this.application);
         return dto;
     }
 }
