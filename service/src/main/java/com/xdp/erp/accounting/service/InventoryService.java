@@ -29,7 +29,7 @@ public class InventoryService {
     public Inventory create(Long cid, String uid, InventoryDTO inventoryDTO) {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
-        if(!checkExist.isPresent()){
+        if(checkExist.isPresent()){
             throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
         }
         Inventory inventory = checkExist.get();
@@ -282,7 +282,7 @@ public class InventoryService {
     public Inventory createHcm(Long cid, String uid, InventoryDTO inventoryDTO) {
         Optional<Inventory> checkExist = inventoryRepository.findByNameAndCompanyId(inventoryDTO.getName(), cid);
 
-        if(!checkExist.isPresent()){
+        if(checkExist.isPresent()){
             throw new BusinessException("Inventory name duplicate: " + inventoryDTO.getName());
         }
         Inventory inventory = checkExist.get();
