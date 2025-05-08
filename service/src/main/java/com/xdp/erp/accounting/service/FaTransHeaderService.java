@@ -1,19 +1,14 @@
 package com.xdp.erp.accounting.service;
 
-import com.aspose.cells.PageOrientationType;
-import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
-import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
-import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
-import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -27,17 +22,12 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
@@ -843,7 +833,7 @@ public class FaTransHeaderService {
             transHeaderDTO.setExchangeRate(result.getExchangeRate());
             transHeaderDTO.setFuncId(result.getId());
 
-            List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+            List<com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
             for (var faToGlItem : listFaDetails) {
                 var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -959,7 +949,7 @@ public class FaTransHeaderService {
         }
 
         var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-        List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+        List<com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
         for (var faToGlItem : listFaDetails) {
             var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -1171,7 +1161,7 @@ public class FaTransHeaderService {
                 }
 
                 var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                List<com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
                 for (var faToGlItem : listFaDetails) {
                     var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
