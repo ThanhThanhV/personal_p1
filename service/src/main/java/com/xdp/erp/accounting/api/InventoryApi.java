@@ -35,6 +35,19 @@ public class InventoryApi {
         }
     }
 
+    @PostMapping("/create-hcm")
+    @ActionMapping(action = Permission.CREATE)
+    protected ResponseEntity createHcm(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody InventoryDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(inventoryService.createHcm(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PutMapping()
     @ActionMapping(action = Permission.UPDATE)
     protected ResponseEntity update(
