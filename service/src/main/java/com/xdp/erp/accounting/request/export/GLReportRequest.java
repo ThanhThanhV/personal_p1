@@ -63,4 +63,9 @@ public class GLReportRequest extends ReportRequest {
 
     // sort order
     String sortOrder;
+
+    //từ khóa tìm kiếm
+
+    String search = "";
+    Integer level = null;
 }

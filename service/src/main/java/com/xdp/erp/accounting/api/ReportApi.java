@@ -56,10 +56,12 @@ public class ReportApi {
                                              @RequestParam(value = "fromPeriod") Long fromPeriod,
                                              @RequestParam(value = "toPeriod") Long toPeriod,
                                              @RequestParam(value = "sobId") Long sobId,
-                                             @RequestParam(value = "reportId", defaultValue = "0") Long reportId
+                                             @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
+                                             @RequestParam(value = "search", defaultValue = "") String search,
+                                             @RequestParam(value = "level") Integer level
     ) {
         try {
-            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId));
+            return ResponseUtils.handlerSuccess(service.reportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, level));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -126,10 +128,11 @@ public class ReportApi {
                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
                                                     @RequestParam(value = "fromDate") Date fromDate,
                                                     @RequestParam(value = "toDate") Date toDate,
-                                                    @RequestParam(value = "accountId") Long accountId
+                                                    @RequestParam(value = "accountId") Long accountId,
+                                                    @RequestParam(value = "search", required = false) String search
     ) {
         try {
-            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId));
+            return ResponseUtils.handlerSuccess(reportDetailAccountService.reportDetailAccount(cid, uid, fromDate, toDate, accountId, search));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -381,12 +384,14 @@ public class ReportApi {
                                                 @RequestParam(value = "toPeriod") Long toPeriod,
                                                 @RequestParam(value = "sobId") Long sobId,
                                                 @RequestParam(value = "reportId", defaultValue = "0") Long reportId,
+                                                @RequestParam(value = "search", defaultValue = "") String search,
                                                 @RequestParam(value = "file", required = false) MultipartFile file,
-                                                @RequestParam(value = "type") String type
+                                                @RequestParam(value = "type") String type,
+                                                @RequestParam(value = "level") Integer level
     ) {
         try {
 
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, file, type);
+            return (ResponseEntity) service.ExportTrialBalance(cid, uid, fiscalYearId, fromPeriod, toPeriod, sobId, reportId, search, file, type, level);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

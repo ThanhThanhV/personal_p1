@@ -6,16 +6,23 @@ import com.xdp.erp.accounting.dto.trialBalance.TrialBalanceDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.TrialBalanceService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
+import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -26,11 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -41,6 +44,8 @@ import java.util.stream.Collectors;
 public class GLTrialBalanceService {
 
     static Logger LOGGER = LoggerFactory.getLogger(GLTrialBalanceService.class);
+
+    private final ErpMdModuleService erpMdModuleService;
 
     TrialBalanceService trialBalanceService;
 
@@ -60,7 +65,9 @@ public class GLTrialBalanceService {
                 reportRequest.getFromPeriod(),
                 reportRequest.getToPeriod(),
                 reportRequest.getSobId(),
-                reportRequest.getReportId()
+                reportRequest.getReportId(),
+                reportRequest.getSearch(),
+                reportRequest.getLevel()
         );
 
         List<AccountTrialBalanceDTO> reportDTOs = trialBalanceDTO.getAccountTrialBalanceDTO();
@@ -78,7 +85,7 @@ public class GLTrialBalanceService {
         AtomicReference<Double> lengthTotalPtdDebitAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTotalPtdCreditAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
         AtomicReference<Double> lengthTotalEndDebitAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
-        AtomicReference<Double> lengthTotalEndCreditAmount = new AtomicReference<>(Constants.DEFAULT_COLUMN_WIDTH);
+        AtomicReference<Double> lengthTotalEndCreditAmount = new AtomicReference<>(25d);
 
         BigDecimal totalDebitAmount = trialBalanceDTO.getTotalDebitAmount();
         BigDecimal totalCreditAmount = trialBalanceDTO.getTotalCreditAmount();
@@ -87,23 +94,40 @@ public class GLTrialBalanceService {
         BigDecimal totalEndDebitAmount = trialBalanceDTO.getTotalEndDebitAmount();
         BigDecimal totalEndCreditAmount = trialBalanceDTO.getTotalEndCreditAmount();
 
-        AtomicInteger rowIndex = new AtomicInteger(1);
+        List<ExcelRowDTO> excelRowDTOs = List.of(
+                new ExcelRowDTO("accountCode", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("accountName", new ExcelStyleDTO(Constants.ALIGN_LEFT_KEY, 0)),
+                new ExcelRowDTO("debitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("creditAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("ptdDebitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("ptdCreditAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("endDebitAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0)),
+                new ExcelRowDTO("endCreditAmount", new ExcelStyleDTO(Constants.ALIGN_RIGHT_KEY, 0))
+
+        );
+
         List<ExcelRow> excelRows = reportDTOs
                 .stream()
                 .map(dto -> {
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
-                    rowData.put("debitAmount", CommonUtils.formatAmount(dto.getDebitAmount())); // .abs()
-                    rowData.put("creditAmount", CommonUtils.formatAmount(dto.getCreditAmount())); // .abs()
-                    rowData.put("ptdDebitAmount", CommonUtils.formatAmount(dto.getPtdDebitAmount().abs()));
-                    rowData.put("ptdCreditAmount", CommonUtils.formatAmount(dto.getPtdCreditAmount().abs()));
-                    rowData.put("endDebitAmount", CommonUtils.formatAmount(dto.getEndDebitAmount().abs()));
-                    rowData.put("endCreditAmount", CommonUtils.formatAmount(dto.getEndCreditAmount().abs()));
+                    rowData.put("debitAmount",ObjectUtils.isNotEmpty(dto.getDebitAmount()) ? dto.getDebitAmount().abs() : BigDecimal.ZERO); // .abs()
+                    rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("ptdDebitAmount", ObjectUtils.isNotEmpty(dto.getPtdDebitAmount()) ? dto.getPtdDebitAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("ptdCreditAmount", ObjectUtils.isNotEmpty(dto.getPtdCreditAmount()) ? dto.getPtdCreditAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("endDebitAmount", ObjectUtils.isNotEmpty(dto.getEndDebitAmount()) ? dto.getEndDebitAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("endCreditAmount", ObjectUtils.isNotEmpty(dto.getEndCreditAmount()) ? dto.getEndCreditAmount().abs() : BigDecimal.ZERO);
 
                     ExcelRow excelRow = new ExcelRow();
-                    excelRow.setStyle(styleAlignLeft);
+
+                    List<String> fontStyles = new ArrayList<>();
+                    if (dto.getLevel() != null && dto.getLevel() == 1) {
+                        fontStyles.add(Constants.BOLD_STYLE_KEY);
+                    }
+                    Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
+                    excelRow.setStyle(styleCustomMap);
+
                     excelRow.setData(rowData);
 
                     return excelRow;
@@ -127,12 +151,12 @@ public class GLTrialBalanceService {
         ExcelRow excelRow = new ExcelRow();
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("accountCode", "Tổng cộng");
-        sumRow.put("debitAmount", valueTotalDebitAmount);
-        sumRow.put("creditAmount", valueTotalCreditAmount);
-        sumRow.put("ptdDebitAmount", valueTotalPtdDebitAmount);
-        sumRow.put("ptdCreditAmount", valueTotalPtdCreditAmount);
-        sumRow.put("endDebitAmount", valueTotalEndDebitAmount);
-        sumRow.put("endCreditAmount", valueTotalEndCreditAmount);
+        sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) ? totalDebitAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) ? totalCreditAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) ? totalPtdDebitAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) ? totalPtdCreditAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) ? totalEndDebitAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) ? totalEndCreditAmount.abs() : BigDecimal.ZERO);
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
@@ -158,11 +182,45 @@ public class GLTrialBalanceService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getFiscalYearId());
+
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriod());
+        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriod());
+
+        String strPeriod1 = "", strPeriod2 = "";
+
+        if(period1 != null) strPeriod1 = period1.getPeriodName();
+        if(period2 != null) strPeriod2 = period2.getPeriodName();
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("trial-balance-rp").toUpperCase());
+        listDataFieldsTemplate.put("fiscalYear", (fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear());
+        listDataFieldsTemplate.put("fromDate", strPeriod1);
+        listDataFieldsTemplate.put("toDate", strPeriod2);
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeaderReportTrialBalance(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();

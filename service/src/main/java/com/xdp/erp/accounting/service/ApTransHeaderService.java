@@ -9,6 +9,7 @@ import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.inv.share.dto.PoPostingDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
@@ -79,13 +80,15 @@ public class ApTransHeaderService {
 
     private final OffsettingItemRepo offsettingItemRepo;
 
+    private final OffsettingAccountService offsettingAccountService;
+
     private final ErpInvService erpInvService;
 
     private final DataProcessAutoCreateRepo dataProcessAutoCreateRepo;
 
     public ApTransHeaderService(ApTransHeaderRepo repo, ApTransDetailsRepo apTransDetailsRepo,
                                 ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, ErpMdModuleService erpMdModuleService,
-                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService, DataProcessAutoCreateRepo dataProcessAutoCreateRepo) {
+                                CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountVendorHistoryService accountVendorHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountVendorHistoryRepo accountVendorHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService, DataProcessAutoCreateRepo dataProcessAutoCreateRepo, OffsettingAccountService offsettingAccountService) {
         this.repo = repo;
         this.apTransDetailsRepo = apTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
@@ -107,6 +110,7 @@ public class ApTransHeaderService {
         this.offsettingItemRepo = offsettingItemRepo;
         this.erpInvService = erpInvService;
         this.dataProcessAutoCreateRepo = dataProcessAutoCreateRepo;
+        this.offsettingAccountService = offsettingAccountService;
     }
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
@@ -635,7 +639,7 @@ public class ApTransHeaderService {
                             existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
-
+                    existItems.setCompanyId(cid);
                     existItems.setUpdateBy(uid);
                     existItems.setLocalAmount(existItems.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     existItems = apTransDetailsRepo.save(existItems);
@@ -742,7 +746,7 @@ public class ApTransHeaderService {
                                 item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
-
+                        item.setCompanyId(cid);
                         item.setUpdateBy(uid);
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = apTransDetailsRepo.save(item);
@@ -1560,6 +1564,10 @@ public class ApTransHeaderService {
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
 
+                //Auto doi ung
+                if (listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(apTransHeader.getId()));
+                }
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
@@ -2767,7 +2775,7 @@ public class ApTransHeaderService {
     public List<ApTrialBalanceDetailReportDTO> trialBalanceReport(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
         var response = new ArrayList<ApTrialBalanceDetailReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -2776,13 +2784,6 @@ public class ApTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));
@@ -3766,7 +3767,7 @@ public class ApTransHeaderService {
     public List<ApAccountsPayablePaymentsReportDTO> accountsPayablePaymentsReportVer3(Long cid, String uid, String vendorIds, Long vendorIdSelected, String accountIds, Date fromDate, Date toDate) {
         var response = new ArrayList<ApAccountsPayablePaymentsReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
@@ -3775,13 +3776,6 @@ public class ApTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(customer));

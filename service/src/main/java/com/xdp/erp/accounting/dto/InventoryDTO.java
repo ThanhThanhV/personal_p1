@@ -31,4 +31,5 @@ public class InventoryDTO {
     private Long companyId;
     private String createBy;
     private String updateBy;
+    private String application;
 }

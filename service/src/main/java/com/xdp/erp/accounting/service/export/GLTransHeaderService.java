@@ -7,9 +7,12 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.GlTransHeaderRepo;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
@@ -40,6 +43,7 @@ public class GLTransHeaderService {
 
     GlTransHeaderRepo repo;
     GlTransHeaderService glTransHeaderService;
+    ErpMdModuleService erpMdModuleService;
 
     /**
      * Sổ nhật ký chung
@@ -71,11 +75,13 @@ public class GLTransHeaderService {
                     Map<String, Object> rowData = new LinkedHashMap<>(item);
                     rowData.put("stt", rowIndex.getAndIncrement());
 
+                    BigDecimal amountOwed  = (BigDecimal) item.get("amountOwed");
                     String valueAmountOwed = getAmountInRowData(rowData, "amountOwed", false);
-                    rowData.put("amountOwed", valueAmountOwed);
+                    rowData.put("amountOwed", ObjectUtils.isNotEmpty(amountOwed) ? amountOwed.abs() : BigDecimal.ZERO);
 
+                    BigDecimal amountOwned  = (BigDecimal) item.get("amountOwned");
                     String valueAmountOwned = getAmountInRowData(rowData, "amountOwned", false);
-                    rowData.put("amountOwned", valueAmountOwned);
+                    rowData.put("amountOwned", ObjectUtils.isNotEmpty(amountOwned) ? amountOwned.abs() : BigDecimal.ZERO);
 
                     lengthAmountOwed.updateAndGet(v -> Math.max(v, valueAmountOwed.length()));
                     lengthAmountOwned.updateAndGet(v -> Math.max(v, valueAmountOwned.length()));
@@ -97,6 +103,26 @@ public class GLTransHeaderService {
         List<ExcelHeader> excelHeaders = renderExcelHeaderReportGeneralLedger(styleWidthRow);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+        if(companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("public-diary"));
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
+        listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
 
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }

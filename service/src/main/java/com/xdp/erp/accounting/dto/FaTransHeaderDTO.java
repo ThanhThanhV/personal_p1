@@ -48,6 +48,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private BigDecimal debitAmount;
     private String printFormatNumber;
     private Long idFrom;
+    private String application;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
@@ -72,6 +73,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
                 .fiscalYearId(request.getFiscalYearId())
                 .funcType(request.getFuncType())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .application(request.getApplication())
                 .build();
     }
 }

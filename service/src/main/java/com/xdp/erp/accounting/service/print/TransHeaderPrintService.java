@@ -187,7 +187,7 @@ public class TransHeaderPrintService {
                 BankDTO bankDTO = erpMdModuleService.findBankDTOById(cid, uid, houseBankDTO.getBankId());
 
                 printDataDTO.setBankName(ObjectUtils.isNotEmpty(bankDTO) ? bankDTO.getBankName() : StringUtils.EMPTY);
-                printDataDTO.setBankAccount(houseBankDTO.getBankAccount());
+                printDataDTO.setBankAccountId(houseBankDTO.getBankAccount());
             }
             printDataDTO.setAccountCode(accountCode);
             printDataDTO.setAccountId(accountId);

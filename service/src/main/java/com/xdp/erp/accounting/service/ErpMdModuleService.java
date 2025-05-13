@@ -3,15 +3,12 @@ package com.xdp.erp.accounting.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
-import com.xdp.erp.accounting.dto.ProcessCreateApDTO;
 import com.xdp.erp.accounting.response.RestResponsePage;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
-import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -20,7 +17,6 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -515,6 +511,35 @@ public class ErpMdModuleService {
 
 
         List<AccountDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+
+        return result;
+    }
+
+    public List<AccountLevelDTO> listAccountLevel(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account-level/search");
+
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountLevelDTO>>>() {
+        };
+
+
+        List<AccountLevelDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -1564,6 +1589,28 @@ public class ErpMdModuleService {
 
     }
 
+    //-------------------------------------------------Report-------------------------------------------------
+
+    public ReportDTO getReportById(Long cid, String uid, Long reportId) {
+        String url = ErpMDServiceURL + "/report/" + reportId;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<ReportDTO>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new ReportDTO();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
 
     //-------------------------------------------------ReportCriteria-------------------------------------------------
     public List<ReportCriteriaDTO> getReportCriteriaByReportId(String uid, Long cid, Long reportId) {
@@ -1841,6 +1888,27 @@ public class ErpMdModuleService {
         }
     }
 
+    public SetOfBookDTO getSetOfBookDTO(Long cid, String uid, Long sobId) {
+        String url = ErpMDServiceURL + "/set-of-book/" + sobId;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<SetOfBookDTO>>() {
+                    });
+            if (ObjectUtils.isEmpty(response.getBody())) {
+                return new SetOfBookDTO();
+            }
+            return response.getBody().getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
     public List<SetOfBookDTO> getSetOfBookDTOs(Long cid, String uid) {
         String url = ErpMDServiceURL + "/set-of-book/search-all";
         try {
@@ -1908,6 +1976,54 @@ public class ErpMdModuleService {
             BaseResponse<List<FiscalYearDTO>> resp = response.getBody();
             if (ObjectUtils.isEmpty(resp)) {
                 return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public List<Object> getAllFiscalYearDTOs(Long cid, String uid) {
+        String url = ErpMDServiceURL + "/fiscal-year/list-all";
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<List<Object>>>() {
+                    });
+
+            BaseResponse<List<Object>> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new ArrayList<>();
+            }
+
+            return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public FiscalYearDTO getFiscalYearDTO(Long cid, String uid, Long id) {
+        String url = ErpMDServiceURL + "/fiscal-year/" + id;
+        try {
+            HttpMethod method = HttpMethod.GET;
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = createHeader(uid, cid);
+
+            var request = new HttpEntity<>(headers);
+            var response = restTemplate.exchange(url, method, request,
+                    new ParameterizedTypeReference<BaseResponse<FiscalYearDTO>>() {
+                    });
+
+            BaseResponse<FiscalYearDTO> resp = response.getBody();
+            if (ObjectUtils.isEmpty(resp)) {
+                return new FiscalYearDTO();
             }
 
             return resp.getData();
@@ -2474,6 +2590,30 @@ public class ErpMdModuleService {
         result = body.getData();
 
         return MapperUtils.map(result, CompanyCodeDTO.class);
+    }
+
+    public Map<String, Object> getCompanyById(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/company/get-by-currencyId");
+        var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        Map<String, Object> result = body.getData();
+
+        return result;
     }
 
     public List<ExchangeRateDTO> getListExchangeRateByIds(Long cid, String uid, String ids) {

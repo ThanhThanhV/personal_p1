@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.*;
 import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
 import com.xdp.erp.md.share.dto.*;
@@ -95,12 +96,13 @@ public class ArTransHeaderService {
     private final GlTransDetailsRepo glTransDetailsRepo;
 
     private final OffsettingHeaderRepo offsettingHeaderRepo;
+    private final OffsettingAccountService offsettingAccountService;
 
     private final OffsettingItemRepo offsettingItemRepo;
     private final EInvoiceService eInvoiceService;
 
     public ArTransHeaderService(ArTransHeaderRepo repo, ArTransDetailsRepo arTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ErpMdModuleService erpMdModuleService, CoElementRepo coElementRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, GlTransHeaderService glTransHeaderService, GlTransDetailsService glTransDetailsService, AccountHistoryService accountHistoryService, AccountCustomerHistoryService accountCustomerHistoryService, AccountVendorHistoryService accountVendorHistoryService, CreateInvoiceFormatService createInvoiceFormatService, AccountCustomerHistoryRepo accountCustomerHistoryRepo, GlTransHeaderRepo glTransHeaderRepo, GlTransDetailsRepo glTransDetailsRepo, OffsettingHeaderRepo offsettingHeaderRepo, OffsettingItemRepo offsettingItemRepo, ErpInvService erpInvService,
-                                    EInvoiceService eInvoiceService) {
+                                    EInvoiceService eInvoiceService, OffsettingAccountService offsettingAccountService) {
         this.repo = repo;
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
@@ -122,6 +124,7 @@ public class ArTransHeaderService {
         this.offsettingHeaderRepo = offsettingHeaderRepo;
         this.offsettingItemRepo = offsettingItemRepo;
         this.eInvoiceService = eInvoiceService;
+        this.offsettingAccountService = offsettingAccountService;
     }
 
 
@@ -648,7 +651,7 @@ public class ArTransHeaderService {
                             existItems.setBaseAmount(existItems.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
-
+                    existItems.setCompanyId(cid);
                     existItems.setUpdateBy(uid);
                     existItems.setLocalAmount(existItems.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     existItems = arTransDetailsRepo.save(existItems);
@@ -752,7 +755,7 @@ public class ArTransHeaderService {
                                 item.setBaseAmount(item.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                             }
                         }
-
+                        item.setCompanyId(cid);
                         item.setUpdateBy(uid);
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = arTransDetailsRepo.save(item);
@@ -1027,7 +1030,7 @@ public class ArTransHeaderService {
                     if ((transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
 //                        transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     }
-                    if ((transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
+                    if (transDetail.getBaseAmount() != null && (transDetail.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) && transDetail.getRecordType() == Constants.TRANSACTION_RECORD_TYPE_CREDIT) {
 //                        transDetail.setBaseAmount(transDetail.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                     //round local amount to 0 decimal place
@@ -1479,6 +1482,11 @@ public class ArTransHeaderService {
 
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+
+                //Auto doi ung
+                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
+                }
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
@@ -3055,7 +3063,7 @@ public class ArTransHeaderService {
 
         var response = new ArrayList<ArTrialBalanceDetailReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -3064,13 +3072,6 @@ public class ArTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : customerIds.split(",")) {
             listCustomerIds.add(Long.parseLong(customer));
@@ -3906,7 +3907,7 @@ public class ArTransHeaderService {
     public List<ArAccountsReceivablePaymentsReportDTO> accountsReceivablePaymentsReportVer3(Long cid, String uid, String customerIds, Long customerIdSelected, String accountIds, Date fromDate, Date toDate) {
         var response = new ArrayList<ArAccountsReceivablePaymentsReportDTO>();
 
-        Date toDateFilter = toDate;
+        Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
 
         var listCustomerIds = new ArrayList<Long>();
         var listCustomerIdsTemp = new HashSet<Long>();
@@ -3915,13 +3916,6 @@ public class ArTransHeaderService {
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
-        if (toDateFilter != null) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(toDateFilter);
-            c.add(Calendar.DATE, 1);
-            toDateFilter = c.getTime();
-        }
 
         for (String customer : customerIds.split(",")) {
             listCustomerIds.add(Long.parseLong(customer));

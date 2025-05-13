@@ -28,6 +28,7 @@ public class Inventory extends XDPBasePersistModel<Long> {
 
     private String name;
     private Date inventoryPeriod;
+    private String application;
 
     public static Inventory of(Long cid, String uid, InventoryDTO itemDto) {
         return Inventory.builder()
@@ -38,6 +39,7 @@ public class Inventory extends XDPBasePersistModel<Long> {
                 .updateBy(uid)
                 .name(itemDto.getName())
                 .inventoryPeriod(itemDto.getInventoryPeriod())
+                .application(itemDto.getApplication())
                 .build();
     }
 
@@ -50,6 +52,7 @@ public class Inventory extends XDPBasePersistModel<Long> {
                 .updateBy(uid)
                 .name(itemDto.getName())
                 .inventoryPeriod(itemDto.getInventoryPeriod())
+                .application(itemDto.getApplication())
                 .build();
     }
 

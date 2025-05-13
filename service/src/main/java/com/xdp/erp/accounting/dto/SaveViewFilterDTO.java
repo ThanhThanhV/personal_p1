@@ -16,4 +16,5 @@ public class SaveViewFilterDTO extends XDPBaseDTO {
     private Integer screenType;
     private Long moduleId;
     private String nameSaveView;
+    private Boolean isDefault;
 }

@@ -5,18 +5,23 @@ import com.xdp.erp.accounting.dto.reportCashFlow.ReportCashFlowDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.request.export.GLReportRequest;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.ReportCashFlowService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.*;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
+import com.xdp.erp.md.share.dto.FiscalYearDTO;
+import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +42,7 @@ import java.util.stream.Collectors;
 public class GLCashFlowService {
 
     ReportCashFlowService reportCashFlowService;
+    ErpMdModuleService erpMdModuleService;
 
     /**
      * Báo cáo lưu chuyển tiền tệ phương pháp trực tiếp
@@ -95,22 +101,21 @@ public class GLCashFlowService {
                     String valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
-                    rowData.put("stt", rowIndex.getAndIncrement());
                     rowData.put("criteriaCode", dto.getCriteriaCode());
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    rowData.put("totalThisYear", valueTotalThisYear);
-                    rowData.put("totalPreviousYear", valueTotalPreviousYear);
+                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
+                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
 
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));
 
                     List<String> fontStyles = new ArrayList<>();
-                    if (dto.getIsBold()) {
+                    if (dto.getIsBold() != null && dto.getIsBold()) {
                         fontStyles.add(Constants.BOLD_STYLE_KEY);
                     }
-                    if (dto.getIsItalic()) {
+                    if (dto.getIsItalic() != null && dto.getIsItalic()) {
                         fontStyles.add(Constants.ITALIC_STYLE_KEY);
                     }
                     Map<String, Object> styleCustomMap = ExcelUtils.customFontStyles(fontStyles, excelRowDTOs);
@@ -133,6 +138,37 @@ public class GLCashFlowService {
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
+        FiscalYearDTO fiscalYearDTO = erpMdModuleService.getFiscalYearDTO(cid, uid, reportRequest.getThisFiscalYearId());
+
+        Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+        String companyName = "", companyAddress = "", currencyName = "";
+
+        if (companyCodeDTO != null) {
+            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+            companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
+            currencyName = currencyDTO.getCurrencyName();
+
+        }
+
+        PeriodDTO period1 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getFromPeriodThisYear());
+        PeriodDTO period2 = erpMdModuleService.getPeriod(cid, uid, reportRequest.getToPeriodThisYear());
+
+        String strPeriod1 = "", strPeriod2 = "";
+
+        if(period1 != null) strPeriod1 = period1.getPeriodName();
+        if(period2 != null) strPeriod2 = period2.getPeriodName();
+
+        listDataFieldsTemplate.put("companyName", companyName);
+        listDataFieldsTemplate.put("companyAddress", companyAddress);
+        listDataFieldsTemplate.put("localCurrency", currencyName);
+        listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("statement-cashflow-rp"));
+        listDataFieldsTemplate.put("fiscalYear", ((fiscalYearDTO == null) ? "" : fiscalYearDTO.getFiscalYear()));
+        listDataFieldsTemplate.put("fromDate", strPeriod1);
+        listDataFieldsTemplate.put("toDate", strPeriod2);
+
+        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+
         return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
@@ -142,6 +178,9 @@ public class GLCashFlowService {
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        Map<String, Object> styleAlignCenter = new HashMap<>();
+        styleAlignCenter.put(Constants.ALIGN_KEY, Constants.ALIGN_CENTER_KEY);
 
         // Custom style align trai
         Map<String, Object> styleWithAlignLeft = new HashMap<>();

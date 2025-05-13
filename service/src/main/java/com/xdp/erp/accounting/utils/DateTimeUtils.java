@@ -6,10 +6,11 @@ import org.apache.commons.lang.StringUtils;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.time.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class DateTimeUtils extends DateUtil {
@@ -201,4 +202,8 @@ public class DateTimeUtils extends DateUtil {
         return dateFormat.format(date);
     }
 
+    public static String getDateTimeNow() {
+        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_4);
+        return LocalDateTime.now().format(dateTimeFormatter);
+    }
 }

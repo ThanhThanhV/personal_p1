@@ -34,4 +34,6 @@ public class InventoryDetailDTO {
     private Long organizationId;        //Bo phan su dung
     private Long companyCodeId;             //Don vi kinh doanh
     private Long managermentId;
+    private String application;
+
 }

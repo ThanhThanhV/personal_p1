@@ -12,9 +12,12 @@ import com.xdp.erp.accounting.request.export.GLReportRequest;
 import com.xdp.erp.accounting.request.export.ReportRequest;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -584,8 +587,8 @@ public class ReportDetailAccountServiceV2 {
                             String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
                             String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
 
-                            rowData.put("debitAmount", valueDebitAmount);
-                            rowData.put("creditAmount", valueCreditAmount);
+                            rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) ? debitAmount.abs() : BigDecimal.ZERO);
+                            rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) ? creditAmount.abs() : BigDecimal.ZERO);
 
                             lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
                             lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
@@ -601,15 +604,15 @@ public class ReportDetailAccountServiceV2 {
 
                         if (amountBalance.doubleValue() > 0) {
                             valueBalance = CommonUtils.formatAmount(amountBalance);
-                            rowData.put("outstandingBalance", valueBalance);
+                            rowData.put("outstandingBalance", ObjectUtils.isNotEmpty(amountBalance) ? amountBalance.abs() : BigDecimal.ZERO);
                             lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                         } else if (amountBalance.doubleValue() < 0) {
                             valueBalance = CommonUtils.formatAmount(amountBalance.abs());
-                            rowData.put("redundantBalance", valueBalance);
+                            rowData.put("redundantBalance", ObjectUtils.isNotEmpty(amountBalance) ? amountBalance.abs() : BigDecimal.ZERO);
                             lengthRedundantBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                         } else {
-                            rowData.put("outstandingBalance", StringUtils.EMPTY);
-                            rowData.put("redundantBalance", StringUtils.EMPTY);
+                            rowData.put("outstandingBalance", BigDecimal.ZERO);
+                            rowData.put("redundantBalance", BigDecimal.ZERO);
                         }
 
                         ExcelRow childExcelRow = new ExcelRow();
@@ -633,6 +636,27 @@ public class ReportDetailAccountServiceV2 {
                     .renderExcelHeaderReportAccountBalanceDetail(styleWidthRow);
 
             Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+
+            String companyName = "", companyAddress = "", currencyName = "";
+
+            Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
+
+            if (companyCodeDTO != null) {
+                CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+                companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+                companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
+                currencyName = currencyDTO.getCurrencyName();
+
+            }
+
+            String account = reportDTO.getAccountName() == null ? "" : reportDTO.getAccountName();
+
+            listDataFieldsTemplate.put("companyName", companyName);
+            listDataFieldsTemplate.put("companyAddress", companyAddress);
+            listDataFieldsTemplate.put("localCurrency", currencyName);
+            listDataFieldsTemplate.put("account", account);
+            listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
+            listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
 
             try {
                 OutputStreamDTO outputStreamDTO = ExcelUtils.processOutputStreamDTO(
