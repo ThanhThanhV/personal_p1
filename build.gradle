@@ -29,8 +29,11 @@ subprojects {
     apply plugin: 'idea'
     apply plugin: 'maven-publish'
 
-    sourceCompatibility = '19'
-    targetCompatibility = '19'
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(19)
+        }
+    }
 
     group = 'com.xdp.erp.md'
     version = version
