@@ -1,7 +1,7 @@
 FROM registry.xdp.vn:5000/openjdk:19-jdk-alpine
 LABEL maintainer="ducta286@gmail.com"
 
-apk add --no-cache fontconfig
+RUN apk add --no-cache fontconfig
 ADD ./src/main/resources/fonts/* /usr/share/fonts/truetype/google-fonts/
 RUN fc-cache -f
 COPY build/libs/*.jar /ngs/
