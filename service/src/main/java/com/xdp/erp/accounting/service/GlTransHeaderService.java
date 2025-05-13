@@ -1990,8 +1990,8 @@ public class GlTransHeaderService {
                             listResult.add(mapDetailCredit);
                         }
                     } else {
-                        mapDetailDebit.put("count", count++);
-                        totalDebit = totalDebit.add(amount);
+                        mapDetailCredit.put("count", count++);
+                        totalCredit = totalCredit.add(amount);
                         listResult.add(mapDetailCredit);
                     }
                 }
