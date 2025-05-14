@@ -37,6 +37,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -321,7 +323,7 @@ public class GLPrePaymentService {
         String value = MapUtils.getString(rowData, key, StringUtils.EMPTY);
         if (ObjectUtils.isNotEmpty(value)) {
             BigDecimal amount = new BigDecimal(value);
-            value = CommonUtils.formatAmount(amount.abs());
+            value = formatValue(amount.abs()) != null ? String.valueOf(formatValue(amount.abs())) : "";
         }
         return value;
     }

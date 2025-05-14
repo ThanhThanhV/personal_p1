@@ -35,6 +35,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -109,27 +111,27 @@ public class GLStatementIncomeService {
                         switch (dto.getPnlType()) {
                             case 1: // Doanh thu
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
-                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
+                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
-                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
+                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
                                 break;
 
                             case 2: // Chi phi
                                 // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses2(totalThisYear);
-                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
+                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses2(totalPreviousYear);
-                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
+                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
                                 break;
                         }
                     } else {
                         valueTotalThisYear = CommonUtils.formatAmount(totalThisYear);
                         valueTotalPreviousYear = CommonUtils.formatAmount(totalPreviousYear);
 
-                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
-                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
+                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
+                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
                     }
 
                     String finalValueTotalThisYear = valueTotalThisYear;
