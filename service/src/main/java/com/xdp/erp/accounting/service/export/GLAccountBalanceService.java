@@ -163,9 +163,7 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
-                    BigDecimal est= BigDecimal.valueOf(14444);
-                    rowData.put("transactionCrAmount", formatValue(est));
-//                    rowData.put("transactionCrAmount", formatValue(transactionCrAmount));
+                    rowData.put("transactionCrAmount", formatValue(transactionCrAmount));
                     rowData.put("transactionDrAmount", formatValue(transactionDrAmount));
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
