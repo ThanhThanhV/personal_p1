@@ -37,6 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -59,24 +61,20 @@ public class GLAccountBalanceService {
     private final ErpMdModuleService erpMdModuleService;
 
     public static Object formatValue(Object value) {
+        DecimalFormat df = new DecimalFormat("#,###");
+        df.setGroupingUsed(true); // đảm bảo có dấu phẩy ngăn cách
+
         if (value instanceof BigDecimal) {
             BigDecimal decimal = (BigDecimal) value;
-            // Nếu là số nguyên (không có phần thập phân)
-            if (decimal.stripTrailingZeros().scale() <= 0) {
-                return decimal.toBigInteger().toString(); // bỏ .00
-            } else {
-                return decimal.stripTrailingZeros().toPlainString(); // bỏ số 0 thừa phía sau
-            }
+            // Chỉ lấy phần nguyên, bỏ phần thập phân
+            return df.format(decimal.setScale(0, RoundingMode.DOWN));
         } else if (value instanceof Number) {
             double doubleVal = ((Number) value).doubleValue();
-            if (doubleVal == Math.floor(doubleVal)) {
-                return String.valueOf((long) doubleVal);
-            } else {
-                return String.valueOf(doubleVal);
-            }
+            return df.format(Math.floor(doubleVal)); // làm tròn xuống để bỏ phần thập phân
         }
         return value;
     }
+
 
 
     /**
@@ -165,8 +163,10 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
+                    BigDecimal est= BigDecimal.valueOf(14444);
+                    rowData.put("transactionCrAmount", formatValue(est));
+//                    rowData.put("transactionCrAmount", formatValue(transactionCrAmount));
                     rowData.put("transactionDrAmount", formatValue(transactionDrAmount));
-                    rowData.put("transactionCrAmount", formatValue(transactionCrAmount));
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
                         switch (dto.getObType()) {
