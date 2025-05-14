@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service.export;
 
-import camundajar.impl.scala.collection.immutable.Stream;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
@@ -21,7 +20,6 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.lib.exceptions.BusinessException;
@@ -37,14 +35,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import java.lang.String;
+
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
 
 @Service
 @RequiredArgsConstructor
@@ -59,22 +56,6 @@ public class GLAccountBalanceService {
     ReportDetailAccountService reportDetailAccountService;
 
     private final ErpMdModuleService erpMdModuleService;
-
-    public static Object formatValue(Object value) {
-        DecimalFormat df = new DecimalFormat("#,###");
-        df.setGroupingUsed(true); // đảm bảo có dấu phẩy ngăn cách
-
-        if (value instanceof BigDecimal) {
-            BigDecimal decimal = (BigDecimal) value;
-            // Chỉ lấy phần nguyên, bỏ phần thập phân
-            return df.format(decimal.setScale(0, RoundingMode.DOWN));
-        } else if (value instanceof Number) {
-            double doubleVal = ((Number) value).doubleValue();
-            return df.format(Math.floor(doubleVal)); // làm tròn xuống để bỏ phần thập phân
-        }
-        return value;
-    }
-
 
 
     /**
@@ -173,7 +154,7 @@ public class GLAccountBalanceService {
                                 rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("openingBalanceDebit",formatValue(openingBalance));
+                                rowData.put("openingBalanceDebit", formatValue(openingBalance));
                                 rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
@@ -194,7 +175,7 @@ public class GLAccountBalanceService {
                         switch (dto.getCbType()) {
                             case 0:
                                 rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
-                                rowData.put("closingBalanceCredit",formatValue(BigDecimal.ZERO));
+                                rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
                                 rowData.put("closingBalanceDebit", formatValue(closingBalance));
@@ -211,7 +192,7 @@ public class GLAccountBalanceService {
                         }
                     } else {
                         rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
-                        rowData.put("closingBalanceCredit",formatValue(BigDecimal.ZERO));
+                        rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                     }
 
                     List<String> fontStyles = new ArrayList<>();
