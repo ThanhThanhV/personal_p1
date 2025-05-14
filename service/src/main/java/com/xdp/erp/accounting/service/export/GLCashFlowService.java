@@ -35,6 +35,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -105,8 +107,8 @@ public class GLCashFlowService {
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? totalThisYear.abs() : BigDecimal.ZERO);
-                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? totalPreviousYear.abs() : BigDecimal.ZERO);
+                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
+                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
 
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));
