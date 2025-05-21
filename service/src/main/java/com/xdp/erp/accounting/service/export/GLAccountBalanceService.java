@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service.export;
 
-import camundajar.impl.scala.collection.immutable.Stream;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
@@ -21,7 +20,6 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelStyleDTO;
 import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.CompanyCodeDTO;
 import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.lib.exceptions.BusinessException;
@@ -37,11 +35,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
-import java.lang.String;
+
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
 
 @Service
 @RequiredArgsConstructor
@@ -56,6 +56,7 @@ public class GLAccountBalanceService {
     ReportDetailAccountService reportDetailAccountService;
 
     private final ErpMdModuleService erpMdModuleService;
+
 
     /**
      * Báo cáo số dư tài khoản
@@ -143,55 +144,55 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
-                    rowData.put("transactionDrAmount", transactionDrAmount);
-                    rowData.put("transactionCrAmount", transactionCrAmount);
+                    rowData.put("transactionCrAmount", formatValue(transactionCrAmount));
+                    rowData.put("transactionDrAmount", formatValue(transactionDrAmount));
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
                         switch (dto.getObType()) {
                             case 0:
-                                rowData.put("openingBalanceDebit", BigDecimal.ZERO);
-                                rowData.put("openingBalanceCredit", BigDecimal.ZERO);
+                                rowData.put("openingBalanceDebit", formatValue(BigDecimal.ZERO));
+                                rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("openingBalanceDebit", openingBalance);
-                                rowData.put("openingBalanceCredit", BigDecimal.ZERO);
+                                rowData.put("openingBalanceDebit", formatValue(openingBalance));
+                                rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             case 2:
-                                rowData.put("openingBalanceDebit", BigDecimal.ZERO);
-                                rowData.put("openingBalanceCredit", openingBalance);
+                                rowData.put("openingBalanceDebit", formatValue(BigDecimal.ZERO));
+                                rowData.put("openingBalanceCredit", formatValue(openingBalance));
                                 lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             default:
                                 break;
                         }
                     } else {
-                        rowData.put("openingBalanceDebit", BigDecimal.ZERO);
-                        rowData.put("openingBalanceCredit", BigDecimal.ZERO);
+                        rowData.put("openingBalanceDebit", formatValue(BigDecimal.ZERO));
+                        rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                     }
 
                     if (ObjectUtils.isNotEmpty(dto.getCbType())) {
                         switch (dto.getCbType()) {
                             case 0:
-                                rowData.put("closingBalanceDebit", BigDecimal.ZERO);
-                                rowData.put("closingBalanceCredit", BigDecimal.ZERO);
+                                rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
+                                rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("closingBalanceDebit", closingBalance);
-                                rowData.put("closingBalanceCredit", BigDecimal.ZERO);
+                                rowData.put("closingBalanceDebit", formatValue(closingBalance));
+                                rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             case 2:
-                                rowData.put("closingBalanceDebit", BigDecimal.ZERO);
-                                rowData.put("closingBalanceCredit", closingBalance);
+                                rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
+                                rowData.put("closingBalanceCredit", formatValue(closingBalance));
                                 lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             default:
                                 break;
                         }
                     } else {
-                        rowData.put("closingBalanceDebit", BigDecimal.ZERO);
-                        rowData.put("closingBalanceCredit", BigDecimal.ZERO);
+                        rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
+                        rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                     }
 
                     List<String> fontStyles = new ArrayList<>();
@@ -238,7 +239,10 @@ public class GLAccountBalanceService {
         listDataFieldsTemplate.put("companyAddress", companyAddress);
         listDataFieldsTemplate.put("localCurrency", currencyName);
         listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-report").toUpperCase());
-        listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+        LocalDate today = LocalDate.now(); // Hoặc ngày bạn muốn dùng
+        String formattedDate = String.format("Ngày %02d tháng %02d năm %d",
+                today.getDayOfMonth(), today.getMonthValue(), today.getYear());
+        listDataFieldsTemplate.put("createDate", formattedDate);
         listDataFieldsTemplate.put("fromDate", DateTimeUtils.convertDateToString(reportRequest.getFromDate(), DateTimeUtils.FORMAT_4));
         listDataFieldsTemplate.put("toDate", DateTimeUtils.convertDateToString(reportRequest.getToDate(), DateTimeUtils.FORMAT_4));
 

@@ -46,6 +46,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
+import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.getDateString;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -552,8 +555,8 @@ public class ReportDetailAccountServiceV2 {
                     .map(dto -> {
                         Map<String, Object> rowData = new LinkedHashMap<>();
                         rowData.put("stt", rowIndex.getAndIncrement());
-                        rowData.put("docDate", ExcelUtils.getDateString(dto.getDocDate()));
-                        rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                        rowData.put("docDate", getDateString(dto.getDocDate()));
+                        rowData.put("postingDate", getDateString(dto.getPostingDate()));
                         rowData.put("docTypeName", dto.getDocTypeName());
                         rowData.put("documentNumber", dto.getDocumentNumber());
                         rowData.put("description", dto.getDescription());
@@ -587,14 +590,14 @@ public class ReportDetailAccountServiceV2 {
                             String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
                             String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
 
-                            rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) ? debitAmount.abs() : BigDecimal.ZERO);
-                            rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) ? creditAmount.abs() : BigDecimal.ZERO);
+                            rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) ? formatValue(debitAmount.abs()) : null);
+                            rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) ? formatValue(creditAmount.abs()) : null);
 
                             lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
                             lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
                         } else {
-                            rowData.put("debitAmount", BigDecimal.ZERO);
-                            rowData.put("creditAmount", BigDecimal.ZERO);
+                            rowData.put("debitAmount", null);
+                            rowData.put("creditAmount", null);
                         }
 
                         BigDecimal amountBalance = ObjectUtils.isNotEmpty(dto.getOutstandingBalance())
@@ -604,15 +607,15 @@ public class ReportDetailAccountServiceV2 {
 
                         if (amountBalance.doubleValue() > 0) {
                             valueBalance = CommonUtils.formatAmount(amountBalance);
-                            rowData.put("outstandingBalance", ObjectUtils.isNotEmpty(amountBalance) ? amountBalance.abs() : BigDecimal.ZERO);
+                            rowData.put("outstandingBalance", ObjectUtils.isNotEmpty(amountBalance) ? formatValue(amountBalance.abs()) : null);
                             lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                         } else if (amountBalance.doubleValue() < 0) {
                             valueBalance = CommonUtils.formatAmount(amountBalance.abs());
-                            rowData.put("redundantBalance", ObjectUtils.isNotEmpty(amountBalance) ? amountBalance.abs() : BigDecimal.ZERO);
+                            rowData.put("redundantBalance", ObjectUtils.isNotEmpty(amountBalance) ? formatValue(amountBalance.abs()) : null);
                             lengthRedundantBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                         } else {
-                            rowData.put("outstandingBalance", BigDecimal.ZERO);
-                            rowData.put("redundantBalance", BigDecimal.ZERO);
+                            rowData.put("outstandingBalance", null);
+                            rowData.put("redundantBalance", null);
                         }
 
                         ExcelRow childExcelRow = new ExcelRow();
@@ -657,6 +660,8 @@ public class ReportDetailAccountServiceV2 {
             listDataFieldsTemplate.put("account", account);
             listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
             listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+            listDataFieldsTemplate.put("fromDate", getDateString(reportRequest.getFromDate()));
+            listDataFieldsTemplate.put("toDate", getDateString(reportRequest.getToDate()));
 
             try {
                 OutputStreamDTO outputStreamDTO = ExcelUtils.processOutputStreamDTO(

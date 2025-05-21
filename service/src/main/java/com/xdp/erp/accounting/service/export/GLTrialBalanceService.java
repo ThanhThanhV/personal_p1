@@ -37,6 +37,8 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
+import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -112,12 +114,13 @@ public class GLTrialBalanceService {
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
-                    rowData.put("debitAmount",ObjectUtils.isNotEmpty(dto.getDebitAmount()) ? dto.getDebitAmount().abs() : BigDecimal.ZERO); // .abs()
-                    rowData.put("creditAmount", ObjectUtils.isNotEmpty(dto.getCreditAmount()) ? dto.getCreditAmount().abs() : BigDecimal.ZERO);
-                    rowData.put("ptdDebitAmount", ObjectUtils.isNotEmpty(dto.getPtdDebitAmount()) ? dto.getPtdDebitAmount().abs() : BigDecimal.ZERO);
-                    rowData.put("ptdCreditAmount", ObjectUtils.isNotEmpty(dto.getPtdCreditAmount()) ? dto.getPtdCreditAmount().abs() : BigDecimal.ZERO);
-                    rowData.put("endDebitAmount", ObjectUtils.isNotEmpty(dto.getEndDebitAmount()) ? dto.getEndDebitAmount().abs() : BigDecimal.ZERO);
-                    rowData.put("endCreditAmount", ObjectUtils.isNotEmpty(dto.getEndCreditAmount()) ? dto.getEndCreditAmount().abs() : BigDecimal.ZERO);
+                    rowData.put("debitAmount", formatValue(dto.getDebitAmount() != null ? dto.getDebitAmount().abs() : null));
+                    rowData.put("creditAmount", formatValue(dto.getCreditAmount() != null ? dto.getCreditAmount().abs() : null));
+                    rowData.put("ptdDebitAmount", formatValue(dto.getPtdDebitAmount() != null ? dto.getPtdDebitAmount().abs() : null));
+                    rowData.put("ptdCreditAmount", formatValue(dto.getPtdCreditAmount() != null ? dto.getPtdCreditAmount().abs() : null));
+                    rowData.put("endDebitAmount", formatValue(dto.getEndDebitAmount() != null ? dto.getEndDebitAmount().abs() : null));
+                    rowData.put("endCreditAmount", formatValue(dto.getEndCreditAmount() != null ? dto.getEndCreditAmount().abs() : null));
+
 
                     ExcelRow excelRow = new ExcelRow();
 
@@ -151,12 +154,12 @@ public class GLTrialBalanceService {
         ExcelRow excelRow = new ExcelRow();
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("accountCode", "Tổng cộng");
-        sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) ? totalDebitAmount.abs() : BigDecimal.ZERO);
-        sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) ? totalCreditAmount.abs() : BigDecimal.ZERO);
-        sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) ? totalPtdDebitAmount.abs() : BigDecimal.ZERO);
-        sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) ? totalPtdCreditAmount.abs() : BigDecimal.ZERO);
-        sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) ? totalEndDebitAmount.abs() : BigDecimal.ZERO);
-        sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) ? totalEndCreditAmount.abs() : BigDecimal.ZERO);
+        sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) ? formatValue(totalDebitAmount.abs()) : null);
+        sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) ? formatValue(totalCreditAmount.abs()) : null);
+        sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) ? formatValue(totalPtdDebitAmount.abs()) : null);
+        sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) ? formatValue(totalPtdCreditAmount.abs()) : null);
+        sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) ? formatValue(totalEndDebitAmount.abs()) : null);
+        sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) ? formatValue(totalEndCreditAmount.abs()) : null);
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
