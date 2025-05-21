@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
+import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.getDateString;
 
 @Service
 @RequiredArgsConstructor
@@ -554,8 +555,8 @@ public class ReportDetailAccountServiceV2 {
                     .map(dto -> {
                         Map<String, Object> rowData = new LinkedHashMap<>();
                         rowData.put("stt", rowIndex.getAndIncrement());
-                        rowData.put("docDate", ExcelUtils.getDateString(dto.getDocDate()));
-                        rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                        rowData.put("docDate", getDateString(dto.getDocDate()));
+                        rowData.put("postingDate", getDateString(dto.getPostingDate()));
                         rowData.put("docTypeName", dto.getDocTypeName());
                         rowData.put("documentNumber", dto.getDocumentNumber());
                         rowData.put("description", dto.getDescription());
@@ -659,6 +660,8 @@ public class ReportDetailAccountServiceV2 {
             listDataFieldsTemplate.put("account", account);
             listDataFieldsTemplate.put("reportName", ConstantsAccounting.getLocalisedText("acc-balance-detail-rp").toUpperCase());
             listDataFieldsTemplate.put("createDate", DateTimeUtils.getDateTimeNow());
+            listDataFieldsTemplate.put("fromDate", getDateString(reportRequest.getFromDate()));
+            listDataFieldsTemplate.put("toDate", getDateString(reportRequest.getToDate()));
 
             try {
                 OutputStreamDTO outputStreamDTO = ExcelUtils.processOutputStreamDTO(
