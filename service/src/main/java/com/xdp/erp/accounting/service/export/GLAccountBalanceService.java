@@ -690,11 +690,11 @@ public class GLAccountBalanceService {
         String formattedValue;
         if (formattedAmount.doubleValue() > 0) {
             formattedValue = CommonUtils.formatAmount(formattedAmount);
-            mapRow.put(dataKey1, formattedValue);
+            mapRow.put(dataKey1, formattedAmount);
             mapStyle.put(dataKey1, styleKeyRight);
         } else if (formattedAmount.doubleValue() < 0) {
             formattedValue = CommonUtils.formatAmount(formattedAmount.abs());
-            mapRow.put(dataKey2, formattedValue);
+            mapRow.put(dataKey2, formattedAmount.abs());
             mapStyle.put(dataKey2, styleKeyRight);
         } else {
             formattedValue = StringUtils.EMPTY;
