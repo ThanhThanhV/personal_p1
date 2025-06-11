@@ -88,4 +88,19 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("status") int status
     );
 
+    @Query("select g from GlTransDetails g " +
+            "inner join GlTransHeader gl on " +
+            "g.glTransHeaderId = gl.id where " +
+            "g.companyId = :cid and " +
+            "gl.status = 1 and " +
+            "g.status = 1 and " +
+            "gl.periodId = :periodId and " +
+            "g.accountId in :accountIds and " +
+            "gl.transactionStage = :transactionStage")
+    List<GlTransDetails> getByPeriodIdAndAccountIdsAndTransactionStage(
+            @Param("cid") Long cid,
+            @Param("accountIds") List<Long> accountIds,
+            @Param("periodId") Long periodId,
+            @Param("transactionStage") Integer stage);
+
 }

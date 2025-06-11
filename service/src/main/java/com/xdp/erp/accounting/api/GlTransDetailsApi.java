@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.service.GlTransDetailsService;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -157,6 +158,25 @@ public class GlTransDetailsApi {
             ){
         try {
             return (ResponseEntity)service.exportListByGlTransHeaderId(cid,uid,glTransHeaderId,file,type);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/co-cost-depr")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Count Gl Trans Detail by CoCostdeprReq "
+            , description = "Count Gl Trans Detail by accountId, path param is CoCostdeprReq"
+            , tags = { "TransactionItem" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity coCostDepr(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CoCostdeprReq request){
+        try {
+            return ResponseUtils.handlerSuccess(service.coCostDepr(cid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

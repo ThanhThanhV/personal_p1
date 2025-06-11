@@ -226,13 +226,13 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .apDocType(request.getApDocType())
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
-                .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
-                .rootDocumentNumber(request.getRootDocumentNumber())
+                .cancelStatus(request.getCancelStatus())
+//                .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .isOrderCost(request.getIsOrderCost())
-                .processInstanceId(request.getProcessInstanceId())
-                .processInstanceName(request.getProcessInstanceName())
+//                .processInstanceId(request.getProcessInstanceId())
+//                .processInstanceName(request.getProcessInstanceName())
                 .build();
     }
 
@@ -288,15 +288,15 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .fromCurrencyId(request.getFromCurrencyId())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
-                .rootDocumentNumber(request.getRootDocumentNumber())
+//                .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
-                .processInstanceId(request.getProcessInstanceId())
-                .processInstanceName(request.getProcessInstanceName())
+//                .processInstanceId(request.getProcessInstanceId())
+//                .processInstanceName(request.getProcessInstanceName())
                 .build();
     }
 
@@ -354,15 +354,15 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isClearing(request.getIsClearing())
                 .clearingHeaderId(request.getClearingHeaderId())
                 .cancelStatus(request.getCancelStatus())
-                .rootDocumentNumber(request.getRootDocumentNumber())
+//                .rootDocumentNumber(request.getRootDocumentNumber())
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .version(request.getVersion())
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
-                .processInstanceId(request.getProcessInstanceId())
-                .processInstanceName(request.getProcessInstanceName())
+//                .processInstanceId(request.getProcessInstanceId())
+//                .processInstanceName(request.getProcessInstanceName())
                 .build();
     }
 }

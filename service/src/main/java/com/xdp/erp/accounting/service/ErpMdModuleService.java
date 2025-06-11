@@ -585,6 +585,7 @@ public class ErpMdModuleService {
             customerDTO.setContactPhone((String) rs.get("contactPhone"));
             customerDTO.setTaxCode((String) rs.get("taxCode"));
             customerDTO.setBankAccount((String) rs.get("bankAccount"));
+            customerDTO.setInvoiceReceiveEmail((String) rs.get("invoiceReceiveEmail"));
 
             customerDTOS.add(customerDTO);
         }
@@ -640,6 +641,32 @@ public class ErpMdModuleService {
         };
 
         List<CustomerDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public CustomerDTO getCustomerById(Long cid, String uid, Long id) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/" + id.toString());
+        var responseType = new ParameterizedTypeReference<BaseResponse<CustomerDTO>>() {
+        };
+
+        CustomerDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();

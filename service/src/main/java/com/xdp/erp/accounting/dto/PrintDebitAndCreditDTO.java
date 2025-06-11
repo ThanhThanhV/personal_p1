@@ -30,7 +30,7 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     Long accountId;
     String accountCode;
     Long bankAccountId;
-    String bankAccount;
+    Long bankAccount;
     String bankName;
     BigDecimal amountOfMoney1;
     String amountInWords;

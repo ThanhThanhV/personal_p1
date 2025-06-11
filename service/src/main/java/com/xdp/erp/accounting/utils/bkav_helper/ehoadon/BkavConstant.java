@@ -138,4 +138,22 @@ public final class BkavConstant
             return this.value;
         }
     }
+
+    public static enum RECEIVE_TYPE {
+        email(1),
+        sms(2),
+        email_and_sms(3),
+        fast_delivery(4),
+        ;
+
+        int value;
+
+        private RECEIVE_TYPE(int v) {
+            this.value = v;
+        }
+
+        public int v() {
+            return this.value;
+        }
+    }
 }

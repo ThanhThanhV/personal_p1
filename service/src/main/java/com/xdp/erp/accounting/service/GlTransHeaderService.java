@@ -5,7 +5,7 @@ import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -2813,6 +2813,20 @@ public class GlTransHeaderService {
 
         String result = decimalFormat.format(amount);
         return result;
+    }
+
+    public List<GlTransHeaderDTO> findAll(Long cid) {
+
+        var result = new ArrayList<GlTransHeaderDTO>();
+
+        var listTransactionHeader = repo.findAllByCompanyId(cid);
+
+        for (var item : listTransactionHeader) {
+            result.add(item.toDTO());
+        }
+
+        return result;
+
     }
 
 }
