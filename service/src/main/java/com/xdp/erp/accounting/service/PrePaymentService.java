@@ -7,7 +7,7 @@ import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
 import com.xdp.erp.accounting.dto.PrePaymentDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDetailDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;

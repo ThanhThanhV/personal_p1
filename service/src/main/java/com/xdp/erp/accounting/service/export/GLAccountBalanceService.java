@@ -157,11 +157,7 @@ public class GLAccountBalanceService {
                                 break;
                             case 1:
                                 rowData.put("openingBalanceDebit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : formatter.format(openingBalance.stripTrailingZeros()));
-                                rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
-                                break;
-                            case 2:
-                                rowData.put("openingBalanceDebit", formatValue(BigDecimal.ZERO));
                                 rowData.put("openingBalanceCredit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : formatter.format(openingBalance.stripTrailingZeros()));
                                 lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;

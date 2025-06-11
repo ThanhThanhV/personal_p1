@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
+import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -331,6 +332,23 @@ public class GlTransDetailsService {
 
         String result = decimalFormat.format(amount);
         return result;
+    }
+
+    public List<GlTransDetailsDTO> coCostDepr(Long cid, CoCostdeprReq request) {
+        var list = repo.getByPeriodIdAndAccountIdsAndTransactionStage(cid, request.getAccountIds(), request.getPeriodId(), Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        var ids = list.stream().map(o -> o.getId()).collect(Collectors.toList());
+        var coes = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, ids);
+        var dtos = list.stream().map(o -> o.toDTO()).collect(Collectors.toList());
+        List<GlTransDetailsDTO> rs = new ArrayList<>();
+        for (GlTransDetailsDTO item: dtos) {
+            var co = coes.stream().filter(o -> o.getTransactionItemId().equals(item.getId())).findFirst().orElse(null);
+            if (co != null && co.getItemId() != null && co.getActivityCenterId() != null) {
+                item.setItemId(co.getItemId());
+                item.setActivityCenterId(co.getActivityCenterId());
+                rs.add(item);
+            }
+        }
+        return rs;
     }
 
 }
