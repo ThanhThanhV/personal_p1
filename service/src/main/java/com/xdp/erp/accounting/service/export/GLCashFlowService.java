@@ -46,7 +46,6 @@ public class GLCashFlowService {
 
     ReportCashFlowService reportCashFlowService;
     ErpMdModuleService erpMdModuleService;
-    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     /**
      * Báo cáo lưu chuyển tiền tệ phương pháp trực tiếp
@@ -109,8 +108,8 @@ public class GLCashFlowService {
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ? formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
-                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ? formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
+                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ? totalThisYear.abs() : null);
+                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ? totalPreviousYear.abs() : null);
 
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));

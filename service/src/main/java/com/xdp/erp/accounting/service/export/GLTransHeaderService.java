@@ -45,7 +45,6 @@ public class GLTransHeaderService {
     GlTransHeaderRepo repo;
     GlTransHeaderService glTransHeaderService;
     ErpMdModuleService erpMdModuleService;
-    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     /**
      * Sổ nhật ký chung
@@ -79,11 +78,11 @@ public class GLTransHeaderService {
 
                     BigDecimal amountOwed  = (BigDecimal) item.get("amountOwed");
                     String valueAmountOwed = getAmountInRowData(rowData, "amountOwed", false);
-                    rowData.put("amountOwed", ObjectUtils.isNotEmpty(amountOwed) && !ExcelUtils.shouldDisplayBlank(amountOwed) ? formatter.format(amountOwed.abs().stripTrailingZeros()) : null);
+                    rowData.put("amountOwed", ObjectUtils.isNotEmpty(amountOwed) && !ExcelUtils.shouldDisplayBlank(amountOwed) ? amountOwed.abs() : null);
 
                     BigDecimal amountOwned  = (BigDecimal) item.get("amountOwned");
                     String valueAmountOwned = getAmountInRowData(rowData, "amountOwned", false);
-                    rowData.put("amountOwned", ObjectUtils.isNotEmpty(amountOwned) && !ExcelUtils.shouldDisplayBlank(amountOwned) ? formatter.format(amountOwned.abs().stripTrailingZeros()) : null);
+                    rowData.put("amountOwned", ObjectUtils.isNotEmpty(amountOwned) && !ExcelUtils.shouldDisplayBlank(amountOwned) ? amountOwned.abs() : null);
 
                     lengthAmountOwed.updateAndGet(v -> Math.max(v, valueAmountOwed.length()));
                     lengthAmountOwned.updateAndGet(v -> Math.max(v, valueAmountOwned.length()));

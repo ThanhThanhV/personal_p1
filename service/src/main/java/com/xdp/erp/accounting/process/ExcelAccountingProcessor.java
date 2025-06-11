@@ -18,8 +18,8 @@ import java.util.regex.Pattern;
 public class ExcelAccountingProcessor {
     public final static Integer DEFAULT_ROOT_COLUMN = 0;
 
-    public final static String DECIMAL_WITH_GROUP_SEPARATOR = "#,##0.00";
-    public final static String DECIMAL_WITH_GROUP_SEPARATOR_2 = "_-* #,##0.00_-;-* #,##0.00_-;_-* \"-\"??_-;_-@_-";
+    public final static String DECIMAL_WITH_GROUP_SEPARATOR = "#,##0";
+    public final static String DECIMAL_WITH_GROUP_SEPARATOR_2 = "_-* #,##0_-;-* #,##0_-;_-* \"-\"??_-;_-@_-";
     private final static String DATE_FORMAT = "dd/MM/yyyy";
     public final static String ROWCOUNT = "rowCount";
 

@@ -51,7 +51,6 @@ public class GLTrialBalanceService {
     private final ErpMdModuleService erpMdModuleService;
 
     TrialBalanceService trialBalanceService;
-    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     /**
      * Bảng cân đối số phát sinh
@@ -117,17 +116,17 @@ public class GLTrialBalanceService {
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
                     rowData.put("debitAmount", dto.getDebitAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getDebitAmount()) ?
-                            formatter.format(dto.getDebitAmount().abs().stripTrailingZeros()) : null);
+                            dto.getDebitAmount().abs() : null);
                     rowData.put("creditAmount", dto.getCreditAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getCreditAmount()) ?
-                            formatter.format(dto.getCreditAmount().abs().stripTrailingZeros()) : null);
+                            dto.getCreditAmount().abs() : null);
                     rowData.put("ptdDebitAmount", dto.getPtdDebitAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getPtdDebitAmount()) ?
-                            formatter.format(dto.getPtdDebitAmount().abs().stripTrailingZeros()) : null);
+                            dto.getPtdDebitAmount().abs() : null);
                     rowData.put("ptdCreditAmount", dto.getPtdCreditAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getPtdCreditAmount()) ?
-                            formatter.format(dto.getPtdCreditAmount().abs().stripTrailingZeros()) : null);
+                            dto.getPtdCreditAmount().abs() : null);
                     rowData.put("endDebitAmount", dto.getEndDebitAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getEndDebitAmount()) ?
-                            formatter.format(dto.getEndDebitAmount().abs().stripTrailingZeros()) : null);
+                            dto.getEndDebitAmount().abs() : null);
                     rowData.put("endCreditAmount", dto.getEndCreditAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getEndCreditAmount()) ?
-                            formatter.format(dto.getEndCreditAmount().abs().stripTrailingZeros()) : null);
+                            dto.getEndCreditAmount().abs() : null);
 
 
                     ExcelRow excelRow = new ExcelRow();
@@ -163,17 +162,17 @@ public class GLTrialBalanceService {
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("accountCode", "Tổng cộng");
         sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) && !ExcelUtils.shouldDisplayBlank(totalDebitAmount) ?
-                formatter.format(totalDebitAmount.abs().stripTrailingZeros()) : null);
+                totalDebitAmount.abs() : null);
         sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) && !ExcelUtils.shouldDisplayBlank(totalCreditAmount) ?
-                formatter.format(totalCreditAmount.abs().stripTrailingZeros()) : null);
+                totalCreditAmount.abs() : null);
         sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) && !ExcelUtils.shouldDisplayBlank(totalPtdDebitAmount) ?
-                formatter.format(totalPtdDebitAmount.abs().stripTrailingZeros()) : null);
+                totalPtdDebitAmount.abs() : null);
         sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) && !ExcelUtils.shouldDisplayBlank(totalPtdCreditAmount) ?
-                formatter.format(totalPtdCreditAmount.abs().stripTrailingZeros()) : null);
+                totalPtdCreditAmount.abs() : null);
         sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) && !ExcelUtils.shouldDisplayBlank(totalEndDebitAmount) ?
-                formatter.format(totalEndDebitAmount.abs().stripTrailingZeros()) : null);
+                totalEndDebitAmount.abs() : null);
         sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) && !ExcelUtils.shouldDisplayBlank(totalEndCreditAmount) ?
-                formatter.format(totalEndCreditAmount.abs().stripTrailingZeros()) : null);
+                totalEndCreditAmount.abs() : null);
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(
