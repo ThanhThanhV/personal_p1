@@ -656,11 +656,11 @@ public class GLAccountBalanceService {
         BigDecimal formattedValue1 = (value1 != null) ? value1.abs() : BigDecimal.ZERO;
         BigDecimal formattedValue2 = (value2 != null) ? value2.abs() : BigDecimal.ZERO;
 
-        String formattedString1 = (formattedValue1.doubleValue() != 0) ? CommonUtils.formatAmount(formattedValue1) : StringUtils.EMPTY;
-        String formattedString2 = (formattedValue2.doubleValue() != 0) ? CommonUtils.formatAmount(formattedValue2) : StringUtils.EMPTY;
+        BigDecimal formattedString1 = (formattedValue1.doubleValue() != 0) ? formattedValue1 : BigDecimal.ZERO;
+        BigDecimal formattedString2 = (formattedValue2.doubleValue() != 0) ? formattedValue2 : BigDecimal.ZERO;
 
-        maxLength1.updateAndGet(v -> Math.max(v, formattedString1.length()));
-        maxLength2.updateAndGet(v -> Math.max(v, formattedString2.length()));
+        maxLength1.updateAndGet(v -> Math.max(v, CommonUtils.formatAmount(formattedString1).length()));
+        maxLength2.updateAndGet(v -> Math.max(v, CommonUtils.formatAmount(formattedString2).length()));
 
         Map<String, Object> mapRow = new LinkedHashMap<>();
         mapRow.put("description", description);
