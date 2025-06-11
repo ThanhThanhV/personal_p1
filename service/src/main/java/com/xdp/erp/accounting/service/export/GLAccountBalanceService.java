@@ -55,7 +55,6 @@ public class GLAccountBalanceService {
 
     AccountBalanceService accountBalanceService;
     ReportDetailAccountService reportDetailAccountService;
-    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     private final ErpMdModuleService erpMdModuleService;
 
@@ -146,8 +145,8 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
-                    rowData.put("transactionCrAmount", ExcelUtils.shouldDisplayBlank(transactionCrAmount) ? null : formatter.format(transactionCrAmount.stripTrailingZeros()));
-                    rowData.put("transactionDrAmount", ExcelUtils.shouldDisplayBlank(transactionDrAmount) ? null : formatter.format(transactionDrAmount.stripTrailingZeros()));
+                    rowData.put("transactionCrAmount", ExcelUtils.shouldDisplayBlank(transactionCrAmount) ? null : transactionCrAmount);
+                    rowData.put("transactionDrAmount", ExcelUtils.shouldDisplayBlank(transactionDrAmount) ? null : transactionDrAmount);
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
                         switch (dto.getObType()) {
@@ -156,13 +155,13 @@ public class GLAccountBalanceService {
                                 rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("openingBalanceDebit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : formatter.format(openingBalance.stripTrailingZeros()));
+                                rowData.put("openingBalanceDebit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : openingBalance);
                                 rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             case 2:
                                 rowData.put("openingBalanceDebit", formatValue(BigDecimal.ZERO));
-                                rowData.put("openingBalanceCredit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : formatter.format(openingBalance.stripTrailingZeros()));
+                                rowData.put("openingBalanceCredit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : openingBalance);
                                 lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             default:
@@ -180,13 +179,13 @@ public class GLAccountBalanceService {
                                 rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("closingBalanceDebit", ExcelUtils.shouldDisplayBlank(closingBalance) ? null : formatter.format(closingBalance.stripTrailingZeros()));
+                                rowData.put("closingBalanceDebit", ExcelUtils.shouldDisplayBlank(closingBalance) ? null : closingBalance);
                                 rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             case 2:
                                 rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
-                                rowData.put("closingBalanceCredit", ExcelUtils.shouldDisplayBlank(closingBalance) ? null : formatter.format(closingBalance.stripTrailingZeros()));
+                                rowData.put("closingBalanceCredit", ExcelUtils.shouldDisplayBlank(closingBalance) ? null : closingBalance);
                                 lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             default:

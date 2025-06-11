@@ -64,7 +64,6 @@ public class ReportDetailAccountServiceV2 {
     final ArTransDetailsRepo arTransDetailsRepo;
     final ApTransDetailsRepo apTransDetailsRepo;
     final GlTransDetailsRepo glTransDetailsRepo;
-    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     final ErpMdModuleService erpMdModuleService;
 
@@ -592,8 +591,8 @@ public class ReportDetailAccountServiceV2 {
                             String valueCreditAmount = creditAmount.doubleValue() != 0 ? CommonUtils.formatAmount(creditAmount) : StringUtils.EMPTY;
                             String valueDebitAmount = debitAmount.doubleValue() != 0 ? CommonUtils.formatAmount(debitAmount) : StringUtils.EMPTY;
 
-                            rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) && !ExcelUtils.shouldDisplayBlank(debitAmount) ? formatter.format(debitAmount.abs().stripTrailingZeros()) : null);
-                            rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) && !ExcelUtils.shouldDisplayBlank(creditAmount) ? formatter.format(creditAmount.abs().stripTrailingZeros()) : null);
+                            rowData.put("debitAmount", ObjectUtils.isNotEmpty(debitAmount) && !ExcelUtils.shouldDisplayBlank(debitAmount) ? debitAmount.abs() : null);
+                            rowData.put("creditAmount", ObjectUtils.isNotEmpty(creditAmount) && !ExcelUtils.shouldDisplayBlank(creditAmount) ? creditAmount.abs() : null);
 
                             lengthDebitAmount.updateAndGet(v -> Math.max(v, valueDebitAmount.length()));
                             lengthCreditAmount.updateAndGet(v -> Math.max(v, valueCreditAmount.length()));
@@ -609,11 +608,11 @@ public class ReportDetailAccountServiceV2 {
 
                         if (amountBalance.doubleValue() > 0) {
                             valueBalance = CommonUtils.formatAmount(amountBalance);
-                            rowData.put("outstandingBalance", ObjectUtils.isNotEmpty(amountBalance) && !ExcelUtils.shouldDisplayBlank(amountBalance) ? formatter.format(amountBalance.abs().stripTrailingZeros()) : null);
+                            rowData.put("outstandingBalance", ObjectUtils.isNotEmpty(amountBalance) && !ExcelUtils.shouldDisplayBlank(amountBalance) ? amountBalance.abs() : null);
                             lengthOutstandingBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                         } else if (amountBalance.doubleValue() < 0) {
                             valueBalance = CommonUtils.formatAmount(amountBalance.abs());
-                            rowData.put("redundantBalance", ObjectUtils.isNotEmpty(amountBalance) && !ExcelUtils.shouldDisplayBlank(amountBalance) ? formatter.format(amountBalance.abs().stripTrailingZeros()) : null);
+                            rowData.put("redundantBalance", ObjectUtils.isNotEmpty(amountBalance) && !ExcelUtils.shouldDisplayBlank(amountBalance) ? amountBalance.abs() : null);
                             lengthRedundantBalance.updateAndGet(v -> Math.max(v, valueBalance.length()));
                         } else {
                             rowData.put("outstandingBalance", null);

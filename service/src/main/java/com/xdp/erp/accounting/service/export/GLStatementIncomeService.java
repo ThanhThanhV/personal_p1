@@ -45,7 +45,6 @@ import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
 public class GLStatementIncomeService {
 
     StatementIncomeReportService statementIncomeReportService;
-    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     private final ErpMdModuleService erpMdModuleService;
 
@@ -114,30 +113,30 @@ public class GLStatementIncomeService {
                             case 1: // Doanh thu
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
                                 rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ?
-                                        formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
+                                        totalThisYear.abs() : null);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
                                 rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ?
-                                        formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
+                                        totalPreviousYear.abs() : null);
                                 break;
 
                             case 2: // Chi phi
                                 // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses2(totalThisYear);
                                 rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ?
-                                        formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
+                                        totalThisYear.abs() : null);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses2(totalPreviousYear);
                                 rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ?
-                                        formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
+                                        totalPreviousYear.abs() : null);
                                 break;
                         }
                     } else {
                         valueTotalThisYear = CommonUtils.formatAmount(totalThisYear);
                         valueTotalPreviousYear = CommonUtils.formatAmount(totalPreviousYear);
 
-                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ? formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
-                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ? formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
+                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ? totalThisYear.abs() : null);
+                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ? totalPreviousYear.abs() : null);
                     }
 
                     String finalValueTotalThisYear = valueTotalThisYear;
