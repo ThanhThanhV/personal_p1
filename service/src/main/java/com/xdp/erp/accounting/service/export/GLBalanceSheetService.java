@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -47,6 +48,7 @@ public class GLBalanceSheetService {
     BalanceSheetReportService balanceSheetReportService;
 
     final ErpMdModuleService erpMdModuleService;
+    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     /**
      * Bảng cân đối kế toán
@@ -114,19 +116,19 @@ public class GLBalanceSheetService {
                         switch (dto.getBsType()) {
                             case 1: // Tai san
                                 valueOpenBalance = ExcelUtils.formatAmountWithParentheses1(openBalance);
-                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) ? formatValue(openBalance.abs()) : null);
+                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) && !ExcelUtils.shouldDisplayBlank(openBalance) ? formatter.format(openBalance.abs().stripTrailingZeros()) : null);
 
                                 valueEndBalance = ExcelUtils.formatAmountWithParentheses1(endBalance);
-                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) ? formatValue(endBalance.abs()) : null);
+                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) && !ExcelUtils.shouldDisplayBlank(endBalance) ? formatter.format(endBalance.abs().stripTrailingZeros()) : null);
                                 break;
 
                             case 2: // Nguon von
                                 // Neu la loai Nguon von thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueOpenBalance = ExcelUtils.formatAmountWithParentheses2(openBalance);
-                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) ? formatValue(openBalance.abs()) : null);
+                                rowData.put("openBalance", ObjectUtils.isNotEmpty(openBalance) && !ExcelUtils.shouldDisplayBlank(openBalance) ? formatter.format(openBalance.abs().stripTrailingZeros()) : null);
 
                                 valueEndBalance = ExcelUtils.formatAmountWithParentheses2(endBalance);
-                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) ? formatValue(endBalance.abs()) : null);
+                                rowData.put("endBalance", ObjectUtils.isNotEmpty(endBalance) && !ExcelUtils.shouldDisplayBlank(endBalance) ? formatter.format(endBalance.abs().stripTrailingZeros()) : null);
                                 break;
                         }
                     } else {

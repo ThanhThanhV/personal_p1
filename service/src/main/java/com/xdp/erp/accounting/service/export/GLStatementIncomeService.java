@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,6 +45,7 @@ import static com.xdp.erp.accounting.utils.FormatMoney.formatValue;
 public class GLStatementIncomeService {
 
     StatementIncomeReportService statementIncomeReportService;
+    DecimalFormat formatter = new DecimalFormat("#,###.##");
 
     private final ErpMdModuleService erpMdModuleService;
 
@@ -111,27 +113,31 @@ public class GLStatementIncomeService {
                         switch (dto.getPnlType()) {
                             case 1: // Doanh thu
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses1(totalThisYear);
-                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
+                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ?
+                                        formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses1(totalPreviousYear);
-                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
+                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ?
+                                        formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
                                 break;
 
                             case 2: // Chi phi
                                 // Neu la loai Chi phi thi so am chuyen thanh duong, so duong chuyen thanh am
                                 valueTotalThisYear = ExcelUtils.formatAmountWithParentheses2(totalThisYear);
-                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
+                                rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ?
+                                        formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
 
                                 valueTotalPreviousYear = ExcelUtils.formatAmountWithParentheses2(totalPreviousYear);
-                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
+                                rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ?
+                                        formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
                                 break;
                         }
                     } else {
                         valueTotalThisYear = CommonUtils.formatAmount(totalThisYear);
                         valueTotalPreviousYear = CommonUtils.formatAmount(totalPreviousYear);
 
-                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
-                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
+                        rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ? formatter.format(totalThisYear.abs().stripTrailingZeros()) : null);
+                        rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ? formatter.format(totalPreviousYear.abs().stripTrailingZeros()) : null);
                     }
 
                     String finalValueTotalThisYear = valueTotalThisYear;
