@@ -110,7 +110,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .id(request.getId())
                 .status(request.getStatus())
 
-
+                .transactionItemId(request.getTransactionItemId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .originalAmount(request.getOriginalAmount())
