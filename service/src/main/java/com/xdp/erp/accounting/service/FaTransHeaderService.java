@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
@@ -833,7 +832,7 @@ public class FaTransHeaderService {
             transHeaderDTO.setExchangeRate(result.getExchangeRate());
             transHeaderDTO.setFuncId(result.getId());
 
-            List<com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+            List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
             for (var faToGlItem : listFaDetails) {
                 var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -949,7 +948,7 @@ public class FaTransHeaderService {
         }
 
         var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-        List<com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+        List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
         for (var faToGlItem : listFaDetails) {
             var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);
@@ -1161,7 +1160,7 @@ public class FaTransHeaderService {
                 }
 
                 var listFaDetails = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(cid, faTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                List<com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+                List<com.xdp.erp.md.share.dto.GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
                 for (var faToGlItem : listFaDetails) {
                     var itemGL = FaTransDetailsDTO.toGlTransDetailsDTO(faToGlItem, transHeaderDTO);

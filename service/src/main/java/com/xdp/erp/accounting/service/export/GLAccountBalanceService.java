@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -144,8 +145,8 @@ public class GLAccountBalanceService {
                             : BigDecimal.ZERO;
                     String valueClosingBalance = CommonUtils.formatAmount(closingBalance);
 
-                    rowData.put("transactionCrAmount", formatValue(transactionCrAmount));
-                    rowData.put("transactionDrAmount", formatValue(transactionDrAmount));
+                    rowData.put("transactionCrAmount", ExcelUtils.shouldDisplayBlank(transactionCrAmount) ? null : transactionCrAmount);
+                    rowData.put("transactionDrAmount", ExcelUtils.shouldDisplayBlank(transactionDrAmount) ? null : transactionDrAmount);
 
                     if (ObjectUtils.isNotEmpty(dto.getObType())) {
                         switch (dto.getObType()) {
@@ -154,13 +155,13 @@ public class GLAccountBalanceService {
                                 rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("openingBalanceDebit", formatValue(openingBalance));
+                                rowData.put("openingBalanceDebit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : openingBalance);
                                 rowData.put("openingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthOpeningBalanceDebit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             case 2:
                                 rowData.put("openingBalanceDebit", formatValue(BigDecimal.ZERO));
-                                rowData.put("openingBalanceCredit", formatValue(openingBalance));
+                                rowData.put("openingBalanceCredit", ExcelUtils.shouldDisplayBlank(openingBalance) ? null : openingBalance);
                                 lengthOpeningBalanceCredit.updateAndGet(v -> Math.max(v, valueOpeningBalance.length()));
                                 break;
                             default:
@@ -178,13 +179,13 @@ public class GLAccountBalanceService {
                                 rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 break;
                             case 1:
-                                rowData.put("closingBalanceDebit", formatValue(closingBalance));
+                                rowData.put("closingBalanceDebit", ExcelUtils.shouldDisplayBlank(closingBalance) ? null : closingBalance);
                                 rowData.put("closingBalanceCredit", formatValue(BigDecimal.ZERO));
                                 lengthClosingBalanceDebit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             case 2:
                                 rowData.put("closingBalanceDebit", formatValue(BigDecimal.ZERO));
-                                rowData.put("closingBalanceCredit", formatValue(closingBalance));
+                                rowData.put("closingBalanceCredit", ExcelUtils.shouldDisplayBlank(closingBalance) ? null : closingBalance);
                                 lengthClosingBalanceCredit.updateAndGet(v -> Math.max(v, valueClosingBalance.length()));
                                 break;
                             default:
@@ -655,11 +656,11 @@ public class GLAccountBalanceService {
         BigDecimal formattedValue1 = (value1 != null) ? value1.abs() : BigDecimal.ZERO;
         BigDecimal formattedValue2 = (value2 != null) ? value2.abs() : BigDecimal.ZERO;
 
-        String formattedString1 = (formattedValue1.doubleValue() != 0) ? CommonUtils.formatAmount(formattedValue1) : StringUtils.EMPTY;
-        String formattedString2 = (formattedValue2.doubleValue() != 0) ? CommonUtils.formatAmount(formattedValue2) : StringUtils.EMPTY;
+        BigDecimal formattedString1 = (formattedValue1.doubleValue() != 0) ? formattedValue1 : BigDecimal.ZERO;
+        BigDecimal formattedString2 = (formattedValue2.doubleValue() != 0) ? formattedValue2 : BigDecimal.ZERO;
 
-        maxLength1.updateAndGet(v -> Math.max(v, formattedString1.length()));
-        maxLength2.updateAndGet(v -> Math.max(v, formattedString2.length()));
+        maxLength1.updateAndGet(v -> Math.max(v, CommonUtils.formatAmount(formattedString1).length()));
+        maxLength2.updateAndGet(v -> Math.max(v, CommonUtils.formatAmount(formattedString2).length()));
 
         Map<String, Object> mapRow = new LinkedHashMap<>();
         mapRow.put("description", description);
@@ -689,11 +690,11 @@ public class GLAccountBalanceService {
         String formattedValue;
         if (formattedAmount.doubleValue() > 0) {
             formattedValue = CommonUtils.formatAmount(formattedAmount);
-            mapRow.put(dataKey1, formattedValue);
+            mapRow.put(dataKey1, formattedAmount);
             mapStyle.put(dataKey1, styleKeyRight);
         } else if (formattedAmount.doubleValue() < 0) {
             formattedValue = CommonUtils.formatAmount(formattedAmount.abs());
-            mapRow.put(dataKey2, formattedValue);
+            mapRow.put(dataKey2, formattedAmount.abs());
             mapStyle.put(dataKey2, styleKeyRight);
         } else {
             formattedValue = StringUtils.EMPTY;

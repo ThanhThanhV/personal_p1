@@ -179,7 +179,7 @@ public class ApTransHeaderReq extends XDPBaseDTO {
                     setCancelStatus(Integer.parseInt(value));
                     break;
                 case 16:
-                    setRootDocumentNumber(value);
+//                    setRootDocumentNumber(value);
                     break;
                 case 17:
                     setDocDate(parseStringToDate(value));

@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
+    List<GlTransHeader> findAllByCompanyId(Long cid);
 
     List<GlTransHeader> findByTransactionStage(Integer stage);
     List<GlTransHeader> findByIdInAndCancelStatusInAndStatus(List<Long> ids, List<Integer> cancelstatus, Integer status);
@@ -298,7 +299,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "         FROM erp_accounting_service.gl_trans_header gth2   " +
             "         WHERE gth2.id = :id) " +
             "    ELSE NULL " +
-            "END AS payerName, " +
+            "END AS payer_name, " +
             "CASE " +
             "    WHEN gth.module_id = 2 THEN " +
             "        (SELECT c.address1 " +
@@ -315,7 +316,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "         FROM erp_accounting_service.gl_trans_header gth2   " +
             "         WHERE gth2.id = :id) " +
             "    ELSE NULL " +
-            "END AS payerAddress, " +
+            "END AS payer_address, " +
             "(" +
             "    SELECT MAX(a.account_code) AS account_code " +
             "    FROM erp_md_service.account a " +

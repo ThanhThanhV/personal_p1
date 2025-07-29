@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
@@ -92,6 +92,10 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     private String printFormatNumberHeader;
 
     private Long invoiceId;
+
+    private String integrationKey;
+    private Long budgetTransactionId;
+
 
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
         return ApTransDetailDTO.builder()

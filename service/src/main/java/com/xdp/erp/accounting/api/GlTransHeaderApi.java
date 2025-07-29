@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.erp.accounting.utils.MapUtils;
+import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -169,6 +170,16 @@ public class GlTransHeaderApi {
         }
     }
 
+//    @PostMapping("/check-integration")
+//    @ActionMapping(action = {Permission.CREATE})
+//    public ResponseEntity checkIntegration(
+//            @RequestHeader("uid") String uid,
+//            @RequestHeader("cid") Long cid,
+//            @RequestBody CreateGlTransHeader payload
+//    ) throws Exception {
+//        return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
+//    }
+
     @PostMapping("/edit")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Edit TransactionHeader "
@@ -262,7 +273,7 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "stageId") Integer stageId
             , @RequestParam(value = "invoiceFormatId") Long invoiceFormatId) {
         try {
-            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id , postingTypeId , stageId , invoiceFormatId));
+            return ResponseUtils.handlerSuccess(service.cancel(cid, uid, id, postingTypeId, stageId, invoiceFormatId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -356,7 +367,7 @@ public class GlTransHeaderApi {
     protected ResponseEntity getAll(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "status", defaultValue = "-1") Integer status
+            , @RequestParam(value = "status", defaultValue = "1") Integer status
     ) {
         try {
             return ResponseUtils.handlerSuccess(service.getAll(cid, status));
@@ -564,7 +575,7 @@ public class GlTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
             , description = "export data "
-            , tags = { "GL" }
+            , tags = {"GL"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -573,12 +584,12 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "attachment") String attachment
             , @RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
+            , @RequestParam(value = "type") String type
     ) {
         try {
             GLGeneralLedgerReq req = MapUtils.convertMapToClass(attachment, GLGeneralLedgerReq.class);
 
-            return (ResponseEntity) service.ExportGL(cid, uid, req,file,type);
+            return (ResponseEntity) service.ExportGL(cid, uid, req, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -597,11 +608,11 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-            ,@RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.exportDebitAndCredit(cid, uid, id,file,type);
+            return (ResponseEntity) service.exportDebitAndCredit(cid, uid, id, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -622,7 +633,7 @@ public class GlTransHeaderApi {
     ) {
         Long cancelId = (Long) request.get("cancelId");
         Long canceledId = (Long) request.get("canceledId");
-        service.updateCancelImportExport(cid, uid, cancelId , canceledId);
+        service.updateCancelImportExport(cid, uid, cancelId, canceledId);
     }
 
     @PostMapping("/trans-print/export/{id}")
@@ -637,11 +648,11 @@ public class GlTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id
-            ,@RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
+            , @RequestParam(value = "file", required = false) MultipartFile file
+            , @RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.exportTransPrintAP(cid, uid, id,file,type);
+            return (ResponseEntity) service.exportTransPrintAP(cid, uid, id, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -651,19 +662,19 @@ public class GlTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export data "
             , description = "export data "
-            , tags = { "GL" }
+            , tags = {"GL"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity ExportListGL(
-              @Parameter(description = "Id of Company") @RequestHeader Long cid
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "attachment") String attachment
             , @RequestParam(value = "file", required = false) MultipartFile file
-            ,@RequestParam(value = "type") String type
+            , @RequestParam(value = "type") String type
     ) {
         try {
-            return (ResponseEntity) service.ExportListGL(cid, uid, attachment,file,type);
+            return (ResponseEntity) service.ExportListGL(cid, uid, attachment, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -742,6 +753,21 @@ public class GlTransHeaderApi {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
+    }
+
+    @GetMapping("/find-all")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View All Gl Trans Header "
+            , description = "View All Gl Trans Header"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected List<GlTransHeaderDTO> findAll(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+    ) {
+        return service.findAll(cid);
     }
 
 }

@@ -39,6 +39,7 @@ public class EInvoiceDTO extends XDPBaseDTO {
     private String relatedInvoiceGuid;
     private String invoiceIdentify;
     private String originalInvoiceIdentify;
+    private String invoiceReceiveEmail;
 
     private InvoiceDataWS invoice;
     private InvoiceResult result;

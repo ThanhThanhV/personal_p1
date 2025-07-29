@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -114,12 +115,18 @@ public class GLTrialBalanceService {
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("accountCode", dto.getAccountCode());
                     rowData.put("accountName", dto.getAccountName());
-                    rowData.put("debitAmount", formatValue(dto.getDebitAmount() != null ? dto.getDebitAmount().abs() : null));
-                    rowData.put("creditAmount", formatValue(dto.getCreditAmount() != null ? dto.getCreditAmount().abs() : null));
-                    rowData.put("ptdDebitAmount", formatValue(dto.getPtdDebitAmount() != null ? dto.getPtdDebitAmount().abs() : null));
-                    rowData.put("ptdCreditAmount", formatValue(dto.getPtdCreditAmount() != null ? dto.getPtdCreditAmount().abs() : null));
-                    rowData.put("endDebitAmount", formatValue(dto.getEndDebitAmount() != null ? dto.getEndDebitAmount().abs() : null));
-                    rowData.put("endCreditAmount", formatValue(dto.getEndCreditAmount() != null ? dto.getEndCreditAmount().abs() : null));
+                    rowData.put("debitAmount", dto.getDebitAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getDebitAmount()) ?
+                            dto.getDebitAmount().abs() : null);
+                    rowData.put("creditAmount", dto.getCreditAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getCreditAmount()) ?
+                            dto.getCreditAmount().abs() : null);
+                    rowData.put("ptdDebitAmount", dto.getPtdDebitAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getPtdDebitAmount()) ?
+                            dto.getPtdDebitAmount().abs() : null);
+                    rowData.put("ptdCreditAmount", dto.getPtdCreditAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getPtdCreditAmount()) ?
+                            dto.getPtdCreditAmount().abs() : null);
+                    rowData.put("endDebitAmount", dto.getEndDebitAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getEndDebitAmount()) ?
+                            dto.getEndDebitAmount().abs() : null);
+                    rowData.put("endCreditAmount", dto.getEndCreditAmount() != null && !ExcelUtils.shouldDisplayBlank(dto.getEndCreditAmount()) ?
+                            dto.getEndCreditAmount().abs() : null);
 
 
                     ExcelRow excelRow = new ExcelRow();
@@ -154,12 +161,18 @@ public class GLTrialBalanceService {
         ExcelRow excelRow = new ExcelRow();
         Map<String, Object> sumRow = new LinkedHashMap<>();
         sumRow.put("accountCode", "Tổng cộng");
-        sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) ? formatValue(totalDebitAmount.abs()) : null);
-        sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) ? formatValue(totalCreditAmount.abs()) : null);
-        sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) ? formatValue(totalPtdDebitAmount.abs()) : null);
-        sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) ? formatValue(totalPtdCreditAmount.abs()) : null);
-        sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) ? formatValue(totalEndDebitAmount.abs()) : null);
-        sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) ? formatValue(totalEndCreditAmount.abs()) : null);
+        sumRow.put("debitAmount", ObjectUtils.isNotEmpty(totalDebitAmount) && !ExcelUtils.shouldDisplayBlank(totalDebitAmount) ?
+                totalDebitAmount.abs() : null);
+        sumRow.put("creditAmount", ObjectUtils.isNotEmpty(totalCreditAmount) && !ExcelUtils.shouldDisplayBlank(totalCreditAmount) ?
+                totalCreditAmount.abs() : null);
+        sumRow.put("ptdDebitAmount", ObjectUtils.isNotEmpty(totalPtdDebitAmount) && !ExcelUtils.shouldDisplayBlank(totalPtdDebitAmount) ?
+                totalPtdDebitAmount.abs() : null);
+        sumRow.put("ptdCreditAmount", ObjectUtils.isNotEmpty(totalPtdCreditAmount) && !ExcelUtils.shouldDisplayBlank(totalPtdCreditAmount) ?
+                totalPtdCreditAmount.abs() : null);
+        sumRow.put("endDebitAmount", ObjectUtils.isNotEmpty(totalEndDebitAmount) && !ExcelUtils.shouldDisplayBlank(totalEndDebitAmount) ?
+                totalEndDebitAmount.abs() : null);
+        sumRow.put("endCreditAmount", ObjectUtils.isNotEmpty(totalEndCreditAmount) && !ExcelUtils.shouldDisplayBlank(totalEndCreditAmount) ?
+                totalEndCreditAmount.abs() : null);
 
         // Style Column Row Sum
         Map<String, Object> style = Map.of(

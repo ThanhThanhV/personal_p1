@@ -3,7 +3,7 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import lombok.AllArgsConstructor;
@@ -69,10 +69,10 @@ public class CoElement extends XDPBasePersistModel<Long> {
     private Long segment08;
     
     private Long segment09;
-    
+
     private Long segment10;
-
-
+    private Long activityCenterId;
+    private Long itemId;
 
     public static CoElement of(Long cid, String uid, CoElementDTO request){
         CoElement object = CoElement.builder()
@@ -93,6 +93,8 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment08(request.getSegment08())
                 .segment09(request.getSegment09())
                 .segment10(request.getSegment10())
+                .activityCenterId(request.getActivityCenterId())
+                .itemId(request.getItemId())
                 .build();
 
         object.setStatus(request.getStatus());
@@ -108,7 +110,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .id(request.getId())
                 .status(request.getStatus())
 
-
+                .transactionItemId(request.getTransactionItemId())
                 .accountId(request.getAccountId())
                 .recordType(request.getRecordType())
                 .originalAmount(request.getOriginalAmount())
@@ -124,6 +126,8 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment08(request.getSegment08())
                 .segment09(request.getSegment09())
                 .segment10(request.getSegment10())
+                .activityCenterId(request.getActivityCenterId())
+                .itemId(request.getItemId())
                 .build();
     }
 

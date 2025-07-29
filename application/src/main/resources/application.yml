@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: ${PROFILE:qas}
+    active: ${PROFILE:local}
   servlet:
     multipart:
       max-file-size: 50MB

@@ -158,6 +158,9 @@ public class ExcelUtils {
 
         return dto;
     }
+    public static boolean shouldDisplayBlank(BigDecimal value) {
+        return value == null || value.compareTo(BigDecimal.ZERO) == 0;
+    }
 
     public static ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
                                                       List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,

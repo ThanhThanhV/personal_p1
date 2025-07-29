@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -107,8 +108,8 @@ public class GLCashFlowService {
                     rowData.put("criteriaName", dto.getCriteriaName());
                     rowData.put("criteriaDisclosure", dto.getCriteriaDisclosure());
 
-                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) ? formatValue(totalThisYear.abs()) : null);
-                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) ? formatValue(totalPreviousYear.abs()) : null);
+                    rowData.put("totalThisYear", ObjectUtils.isNotEmpty(totalThisYear) && !ExcelUtils.shouldDisplayBlank(totalThisYear) ? totalThisYear.abs() : null);
+                    rowData.put("totalPreviousYear", ObjectUtils.isNotEmpty(totalPreviousYear) && !ExcelUtils.shouldDisplayBlank(totalPreviousYear) ? totalPreviousYear.abs() : null);
 
                     lengthTotalThisYear.updateAndGet(v -> Math.max(v, valueTotalThisYear.length()));
                     lengthTotalPreviousYear.updateAndGet(v -> Math.max(v, valueTotalPreviousYear.length()));

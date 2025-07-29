@@ -5,7 +5,7 @@ import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -19,11 +19,18 @@ import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
+import com.xdp.erp.inv.share.dto.PurchaseOrderDetailDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.api.ShareTransactionAPI;
+import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
+import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
+import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
+import lombok.AllArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -56,6 +63,7 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
+@AllArgsConstructor
 public class GlTransHeaderService {
 
     public static final Integer CANCELED = 2;
@@ -92,28 +100,9 @@ public class GlTransHeaderService {
 
     private final OffsettingItemRepo offsettingItemRepo;
     private final CarryForwardRepo carryForwardRepo;
-
-    public GlTransHeaderService(GlTransHeaderRepo repo, GlTransDetailsRepo glTransDetailsRepo,
-                                CoElementRepo coElementRepo, ErpMdModuleService erpMdModuleService,
-                                AccountHistoryService accountHistoryService, CreateInvoiceFormatService createInvoiceFormatService, PrePaymentHisRepo prePaymentHisRepo, ApTransHeaderRepo apTransHeaderRepo, ApTransDetailsRepo apTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ArTransDetailsRepo arTransDetailsRepo, InvoiceService invoiceService, InvoiceRepo invoiceRepo, OffsettingAccountService offsettingAccountService, OffsettingItemRepo offsettingItemRepo, CarryForwardRepo carryForwardRepo) {
-        this.repo = repo;
-        this.glTransDetailsRepo = glTransDetailsRepo;
-        this.coElementRepo = coElementRepo;
-        this.erpMdModuleService = erpMdModuleService;
-        this.accountHistoryService = accountHistoryService;
-        this.createInvoiceFormatService = createInvoiceFormatService;
-        this.prePaymentHisRepo = prePaymentHisRepo;
-        this.apTransHeaderRepo = apTransHeaderRepo;
-        this.apTransDetailsRepo = apTransDetailsRepo;
-        this.arTransHeaderRepo = arTransHeaderRepo;
-        this.arTransDetailsRepo = arTransDetailsRepo;
-        this.invoiceService = invoiceService;
-        this.invoiceRepo = invoiceRepo;
-        this.offsettingAccountService = offsettingAccountService;
-        this.offsettingItemRepo = offsettingItemRepo;
-        this.carryForwardRepo = carryForwardRepo;
-    }
-
+    private final ShareTransactionAPI shareTransactionAPI;
+    private final static String SOURCE = "erp-inv-service";
+    private final static String TYPE = "ERP-PO";
     /**
      * create Account
      * cid : id of company update
@@ -199,6 +188,98 @@ public class GlTransHeaderService {
 
         return result;
     }
+
+//    public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
+//        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
+//        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+//
+//    }
+//
+//    public BudgetTransactionResponse checkValidIntegration(Long cid, String uid, IntegratedTransactionRequest integratedTransactionRequest) {
+//        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+//    }
+
+//    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateGlTransHeader payload, Boolean isThrow) {
+//        IntegratedTransactionRequest request = new IntegratedTransactionRequest();
+//
+//        request.setSource(SOURCE);
+//        request.setDocumentCode(payload.getDocumentNumber());
+//        request.setTransactionType(TYPE);
+//        request.setTransactionDate(payload.getPostingDate());
+//        request.setResponsibleId(uid);
+//        request.setDescription(payload.getDescription());
+//        request.setThrow(isThrow);
+//
+//        List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
+//
+//        Map<Long, ItemGroupDTO> mapGroupDto = erpMdModuleService.getListItemGroup(cid, uid)
+//                .stream()
+//                .collect(Collectors.toMap(
+//                        ItemGroupDTO::getId,
+//                        Function.identity()
+//                ));
+//
+//        Map<Long, AccountDTO> mapAccount = erpMdModuleService.getAllAccountByCid(cid)
+//                .stream()
+//                .collect(Collectors.toMap(
+//                        AccountDTO::getId,
+//                        Function.identity()
+//                ));
+//
+//
+//        List<SalePersonDTO> salePersons = erpMdModuleService.listBySalePersons(cid, uid);
+//        SalePersonDTO personDTO = salePersons.stream().filter(x->x.getOrganizationId() != null && x.getOrganizationId().equals(payload.getRequesterId())).findFirst().orElse(null);
+//        String orgCode = null;
+//        if (personDTO != null && personDTO.getOrganizationId() != null) {
+//            OrganizationDTO OrganizationDTO = erpMdModuleService.listAllOrganization(cid,uid)
+//                    .stream()
+//                    .filter(organizationDTO -> organizationDTO.getId().equals(personDTO.getOrganizationId()))
+//                    .findFirst().orElse(null);
+//            if (OrganizationDTO != null){
+//                orgCode = OrganizationDTO.getOrganizationCode();
+//            }
+//        }
+//        for (GlTransDetailsDTO item : payload.getItems()) {
+//            String accountCode = null;
+//            AccountDTO accountDTO = mapAccount.get(item.getAccountId());
+//            if (accountDTO != null) {
+//                accountCode = accountDTO.getAccountCode();
+//            } else {
+//                throw new BusinessException("Không tìm thấy thông tin account với accountId" + item.getAccountId());
+//            }
+//
+//            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
+////            budgetTransaction.setFundCode(payload.getFundCode());
+//            Map<String, Object> conversionField = new HashMap<>();
+//            conversionField.put("accountCode", accountCode);
+//            conversionField.put("organization",orgCode);
+//            budgetTransaction.setConversionField(conversionField);
+//
+//            budgetTransaction.setFundCenterCode(null);
+//            budgetTransaction.setCommitmentItemCode(item.getCommitmentItemCode());
+//            budgetTransaction.setRefTransactionType(null);
+//            String currencyCode = "VND";
+//            BigDecimal taxAmount = BigDecimal.ZERO;
+//            budgetTransaction.setTaxRate(BigDecimal.ZERO);
+//
+//            BigDecimal beforeTaxAmount = item.getTotalPrice() != null ? item.getTotalPrice() : BigDecimal.ZERO;
+//
+//            budgetTransaction.setAmount(beforeTaxAmount.add(taxAmount));
+//            budgetTransaction.setAmountBeforeTax(beforeTaxAmount);
+//            budgetTransaction.setAmountAfterTax(beforeTaxAmount.add(taxAmount));
+//            budgetTransaction.setDescription(null); //can thi bo sung sau
+//            budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
+//            budgetTransaction.setIntegrationKey(item.getIntegrationKey()); //set null cung duoc
+//            budgetTransactions.add(budgetTransaction);
+//
+//
+//        }
+//
+//        request.setBudgetTransactionDTOs(budgetTransactions);
+//
+//        return request;
+//    }
+
 
     public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer funcType, Pageable pageable) {
 
@@ -2813,6 +2894,20 @@ public class GlTransHeaderService {
 
         String result = decimalFormat.format(amount);
         return result;
+    }
+
+    public List<GlTransHeaderDTO> findAll(Long cid) {
+
+        var result = new ArrayList<GlTransHeaderDTO>();
+
+        var listTransactionHeader = repo.findAllByCompanyId(cid);
+
+        for (var item : listTransactionHeader) {
+            result.add(item.toDTO());
+        }
+
+        return result;
+
     }
 
 }

@@ -32,7 +32,7 @@ public class ErpMdModuleService {
 
     @Value("${nspace.service.erp-md.url}")
     public String ErpMDServiceURL;
-//    public String ErpMDServiceURL = "http://localhost:8092";
+    //    public String ErpMDServiceURL = "http://localhost:8092";
     @Value("${nspace.service.erp-md.key}")
     public String ErpMDServiceKey;
 
@@ -107,7 +107,8 @@ public class ErpMdModuleService {
 //        HttpEntity requestHttp = new HttpEntity<>(map, headers);
 //
 //        // build url with path variable
-////        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/${id}");
+
+    ////        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change/${id}");
 //        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/asset/mass-change-transfer/" + id);
 //
 //        var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
@@ -123,6 +124,56 @@ public class ErpMdModuleService {
 //
 //        return result;
 //    }
+    public List<ItemGroupDTO> getListItemGroup(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+
+        HttpEntity requestHttp = new HttpEntity<>(headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/item-group/list-by-status");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ItemGroupDTO>>>() {
+        };
+
+        List<ItemGroupDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
+    }
+
+    public List<ItemDTO> getAllItem(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("cid", String.valueOf(cid));
+        headers.set("uid", String.valueOf(uid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/item/list");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<ItemDTO>>>() {
+        };
+
+        List<ItemDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
+    }
+
+
+
 
     public AssetDTO putAssetDTOById(Long cid, String uid, AssetDTO asset) {
         RestTemplate restTemplate = new RestTemplate();
@@ -165,7 +216,6 @@ public class ErpMdModuleService {
 
         restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.PUT, requestHttp, responseType);
     }
-
 
 
     public AssetDTO getAssetById(Long cid, String uid, Long id) {
@@ -236,7 +286,6 @@ public class ErpMdModuleService {
     }
 
 
-
     public List<AssetGroupDTO> getAllAssetGroup(Long cid, String uid) {
         RestTemplate restTemplate = new RestTemplate();
 
@@ -287,12 +336,12 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<AssetDTO> listAssetForReport(Long cid, String uid, Map<String,Object> request) {
+    public List<AssetDTO> listAssetForReport(Long cid, String uid, Map<String, Object> request) {
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = createHeader(uid, cid);
 
-        HttpEntity requestHttp = new HttpEntity<>(request,headers);
+        HttpEntity requestHttp = new HttpEntity<>(request, headers);
         String url = ErpMDServiceURL + "/asset/accounting";
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(url);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
@@ -491,6 +540,54 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<OrganizationDTO> listAllOrganization(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/organization/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<OrganizationDTO>>>() {
+        };
+
+        List<OrganizationDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
+    }
+
+
+    public List<SalePersonDTO> listBySalePersons(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/sale-person/list");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<SalePersonDTO>>>() {
+        };
+        List<SalePersonDTO> result = null;
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
+    }
+
     public List<AccountDTO> listAccountBySobId(Long cid, String uid, Long sobId) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -585,6 +682,7 @@ public class ErpMdModuleService {
             customerDTO.setContactPhone((String) rs.get("contactPhone"));
             customerDTO.setTaxCode((String) rs.get("taxCode"));
             customerDTO.setBankAccount((String) rs.get("bankAccount"));
+            customerDTO.setInvoiceReceiveEmail((String) rs.get("invoiceReceiveEmail"));
 
             customerDTOS.add(customerDTO);
         }
@@ -640,6 +738,32 @@ public class ErpMdModuleService {
         };
 
         List<CustomerDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public CustomerDTO getCustomerById(Long cid, String uid, Long id) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/" + id.toString());
+        var responseType = new ParameterizedTypeReference<BaseResponse<CustomerDTO>>() {
+        };
+
+        CustomerDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
@@ -826,7 +950,6 @@ public class ErpMdModuleService {
     }
 
 
-
     public VendorDTO findVendorById(Long cid, String uid, Long vendorId) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -856,24 +979,24 @@ public class ErpMdModuleService {
     }
 
     public VendorDTO saveVendor(Long cid, String uid, VendorDTO vendor) {
-         RestTemplate restTemplate = new RestTemplate();
+        RestTemplate restTemplate = new RestTemplate();
 
-            final HttpHeaders headers = new HttpHeaders();
-            headers.set("uid", uid);
-            headers.set("cid", String.valueOf(cid));
-            headers.set("key", ErpMDServiceKey);
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
 
 
-            HttpEntity requestHttp = new HttpEntity<>(vendor, headers);
+        HttpEntity requestHttp = new HttpEntity<>(vendor, headers);
 
-            UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/" );
-            var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
-            };
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/");
+        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        };
 
-            var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-            var body = response.getBody();
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
 
-            return body.getData();
+        return body.getData();
 
     }
 
@@ -962,7 +1085,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<CurrencyDTO> getListCurrencyDTOByIds(Long cid,String uid, List<Long> ids){
+    public List<CurrencyDTO> getListCurrencyDTOByIds(Long cid, String uid, List<Long> ids) {
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();
@@ -971,7 +1094,7 @@ public class ErpMdModuleService {
         headers.set("key", ErpMDServiceKey);
 
         Map<String, Object> map = new HashMap<>();
-        map.put("ids",ids);
+        map.put("ids", ids);
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/ids");
@@ -1414,6 +1537,7 @@ public class ErpMdModuleService {
 
         return result;
     }
+
     public List<SalePersonDTO> getSalePersonByIds(Long cid, String uid, List<Long> ids) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -2563,7 +2687,7 @@ public class ErpMdModuleService {
         var body = response.getBody();
         result = body.getData();
 
-        return MapperUtils.map(result,CurrencyDTO.class);
+        return MapperUtils.map(result, CurrencyDTO.class);
     }
 
     public List<CompanyCodeDTO> getListCompanyCode(Long cid, String uid) {
@@ -2643,8 +2767,6 @@ public class ErpMdModuleService {
     }
 
 
-
-
     public VendorDTO processAutoCreate(Long cid, String uid, VendorDTO dto) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -2673,8 +2795,6 @@ public class ErpMdModuleService {
         return result;
 
     }
-
-
 
 
 }

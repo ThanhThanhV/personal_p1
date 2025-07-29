@@ -164,8 +164,7 @@ public class TrialBalanceService {
                         o -> MapUtils.getLong(o, "id"),
                         o -> MapUtils.getLong(o, "parentId"),
                         (existing, replacement) -> existing // Giữ giá trị đầu tiên, bỏ giá trị trùng lặp
-                ));
-        for (AccountDTO accountDTO : listAccount) {
+                ));        for (AccountDTO accountDTO : listAccount) {
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
                     .filter(d -> d.getDebitAccountId().equals(accountDTO.getId()) || d.getCreditAccountId().equals(accountDTO.getId()))
@@ -513,7 +512,7 @@ public class TrialBalanceService {
                     map.put("accountId", dto.getAccountId().toString());
                     map.put("accountCode", dto.getAccountCode());
                     map.put("accountName", dto.getAccountName());
-                    map.put("debitAmount", formatAmount(dto.getDebitAmount().abs()));
+                    map.put("debitAmount",formatAmount(dto.getDebitAmount().abs()));
                     map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
                     map.put("ptdDebitAmount", formatAmount(dto.getPtdDebitAmount().abs()));
                     map.put("ptdCreditAmount", formatAmount(dto.getPtdCreditAmount().abs()));
@@ -527,12 +526,12 @@ public class TrialBalanceService {
         Map<String, Object> newMap = new HashMap<>();
 
         newMap.put("accountId", null);
-        newMap.put("accountCode", "Tổng cộng");
-        newMap.put("accountName", null);
+        newMap.put("accountCode","Tổng cộng");
+        newMap.put("accountName",null);
         newMap.put("debitAmount", formatAmount(result.getTotalDebitAmount().abs()));
         newMap.put("creditAmount", formatAmount(result.getTotalCreditAmount().abs()));
         newMap.put("ptdDebitAmount", formatAmount(result.getTotalPtdDebitAmount().abs()));
-        newMap.put("ptdCreditAmount", formatAmount(result.getTotalPtdCreditAmount().abs()));
+        newMap.put("ptdCreditAmount",formatAmount(result.getTotalPtdCreditAmount().abs()));
         newMap.put("endDebitAmount", formatAmount(result.getTotalEndDebitAmount().abs()));
         newMap.put("endCreditAmount", formatAmount(result.getTotalEndCreditAmount().abs()));
         resultMapList.add(newMap);
@@ -541,7 +540,7 @@ public class TrialBalanceService {
 //        listDataFieldsTemplate.put("fromDate",fromDate);
 //        listDataFieldsTemplate.put("toDate",toDate);
 
-        return AccountBalanceExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
+        return   AccountBalanceExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
     }
 
 
@@ -638,24 +637,27 @@ public class TrialBalanceService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if (type.trim().equals("pdf")) {
+        if(type.trim().equals("pdf")){
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        } else if (type.trim().equals("excel")) {
+        }
+        else if(type.trim().equals("excel")){
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        } else {
-            throw new BusinessException("type note found");
+        }
+        else {
+            throw  new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if (type.trim().equals("pdf")) {
+        if(type.trim().equals("pdf")){
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        } else if (type.trim().equals("excel")) {
+        }
+        else if(type.trim().equals("excel")){
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    private String formatAmount(BigDecimal amount) {
+    private  String formatAmount(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
