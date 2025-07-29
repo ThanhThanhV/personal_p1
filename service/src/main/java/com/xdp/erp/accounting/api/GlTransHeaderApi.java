@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
@@ -112,6 +113,17 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/check-integration")
+    @ActionMapping(action = {Permission.CREATE})
+    public ResponseEntity checkIntegration(
+            @RequestHeader("uid") String uid,
+            @RequestHeader("cid") Long cid,
+            @RequestBody CreateGlTransHeader payload
+    ) throws Exception {
+        return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
+    }
+
 
     @PostMapping("/integrate")
     @ActionMapping(action = Permission.CREATE)

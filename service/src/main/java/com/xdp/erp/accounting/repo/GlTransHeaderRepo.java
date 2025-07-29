@@ -453,4 +453,5 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "   ORDER BY th.createDate DESC ")
     Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
+    Optional<GlTransHeader> findByCompanyIdAndReferenceDocument(Long cid, String result);
 }

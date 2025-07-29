@@ -49,7 +49,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     private String  deliveryOrderIds;
 
     @Column
-    private String referenceDocument;
+    private String referenceDocument; 
     @Column
     private Integer cancelStatus;
     @Column

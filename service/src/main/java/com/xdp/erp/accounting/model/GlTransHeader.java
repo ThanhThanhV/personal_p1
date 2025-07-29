@@ -54,7 +54,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
     private String documentNumber;
 
     @Column
-    private String referenceDocument;
+    private String referenceDocument; // gencode
 
     @Column
     private Date docDate;

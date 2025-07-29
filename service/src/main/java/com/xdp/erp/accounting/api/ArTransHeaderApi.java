@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
+import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
@@ -125,6 +126,18 @@ public class ArTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("/check-integration")
+    @ActionMapping(action = {Permission.CREATE})
+    public ResponseEntity checkIntegration(
+            @RequestHeader("uid") String uid,
+            @RequestHeader("cid") Long cid,
+            @RequestBody CreateArTransHeaderDTO payload
+    ) throws Exception {
+        return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
+    }
+
+
 
     @PostMapping("/create-single-header")
     @ActionMapping(action = Permission.CREATE)

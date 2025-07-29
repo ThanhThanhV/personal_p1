@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
+    Optional<ArTransHeader> findByCompanyIdAndReferenceDocument(Long companyId, String referenceDocument);
 
     Optional<ArTransHeader> findByCompanyIdAndId(long cid, Long id);
 

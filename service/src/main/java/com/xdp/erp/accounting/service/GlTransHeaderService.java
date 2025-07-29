@@ -5,6 +5,8 @@ import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
@@ -27,6 +29,7 @@ import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
+import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
@@ -55,7 +58,9 @@ import java.math.BigInteger;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -100,9 +105,12 @@ public class GlTransHeaderService {
 
     private final OffsettingItemRepo offsettingItemRepo;
     private final CarryForwardRepo carryForwardRepo;
+    private final ErpCoService erpCoService;
+
     private final ShareTransactionAPI shareTransactionAPI;
-    private final static String SOURCE = "erp-inv-service";
-    private final static String TYPE = "ERP-PO";
+    private final static String SOURCE = "erp-accounting-service";
+    private final static String TYPE = "ERP-GL";
+
     /**
      * create Account
      * cid : id of company update
@@ -430,6 +438,91 @@ public class GlTransHeaderService {
         var result = createGeneralLedger(cid, uid, request);
         return result;
     }
+
+    public BudgetTransactionResponse checkValidIntegration(Long cid, String uid, IntegratedTransactionRequest integratedTransactionRequest) {
+        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+    }
+
+    public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
+        payload.setReferenceDocument(randomCode(cid,payload.getPostingDate()));
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
+        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+    }
+
+    public String randomCode(Long cid, Date date) {
+        date = date != null ? date : new Date();
+        SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMdd");
+        String formattedDate = formatter.format(date);
+        String result;
+
+        do {
+            int number = ThreadLocalRandom.current().nextInt(1000, 10000);
+            result = "ERP-GL" + "_" + formattedDate + "_" + number;
+        } while (
+                repo.findByCompanyIdAndReferenceDocument(cid, result).isPresent()
+        );
+
+        return result;
+    }
+
+
+    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateGlTransHeader payload, Boolean isThrow) {
+        IntegratedTransactionRequest request = new IntegratedTransactionRequest();
+
+        request.setSource(SOURCE);
+        request.setDocumentCode(payload.getReferenceDocument());
+        request.setTransactionType(TYPE);
+        request.setTransactionDate(payload.getPostingDate());
+        request.setResponsibleId(uid);
+        request.setDescription(payload.getDescription());
+        request.setThrow(isThrow);
+
+        List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
+
+        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid,uid);
+
+        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid,payload.getItems().stream().map(a->a.getAccountId()).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(
+                        AccountDTO::getId,
+                        Function.identity()
+                ));
+
+        for (GlTransDetailsDTO detailsDTO : payload.getItems()) {
+            if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
+            String accountCode = null;
+            AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
+            if (Objects.isNull(accountDTO)) {
+                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+            }
+            accountCode = accountDTO.getAccountCode();
+
+            String activityCenterCode = mapActivity.get(detailsDTO.getActivityCenterId());
+            if (Objects.isNull(activityCenterCode)) {
+                throw new BusinessException("Không tìm thấy trung tâm hoạt động activityCenterId: " + detailsDTO.getActivityCenterId());
+            }
+
+            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
+//            budgetTransaction.setFundCode(payload.getFundCode());
+            Map<String, Object> conversionField = new HashMap<>();
+            conversionField.put("accountCode", accountCode);
+            conversionField.put("activityCenterCode", activityCenterCode);
+            budgetTransaction.setConversionField(conversionField);
+            budgetTransaction.setFundCenterCode(null);
+            budgetTransaction.setRefTransactionType(null);
+            budgetTransaction.setTaxRate(BigDecimal.ZERO);
+            budgetTransaction.setAmount(detailsDTO.getLocalAmount());
+            budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
+            budgetTransaction.setIntegrationKey(null); //set null cung duoc
+            budgetTransactions.add(budgetTransaction);
+        }
+
+        request.setBudgetTransactionDTOs(budgetTransactions);
+
+        return request;
+    }
+
+
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
         validateCreateGlTransRequest(cid, uid, request);
@@ -804,7 +897,25 @@ public class GlTransHeaderService {
         } else {
             salePersonId = 1L;
         }
+        request.setReferenceDocument(randomCode(cid,request.getPostingDate()));
 
+        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
+        BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+        if (valid == null || valid.getCountError() > 0) {
+            throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+        }
+        IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+
+        if (fmResponse != null) {
+            if (fmResponse.getBudgetSpendingDTO() != null) {
+                if (fmResponse.getBudgetSpendingDTO().getId() != null) {
+//                    obj.setBudgetSpendingId(fmResponse.getBudgetSpendingDTO().getId());
+                } else {
+                    throw new BusinessException("Không tìm thấy ngân sách tương ứng với mã yêu cầu mua sắm: " + request.getPrintFormatNumber());
+                }
+            }
+        }
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 
