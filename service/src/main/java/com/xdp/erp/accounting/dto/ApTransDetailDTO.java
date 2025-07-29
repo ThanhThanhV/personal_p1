@@ -93,6 +93,10 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private Long invoiceId;
 
+    private String integrationKey;
+    private Long budgetTransactionId;
+
+
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
         return ApTransDetailDTO.builder()
                 .id(apTransDetails.getId())

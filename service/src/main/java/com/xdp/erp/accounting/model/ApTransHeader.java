@@ -28,6 +28,8 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @GeneratedValue(generator = "id")
     private Long id;
 
+    private String code;
+
     @Column
     private Long vendorId;
 

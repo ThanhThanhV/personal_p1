@@ -155,6 +155,16 @@ public class ApTransHeaderApi {
         }
     }
 
+    @PostMapping("/check-integration")
+    @ActionMapping(action = {Permission.CREATE})
+    public ResponseEntity checkIntegration(
+            @RequestHeader("uid") String uid,
+            @RequestHeader("cid") Long cid,
+            @RequestBody CreateApTransHeaderDTO payload
+    ) throws Exception {
+        return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
+    }
+
     @GetMapping("/get-by-process")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List of invoice documents Report"
@@ -177,12 +187,11 @@ public class ApTransHeaderApi {
     }
 
 
-
     @PostMapping("/process-create")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -192,13 +201,13 @@ public class ApTransHeaderApi {
             , @RequestBody Map<String, Object> request) {
         try {
             service.processCreate(cid, uid, request);
-            service.checkLogError(request.toString() , "success");
+            service.checkLogError(request.toString(), "success");
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
-            if(request.get("data") != null){
-                service.checkLogError(request.toString() , ex.toString());
+            if (request.get("data") != null) {
+                service.checkLogError(request.toString(), ex.toString());
             } else {
-                service.checkLogError("not data" , "not data");
+                service.checkLogError("not data", "not data");
             }
             return ResponseUtils.handlerException(ex);
         }
@@ -208,7 +217,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -218,7 +227,7 @@ public class ApTransHeaderApi {
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncApprove(cid, uid, request);
-            service.checkLogError(request.toString() , "success");
+            service.checkLogError(request.toString(), "success");
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -229,7 +238,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -239,7 +248,7 @@ public class ApTransHeaderApi {
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncReject(cid, uid, request);
-            service.checkLogError(request.toString() , "success");
+            service.checkLogError(request.toString(), "success");
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -250,7 +259,7 @@ public class ApTransHeaderApi {
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -260,7 +269,7 @@ public class ApTransHeaderApi {
             , @RequestBody Map<String, Object> request) {
         try {
             service.syncWaiting(cid, uid, request);
-            service.checkLogError(request.toString() , "success");
+            service.checkLogError(request.toString(), "success");
             return ResponseUtils.handlerSuccess();
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

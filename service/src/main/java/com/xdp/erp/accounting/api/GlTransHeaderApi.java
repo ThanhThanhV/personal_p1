@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.erp.accounting.utils.MapUtils;
+import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -168,6 +169,16 @@ public class GlTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+//    @PostMapping("/check-integration")
+//    @ActionMapping(action = {Permission.CREATE})
+//    public ResponseEntity checkIntegration(
+//            @RequestHeader("uid") String uid,
+//            @RequestHeader("cid") Long cid,
+//            @RequestBody CreateGlTransHeader payload
+//    ) throws Exception {
+//        return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
+//    }
 
     @PostMapping("/edit")
     @ActionMapping(action = Permission.CREATE)
