@@ -1,9 +1,7 @@
 package com.xdp.erp.accounting.service;
 
-import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
-import com.xdp.erp.inv.share.dto.DoDetailsDTO;
-import com.xdp.erp.inv.share.dto.PoIrHisDTO;
-import com.xdp.erp.inv.share.dto.PoPostingDTO;
+import com.xdp.erp.inv.share.dto.*;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
 import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.lib.dto.BaseResponse;
@@ -47,6 +45,61 @@ public class ErpInvService {
 
         restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
     }
+
+    public List<PurchaseOrderDetailDTO> orderDetailDTOList(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", InvServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(InvServiceURL + "/purchase-order/get-all-details");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PurchaseOrderDetailDTO>>>() {
+        };
+
+
+        List<PurchaseOrderDetailDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<PurchaseOrderDTO> orderDTOList(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", InvServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(InvServiceURL + "/purchase-order/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<PurchaseOrderDTO>>>() {
+        };
+
+
+        List<PurchaseOrderDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
 
     public void poPosting(Long cid, String uid, List<PoPostingDTO> payload) {
 
