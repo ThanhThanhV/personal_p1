@@ -511,7 +511,8 @@ public class GlTransHeaderService {
             budgetTransaction.setFundCenterCode(null);
             budgetTransaction.setRefTransactionType(null);
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
-            budgetTransaction.setAmount(detailsDTO.getLocalAmount());
+            budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
+            budgetTransaction.setAmountAfterTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
             budgetTransaction.setIntegrationKey(null); //set null cung duoc
             budgetTransactions.add(budgetTransaction);

@@ -303,10 +303,11 @@ public class ApTransHeaderService {
             budgetTransaction.setRefTransactionType(null);
             BigDecimal taxAmount = BigDecimal.ZERO;
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
-            budgetTransaction.setAmount(item.getLocalAmount());
+            budgetTransaction.setAmount(null);
+            budgetTransaction.setAmountAfterTax(purchaseOrderDTO.getLocalTotalPrice() != null ? purchaseOrderDTO.getLocalTotalPrice() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
-            budgetTransaction.setIntegrationKey(item.getIntegrationKey()); //set null cung duoc
+            budgetTransaction.setIntegrationKey(null);
             budgetTransactions.add(budgetTransaction);
         }
 
