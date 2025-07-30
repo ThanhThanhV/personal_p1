@@ -1374,7 +1374,7 @@ public class ArTransHeaderService {
 
             String activityCenterCode = mapActivity.get(detailsDTO.getActivityCenterId());
             if (Objects.isNull(activityCenterCode)) {
-                throw new BusinessException("Không tìm thấy trung tâm hoạt động activityCenterId: " + detailsDTO.getActivityCenterId());
+                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
             }
 
 
