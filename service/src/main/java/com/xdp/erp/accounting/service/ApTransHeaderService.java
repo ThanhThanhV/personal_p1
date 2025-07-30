@@ -1390,7 +1390,7 @@ public class ApTransHeaderService {
             // miếng
         }
 
-        if (result.getApType() != null && result.getApType() == 5) {
+        if (result.getApDocType() != null && result.getApDocType() == 5) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
