@@ -87,11 +87,13 @@ public class ArTransDetailsDTO extends XDPBaseDTO {
     @Builder.Default
     private Long segment10 = 0L;
 
+    private Long activityCenterId;
+
     private String printFormatNumberHeader;
 
     private Long invoiceId;
 
-
+    private String integrationKey;
     public static ArTransDetailsDTO setSegment(ArTransDetails arTransDetails, CoElement coElement){
         return ArTransDetailsDTO.builder()
 

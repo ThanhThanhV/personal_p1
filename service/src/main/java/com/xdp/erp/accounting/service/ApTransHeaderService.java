@@ -99,7 +99,6 @@ public class ApTransHeaderService {
 
     private final static String SOURCE = "erp-accounting-service";
     private final static String TYPE = "ERP-AP-INV";
-    private final TransactionDefinition transactionDefinition;
 
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
@@ -252,7 +251,7 @@ public class ApTransHeaderService {
             String itemGroupCode = null;
             PurchaseOrderDetailDTO orderDetailDTO = mapOrderDetails.get(item.getPurchaseOrderItemId());
             if (Objects.isNull(orderDetailDTO)) {
-                throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 với purchaseOrderItemId: " + item.getPurchaseOrderItemId());
+                continue;
             }
             ItemDTO itemDTO = mapItems.get(orderDetailDTO.getItemId());
             if (Objects.isNull(itemDTO)) {
@@ -269,16 +268,16 @@ public class ApTransHeaderService {
                         if (level3Group != null) {
                             itemGroupCode = level3Group.getItemGroupCode();
                         } else {
-                            throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 với purchaseOrderItemId " + item.getPurchaseOrderItemId());
+                            throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 của item " + itemDTO.getItemCode());
                         }
                     } else {
-                        throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 với purchaseOrderItemId " + item.getPurchaseOrderItemId());
+                        throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 của item " + itemDTO.getItemCode());
                     }
                 } else {
-                    throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 của với purchaseOrderItemId " + item.getPurchaseOrderItemId());
+                    throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 của của item " + itemDTO.getItemCode());
                 }
             } else {
-                throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 của với purchaseOrderItemId " + item.getPurchaseOrderItemId());
+                throw new BusinessException("Không tìm thấy nhóm hàng hóa vật tư cấp 3 của của item " + itemDTO.getItemCode());
             }
 
             String orgCode = null;
