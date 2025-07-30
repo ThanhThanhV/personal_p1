@@ -1338,6 +1338,7 @@ public class ArTransHeaderService {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
 
         request.setSource(SOURCE);
+        request.setName(payload.getReferenceDocument());
         request.setDocumentCode(payload.getReferenceDocument());
         request.setTransactionType(TYPE);
         request.setTransactionDate(payload.getPostingDate());

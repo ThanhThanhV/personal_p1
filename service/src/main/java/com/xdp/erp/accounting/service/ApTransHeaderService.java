@@ -202,6 +202,7 @@ public class ApTransHeaderService {
 
 
         request.setSource(SOURCE);
+        request.setName(docuemntCode);
         request.setDocumentCode(docuemntCode);
         request.setTransactionType(TYPE);
         request.setTransactionDate(payload.getPostingDate());
