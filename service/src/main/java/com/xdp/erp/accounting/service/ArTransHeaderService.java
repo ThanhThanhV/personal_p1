@@ -1295,14 +1295,15 @@ public class ArTransHeaderService {
             }
         }
 
-        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
-        BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-        if (valid == null || valid.getCountError() > 0) {
-            throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+        if (request.getArDocType() != null && request.getArDocType() == 5) {
+            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
+            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+            if (valid == null || valid.getCountError() > 0) {
+                throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+            }
+            IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
-        IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-
 
         return result;
     }
