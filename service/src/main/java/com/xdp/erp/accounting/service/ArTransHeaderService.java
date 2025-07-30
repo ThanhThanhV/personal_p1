@@ -1147,23 +1147,6 @@ public class ArTransHeaderService {
         }
 
         request.setReferenceDocument(randomCode(cid, request.getPostingDate()));
-        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
-        BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-        if (valid == null || valid.getCountError() > 0) {
-            throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
-        }
-        IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-
-        if (fmResponse != null) {
-            if (fmResponse.getBudgetSpendingDTO() != null) {
-                if (fmResponse.getBudgetSpendingDTO().getId() != null) {
-//                    obj.setBudgetSpendingId(fmResponse.getBudgetSpendingDTO().getId());
-                } else {
-                    throw new BusinessException("Không tìm thấy ngân sách tương ứng với mã yêu cầu mua sắm: " + request.getPrintFormatNumber());
-                }
-            }
-        }
 
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, salePersonDTO);
@@ -1312,6 +1295,15 @@ public class ArTransHeaderService {
             }
         }
 
+        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
+        BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+        if (valid == null || valid.getCountError() > 0) {
+            throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+        }
+        IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+
+
         return result;
     }
 
@@ -1387,10 +1379,11 @@ public class ArTransHeaderService {
             budgetTransaction.setFundCenterCode(null);
             budgetTransaction.setRefTransactionType(null);
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
-            budgetTransaction.setAmount(detailsDTO.getLocalAmount());
+            budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
+            budgetTransaction.setAmountAfterTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
-            budgetTransaction.setIntegrationKey(detailsDTO.getIntegrationKey()); //set null cung duoc
+            budgetTransaction.setIntegrationKey(null); //set null cung duoc
             budgetTransactions.add(budgetTransaction);
         }
 
