@@ -136,6 +136,7 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/item-group/list-by-status");
+        builder.queryParam("status", 1);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<ItemGroupDTO>>>() {
         };
 
