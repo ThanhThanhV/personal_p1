@@ -493,6 +493,8 @@ public class GlTransHeaderService {
             if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
             AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
+            if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
+
             if (Objects.isNull(accountDTO)) {
                 throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
             }
@@ -518,7 +520,9 @@ public class GlTransHeaderService {
             budgetTransaction.setIntegrationKey(null); //set null cung duoc
             budgetTransactions.add(budgetTransaction);
         }
-
+        if (budgetTransactions.isEmpty()) {
+            throw new BusinessException("Không tìm thấy loại tài khoản hoặc trung tâm hoạt động yêu cầu!");
+        }
         request.setBudgetTransactionDTOs(budgetTransactions);
 
         return request;
