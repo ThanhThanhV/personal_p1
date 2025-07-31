@@ -882,7 +882,16 @@ public class GlTransHeaderService {
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
 
-        return createGeneralLedgerWithoutValid(cid, uid, request);
+        return createGeneralLedgerWithoutValid(cid, uid, request,true);
+    }
+
+    @Transactional
+    public GlTransHeaderDTO createGeneralLedgerV2(Long cid, String uid, CreateGlTransHeader request) {
+
+        //validate trans request
+        validateCreateGlTransRequest(cid, uid, request);
+
+        return createGeneralLedgerWithoutValid(cid, uid, request,false);
     }
 
     @Transactional
@@ -895,7 +904,7 @@ public class GlTransHeaderService {
     }
 
     @Transactional
-    public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request) {
+    public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request, boolean postFm) {
         Long salePersonId = null;
         //create transaction header
         if(!uid.equals("system")){
@@ -906,23 +915,6 @@ public class GlTransHeaderService {
         }
         request.setReferenceDocument(randomCode(cid,request.getPostingDate()));
 
-        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
-        BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-        if (valid == null || valid.getCountError() > 0) {
-            throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
-        }
-        IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-
-        if (fmResponse != null) {
-            if (fmResponse.getBudgetSpendingDTO() != null) {
-                if (fmResponse.getBudgetSpendingDTO().getId() != null) {
-//                    obj.setBudgetSpendingId(fmResponse.getBudgetSpendingDTO().getId());
-                } else {
-                    throw new BusinessException("Không tìm thấy ngân sách tương ứng với mã yêu cầu mua sắm: " + request.getPrintFormatNumber());
-                }
-            }
-        }
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 
@@ -1018,6 +1010,16 @@ public class GlTransHeaderService {
                 item.setId(glTransDetails.getId());
                 createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
             }
+        }
+
+        if (postFm){
+            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
+            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+            if (valid == null || valid.getCountError() > 0) {
+                throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+            }
+            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
         return glTransHeader.toDTO();
     }

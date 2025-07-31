@@ -1387,10 +1387,10 @@ public class ArTransHeaderService {
 
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
-            if (refDocumentCode != null) {
-                budgetTransaction.setRefDocumentCode(refDocumentCode);
-                budgetTransaction.setRefTransactionType(null);
-            }
+//            if (refDocumentCode != null) {
+//                budgetTransaction.setRefDocumentCode(refDocumentCode);
+//                budgetTransaction.setRefTransactionType(null);
+//            }
             Map<String, Object> conversionField = new HashMap<>();
             conversionField.put("accountCode", accountCode);
             conversionField.put("activityCenterCode", activityCenterCode);

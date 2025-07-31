@@ -291,7 +291,6 @@ public class ApTransHeaderService {
                     if (OrganizationDTO != null) {
                         orgCode = OrganizationDTO.getOrganizationCode();
                         budgetTransaction.setRefTransactionType("ERP-PO");
-
                     }
                 }
             }
@@ -1760,7 +1759,7 @@ public class ApTransHeaderService {
                     transHeaderDTO.setCancelFromId(gl.getId());
                 }
 
-                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 
                 // check update gl because cancelStatus = 1
                 if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
