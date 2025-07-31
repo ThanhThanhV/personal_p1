@@ -305,6 +305,7 @@ public class ApTransHeaderService {
             BigDecimal taxAmount = BigDecimal.ZERO;
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
             budgetTransaction.setAmount(null);
+            budgetTransaction.setRefTransactionType(TYPE);
             budgetTransaction.setRefDocumentCode(purchaseOrderDTO.getPurchaseOrderCode());
             budgetTransaction.setAmountAfterTax(purchaseOrderDTO.getLocalTotalPrice() != null ? purchaseOrderDTO.getLocalTotalPrice() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
