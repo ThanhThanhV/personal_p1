@@ -214,6 +214,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     @Query(value = "select f.id as id,f.assetId as assetId, f.printFormatNumber as printFormatNumber, f.docDate as docDate, f.funcType as funcType,f.description as description " +
             "from FaTransHeader f " +
             "where f.companyId = :cid " +
+            "and f.cancelStatus not in (1, 2) " +
             "and f.assetId in :assetIds " +
             "and f.transactionStage = :transactionStage " +
             "and f.funcType in :funcType " +

@@ -191,19 +191,19 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
-        String docuemntCode = null;
+        String documentCode = null;
         if (payload.getPurchaseOrderIds() != null) {
             Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(purchaseOrderId);
             if (purchaseOrderDTO != null && purchaseOrderDTO.getPurchaseOrderCode() != null) {
-                docuemntCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "ERP-AP");
+                documentCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "ERP-AP");
             }
         }
 
 
         request.setSource(SOURCE);
-        request.setName(docuemntCode);
-        request.setDocumentCode(docuemntCode);
+        request.setName(documentCode);
+        request.setDocumentCode(documentCode);
         request.setTransactionType(TYPE);
         request.setTransactionDate(payload.getPostingDate());
         request.setResponsibleId(uid);
@@ -282,6 +282,7 @@ public class ApTransHeaderService {
             }
 
             String orgCode = null;
+            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(item.getPurchaseOrderId());
             if (!Objects.isNull(purchaseOrderDTO) && !Objects.isNull(purchaseOrderDTO.getRequesterId())) {
                 SalePersonDTO personDTO = personDTOMap.get(purchaseOrderDTO.getRequesterId());
@@ -289,12 +290,12 @@ public class ApTransHeaderService {
                     OrganizationDTO OrganizationDTO = orgMaps.get(personDTO.getOrganizationId());
                     if (OrganizationDTO != null) {
                         orgCode = OrganizationDTO.getOrganizationCode();
+                        budgetTransaction.setRefTransactionType("ERP-PO");
                     }
                 }
             }
 
 
-            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
 //            budgetTransaction.setFundCode(payload.getFundCode());
             Map<String, Object> conversionField = new HashMap<>();
             conversionField.put("itemGroupCode", itemGroupCode);
@@ -305,6 +306,7 @@ public class ApTransHeaderService {
             BigDecimal taxAmount = BigDecimal.ZERO;
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
             budgetTransaction.setAmount(null);
+            budgetTransaction.setRefDocumentCode(purchaseOrderDTO.getPurchaseOrderCode());
             budgetTransaction.setAmountAfterTax(purchaseOrderDTO.getLocalTotalPrice() != null ? purchaseOrderDTO.getLocalTotalPrice() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
@@ -1757,7 +1759,7 @@ public class ApTransHeaderService {
                     transHeaderDTO.setCancelFromId(gl.getId());
                 }
 
-                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 
                 // check update gl because cancelStatus = 1
                 if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
