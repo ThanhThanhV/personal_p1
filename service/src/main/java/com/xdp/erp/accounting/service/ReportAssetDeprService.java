@@ -357,7 +357,9 @@ public class ReportAssetDeprService {
             faHeaders = faTransHeaderRepo.findByCompanyIdAndAssetIdAndStatus(cid, assetId, Constants.ENTITY_ACTIVE);
         }
 
-        var dto = faHeaders.stream().map(o -> o.toDTO()).collect(Collectors.toList());
+        var dto = faHeaders.stream()
+                .filter(o -> o.getPostingType().equals(1))
+                .map(o -> o.toDTO()).collect(Collectors.toList());
 
         List<FaTransDetails> faDetails = new ArrayList<>();
         if (faHeaders.size() > 0) {
