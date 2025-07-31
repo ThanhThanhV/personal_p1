@@ -734,6 +734,7 @@ public class GlTransHeaderService {
         obj.setFuncType(Constants.FUNC_TYPE.gl.v());
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setCompanyId(cid);
         obj = repo.save(obj);
 
         return obj.toDTO();

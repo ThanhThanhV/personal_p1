@@ -139,6 +139,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
         return CoElementDTO.builder()
 
                 .accountId(item.getAccountId())
+                .activityCenterId(item.getActivityCenterId())
                 .recordType(item.getRecordType())
                 .originalAmount(item.getTransactionAmount())
                 .localAmount(item.getLocalAmount())
