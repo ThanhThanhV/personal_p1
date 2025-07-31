@@ -282,6 +282,7 @@ public class ApTransHeaderService {
             }
 
             String orgCode = null;
+            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(item.getPurchaseOrderId());
             if (!Objects.isNull(purchaseOrderDTO) && !Objects.isNull(purchaseOrderDTO.getRequesterId())) {
                 SalePersonDTO personDTO = personDTOMap.get(purchaseOrderDTO.getRequesterId());
@@ -289,12 +290,13 @@ public class ApTransHeaderService {
                     OrganizationDTO OrganizationDTO = orgMaps.get(personDTO.getOrganizationId());
                     if (OrganizationDTO != null) {
                         orgCode = OrganizationDTO.getOrganizationCode();
+                        budgetTransaction.setRefTransactionType("ERP-PO");
+
                     }
                 }
             }
 
 
-            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
 //            budgetTransaction.setFundCode(payload.getFundCode());
             Map<String, Object> conversionField = new HashMap<>();
             conversionField.put("itemGroupCode", itemGroupCode);
@@ -305,7 +307,6 @@ public class ApTransHeaderService {
             BigDecimal taxAmount = BigDecimal.ZERO;
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
             budgetTransaction.setAmount(null);
-            budgetTransaction.setRefTransactionType(TYPE);
             budgetTransaction.setRefDocumentCode(purchaseOrderDTO.getPurchaseOrderCode());
             budgetTransaction.setAmountAfterTax(purchaseOrderDTO.getLocalTotalPrice() != null ? purchaseOrderDTO.getLocalTotalPrice() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau

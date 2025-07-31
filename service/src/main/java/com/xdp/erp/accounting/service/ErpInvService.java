@@ -119,6 +119,29 @@ public class ErpInvService {
         restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
     }
 
+    List<DoHeaderDTO> getDoHearList(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", InvServiceKey);
+
+        HttpEntity requestHttp = new HttpEntity<>(new HashMap<>(), headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(InvServiceURL + "/do-api/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<DoHeaderDTO>>>() {
+        };
+
+        List<DoHeaderDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return MapperUtils.map(result, DoHeaderDTO.class);
+    }
+
     public List<ARDoDetailDTO> getArListItemByIds(Long cid, String uid, List<Long> ids) {
 
         RestTemplate restTemplate = new RestTemplate();
