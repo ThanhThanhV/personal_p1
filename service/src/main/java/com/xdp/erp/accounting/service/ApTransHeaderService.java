@@ -191,19 +191,19 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
-        String docuemntCode = null;
+        String documentCode = null;
         if (payload.getPurchaseOrderIds() != null) {
             Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(purchaseOrderId);
             if (purchaseOrderDTO != null && purchaseOrderDTO.getPurchaseOrderCode() != null) {
-                docuemntCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "ERP-AP");
+                documentCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "ERP-AP");
             }
         }
 
 
         request.setSource(SOURCE);
-        request.setName(docuemntCode);
-        request.setDocumentCode(docuemntCode);
+        request.setName(documentCode);
+        request.setDocumentCode(documentCode);
         request.setTransactionType(TYPE);
         request.setTransactionDate(payload.getPostingDate());
         request.setResponsibleId(uid);
@@ -305,6 +305,7 @@ public class ApTransHeaderService {
             BigDecimal taxAmount = BigDecimal.ZERO;
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
             budgetTransaction.setAmount(null);
+            budgetTransaction.setRefDocumentCode(purchaseOrderDTO.getPurchaseOrderCode());
             budgetTransaction.setAmountAfterTax(purchaseOrderDTO.getLocalTotalPrice() != null ? purchaseOrderDTO.getLocalTotalPrice() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
