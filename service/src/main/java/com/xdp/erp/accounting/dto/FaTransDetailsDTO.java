@@ -63,6 +63,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
     private Long segment09 = 0l;
     @Builder.Default
     private Long segment10 = 0l;
+    private Long activityCenterId;
 
     public static FaTransDetailsDTO setSegment(FaTransDetails faTransDetails, CoElement coElement){
         return FaTransDetailsDTO.builder()
