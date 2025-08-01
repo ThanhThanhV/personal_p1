@@ -199,6 +199,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
                 .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
                 .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .activityCenterId(item.getActivityCenterId())
                 .build();
     }
 
