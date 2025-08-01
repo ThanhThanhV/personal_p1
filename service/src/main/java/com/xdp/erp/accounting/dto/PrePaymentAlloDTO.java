@@ -31,4 +31,7 @@ public class PrePaymentAlloDTO {
     private Long segment9ObjectId;
     
     private Long segment10ObjectId;
+
+    private Long activityCenterObjectId;
+
 }

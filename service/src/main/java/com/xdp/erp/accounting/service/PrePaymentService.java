@@ -460,6 +460,7 @@ public class PrePaymentService {
                 glTransDetailsDTO.setSegment08(prePaymentAllo.getSegment8ObjectId());
                 glTransDetailsDTO.setSegment09(prePaymentAllo.getSegment9ObjectId());
                 glTransDetailsDTO.setSegment10(prePaymentAllo.getSegment10ObjectId());
+                glTransDetailsDTO.setActivityCenterId(prePaymentAllo.getActivityCenterObjectId());
             }
             transDetailsDTOS.add(glTransDetailsDTO);
             if (hasSegment(glTransDetailsDTO)) {
@@ -467,7 +468,7 @@ public class PrePaymentService {
             }
         }
         createGlTransHeader.setItems(transDetailsDTOS);
-        GlTransHeaderDTO transHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+        GlTransHeaderDTO transHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, createGlTransHeader);
 
         return transHeaderDTO;
     }

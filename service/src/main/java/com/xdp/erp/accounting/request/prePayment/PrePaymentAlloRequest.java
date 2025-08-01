@@ -32,7 +32,7 @@ public class PrePaymentAlloRequest{
     private Long segment9ObjectId;
     
     private Long segment10ObjectId;
-    
+    private Long activityCenterObjectId;
     
 }
 
