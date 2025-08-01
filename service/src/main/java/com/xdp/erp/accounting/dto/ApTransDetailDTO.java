@@ -86,7 +86,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     private Long segment09 = 0L;
     @Builder.Default
     private Long segment10 = 0L;
-
+    private Long activityCenterId;
     private BigDecimal taxAmount;
 
     private String printFormatNumberHeader;
@@ -139,6 +139,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .segment08(coElement.getSegment08())
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
+                .activityCenterId(coElement.getActivityCenterId())
                 .taxAmount(apTransDetails.getTaxAmount())
                 .printFormatNumberHeader(apTransDetails.getPrintFormatNumberHeader())
                 .build();
