@@ -113,13 +113,13 @@ public class CarryForwardService {
                 listPeriodId.add(period.getId());
             }
         }
-        if (!listPeriodId.isEmpty() && listPeriodId.indexOf(obj.getPeriodId()) > 0) {
-            Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(obj.getPeriodId()) - 1);
-            var cfBefore = repo.validCFApproved(cid, beforePeriodId, obj.getSobId());
-            if (cfBefore.size() == 0) {
-                throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
-            }
-        }
+//        if (!listPeriodId.isEmpty() && listPeriodId.indexOf(obj.getPeriodId()) > 0) {
+//            Long beforePeriodId = listPeriodId.get(listPeriodId.indexOf(obj.getPeriodId()) - 1);
+//            var cfBefore = repo.validCFApproved(cid, beforePeriodId, obj.getSobId());
+//            if (cfBefore.size() == 0) {
+//                throw new BusinessException(errorMessage("before-period-has-not-been-approved"));
+//            }
+//        }
 
         obj.setSalePersonId(salePerson.getId());
         obj.setCompanyId(cid);
