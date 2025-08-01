@@ -17,6 +17,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.*;
 import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
+import com.xdp.erp.inv.share.dto.DoHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
@@ -1080,6 +1081,7 @@ public class ArTransHeaderService {
             invoiceRepo.save(invoice);
         }
 
+        obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
@@ -1302,7 +1304,7 @@ public class ArTransHeaderService {
             if (valid == null || valid.getCountError() > 0) {
                 throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
             }
-            IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
 
         return result;
@@ -1357,6 +1359,19 @@ public class ArTransHeaderService {
                         Function.identity()
                 ));
 
+        Map<Long, DoHeaderDTO> doHeaderDTOMap = erpInvService.getDoHearList(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(
+                        DoHeaderDTO::getId,
+                        Function.identity()
+                ));
+
+        String refDocumentCode = null;
+        DoHeaderDTO doHeaderDTO = doHeaderDTOMap.get(payload);
+        if (doHeaderDTO != null && doHeaderDTO.getDoCode() != null) {
+            refDocumentCode = doHeaderDTO.getDoCode();
+        }
+
         for (ArTransDetailsDTO detailsDTO : payload.getItems()) {
             if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
@@ -1373,7 +1388,10 @@ public class ArTransHeaderService {
 
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
-//            budgetTransaction.setFundCode(payload.getFundCode());
+//            if (refDocumentCode != null) {
+//                budgetTransaction.setRefDocumentCode(refDocumentCode);
+//                budgetTransaction.setRefTransactionType(null);
+//            }
             Map<String, Object> conversionField = new HashMap<>();
             conversionField.put("accountCode", accountCode);
             conversionField.put("activityCenterCode", activityCenterCode);
@@ -1848,7 +1866,7 @@ public class ArTransHeaderService {
                 }
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
-                var glHeaderDTO = glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 
                 if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     if (!gl.isNew()) {

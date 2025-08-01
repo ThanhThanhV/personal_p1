@@ -46,5 +46,7 @@ public class PrePaymentAllo extends XDPBasePersistModel<Long> {
     private Long segment9ObjectId;
     @Column
     private Long segment10ObjectId;
+    @Column
+    private Long activityCenterObjectId;
 }
 

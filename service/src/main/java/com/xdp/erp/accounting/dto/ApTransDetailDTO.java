@@ -86,7 +86,6 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     private Long segment09 = 0L;
     @Builder.Default
     private Long segment10 = 0L;
-
     private Long activityCenterId;
     private BigDecimal taxAmount;
 

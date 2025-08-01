@@ -23,5 +23,6 @@ public class PrepaymentAccountDTO {
     private Long segment8ObjectId;
     private Long segment9ObjectId;
     private Long segment10ObjectId;
+    private Long activityCenterObjectId;
     private BigDecimal prepaymentSum = BigDecimal.ZERO;
 }
