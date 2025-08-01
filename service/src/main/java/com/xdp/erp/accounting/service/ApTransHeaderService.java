@@ -290,7 +290,6 @@ public class ApTransHeaderService {
                     OrganizationDTO OrganizationDTO = orgMaps.get(personDTO.getOrganizationId());
                     if (OrganizationDTO != null) {
                         orgCode = OrganizationDTO.getOrganizationCode();
-                        budgetTransaction.setRefTransactionType("ERP-PO");
                     }
                 }
             }
@@ -302,7 +301,7 @@ public class ApTransHeaderService {
             conversionField.put("organization", orgCode);
             budgetTransaction.setConversionField(conversionField);
             budgetTransaction.setFundCenterCode(null);
-            budgetTransaction.setRefTransactionType(null);
+            budgetTransaction.setRefTransactionType(purchaseOrderDTO.getPurchaseOrderCode() != null ? "ERP-PO" : null);
             BigDecimal taxAmount = BigDecimal.ZERO;
             budgetTransaction.setTaxRate(BigDecimal.ZERO);
             budgetTransaction.setAmount(null);
