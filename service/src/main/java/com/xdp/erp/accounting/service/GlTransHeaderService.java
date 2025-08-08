@@ -4,6 +4,7 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
@@ -112,9 +113,8 @@ public class GlTransHeaderService {
     private final static String SOURCE = "erp-accounting-service";
     private final static String TYPE = "ERP-GL";
 
-    @Value("${nspace.service.fm-service.cid}")
-    private final Long cidFm;
 
+    private final FmServiceProperties properties;
 
     /**
      * create Account
@@ -449,7 +449,7 @@ public class GlTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
-        if (!cid.equals(cidFm)){
+        if (!cid.equals(properties.getCid())){
             return new BudgetTransactionResponse();
         }
         payload.setReferenceDocument(randomCode(cid,payload.getPostingDate()));
@@ -1020,7 +1020,7 @@ public class GlTransHeaderService {
             }
         }
 
-        if (postFm && cid.equals(cidFm)){
+        if (postFm && cid.equals(properties.getCid())){
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);

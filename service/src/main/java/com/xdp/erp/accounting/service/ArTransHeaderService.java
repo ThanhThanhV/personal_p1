@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.*;
@@ -115,9 +116,7 @@ public class ArTransHeaderService {
     private final ErpCoService erpCoService;
     private final static String SOURCE = "erp-accounting-service";
     private final static String TYPE = "ERP-AR-INV";
-    @Value("${nspace.service.fm-service.cid}")
-    private final Long cidFm;
-
+    private final FmServiceProperties properties;
     /** common validate **/
 //    public void valid(Long cid, TransactionDTO request){
 //        Validation.validSelectedValue("postingType", request.getPostingType(), "postingType", true);
@@ -1299,7 +1298,7 @@ public class ArTransHeaderService {
             }
         }
 
-        if (request.getArDocType() != null && request.getArDocType() == 5 && cid.equals(cidFm)) {
+        if (request.getArDocType() != null && request.getArDocType() == 5 && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
@@ -1317,7 +1316,7 @@ public class ArTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateArTransHeaderDTO payload) {
-        if (!cid.equals(cidFm)){
+        if (!cid.equals(properties.getCid())){
             return new BudgetTransactionResponse();
         }
         payload.setReferenceDocument(randomCode(cid, payload.getPostingDate()));

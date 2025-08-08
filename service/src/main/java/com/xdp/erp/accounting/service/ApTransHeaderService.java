@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
@@ -23,6 +24,7 @@ import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import jakarta.annotation.PostConstruct;
 import lombok.AllArgsConstructor;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
@@ -100,8 +102,8 @@ public class ApTransHeaderService {
 
     private final static String SOURCE = "erp-accounting-service";
     private final static String TYPE = "ERP-AP-INV";
-    @Value("${nspace.service.fm-service.cid}")
-    private final Long cidFm;
+    private final FmServiceProperties properties;
+
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
@@ -163,7 +165,7 @@ public class ApTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateApTransHeaderDTO payload) {
-        if (!cid.equals(cidFm)){
+        if (!cid.equals(properties.getCid())){
             return new BudgetTransactionResponse();
         }
         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
@@ -1396,7 +1398,7 @@ public class ApTransHeaderService {
             // miếng
         }
 
-        if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(cidFm)) {
+        if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
