@@ -39,6 +39,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -110,6 +111,10 @@ public class GlTransHeaderService {
     private final ShareTransactionAPI shareTransactionAPI;
     private final static String SOURCE = "erp-accounting-service";
     private final static String TYPE = "ERP-GL";
+
+    @Value("${nspace.service.fm-service.cid}")
+    private final Long cidFm;
+
 
     /**
      * create Account
@@ -444,6 +449,9 @@ public class GlTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
+        if (!cid.equals(cidFm)){
+            return new BudgetTransactionResponse();
+        }
         payload.setReferenceDocument(randomCode(cid,payload.getPostingDate()));
         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
         return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
@@ -1012,7 +1020,7 @@ public class GlTransHeaderService {
             }
         }
 
-        if (postFm){
+        if (postFm && cid.equals(cidFm)){
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
