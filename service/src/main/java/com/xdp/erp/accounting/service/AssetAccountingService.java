@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service;
 
-import com.aspose.cells.*;
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDeprDetailDTO;
@@ -8,16 +7,13 @@ import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
-import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
-import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
-import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.ENumberUtils;
@@ -25,18 +21,14 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.*;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -44,6 +36,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
@@ -500,6 +493,12 @@ public class AssetAccountingService {
         Map<String, Object> requestAsset = new HashMap<>();
         requestAsset.put("sobId", request.getSobId());
         requestAsset.put("assetType", request.getAssetType());
+        requestAsset.put("deprAccount",request.getDeprAccount());
+        requestAsset.put("expenseAccount",request.getExpenseAccount());
+        requestAsset.put("valueAccount",request.getValueAccount());
+        Map<Long, AssetGroupDTO> assetGroupDTOMap = erpMdModuleService.getAllAssetGroup(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(AssetGroupDTO::getId, Function.identity()));
         Map<Long, AssetDTO> mapAssets = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(a -> assetIds.add(a.getId())).collect(Collectors.toMap(a -> a.getId(), a -> a));
         List<AssetAccounting> assetAccountings = repo.getAssetAccountingForReportAllocation(cid, fromDate, toDate, assetIds);
         Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate, assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
@@ -526,12 +525,18 @@ public class AssetAccountingService {
             AssetAccounting a = assetAccountings.get(i);
             AssetDTO assetDTO = mapAssets.get(a.getAssetId());
             if (assetDTO != null) {
+                AssetGroupDTO assetGroupDTO = assetGroupDTOMap.get(assetDTO.getAssetGroupId());
                 Map<String, AssetDeprDetailDTO> mapDeprDetailDTO = mapAssetDepr.get(a.getAssetId());
                 if (mapDeprDetailDTO == null) mapDeprDetailDTO = new HashMap<>();
                 BigDecimal beginingValue = mapDeprDetailDTO.values().stream().filter(p -> fromDateLocal.isAfter(p.getPostingDateTrunc())).map(AssetDeprDetailDTO::getDeprAmount).reduce(a.getAccumulatedDepr(), BigDecimal::add);
                 if (!request.getFullyAllocated() && a.getCurrentValue().subtract(beginingValue).compareTo(BigDecimal.ZERO) <= 0)
                     continue;
                 Map<String, Object> map = new LinkedHashMap<>();
+                if (assetGroupDTO != null) {
+                    map.put("valueAccount", assetDTO.getValueAccount());
+                    map.put("expenseAccount", assetDTO.getExpenseAccount());
+                    map.put("deprAccount", assetDTO.getDeprAccount());
+                }
                 map.put("groupName", assetDTO.getAssetGroupName());
                 map.put("code", assetDTO.getAssetCode());
                 map.put("name", assetDTO.getAssetName());

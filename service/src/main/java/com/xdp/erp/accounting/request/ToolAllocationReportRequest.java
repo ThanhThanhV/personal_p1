@@ -18,4 +18,7 @@ public class ToolAllocationReportRequest {
     private Long companyId;
     private Boolean fullyAllocated = Boolean.FALSE;
     private Integer assetType;
+    private Long valueAccount;
+    private Long expenseAccount;
+    private Long deprAccount;
 }
