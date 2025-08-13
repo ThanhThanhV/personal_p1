@@ -493,9 +493,9 @@ public class AssetAccountingService {
         Map<String, Object> requestAsset = new HashMap<>();
         requestAsset.put("sobId", request.getSobId());
         requestAsset.put("assetType", request.getAssetType());
-        requestAsset.put("deprAccount",request.getDeprAccount());
-        requestAsset.put("expenseAccount",request.getExpenseAccount());
-        requestAsset.put("valueAccount",request.getValueAccount());
+        requestAsset.put("deprAccounts",request.getDeprAccount());
+        requestAsset.put("expenseAccounts",request.getExpenseAccount());
+        requestAsset.put("valueAccounts",request.getValueAccount());
         Map<Long, AssetGroupDTO> assetGroupDTOMap = erpMdModuleService.getAllAssetGroup(cid, uid)
                 .stream()
                 .collect(Collectors.toMap(AssetGroupDTO::getId, Function.identity()));

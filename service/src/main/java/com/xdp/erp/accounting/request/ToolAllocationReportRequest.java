@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.Date;
+import java.util.List;
 
 @Data
 @Builder
@@ -18,7 +19,7 @@ public class ToolAllocationReportRequest {
     private Long companyId;
     private Boolean fullyAllocated = Boolean.FALSE;
     private Integer assetType;
-    private Long valueAccount;
-    private Long expenseAccount;
-    private Long deprAccount;
+    private List<Long> valueAccount;
+    private List<Long> expenseAccount;
+    private List<Long> deprAccount;
 }
