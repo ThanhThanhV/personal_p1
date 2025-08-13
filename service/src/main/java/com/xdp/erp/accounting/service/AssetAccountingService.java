@@ -533,9 +533,9 @@ public class AssetAccountingService {
                     continue;
                 Map<String, Object> map = new LinkedHashMap<>();
                 if (assetGroupDTO != null) {
-                    map.put("valueAccount", assetDTO.getValueAccount());
-                    map.put("expenseAccount", assetDTO.getExpenseAccount());
-                    map.put("deprAccount", assetDTO.getDeprAccount());
+                    map.put("valueAccount", assetGroupDTO.getValueAccount());
+                    map.put("expenseAccount", assetGroupDTO.getExpenseAccount());
+                    map.put("deprAccount", assetGroupDTO.getDeprAccount());
                 }
                 map.put("groupName", assetDTO.getAssetGroupName());
                 map.put("code", assetDTO.getAssetCode());
