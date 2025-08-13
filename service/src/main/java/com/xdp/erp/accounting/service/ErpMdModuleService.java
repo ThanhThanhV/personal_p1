@@ -513,6 +513,44 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public List<AccountDTO> accountByIds(Long cid, String uid, Set<Long> accountIds) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        // Convert Set to List and use it as request body
+        List<Long> accountIdsList = new ArrayList<>(accountIds);
+
+        HttpEntity<List<Long>> requestHttp = new HttpEntity<>(accountIdsList, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/get-by-ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {};
+
+        List<AccountDTO> result = null;
+
+        try {
+            var response = restTemplate.exchange(
+                    builder.buildAndExpand().toUri(),
+                    HttpMethod.POST, // Changed to POST to match endpoint
+                    requestHttp,
+                    responseType
+            );
+            var body = response.getBody();
+            if (body != null) {
+                result = body.getData();
+            }
+        } catch (Exception e) {
+            throw e; // or handle gracefully based on your requirements
+        }
+
+        return result;
+    }
+
     public List<AccountDTO> listByAccountCode(Long cid, String uid, String accountCode) {
 
         RestTemplate restTemplate = new RestTemplate();
