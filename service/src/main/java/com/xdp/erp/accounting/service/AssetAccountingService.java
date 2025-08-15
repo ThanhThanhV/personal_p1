@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.service;
 
-import com.aspose.cells.*;
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDeprDetailDTO;
@@ -8,16 +7,13 @@ import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.AssetDeprHistory;
-import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
-import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.AssetAccountingRepo;
 import com.xdp.erp.accounting.repo.AssetDeprDetailRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHeaderRepo;
 import com.xdp.erp.accounting.repo.AssetDeprHistoryRepo;
 import com.xdp.erp.accounting.request.ToolAllocationReportRequest;
-import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.ENumberUtils;
@@ -25,18 +21,14 @@ import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
-import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.*;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -44,6 +36,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
@@ -500,6 +493,14 @@ public class AssetAccountingService {
         Map<String, Object> requestAsset = new HashMap<>();
         requestAsset.put("sobId", request.getSobId());
         requestAsset.put("assetType", request.getAssetType());
+        requestAsset.put("deprAccounts", request.getDeprAccount());
+        requestAsset.put("expenseAccounts", request.getExpenseAccount());
+        requestAsset.put("valueAccounts", request.getValueAccount());
+        requestAsset.put("asset", request.getAsset());
+        requestAsset.put("assetGroup", request.getAssetGroup());
+        Map<Long, AssetGroupDTO> assetGroupDTOMap = erpMdModuleService.getAllAssetGroup(cid, uid)
+                .stream()
+                .collect(Collectors.toMap(AssetGroupDTO::getId, Function.identity()));
         Map<Long, AssetDTO> mapAssets = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(a -> assetIds.add(a.getId())).collect(Collectors.toMap(a -> a.getId(), a -> a));
         List<AssetAccounting> assetAccountings = repo.getAssetAccountingForReportAllocation(cid, fromDate, toDate, assetIds);
         Map<Long, Map<String, AssetDeprDetailDTO>> mapAssetDepr = assetDeprDetailRepo.getAssetToDate(cid, toDate, assetIds).stream().collect(Collectors.groupingBy(AssetDeprDetailDTO::getAssetId, Collectors.toMap(AssetDeprDetailDTO::getPostingDateFormat, o -> o)));
@@ -526,12 +527,18 @@ public class AssetAccountingService {
             AssetAccounting a = assetAccountings.get(i);
             AssetDTO assetDTO = mapAssets.get(a.getAssetId());
             if (assetDTO != null) {
+                AssetGroupDTO assetGroupDTO = assetGroupDTOMap.get(assetDTO.getAssetGroupId());
                 Map<String, AssetDeprDetailDTO> mapDeprDetailDTO = mapAssetDepr.get(a.getAssetId());
                 if (mapDeprDetailDTO == null) mapDeprDetailDTO = new HashMap<>();
                 BigDecimal beginingValue = mapDeprDetailDTO.values().stream().filter(p -> fromDateLocal.isAfter(p.getPostingDateTrunc())).map(AssetDeprDetailDTO::getDeprAmount).reduce(a.getAccumulatedDepr(), BigDecimal::add);
                 if (!request.getFullyAllocated() && a.getCurrentValue().subtract(beginingValue).compareTo(BigDecimal.ZERO) <= 0)
                     continue;
                 Map<String, Object> map = new LinkedHashMap<>();
+                if (assetGroupDTO != null) {
+                    map.put("valueAccount", assetGroupDTO.getValueAccount());
+                    map.put("expenseAccount", assetGroupDTO.getExpenseAccount());
+                    map.put("deprAccount", assetGroupDTO.getDeprAccount());
+                }
                 map.put("groupName", assetDTO.getAssetGroupName());
                 map.put("code", assetDTO.getAssetCode());
                 map.put("name", assetDTO.getAssetName());
@@ -620,6 +627,21 @@ public class AssetAccountingService {
 
         List<ExcelHeader> listHeader = new ArrayList<>();
         List<Map<String, Object>> data = toolAllocationReport(cid, uid, reportRequest);
+        Set<Long> accountIds = new HashSet<>();
+        data.parallelStream().forEach(row -> {
+            if (row.get("valueAccount") != null) {
+                accountIds.add(Long.parseLong(row.get("valueAccount").toString()));
+            }
+            if (row.get("expenseAccount") != null) {
+                accountIds.add(Long.parseLong(row.get("expenseAccount").toString()));
+            }
+            if (row.get("deprAccount") != null) {
+                accountIds.add(Long.parseLong(row.get("deprAccount").toString()));
+            }
+        });
+        Map<Long, AccountDTO> accountDTOMap = erpMdModuleService.accountByIds(cid, uid, accountIds)
+                .parallelStream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
         AtomicInteger rowIndex = new AtomicInteger(1);
         List<ExcelRow> excelRows = data.stream().map(dto -> {
@@ -680,6 +702,28 @@ public class AssetAccountingService {
                     ? (BigDecimal) dto.get("residualValue") //.abs()
                     : BigDecimal.ZERO);
 
+            Long valueAccount = dto.get("valueAccount") != null ? Long.parseLong(dto.get("valueAccount").toString()) : null;
+            if (valueAccount != null) {
+                AccountDTO accountDTO = accountDTOMap.get(valueAccount);
+                rowData.put("valueAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
+            } else {
+                rowData.put("valueAccount", "");
+            }
+            Long expenseAccount = dto.get("expenseAccount") != null ? Long.parseLong(dto.get("expenseAccount").toString()) : null;
+            if (expenseAccount != null) {
+                AccountDTO accountDTO = accountDTOMap.get(expenseAccount);
+                rowData.put("expenseAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
+            } else {
+                rowData.put("expenseAccount", "");
+            }
+
+            Long deprAccount = dto.get("deprAccount") != null ? Long.parseLong(dto.get("deprAccount").toString()) : null;
+            if (deprAccount != null) {
+                AccountDTO accountDTO = accountDTOMap.get(deprAccount);
+                rowData.put("deprAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
+            } else {
+                rowData.put("deprAccount", "");
+            }
             ExcelRow excelRow = new ExcelRow();
             excelRow.setData(rowData);
 
@@ -754,6 +798,9 @@ public class AssetAccountingService {
         listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueEndMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("allocation-residualValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader("valueAccount", ConstantsAccounting.getLocalisedText("depr-valueAccount"), styleAlignRight));
+//        listHeader.add(new ExcelHeader("deprAccount", ConstantsAccounting.getLocalisedText("depr-deprAccount"), styleAlignRight));
+        listHeader.add(new ExcelHeader("expenseAccount", ConstantsAccounting.getLocalisedText("depr-expenseAccount"), styleAlignRight));
 
         return listHeader;
     }
@@ -807,6 +854,9 @@ public class AssetAccountingService {
         listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("depr-totalValueEndMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("depr-residualValue"), styleAlignRight));
+        listHeader.add(new ExcelHeader("valueAccount", ConstantsAccounting.getLocalisedText("depr-valueAccount"), styleAlignRight));
+        listHeader.add(new ExcelHeader("deprAccount", ConstantsAccounting.getLocalisedText("depr-deprAccount"), styleAlignRight));
+        listHeader.add(new ExcelHeader("expenseAccount", ConstantsAccounting.getLocalisedText("depr-expenseAccount"), styleAlignRight));
 
         return listHeader;
     }
