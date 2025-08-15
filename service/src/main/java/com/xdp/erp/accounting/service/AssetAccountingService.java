@@ -704,20 +704,23 @@ public class AssetAccountingService {
 
             Long valueAccount = dto.get("valueAccount") != null ? Long.parseLong(dto.get("valueAccount").toString()) : null;
             if (valueAccount != null) {
-                rowData.put("valueAccount", accountDTOMap.get(valueAccount) != null ? accountDTOMap.get(valueAccount).getAccountName() : "");
+                AccountDTO accountDTO = accountDTOMap.get(valueAccount);
+                rowData.put("valueAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
             } else {
                 rowData.put("valueAccount", "");
             }
             Long expenseAccount = dto.get("expenseAccount") != null ? Long.parseLong(dto.get("expenseAccount").toString()) : null;
             if (expenseAccount != null) {
-                rowData.put("expenseAccount", accountDTOMap.get(dto.get(expenseAccount)) != null ? accountDTOMap.get(expenseAccount).getAccountName() : "");
+                AccountDTO accountDTO = accountDTOMap.get(expenseAccount);
+                rowData.put("expenseAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
             } else {
                 rowData.put("expenseAccount", "");
             }
 
             Long deprAccount = dto.get("deprAccount") != null ? Long.parseLong(dto.get("deprAccount").toString()) : null;
             if (deprAccount != null) {
-                rowData.put("deprAccount", accountDTOMap.get(dto.get(deprAccount)) != null ? accountDTOMap.get(deprAccount).getAccountName() : "");
+                AccountDTO accountDTO = accountDTOMap.get(deprAccount);
+                rowData.put("deprAccount", accountDTO != null ? accountDTO.getAccountCode() + " - " + accountDTO.getAccountName() : "");
             } else {
                 rowData.put("deprAccount", "");
             }
