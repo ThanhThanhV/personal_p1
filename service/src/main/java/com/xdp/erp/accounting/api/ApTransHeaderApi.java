@@ -156,7 +156,7 @@ public class ApTransHeaderApi {
     }
 
 
-    @PutMapping("")
+    @PutMapping("/update-asset-id-by-ids")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Update ArTransHeader with mutil Items"
             , description = "Update single Transaction"
