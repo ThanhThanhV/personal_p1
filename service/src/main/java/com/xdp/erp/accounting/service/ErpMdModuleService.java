@@ -124,6 +124,33 @@ public class ErpMdModuleService {
 //
 //        return result;
 //    }
+
+    public List<TaxDTO> getListTaxByIds(Long cid, String uid, List<Long> ids, Integer status) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("ids", ids);
+        map.put("status", status);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/tax/list-by-ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<TaxDTO>>>() {
+        };
+
+        List<TaxDTO> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return result;
+    }
+
     public List<ItemGroupDTO> getListItemGroup(Long cid, String uid) {
         RestTemplate restTemplate = new RestTemplate();
 

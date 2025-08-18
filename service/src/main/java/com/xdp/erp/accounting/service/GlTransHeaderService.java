@@ -2,13 +2,8 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -21,26 +16,22 @@ import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.accounting.utils.DateTimeUtils;
-import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
-import com.xdp.erp.inv.share.dto.PurchaseOrderDetailDTO;
+import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
-import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -53,7 +44,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -70,6 +60,7 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
 @Transactional
+@Slf4j
 @AllArgsConstructor
 public class GlTransHeaderService {
 
@@ -123,9 +114,9 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public void updateCancelImportExport(Long cid , String uid , Long cancelId , Long canceledId){
-        var glCanceled = repo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE , canceledId);
-        var glCancel = repo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE , cancelId);
+    public void updateCancelImportExport(Long cid, String uid, Long cancelId, Long canceledId) {
+        var glCanceled = repo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE, canceledId);
+        var glCancel = repo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE, cancelId);
 
         glCanceled.get().setCancelStatus(CANCELED);
         glCanceled.get().setCancelFromId(glCancel.get().getId());
@@ -193,7 +184,7 @@ public class GlTransHeaderService {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
 
-        for(String x : cancelStatuses.split(",")) {
+        for (String x : cancelStatuses.split(",")) {
             cancelStatusToQuery.add(Integer.parseInt(x));
         }
 
@@ -262,7 +253,8 @@ public class GlTransHeaderService {
 //            }
 //
 //            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
-////            budgetTransaction.setFundCode(payload.getFundCode());
+
+    ////            budgetTransaction.setFundCode(payload.getFundCode());
 //            Map<String, Object> conversionField = new HashMap<>();
 //            conversionField.put("accountCode", accountCode);
 //            conversionField.put("organization",orgCode);
@@ -292,8 +284,6 @@ public class GlTransHeaderService {
 //
 //        return request;
 //    }
-
-
     public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer funcType, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
@@ -449,11 +439,10 @@ public class GlTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
-        if (!cid.equals(properties.getCid())){
+        if (!cid.equals(properties.getCid())) {
             return new BudgetTransactionResponse();
         }
-        payload.setReferenceDocument(randomCode(cid,payload.getPostingDate()));
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, new HashSet<>());
         return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
     }
 
@@ -474,28 +463,44 @@ public class GlTransHeaderService {
     }
 
 
-    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateGlTransHeader payload, Boolean isThrow) {
+    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateGlTransHeader payload, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
-
+        String documentCode = payload.getPrintFormatNumber();
+        if (Objects.isNull(documentCode)) {
+            documentCode = randomCode(cid, payload.getPostingDate());
+        }
         request.setSource(SOURCE);
-        request.setName(payload.getReferenceDocument());
-        request.setDocumentCode(payload.getReferenceDocument());
+        request.setName(documentCode);
+        request.setDocumentCode(documentCode);
         request.setTransactionType(TYPE);
         request.setTransactionDate(payload.getPostingDate());
         request.setResponsibleId(uid);
         request.setDescription(payload.getDescription());
-        request.setThrow(isThrow);
+        request.setThrow(false);
+        request.setDeleteIntegrationKeys(deleteKeyIds);
 
         List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
 
-        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid,uid);
+        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid, uid);
 
-        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid,payload.getItems().stream().map(a->a.getAccountId()).collect(Collectors.toSet()))
+        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(
                         AccountDTO::getId,
                         Function.identity()
                 ));
+
+        Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
+        List<Long> taxtIds = payload.getItems().stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
+        if (!taxtIds.isEmpty()) {
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE)
+                    .stream()
+                    .collect(Collectors.toMap(
+                            TaxDTO::getId,
+                            Function.identity()
+                    ));
+        }
+
 
         for (GlTransDetailsDTO detailsDTO : payload.getItems()) {
             if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
@@ -520,12 +525,13 @@ public class GlTransHeaderService {
             conversionField.put("activityCenterCode", activityCenterCode);
             budgetTransaction.setConversionField(conversionField);
             budgetTransaction.setFundCenterCode(null);
-            budgetTransaction.setRefTransactionType(null);
-            budgetTransaction.setTaxRate(BigDecimal.ZERO);
+            TaxDTO taxDTO = taxDTOMap.get(detailsDTO.getTaxId());
+            budgetTransaction.setTaxRate(taxDTO != null ? taxDTO.getRate() : BigDecimal.ZERO);
             budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
-            budgetTransaction.setAmountAfterTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
+            budgetTransaction.setAmountBeforeTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
+            budgetTransaction.setAmountAfterTax(BigDecimal.ZERO);
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
-            budgetTransaction.setIntegrationKey(null); //set null cung duoc
+            budgetTransaction.setIntegrationKey(detailsDTO.getId() != null ? detailsDTO.getId().toString() : null);
             budgetTransactions.add(budgetTransaction);
         }
         if (budgetTransactions.isEmpty()) {
@@ -535,7 +541,6 @@ public class GlTransHeaderService {
 
         return request;
     }
-
 
 
     public GlTransHeaderDTO update(Long cid, String uid, Long id, CreateGlTransHeader request) {
@@ -617,7 +622,8 @@ public class GlTransHeaderService {
                     coElement.setStatus(Constants.ENTITY_ACTIVE);
                     item = glTransDetailsRepo.save(item);
                     item.setReferenceItemId(item.getId());
-                    glTransDetailsRepo.save(item);
+                    item = glTransDetailsRepo.save(item);
+                    itemDTO.setId(item.getId());
                     if (hasSegment(itemDTO)) {
                         coElement.setTransactionItemId(item.getId());
                         coElementRepo.save(coElement);
@@ -745,6 +751,30 @@ public class GlTransHeaderService {
         obj.setCompanyId(cid);
         obj = repo.save(obj);
 
+
+        if (cid.equals(properties.getCid())) {
+            Set<Long> requestIdSet = request.getItems()
+                    .parallelStream()
+                    .filter(x -> x.getId() != null)
+                    .map(x -> x.getId())
+                    .collect(Collectors.toSet());
+            Set<String> deleteIds = listItem
+                    .parallelStream()
+                    .map(x -> x.getId())
+                    .filter(Objects::nonNull)
+                    .filter(existId -> !requestIdSet.contains(existId))
+                    .map(x -> x.toString())
+                    .collect(Collectors.toSet());
+            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+            if (valid == null || valid.getCountError() > 0) {
+                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            }
+            shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+
+        }
+
         return obj.toDTO();
     }
 
@@ -754,7 +784,7 @@ public class GlTransHeaderService {
         var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
         var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         List<CoElement> saveCos = new ArrayList<>();
-        for (var itemDTO: items) {
+        for (var itemDTO : items) {
             var co = cos.stream().filter(o -> o.getTransactionItemId().equals(itemDTO.getId())).findFirst().orElse(new CoElement());
             if (co.isNew()) {
                 if (hasSegment(itemDTO)) {
@@ -805,7 +835,7 @@ public class GlTransHeaderService {
 
         listCoNull.removeAll(listCo);
 
-        for(var co : listCoNull){
+        for (var co : listCoNull) {
             co.setStatus(Constants.ENTITY_INACTIVE);
             co.setUpdateBy(uid);
             coElementRepo.save(co);
@@ -819,11 +849,19 @@ public class GlTransHeaderService {
      * id: id of record
      **/
 
+    @Transactional
     public GlTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
+        try {
+            if (cid.equals(properties.getCid())) {
+                shareTransactionAPI.cancelBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
+//                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, obj.getPrintFormatNumber(), 0);
+            }
+        } catch (Exception e) {
+        }
 
         return obj.toDTO();
     }
@@ -890,7 +928,7 @@ public class GlTransHeaderService {
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
 
-        return createGeneralLedgerWithoutValid(cid, uid, request,true);
+        return createGeneralLedgerWithoutValid(cid, uid, request, true);
     }
 
     @Transactional
@@ -899,7 +937,7 @@ public class GlTransHeaderService {
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
 
-        return createGeneralLedgerWithoutValid(cid, uid, request,false);
+        return createGeneralLedgerWithoutValid(cid, uid, request, false);
     }
 
     @Transactional
@@ -915,13 +953,13 @@ public class GlTransHeaderService {
     public GlTransHeaderDTO createGeneralLedgerWithoutValid(Long cid, String uid, CreateGlTransHeader request, boolean postFm) {
         Long salePersonId = null;
         //create transaction header
-        if(!uid.equals("system")){
+        if (!uid.equals("system")) {
             ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
             salePersonId = salePersonDTO.getId();
         } else {
             salePersonId = 1L;
         }
-        request.setReferenceDocument(randomCode(cid,request.getPostingDate()));
+        request.setReferenceDocument(randomCode(cid, request.getPostingDate()));
 
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
@@ -1012,7 +1050,7 @@ public class GlTransHeaderService {
         for (GlTransDetailsDTO item : request.getItems()) {
             item.setGlTransHeaderId(glTransHeader.getId());
             GlTransDetails glTransDetails = createTransDetail(cid, uid, request.getPostingType(), item, glTransHeader);
-
+            item.setId(glTransDetails.getId());
             if (hasSegment(item)) {
                 //create coElement
                 item.setId(glTransDetails.getId());
@@ -1020,12 +1058,12 @@ public class GlTransHeaderService {
             }
         }
 
-        if (postFm && cid.equals(properties.getCid())){
+        if (postFm && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
             if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+                throw new BusinessException("Lỗi xử lý dữ liệu FM");
             }
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
@@ -1492,7 +1530,7 @@ public class GlTransHeaderService {
             throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
         }
 
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         var transactionHeader = repo.findByCompanyIdAndId(cid, request.getTransactionHeaderId()).orElse(new GlTransHeader());
 
@@ -1566,6 +1604,18 @@ public class GlTransHeaderService {
             transactionHeader.setUpdateBy(uid);
 
             var result = repo.save(transactionHeader);
+
+            try {
+                if (cid.equals(properties.getCid())) {
+                    Integer fmSate = MapStateFM.mapPRState(result.getTransactionStage());
+                    if (fmSate != null) {
+                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, result.getPrintFormatNumber(), fmSate);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Error sysn state: {} to fm {} ", result.getTransactionStage(), e.getMessage());
+            }
+
 
             return result.toDTO();
         }
@@ -2027,7 +2077,7 @@ public class GlTransHeaderService {
 
 //        if(req.getSegmentValues() == null || req.getSegmentValues().isEmpty()) {
 //
-            listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate);
+        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate);
 //        } else {
 //            List<Map<String, Object>> listString = repo.getForGLGeneralLedgerBySegment(cid, listCancelStatus, req.getSobId(), fromDate,
 //                    toDate, req.getSegmentValues());
@@ -2098,13 +2148,13 @@ public class GlTransHeaderService {
                     CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     CoElement coElementCredit = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
 
-                    if(req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
-                        if(coElementCredit == null && coElementDebit == null) {
+                    if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
+                        if (coElementCredit == null && coElementDebit == null) {
                             continue;
                         }
                         //code ngu nào
-                        if(
-                            isSegmentValueInvalid(coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDebit, req.getSegmentValues())
+                        if (
+                                isSegmentValueInvalid(coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDebit, req.getSegmentValues())
                         ) {
                             continue;
                         }
@@ -2149,18 +2199,18 @@ public class GlTransHeaderService {
                     mapDetailDebit.put("amountOwed", amount);
                     mapDetailDebit.put("amountOwned", null);
 
-                    if(coElementDebit != null) {
+                    if (coElementDebit != null) {
                         mapDetailDebit.put("managementEntity", getNameManagementEntity(coElementDebit, mapIdNameSegment));
                     }
                     //Tìm kiếm theo từ khóa search
-                    if(req.getSearch() != null && !req.getSearch().isEmpty()) {
+                    if (req.getSearch() != null && !req.getSearch().isEmpty()) {
                         String search = req.getSearch().toLowerCase();
 
                         if ((mapDetailDebit.get("documentNumber") != null && mapDetailDebit.get("documentNumber").toString().toLowerCase().contains(search)) ||
-                                        (mapDetailDebit.get("managementEntity") != null && mapDetailDebit.get("managementEntity").toString().toLowerCase().contains(search)) ||
-                                        (mapDetailDebit.get("generalDescription") != null && mapDetailDebit.get("generalDescription").toString().toLowerCase().contains(search)) ||
-                                        (mapDetailDebit.get("account") != null && mapDetailDebit.get("account").toString().toLowerCase().contains(search)) ||
-                                        (mapDetailDebit.get("offsetAccount") != null && mapDetailDebit.get("offsetAccount").toString().toLowerCase().contains(search))) {
+                                (mapDetailDebit.get("managementEntity") != null && mapDetailDebit.get("managementEntity").toString().toLowerCase().contains(search)) ||
+                                (mapDetailDebit.get("generalDescription") != null && mapDetailDebit.get("generalDescription").toString().toLowerCase().contains(search)) ||
+                                (mapDetailDebit.get("account") != null && mapDetailDebit.get("account").toString().toLowerCase().contains(search)) ||
+                                (mapDetailDebit.get("offsetAccount") != null && mapDetailDebit.get("offsetAccount").toString().toLowerCase().contains(search))) {
                             mapDetailDebit.put("count", count++);
                             totalDebit = totalDebit.add(amount);
                             listResult.add(mapDetailDebit);
@@ -2182,11 +2232,11 @@ public class GlTransHeaderService {
                     mapDetailCredit.put("amountOwed", null);
                     mapDetailCredit.put("amountOwned", amount);
 
-                    if(coElementCredit != null) {
+                    if (coElementCredit != null) {
                         mapDetailCredit.put("managementEntity", getNameManagementEntity(coElementCredit, mapIdNameSegment));
                     }
                     //Tìm kiếm theo từ khóa search
-                    if(req.getSearch() != null && !req.getSearch().isEmpty()) {
+                    if (req.getSearch() != null && !req.getSearch().isEmpty()) {
                         String search = req.getSearch().toLowerCase();
 
                         if ((mapDetailCredit.get("documentNumber") != null && mapDetailCredit.get("documentNumber").toString().toLowerCase().contains(search)) ||

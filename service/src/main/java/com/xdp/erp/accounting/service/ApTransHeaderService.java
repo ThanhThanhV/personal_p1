@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -11,6 +10,7 @@ import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
+import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.inv.share.dto.PoIrHisDTO;
 import com.xdp.erp.inv.share.dto.PoPostingDTO;
 import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
@@ -21,19 +21,16 @@ import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
-import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
-import jakarta.annotation.PostConstruct;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -51,6 +48,7 @@ import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @Service
 @Transactional
+@Slf4j
 @AllArgsConstructor
 public class ApTransHeaderService {
 
@@ -165,10 +163,10 @@ public class ApTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateApTransHeaderDTO payload) {
-        if (!cid.equals(properties.getCid())){
+        if (!cid.equals(properties.getCid())) {
             return new BudgetTransactionResponse();
         }
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, new HashSet<>());
         return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
     }
 
@@ -188,7 +186,7 @@ public class ApTransHeaderService {
         return (current != null && current.getItemLevel() == 3) ? current : null;
     }
 
-    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO payload, Boolean isThrow) {
+    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO payload, Set<String> deleteIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
 
         Map<Long, PurchaseOrderDTO> mapOrders = erpInvService.orderDTOList(cid, uid)
@@ -198,15 +196,14 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
-        String documentCode = null;
-        if (payload.getPurchaseOrderIds() != null) {
+        String documentCode = payload.getPrintFormatNumber();
+        if (payload.getPurchaseOrderIds() != null && Objects.isNull(documentCode)) {
             Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(purchaseOrderId);
             if (purchaseOrderDTO != null && purchaseOrderDTO.getPurchaseOrderCode() != null) {
-                documentCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "ERP-AP");
+                documentCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "AP");
             }
         }
-
 
         request.setSource(SOURCE);
         request.setName(documentCode);
@@ -215,7 +212,8 @@ public class ApTransHeaderService {
         request.setTransactionDate(payload.getPostingDate());
         request.setResponsibleId(uid);
         request.setDescription(payload.getDescription());
-        request.setThrow(isThrow);
+        request.setThrow(false);
+        request.setDeleteIntegrationKeys(deleteIds);
 
         List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
 
@@ -255,6 +253,17 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
+        Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
+        List<Long> taxtIds = payload.getItems().stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
+        if (!taxtIds.isEmpty()) {
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE)
+                    .stream()
+                    .collect(Collectors.toMap(
+                            TaxDTO::getId,
+                            Function.identity()
+                    ));
+        }
+
         for (ApTransDetailDTO item : payload.getItems()) {
             String itemGroupCode = null;
             PurchaseOrderDetailDTO orderDetailDTO = mapOrderDetails.get(item.getPurchaseOrderItemId());
@@ -289,7 +298,6 @@ public class ApTransHeaderService {
             }
 
             String orgCode = null;
-            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(item.getPurchaseOrderId());
             if (!Objects.isNull(purchaseOrderDTO) && !Objects.isNull(purchaseOrderDTO.getRequesterId())) {
                 SalePersonDTO personDTO = personDTOMap.get(purchaseOrderDTO.getRequesterId());
@@ -302,21 +310,23 @@ public class ApTransHeaderService {
             }
 
 
-//            budgetTransaction.setFundCode(payload.getFundCode());
+            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
             Map<String, Object> conversionField = new HashMap<>();
             conversionField.put("itemGroupCode", itemGroupCode);
             conversionField.put("organization", orgCode);
             budgetTransaction.setConversionField(conversionField);
             budgetTransaction.setFundCenterCode(null);
-            budgetTransaction.setRefTransactionType(purchaseOrderDTO.getPurchaseOrderCode() != null ? "ERP-PO" : null);
-            BigDecimal taxAmount = BigDecimal.ZERO;
-            budgetTransaction.setTaxRate(BigDecimal.ZERO);
-            budgetTransaction.setAmount(null);
-            budgetTransaction.setRefDocumentCode(purchaseOrderDTO.getPurchaseOrderCode());
+            TaxDTO taxDTO = taxDTOMap.get(item.getTaxId());
+            budgetTransaction.setTaxRate(taxDTO != null ? taxDTO.getRate() : BigDecimal.ZERO);
+            BigDecimal taxAmount = item.getLocalAmount() != null ? item.getLocalAmount() : BigDecimal.ZERO;
+            budgetTransaction.setAmount(taxAmount);
+            budgetTransaction.setAmountBeforeTax(taxAmount);
             budgetTransaction.setAmountAfterTax(purchaseOrderDTO.getLocalTotalPrice() != null ? purchaseOrderDTO.getLocalTotalPrice() : BigDecimal.ZERO);
+            budgetTransaction.setRefTransactionType(purchaseOrderDTO.getPurchaseOrderCode() != null ? "ERP-PO" : null);
+            budgetTransaction.setRefDocumentCode(purchaseOrderDTO.getPurchaseOrderCode());
             budgetTransaction.setDescription(null); //can thi bo sung sau
-            budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
-            budgetTransaction.setIntegrationKey(null);
+            budgetTransaction.setUnit("VND");
+            budgetTransaction.setIntegrationKey(item.getId() != null ? item.getId().toString() : null);
             budgetTransactions.add(budgetTransaction);
         }
 
@@ -762,7 +772,8 @@ public class ApTransHeaderService {
 //                    item = apTransDetailsRepo.save(item);
 //                    item.setReferenceItemId(item.getId());
                     item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
-                    apTransDetailsRepo.save(item);
+                    item = apTransDetailsRepo.save(item);
+                    itemDTO.setId(item.getId());
                     if (hasSegment(itemDTO)) {
                         coElement.setTransactionItemId(item.getId());
                         coElementRepo.save(coElement);
@@ -907,7 +918,6 @@ public class ApTransHeaderService {
                         item.setUpdateBy(uid);
                         item.setLocalAmount(item.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                         item = apTransDetailsRepo.save(item);
-
                         /**
                          * Update GlItem description
                          */
@@ -997,9 +1007,33 @@ public class ApTransHeaderService {
             invoiceRepo.save(invoice);
         }
 
+
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
+
+        if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid())) {
+            Set<Long> requestIdSet = request.getItems()
+                    .parallelStream()
+                    .filter(x -> x.getId() != null)
+                    .map(x -> x.getId())
+                    .collect(Collectors.toSet());
+            Set<String> deleteIds = listItem
+                    .parallelStream()
+                    .map(x -> x.getId())
+                    .filter(Objects::nonNull)
+                    .filter(existId -> !requestIdSet.contains(existId))
+                    .map(x -> x.toString())
+                    .collect(Collectors.toSet());
+            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+            if (valid == null || valid.getCountError() > 0) {
+                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            }
+            shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+
+        }
 
         return obj.toDTO();
     }
@@ -1011,12 +1045,21 @@ public class ApTransHeaderService {
      * id: id of record
      **/
 
+    @Transactional
     public ApTransHeaderDTO markDelete(Long cid, String uid, Long id) {
         ApTransHeader obj =
                 repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
+        try {
+            if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid())) {
+                shareTransactionAPI.cancelBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
+//                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, obj.getPrintFormatNumber(), 0);
+            }
+        } catch (Exception e) {
+            log.error("Error sync cancel fm {} ", e.getMessage());
+        }
 
         return obj.toDTO();
     }
@@ -1386,6 +1429,8 @@ public class ApTransHeaderService {
                     }
                     transDetail.setLocalAmount(transDetail.getLocalAmount().setScale(0, RoundingMode.HALF_UP));
                     transDetail = apTransDetailsRepo.save(transDetail);
+                    item.setId(transDetail.getId());
+
 
                     if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                         coElement.setTransactionItemId(transDetail.getId());
@@ -1400,12 +1445,12 @@ public class ApTransHeaderService {
 
         if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, false);
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
             if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Không được tạo yêu cầu mua sắm do ngân sách không hợp lệ hoặc không đủ điều kiện kiểm soát");
+                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
             }
-            IntegratedTransactionResponse fmResponse = shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
 
         }
 
@@ -1648,7 +1693,6 @@ public class ApTransHeaderService {
         if (!uid.equals("system")) {
             var salePerson = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
-
 
         var apTransHeader = repo.findByCompanyIdAndId(cid, request.getHeaderId()).orElse(new ApTransHeader());
 
@@ -2011,8 +2055,18 @@ public class ApTransHeaderService {
 
             apTransHeader.setUpdateBy(uid);
 
-
             var result = repo.save(apTransHeader);
+
+            try {
+                if (apTransHeader.getApDocType() != null && apTransHeader.getApDocType() == 5 && cid.equals(properties.getCid())) {
+                    Integer fmSate = MapStateFM.mapPRState(request.getStage());
+                    if (fmSate != null) {
+                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Error sysn state: {} to fm {} ", request.getStage(), e.getMessage());
+            }
 
             return result.toDTO();
         }
