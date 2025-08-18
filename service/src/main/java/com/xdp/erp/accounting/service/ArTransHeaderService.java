@@ -1186,11 +1186,10 @@ public class ArTransHeaderService {
             throw new BusinessException("company-code-is-inactive");
         }
 
-        request.setReferenceDocument(randomCode(cid, request.getPostingDate()));
 
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
         var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, salePersonDTO);
-
+        result.setPrintFormatNumber(result.getPrintFormatNumber());
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());

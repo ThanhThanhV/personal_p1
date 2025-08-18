@@ -959,9 +959,7 @@ public class GlTransHeaderService {
         } else {
             salePersonId = 1L;
         }
-        request.setReferenceDocument(randomCode(cid, request.getPostingDate()));
-
-
+//        request.setReferenceDocument(randomCode(cid, request.getPostingDate()));
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 
         if (request.getTransactionStage() == null) {
@@ -974,7 +972,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
-
+        request.setPrintFormatNumber(glTransHeader.getPrintFormatNumber());
         // invoice
         if (glTransHeader.getTaxId() != null) {
             List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);

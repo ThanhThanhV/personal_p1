@@ -1298,7 +1298,7 @@ public class ApTransHeaderService {
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, null);
         request.setDocumentNumber(result.getDocumentNumber());
-
+        request.setPrintFormatNumber(request.getPrintFormatNumber());
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setTransHeaderId(result.getId());
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
