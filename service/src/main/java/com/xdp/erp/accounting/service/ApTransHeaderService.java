@@ -1442,7 +1442,8 @@ public class ApTransHeaderService {
 
             // miếng
         }
-
+        System.out.println("check cid: " + cid);
+        System.out.println("check config cid: " + properties.getCid() + " " + cid.equals(properties.getCid()));
         if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
@@ -1458,13 +1459,12 @@ public class ApTransHeaderService {
     }
 
 
-
     @Transactional
     public String updateAssetIdByIds(Long cid, String uid, Map<String, Object> request) {
         List<Long> ids = (List<Long>) request.get("ids");
         Long assetId = (Long) request.get("assetId");
         List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, ids);
-        for(ApTransHeader apTransHeader : apTransHeaders) {
+        for (ApTransHeader apTransHeader : apTransHeaders) {
             apTransHeader.setAssetId(assetId);
             apTransHeader.setUpdateBy(uid);
         }
