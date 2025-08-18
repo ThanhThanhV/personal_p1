@@ -155,6 +155,26 @@ public class ApTransHeaderApi {
         }
     }
 
+
+    @PutMapping("")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Update ArTransHeader with mutil Items"
+            , description = "Update single Transaction"
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity updateAssetIdByIds(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody Map<String, Object> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.updateAssetIdByIds(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/check-integration")
     @ActionMapping(action = {Permission.CREATE})
     public ResponseEntity checkIntegration(
