@@ -1457,6 +1457,20 @@ public class ApTransHeaderService {
         return result;
     }
 
+
+
+    @Transactional
+    public List<ApTransHeader> updateAssetIdByIds(Long cid, String uid, Map<String, Object> request) {
+        List<Long> ids = (List<Long>) request.get("ids");
+        Long assetId = (Long) request.get("assetId");
+        List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, ids);
+        for(ApTransHeader apTransHeader : apTransHeaders) {
+            apTransHeader.setAssetId(assetId);
+            apTransHeader.setUpdateBy(uid);
+        }
+        return repo.saveAll(apTransHeaders);
+    }
+
     private void validateTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));

@@ -179,6 +179,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     private Long printFormatId;
 
     @Column
+    private Long assetId;
+
+    @Column
     private Long processInstanceId;
 
     @Column
