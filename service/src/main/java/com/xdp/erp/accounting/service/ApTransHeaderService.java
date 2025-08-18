@@ -1460,7 +1460,7 @@ public class ApTransHeaderService {
 
 
     @Transactional
-    public List<ApTransHeader> updateAssetIdByIds(Long cid, String uid, Map<String, Object> request) {
+    public String updateAssetIdByIds(Long cid, String uid, Map<String, Object> request) {
         List<Long> ids = (List<Long>) request.get("ids");
         Long assetId = (Long) request.get("assetId");
         List<ApTransHeader> apTransHeaders = repo.findAllByCompanyIdAndStatusAndIdIn(cid, Constants.ENTITY_ACTIVE, ids);
@@ -1468,7 +1468,8 @@ public class ApTransHeaderService {
             apTransHeader.setAssetId(assetId);
             apTransHeader.setUpdateBy(uid);
         }
-        return repo.saveAll(apTransHeaders);
+        repo.saveAll(apTransHeaders);
+        return "Thành công";
     }
 
     private void validateTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO request) {
