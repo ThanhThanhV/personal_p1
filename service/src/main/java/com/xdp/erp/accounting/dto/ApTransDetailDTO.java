@@ -22,6 +22,8 @@ import java.util.Date;
 public class ApTransDetailDTO extends XDPBaseDTO {
     private Long id;
 
+    private Long assetId;
+
     private Long apTransHeaderId;
 
     private Long accountId;
