@@ -66,6 +66,8 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
 
     private String appication;
 
+    private Long segment01to;
+
     public static AssetTransfer of(Long cid, String uid, AssetTransferDTO request){
         return AssetTransfer.builder()
                 .documentNumber(request.getDocumentNumber())
@@ -81,6 +83,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .transactionHeaderStage(request.getTransactionHeaderStage())
                 .newAssetUserId(request.getNewAssetUserId())
                 .appication(request.getAppication())
+                .segment01to(request.getSegment01to())
                 .build();
     }
 
@@ -107,6 +110,7 @@ public class AssetTransfer extends XDPBasePersistModel<Long> {
                 .transactionHeaderStage(request.getTransactionHeaderStage())
                 .newAssetUserId(request.getNewAssetUserId())
                 .appication(request.getAppication())
+                .segment01to(request.getSegment01to())
                 .build();
     }
 
