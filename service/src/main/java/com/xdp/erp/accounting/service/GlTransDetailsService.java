@@ -342,7 +342,7 @@ public class GlTransDetailsService {
         List<GlTransDetailsDTO> rs = new ArrayList<>();
         for (GlTransDetailsDTO item: dtos) {
             var co = coes.stream().filter(o -> o.getTransactionItemId().equals(item.getId())).findFirst().orElse(null);
-            if (co != null && co.getItemId() != null && co.getActivityCenterId() != null) {
+            if (co != null && (co.getItemId() != null || co.getActivityCenterId() != null)) {
                 item.setItemId(co.getItemId());
                 item.setActivityCenterId(co.getActivityCenterId());
                 rs.add(item);
