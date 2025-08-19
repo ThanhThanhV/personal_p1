@@ -972,7 +972,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
-        request.setPrintFormatNumber(glTransHeader.getPrintFormatNumber());
+        request.setPrintFormatNumber(glTransHeader.getDocumentNumber());
         // invoice
         if (glTransHeader.getTaxId() != null) {
             List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
