@@ -28,6 +28,8 @@ public class CreateApTransHeaderDTO extends ApTransHeaderDTO {
 
     private Integer taxCategory;
 
+    private Integer poType;
+
     private List<ApTransDetailDTO> items;
 
 }
