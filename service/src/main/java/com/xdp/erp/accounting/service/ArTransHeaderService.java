@@ -26,7 +26,6 @@ import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
-import com.xdp.fm.sdk.payload.response.IntegratedTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
@@ -35,7 +34,6 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -1133,8 +1131,7 @@ public class ArTransHeaderService {
 
         try {
             if (obj.getArDocType() != null && obj.getArDocType() == 5 && cid.equals(properties.getCid())) {
-                shareTransactionAPI.cancelBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
-//                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, obj.getPrintFormatNumber(), 0);
+                shareTransactionAPI.deleteBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
             }
         } catch (Exception e) {
             log.error("Error sync cancel fm {} ", e.getMessage());
@@ -1353,7 +1350,7 @@ public class ArTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateArTransHeaderDTO payload) {
-        if (!cid.equals(properties.getCid())){
+        if (!cid.equals(properties.getCid())) {
             return new BudgetTransactionResponse();
         }
         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, new HashSet<>());
@@ -1379,8 +1376,8 @@ public class ArTransHeaderService {
     IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateArTransHeaderDTO payload, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
         String documentCode = payload.getPrintFormatNumber();
-        if (documentCode != null ){
-            documentCode = randomCode(cid,payload.getPostingDate());
+        if (documentCode != null) {
+            documentCode = randomCode(cid, payload.getPostingDate());
         }
         request.setSource(SOURCE);
         request.setName(documentCode);
