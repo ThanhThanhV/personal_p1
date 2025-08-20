@@ -247,12 +247,12 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
-        Map<Long, SalePersonDTO> personDTOMap = erpMdModuleService.listBySalePersons(cid, uid)
-                .stream()
-                .collect(Collectors.toMap(
-                        SalePersonDTO::getId,
-                        Function.identity()
-                ));
+//        Map<Long, SalePersonDTO> personDTOMap = erpMdModuleService.listBySalePersons(cid, uid)
+//                .stream()
+//                .collect(Collectors.toMap(
+//                        SalePersonDTO::getId,
+//                        Function.identity()
+//                ));
 
         Map<Long, OrganizationDTO> orgMaps = erpMdModuleService.listAllOrganization(cid, uid)
                 .stream()
@@ -307,13 +307,10 @@ public class ApTransHeaderService {
 
             String orgCode = null;
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(item.getPurchaseOrderId());
-            if (!Objects.isNull(purchaseOrderDTO) && !Objects.isNull(purchaseOrderDTO.getRequesterId())) {
-                SalePersonDTO personDTO = personDTOMap.get(purchaseOrderDTO.getRequesterId());
-                if (personDTO != null && personDTO.getOrganizationId() != null) {
-                    OrganizationDTO OrganizationDTO = orgMaps.get(personDTO.getOrganizationId());
-                    if (OrganizationDTO != null) {
-                        orgCode = OrganizationDTO.getOrganizationCode();
-                    }
+            if (!Objects.isNull(purchaseOrderDTO) && !Objects.isNull(purchaseOrderDTO.getOrganizationId())) {
+                OrganizationDTO OrganizationDTO = orgMaps.get(purchaseOrderDTO.getOrganizationId());
+                if (OrganizationDTO != null) {
+                    orgCode = OrganizationDTO.getOrganizationCode();
                 }
             }
 
@@ -1709,8 +1706,9 @@ public class ApTransHeaderService {
 
         return result;
     }
-    public FaTransHeaderDTO createAcquisition(Long cid, String uid, ApTransHeader apTransHeader){
-        if(apTransHeader.getAssetId() == null){
+
+    public FaTransHeaderDTO createAcquisition(Long cid, String uid, ApTransHeader apTransHeader) {
+        if (apTransHeader.getAssetId() == null) {
             return null;
         }
         CreateFaTransHeader createFaTransHeader = new CreateFaTransHeader();
@@ -1746,7 +1744,7 @@ public class ApTransHeaderService {
         AssetGroupDTO assetGroupDTO = assetGroupDTOMap.get(asset.getAssetGroupId());
 
         List<FaTransDetailsDTO> faTransDetailsDTOs = new ArrayList<>();
-        if(assetGroupDTO != null) {
+        if (assetGroupDTO != null) {
             FaTransDetailsDTO faTransDetailsDTO = new FaTransDetailsDTO();
             faTransDetailsDTO.setAccountId(assetGroupDTO.getValueAccount());
             faTransDetailsDTO.setLocalAmount(totalAmount);
@@ -1765,7 +1763,7 @@ public class ApTransHeaderService {
         TechClearingAccountDTO techClearingAccountDTO = techClearing.getItems().stream()
                 .findFirst()
                 .orElseThrow(() -> new BusinessException("Tech clearing not found"));
-        if(techClearingAccountDTO != null) {
+        if (techClearingAccountDTO != null) {
             FaTransDetailsDTO faTransDetailsDTO = new FaTransDetailsDTO();
             faTransDetailsDTO.setAccountId(techClearingAccountDTO.getAccountId());
             faTransDetailsDTO.setLocalAmount(totalAmount);
@@ -1777,7 +1775,7 @@ public class ApTransHeaderService {
         }
         createFaTransHeader.setItems(faTransDetailsDTOs);
         FaTransHeaderDTO faTransHeaderDTO = new CreateFaTransHeader();
-        if(createFaTransHeader != null){
+        if (createFaTransHeader != null) {
             faTransHeaderDTO = createFa(cid, uid, createFaTransHeader);
             ApproveRequest request = new ApproveRequest();
             request.setHeaderId(faTransHeaderDTO.getId());
@@ -1937,6 +1935,7 @@ public class ApTransHeaderService {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
+
     private AutoFieldDetailDTO getAutoFieldDetail(Long cid, String uid, Integer functionType) {
         List<AutoFieldDTO> autoFieldDTOs = erpMdModuleService.getAutoFieldByModuleIdAndFuncType(cid, uid,
                 com.xdp.erp.md.share.utils.Constants.MODULE_ID.FA.v(), functionType);
@@ -1950,6 +1949,7 @@ public class ApTransHeaderService {
 
         return autoFieldDetailDTO;
     }
+
     public FaTransHeaderDTO createSingleFaTransHeader(Long cid, String uid, CreateFaTransHeader request, SalePersonDTO salePersonDTO) {
 
         FaTransHeader obj = FaTransHeader.of(cid, uid, request);
@@ -5556,6 +5556,7 @@ public class ApTransHeaderService {
                 hasValue(coElementDTO.getSegment07()) || hasValue(coElementDTO.getSegment08()) ||
                 hasValue(coElementDTO.getSegment09()) || hasValue(coElementDTO.getSegment10());
     }
+
     private boolean hasCoElementFa(CoElement coElement) {
         return hasValue(coElement.getSegment01()) || hasValue(coElement.getSegment02()) ||
                 hasValue(coElement.getSegment03()) || hasValue(coElement.getSegment04()) ||
