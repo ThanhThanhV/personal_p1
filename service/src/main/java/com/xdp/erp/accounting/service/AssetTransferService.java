@@ -174,6 +174,7 @@ public class AssetTransferService {
                 asset.setAssetUserId(obj.get().getNewAssetUserId());
                 asset.setInchargeUserId(obj.get().getDestEmployeeId());
                 asset.setOrganizationId(obj.get().getDestOrgId());
+                asset.setActivityCenterId(obj.get().getSegment01to());
                 erpMdModuleService.putAssetDTOById(cid, uid, asset);
             }
         }
