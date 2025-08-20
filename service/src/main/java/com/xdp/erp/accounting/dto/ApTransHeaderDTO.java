@@ -21,6 +21,8 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private Integer poType;
 
+    private Long assetId;
+
     private Long vendorId;
 
     private Long vendorPoId;
