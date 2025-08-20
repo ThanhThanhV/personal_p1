@@ -1711,6 +1711,12 @@ public class ApTransHeaderService {
         if (apTransHeader.getAssetId() == null) {
             return null;
         }
+        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid,
+                apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+        Long purchaseOrderId = listApDetails.stream()
+                .findFirst()
+                .map(ApTransDetails::getPurchaseOrderId)
+                .orElse(null);
         CreateFaTransHeader createFaTransHeader = new CreateFaTransHeader();
         createFaTransHeader.setSobId(apTransHeader.getSobId());
         createFaTransHeader.setTransactionTypeId(apTransHeader.getTransactionTypeId());
@@ -1731,7 +1737,10 @@ public class ApTransHeaderService {
         createFaTransHeader.setStartDeprDate(apTransHeader.getPostingDate());
         createFaTransHeader.setDescription(apTransHeader.getDescription());
 
-        List<PurchaseOrderDetailDTO> orderDetailDTOList = erpInvService.orderDetailDTOList(cid, uid);
+        List<PurchaseOrderDetailDTO> orderDetailDTOList = erpInvService.orderDetailDTOList(cid, uid)
+                .stream()
+                .filter(orderDetailDTO -> orderDetailDTO.getPurchaseOrderId().equals(purchaseOrderId))
+                .collect(Collectors.toList());
         BigDecimal totalAmount = orderDetailDTOList.stream()
                 .map(PurchaseOrderDetailDTO::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
