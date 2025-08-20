@@ -193,6 +193,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
+                .assetId(request.getAssetId())
                 .poType(request.getPoType())
                 .vendorId(request.getVendorId())
                 .vendorPoId(request.getVendorPoId())
@@ -255,6 +256,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .vendorId(request.getVendorId())
+                .assetId(request.getAssetId())
                 .poType(request.getPoType())
                 .vendorPoId(request.getVendorPoId())
                 .termId(request.getTermId())
@@ -322,6 +324,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .createDate(request.getCreateDate())
 
                 .vendorId(request.getVendorId())
+                .assetId(request.getAssetId())
                 .poType(request.getPoType())
                 .vendorPoId(request.getVendorPoId())
                 .termId(request.getTermId())
