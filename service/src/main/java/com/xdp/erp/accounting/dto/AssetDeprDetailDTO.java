@@ -59,6 +59,7 @@ public class AssetDeprDetailDTO extends XDPBaseDTO {
     private LocalDate postingDateTrunc;
     private String postingDateFormat;
 
+    private Long activityCenterId;
     private Long segment01 = 0L;
     private Long segment02 = 0L;
     private Long segment03 = 0L;
