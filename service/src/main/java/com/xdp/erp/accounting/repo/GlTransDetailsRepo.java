@@ -12,12 +12,14 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
     Optional<GlTransDetails> findByCompanyIdAndId(long cid, Long id);
 
-    List<GlTransDetails> findByCompanyIdAndGlTransHeaderIdInAndStatus(long cid, List<Long> ids,Integer status);
+    List<GlTransDetails> findByCompanyIdAndGlTransHeaderIdInAndStatus(long cid, List<Long> ids, Integer status);
 
     Optional<GlTransDetails> findByCompanyIdAndReferenceItemIdAndStatus(Long cid, Long referenceItemId, Integer status);
 
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderIdAndStatus(Long cid, Long transactionHeaderId, Integer status);
+
     List<GlTransDetails> findAllByCompanyIdAndGlTransHeaderId(Long cid, Long transactionHeaderId);
+
     @Query(value = "select ti " +
             " from GlTransDetails ti " +
             " where (ti.companyId = :companyId) " +
@@ -25,7 +27,7 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
     )
     List<GlTransDetails> getAll(
             @Param("companyId") Long cid
-            ,@Param("status") Integer status);
+            , @Param("status") Integer status);
 
 
     @Query(value = "select t1" +
@@ -50,7 +52,7 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             "where t1.companyId = :cid " +
             "and t1.accountId = :accountId"
     )
-    Long countByAccountId(@Param("cid")Long cid, @Param("accountId")Long accountId);
+    Long countByAccountId(@Param("cid") Long cid, @Param("accountId") Long accountId);
 
     @Query("select g from GlTransDetails g " +
             "inner join GlTransHeader gl on " +
@@ -78,8 +80,8 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             @Param("cid") Long cid,
             @Param("status") int entityActive);
 
-    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
-    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1", nativeQuery = true)
+    List<Map<String, Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 
     Optional<List<GlTransDetails>> findAllByCompanyIdAndGlTransHeaderIdAndAccountIdAndStatus(
             @Param("companyId") Long companyId,
@@ -92,6 +94,7 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             "inner join GlTransHeader gl on " +
             "g.glTransHeaderId = gl.id where " +
             "g.companyId = :cid and " +
+            "gl.postingType = 1 and " +
             "gl.status = 1 and " +
             "g.status = 1 and " +
             "gl.periodId = :periodId and " +

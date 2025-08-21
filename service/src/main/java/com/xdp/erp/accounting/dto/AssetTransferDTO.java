@@ -43,5 +43,7 @@ public class AssetTransferDTO extends XDPBaseDTO {
 
     private String appication;
 
+    private Long segment01to;
+
 
 }

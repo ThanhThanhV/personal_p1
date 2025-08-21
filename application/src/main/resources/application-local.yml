@@ -173,6 +173,10 @@ nspace:
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/accounting
     #      url: http://localhost:8093
+    workflow:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/workflow
     hcm:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
