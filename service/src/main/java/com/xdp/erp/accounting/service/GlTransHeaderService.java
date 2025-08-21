@@ -454,7 +454,7 @@ public class GlTransHeaderService {
 
         do {
             int number = ThreadLocalRandom.current().nextInt(1000, 10000);
-            result = "ERP-GL" + "_" + formattedDate + "_" + number;
+            result = "GL_" + formattedDate + "_" + number;
         } while (
                 repo.findByCompanyIdAndReferenceDocument(cid, result).isPresent()
         );
@@ -465,9 +465,11 @@ public class GlTransHeaderService {
 
     IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateGlTransHeader payload, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
-        String documentCode = payload.getPrintFormatNumber();
+        String documentCode = payload.getDocumentNumber();
         if (Objects.isNull(documentCode)) {
             documentCode = randomCode(cid, payload.getPostingDate());
+        } else {
+            documentCode = "GL_" + documentCode;
         }
         request.setSource(SOURCE);
         request.setName(documentCode);
@@ -857,8 +859,7 @@ public class GlTransHeaderService {
         obj = repo.save(obj);
         try {
             if (cid.equals(properties.getCid())) {
-                shareTransactionAPI.cancelBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
-//                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, obj.getPrintFormatNumber(), 0);
+                shareTransactionAPI.deleteBy(cid, uid, SOURCE, "GL_" + obj.getDocumentNumber());
             }
         } catch (Exception e) {
         }
@@ -972,7 +973,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
-        request.setPrintFormatNumber(glTransHeader.getDocumentNumber());
+        request.setDocumentNumber(glTransHeader.getDocumentNumber());
         // invoice
         if (glTransHeader.getTaxId() != null) {
             List<TaxDTO> taxDTOs = erpMdModuleService.listTax(cid, uid);
@@ -1604,10 +1605,10 @@ public class GlTransHeaderService {
             var result = repo.save(transactionHeader);
 
             try {
-                if (cid.equals(properties.getCid())) {
+                if (cid.equals(properties.getCid()) && result.getDocumentNumber() != null) {
                     Integer fmSate = MapStateFM.mapPRState(result.getTransactionStage());
                     if (fmSate != null) {
-                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, result.getPrintFormatNumber(), fmSate);
+                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + result.getDocumentNumber(), fmSate);
                     }
                 }
             } catch (Exception e) {

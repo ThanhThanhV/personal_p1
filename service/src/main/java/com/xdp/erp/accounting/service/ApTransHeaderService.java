@@ -1059,7 +1059,7 @@ public class ApTransHeaderService {
         obj = repo.save(obj);
         try {
             if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid())) {
-                shareTransactionAPI.cancelBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
+                shareTransactionAPI.deleteBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
 //                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, obj.getPrintFormatNumber(), 0);
             }
         } catch (Exception e) {
