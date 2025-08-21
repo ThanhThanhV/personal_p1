@@ -1727,7 +1727,7 @@ public class ApTransHeaderService {
         createFaTransHeader.setModuleId(4L);
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, apTransHeader.getDocumentTypeId());
         createFaTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
-        createFaTransHeader.setFuncType(16);
+        createFaTransHeader.setFuncType(14);
 //        createFaTransHeader.setInvoiceFormatId(4401182475199488L);
         createFaTransHeader.setDocDate(apTransHeader.getDocDate()); //ngay chung tu
         createFaTransHeader.setPostingDate(apTransHeader.getPostingDate()); // ngay hach toan
@@ -2292,6 +2292,7 @@ public class ApTransHeaderService {
                 if (Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v()) || Objects.equals(faTransHeader.getFuncType(), Constants.FUNC_TYPE.asset_revaluation.v())) {
                     if (!Objects.equals(faTransHeader.getCancelStatus(), CANCEL)) {
                         assetAccounting.setCurrentValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getCurrentValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
+                        assetAccounting.setAssetStatus(Constants.ASSET_STATUS.in_use.v());
                     }
 //                    assetAccounting.setInitialValue(assetAccounting.isNew() ? detailIsAuto == null ? BigDecimal.ZERO : detailIsAuto.getLocalAmount() : assetAccounting.getInitialValue().add((detailIsAuto.getLocalAmount().abs().multiply(positive))));
                 }
