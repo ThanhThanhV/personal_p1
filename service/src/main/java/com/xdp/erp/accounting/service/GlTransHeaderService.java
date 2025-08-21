@@ -507,9 +507,10 @@ public class GlTransHeaderService {
 
 
         for (GlTransDetailsDTO detailsDTO : payload.getItems()) {
-            if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
+//            if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
             AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
+            if(accountDTO == null) continue;
             if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
 
             if (Objects.isNull(accountDTO)) {
@@ -1059,7 +1060,8 @@ public class GlTransHeaderService {
             }
         }
 
-        if (postFm && cid.equals(properties.getCid())) {
+        if (postFm && cid.equals(properties.getCid())
+          && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
