@@ -1739,7 +1739,9 @@ public class ApTransHeaderService {
 
         List<PurchaseOrderDetailDTO> orderDetailDTOList = erpInvService.orderDetailDTOList(cid, uid)
                 .stream()
-                .filter(orderDetailDTO -> orderDetailDTO.getPurchaseOrderId().equals(purchaseOrderId)
+                .filter(orderDetailDTO ->
+                        orderDetailDTO.getAssetId() != null
+                        && orderDetailDTO.getPurchaseOrderId().equals(purchaseOrderId)
                         && orderDetailDTO.getAssetId().equals(apTransHeader.getAssetId())
                 )
                 .collect(Collectors.toList());
