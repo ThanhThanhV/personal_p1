@@ -94,7 +94,7 @@ public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
             "inner join GlTransHeader gl on " +
             "g.glTransHeaderId = gl.id where " +
             "g.companyId = :cid and " +
-            "g.recordType = 1 and " +
+            "gl.postingType = 1 and " +
             "gl.status = 1 and " +
             "g.status = 1 and " +
             "gl.periodId = :periodId and " +
