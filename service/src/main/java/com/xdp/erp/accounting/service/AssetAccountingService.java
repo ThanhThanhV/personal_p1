@@ -98,11 +98,20 @@ public class AssetAccountingService {
             var assetDeprDetails = assetDeprDetailRepo.getAllById(cid, assetId);
             BigDecimal accumulatedDepr = BigDecimal.ZERO;
             for (AssetDeprDetail dt : assetDeprDetails) {
-                accumulatedDepr = accumulatedDepr.add(dt.getDeprAmount());
+                accumulatedDepr = accumulatedDepr.add(
+                        Optional.ofNullable(dt.getDeprAmount())
+                        .orElse(BigDecimal.ZERO)
+                );
             }
             var dto = asset.get().toDTO();
-            accumulatedDepr.add(dto.getAccumulatedDepr());
-            dto.setAccumulatedDepr(dto.getAccumulatedDepr().add(accumulatedDepr));
+            accumulatedDepr.add(
+                    Optional.ofNullable(dto.getAccumulatedDepr())
+                    .orElse(BigDecimal.ZERO)
+            );
+            dto.setAccumulatedDepr(
+                    Optional.ofNullable(dto.getAccumulatedDepr())
+                            .orElse(BigDecimal.ZERO)
+                    .add(accumulatedDepr));
             return dto;
         }
         return null;
