@@ -429,7 +429,9 @@ public class GlTransHeaderService {
     }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-        request.setFuncType(Constants.FUNC_TYPE.gl.v());
+        if(request.getFuncType() == null) {
+            request.setFuncType(Constants.FUNC_TYPE.gl.v());
+        }
         var result = createGeneralLedger(cid, uid, request);
         return result;
     }
