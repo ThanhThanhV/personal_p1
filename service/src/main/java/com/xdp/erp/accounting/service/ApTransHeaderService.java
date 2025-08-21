@@ -1739,7 +1739,11 @@ public class ApTransHeaderService {
 
         List<PurchaseOrderDetailDTO> orderDetailDTOList = erpInvService.orderDetailDTOList(cid, uid)
                 .stream()
-                .filter(orderDetailDTO -> orderDetailDTO.getPurchaseOrderId().equals(purchaseOrderId))
+                .filter(orderDetailDTO ->
+                        orderDetailDTO.getAssetId() != null
+                        && orderDetailDTO.getPurchaseOrderId().equals(purchaseOrderId)
+                        && orderDetailDTO.getAssetId().equals(apTransHeader.getAssetId())
+                )
                 .collect(Collectors.toList());
         BigDecimal totalAmount = orderDetailDTOList.stream()
                 .map(PurchaseOrderDetailDTO::getSubtotal)
@@ -1761,6 +1765,7 @@ public class ApTransHeaderService {
             faTransDetailsDTO.setDescription(apTransHeader.getDescription());
             faTransDetailsDTO.setRecordType(1);
             faTransDetailsDTO.setIsAuto(true);
+            faTransDetailsDTO.setIndexItem(1);
             faTransDetailsDTOs.add(faTransDetailsDTO);
         }
         //tai khoan co la am
@@ -1780,6 +1785,7 @@ public class ApTransHeaderService {
             faTransDetailsDTO.setDescription(apTransHeader.getDescription());
             faTransDetailsDTO.setRecordType(2);
             faTransDetailsDTO.setIsAuto(true);
+            faTransDetailsDTO.setIndexItem(2);
             faTransDetailsDTOs.add(faTransDetailsDTO);
         }
         createFaTransHeader.setItems(faTransDetailsDTOs);
