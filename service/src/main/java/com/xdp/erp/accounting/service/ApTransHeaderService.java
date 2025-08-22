@@ -211,7 +211,10 @@ public class ApTransHeaderService {
             }
             Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
             PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(purchaseOrderId);
-            if (purchaseOrderDTO != null && purchaseOrderDTO.getPurchaseOrderCode() != null) {
+            if (Objects.isNull(purchaseOrderDTO)) {
+                throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
+            }
+            if (purchaseOrderDTO.getPurchaseOrderCode() != null) {
                 documentCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "AP");
             }
         }
