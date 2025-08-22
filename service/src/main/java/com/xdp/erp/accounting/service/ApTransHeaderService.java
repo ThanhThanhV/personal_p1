@@ -204,18 +204,19 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
+        if (Objects.isNull(payload.getPurchaseOrderIds())) {
+            throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
+        }
+        Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
+        PurchaseOrderDTO purchaseOrder = mapOrders.get(purchaseOrderId);
+        if (Objects.isNull(purchaseOrder)) {
+            throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
+        }
+
         String documentCode = payload.getPrintFormatNumber();
         if (Objects.isNull(documentCode)) {
-            if (Objects.isNull(payload.getPurchaseOrderIds())) {
-                throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
-            }
-            Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
-            PurchaseOrderDTO purchaseOrderDTO = mapOrders.get(purchaseOrderId);
-            if (Objects.isNull(purchaseOrderDTO)) {
-                throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
-            }
-            if (purchaseOrderDTO.getPurchaseOrderCode() != null) {
-                documentCode = purchaseOrderDTO.getPurchaseOrderCode().replace("ERP-PO", "AP");
+            if (purchaseOrder.getPurchaseOrderCode() != null) {
+                documentCode = purchaseOrder.getPurchaseOrderCode().replace("ERP-PO", "AP");
             }
         }
 
