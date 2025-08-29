@@ -40,6 +40,7 @@ import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -194,6 +195,21 @@ public class ApTransHeaderService {
         return (current != null && current.getItemLevel() == 3) ? current : null;
     }
 
+    public String randomCode(Long cid, Date date) {
+        date = date != null ? date : new Date();
+        SimpleDateFormat formatter = new SimpleDateFormat("yyyyMMdd");
+        String formattedDate = formatter.format(date);
+        String result;
+
+        do {
+            int number = ThreadLocalRandom.current().nextInt(1000, 10000);
+            result = "AP_" + formattedDate + "_" + number;
+        } while (
+                repo.findByCompanyIdAndPrintFormatNumber(cid, result).isPresent()
+        );
+        return result;
+    }
+
     IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateApTransHeaderDTO payload, Set<String> deleteIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
 
@@ -204,20 +220,9 @@ public class ApTransHeaderService {
                         Function.identity()
                 ));
 
-        if (Objects.isNull(payload.getPurchaseOrderIds())) {
-            throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
-        }
-        Long purchaseOrderId = Long.valueOf(payload.getPurchaseOrderIds());
-        PurchaseOrderDTO purchaseOrder = mapOrders.get(purchaseOrderId);
-        if (Objects.isNull(purchaseOrder)) {
-            throw new BusinessException("Không tìm thấy thông tin đơn mua hàng!");
-        }
-
         String documentCode = payload.getPrintFormatNumber();
         if (Objects.isNull(documentCode)) {
-            if (purchaseOrder.getPurchaseOrderCode() != null) {
-                documentCode = purchaseOrder.getPurchaseOrderCode().replace("ERP-PO", "AP");
-            }
+            documentCode = randomCode(cid, payload.getPostingDate());
         }
 
         request.setSource(SOURCE);
