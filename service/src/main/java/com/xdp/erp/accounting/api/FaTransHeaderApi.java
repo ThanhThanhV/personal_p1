@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
+import com.xdp.erp.accounting.dto.CreateFaTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.FaTransDetails;
@@ -17,6 +18,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -464,6 +466,19 @@ public class FaTransHeaderApi {
             , @RequestBody CreateFaTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.createHcm(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/create-multi-by-asset")
+    @ActionMapping(action = Permission.CREATE)
+    protected ResponseEntity createMultiByAsset(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody @Valid CreateFaTransHeaderDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createMulrequesttiByAsset(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

@@ -23,6 +23,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -75,9 +76,10 @@ public class FaTransHeaderService {
 
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
     private final FaTransHeaderRepo faTransHeaderRepo;
+    private final TransactionDefinition transactionDefinition;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -93,6 +95,7 @@ public class FaTransHeaderService {
         this.assetDeprHistoryRepo = assetDeprHistoryRepo;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.faTransHeaderRepo = faTransHeaderRepo;
+        this.transactionDefinition = transactionDefinition;
     }
 
 
@@ -1539,8 +1542,8 @@ public class FaTransHeaderService {
         if (allocation == null || allocation.isEmpty()) {
             throw new BusinessException("allocation cannot be empty");
         }
-        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId,cid,Constants.ENTITY_ACTIVE);
-        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetIdAndCompanyIdAndStatus(assetId,cid,Constants.ENTITY_ACTIVE);
+        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId, cid, Constants.ENTITY_ACTIVE);
+        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetIdAndCompanyIdAndStatus(assetId, cid, Constants.ENTITY_ACTIVE);
 
         Integer fiscalYear = Integer.parseInt(String.valueOf(periodNumberMap.get("fiscal_year")));
         Integer periodNumber = Integer.parseInt(String.valueOf(periodNumberMap.get("period_number")));
@@ -1868,7 +1871,7 @@ public class FaTransHeaderService {
             }
 
 //            if (obj.getFuncType().equals(Constants.FUNC_TYPE.asset_acquisition.v())) {
-            if(!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())){
+            if (!Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) && !Objects.equals(obj.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) {
                 var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetId(cid, obj.getAssetId()).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
                 if (assetAccounting.getAssetStatus().equals(Constants.ASSET_STATUS.retired.v())) {
                     throw new BusinessException(errorMessage("Tài sản đã ghi giảm/thanh lý"));
@@ -1891,14 +1894,14 @@ public class FaTransHeaderService {
         List<ExcelHeader> listHeader = renderExcelHeaderAssetTrackingReport(data);
 
         AtomicInteger rowIndex = new AtomicInteger(1);
-        List<ExcelRow> excelRows =data.stream().map(dto -> {
+        List<ExcelRow> excelRows = data.stream().map(dto -> {
             Map<String, Object> rowData = new LinkedHashMap<>();
 
             rowData.put("stt", rowIndex.getAndIncrement());
             rowData.put("printFormatNumber", dto.get("printFormatNumber"));
 
             int i = rowIndex.get();
-            if(i - 1 == data.size()) {
+            if (i - 1 == data.size()) {
                 rowData.put("stt", "");
                 rowData.put("docDate", ConstantsAccounting.getLocalisedText("sum-report"));
             } else {
@@ -1951,7 +1954,7 @@ public class FaTransHeaderService {
 
         listHeader.add(new ExcelHeader("stt", ConstantsAccounting.getLocalisedText("index"), styleAlignCenter));
 
-        ExcelHeader stHeaderGr = new ExcelHeader("recordIncrease", ConstantsAccounting.getLocalisedText("tracking-recordIncrease"),styleAlignCenter);
+        ExcelHeader stHeaderGr = new ExcelHeader("recordIncrease", ConstantsAccounting.getLocalisedText("tracking-recordIncrease"), styleAlignCenter);
         List<ExcelHeader> stHeaderChildr = new ArrayList<>();
         stHeaderChildr.add(new ExcelHeader("printFormatNumber", ConstantsAccounting.getLocalisedText("tracking-printFormatNumber"), styleAlignCenter));
         stHeaderChildr.add(new ExcelHeader("docDate", ConstantsAccounting.getLocalisedText("tracking-docDate"), styleAlignCenter));
@@ -1962,14 +1965,14 @@ public class FaTransHeaderService {
         stHeaderChildr.add(new ExcelHeader("currentValue", ConstantsAccounting.getLocalisedText("tracking-currentValue"), styleAlignCenter));
         stHeaderGr.setChildren(stHeaderChildr);
 
-        ExcelHeader ndHeaderGr = new ExcelHeader("depreciationAssets",ConstantsAccounting.getLocalisedText("tracking-depreciationAssets"), styleAlignCenter);
+        ExcelHeader ndHeaderGr = new ExcelHeader("depreciationAssets", ConstantsAccounting.getLocalisedText("tracking-depreciationAssets"), styleAlignCenter);
         List<ExcelHeader> ndHeaderChildr = new ArrayList<>();
         ndHeaderChildr.add(new ExcelHeader("annualDepreciationRate", ConstantsAccounting.getLocalisedText("tracking-annualDepreciationRate"), styleAlignCenter));
         ndHeaderChildr.add(new ExcelHeader("depreciationLevel", ConstantsAccounting.getLocalisedText("tracking-depreciationLevel"), styleAlignRight));
-        ndHeaderChildr.add(new ExcelHeader("deprWhenRecude", ConstantsAccounting.getLocalisedText("tracking-deprWhenRecude"),styleAlignRight));
+        ndHeaderChildr.add(new ExcelHeader("deprWhenRecude", ConstantsAccounting.getLocalisedText("tracking-deprWhenRecude"), styleAlignRight));
         ndHeaderGr.setChildren(ndHeaderChildr);
 
-        ExcelHeader rdHeaderGr = new ExcelHeader("recordDownAssets",ConstantsAccounting.getLocalisedText("tracking-recordDownAssets"), styleAlignCenter);
+        ExcelHeader rdHeaderGr = new ExcelHeader("recordDownAssets", ConstantsAccounting.getLocalisedText("tracking-recordDownAssets"), styleAlignCenter);
         List<ExcelHeader> rdHeaderChildr = new ArrayList<>();
         rdHeaderChildr.add(new ExcelHeader("printFormatNumberReduce", ConstantsAccounting.getLocalisedText("tracking-printFormatNumberReduce"), styleAlignCenter));
         rdHeaderChildr.add(new ExcelHeader("docDateReduce", ConstantsAccounting.getLocalisedText("tracking-docDateReduce"), styleAlignCenter));
@@ -2193,5 +2196,80 @@ public class FaTransHeaderService {
 //        obj = repo.save(obj);
 
         return obj.toDTO();
+    }
+
+
+    public List<FaTransHeaderDTO> createMulrequesttiByAsset(Long cid, String uid, CreateFaTransHeaderDTO request) {
+
+        PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
+        if (periodDTO == null) {
+            throw new BusinessException("Không tìm thấy kỳ hạch toán!");
+        }
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+
+        List<FaTransHeaderDTO> faTransHeaderDTOS = new ArrayList<>();
+        request.getDetails().forEach(detail -> {
+            FaTransHeader newObj = new FaTransHeader();
+            newObj.setAssetId(detail.getAssetId());
+            newObj.setCurrencyId(request.getCurrencyId());
+            newObj.setDescription(detail.getDescription());
+            newObj.setDocDate(request.getDocDate());
+            newObj.setPostingDate(request.getPostingDate());
+//            newObj.setDocumentNumber();  document_number bảng invoice_format_log
+            newObj.setDocumentTypeId(request.getDocumentTypeId());
+            newObj.setExchangeRate(request.getExchangeRate());
+            newObj.setFiscalYearId(periodDTO.getFiscalYearId());
+            newObj.setFuncType(14);
+            newObj.setModuleId(4L);
+            newObj.setPeriodId(request.getPeriodId());
+            newObj.setTransactionTypeId(request.getTransactionTypeId());
+            newObj.setCancelStatus(0);
+            newObj.setStartDeprDate(detail.getStartDate());
+//            newObj.setPrintFormatNumber();
+
+            newObj = repo.save(newObj);
+
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(newObj.getId());
+            printFormatLogDTO.setPostingDate(newObj.getPostingDate());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            newObj.setDocumentNumber(printFormatLogDTO.getFormat());
+
+            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
+            invoiceFormatLogDTO.setHeaderTransId(newObj.getId());
+            invoiceFormatLogDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+            invoiceFormatLogDTO = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
+            newObj.setPrintFormatNumber(invoiceFormatLogDTO.getNumberRange());
+
+            newObj = repo.save(newObj);
+
+            FaTransDetails faTransDetails = new FaTransDetails();
+            faTransDetails.setAssetId(newObj.getAssetId());
+            faTransDetails.setAccountId(detail.getCreditAccountId());
+            faTransDetails.setFaTransHeaderId(newObj.getId());
+            faTransDetails.setLocalAmount(detail.getLocalAmount());
+            faTransDetails.setTransactionAmount(detail.getTransactionAmount());
+            faTransDetails.setIsAuto(true);
+            faTransDetails.setDescription(detail.getDescription());
+            faTransDetails.setIndexItem(1);
+            faTransDetails.setDescription(detail.getDescription());
+            faTransDetails.setRecordType(1);
+
+            FaTransDetails newObjectDetail = new FaTransDetails();
+            newObjectDetail.setAssetId(newObj.getAssetId());
+            newObjectDetail.setAccountId(detail.getCreditAccountId());
+            newObjectDetail.setFaTransHeaderId(newObj.getId());
+            newObjectDetail.setLocalAmount(detail.getLocalAmount());
+            newObjectDetail.setTransactionAmount(detail.getTransactionAmount());
+            newObjectDetail.setIsAuto(true);
+            newObjectDetail.setDescription(detail.getDescription());
+            newObjectDetail.setIndexItem(1);
+            newObjectDetail.setDescription(detail.getDescription());
+            newObjectDetail.setRecordType(2);
+            faTransHeaderDTOS.add(MapperUtils.map(faTransDetails, FaTransHeaderDTO.class));
+        });
+        return faTransHeaderDTOS;
     }
 }

@@ -124,7 +124,6 @@ public class ErpMdModuleService {
 //
 //        return result;
 //    }
-
     public List<TaxDTO> getListTaxByIds(Long cid, String uid, List<Long> ids, Integer status) {
         RestTemplate restTemplate = new RestTemplate();
 
@@ -199,8 +198,6 @@ public class ErpMdModuleService {
         result = body.getData();
         return result;
     }
-
-
 
 
     public AssetDTO putAssetDTOById(Long cid, String uid, AssetDTO asset) {
@@ -604,7 +601,8 @@ public class ErpMdModuleService {
         HttpEntity<List<Long>> requestHttp = new HttpEntity<>(accountIdsList, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/account/get-by-ids");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {};
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountDTO>>>() {
+        };
 
         List<AccountDTO> result = null;
 
@@ -1729,6 +1727,32 @@ public class ErpMdModuleService {
         DocumentTypeDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+
+        return result;
+    }
+
+    public List<DocumentTypeDTO> getListDocumentTypes(Long cid, String uid, Set<Long> documentTypeIds) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("ids", documentTypeIds);
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "//list-by-ids");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<DocumentTypeDTO>>>() {
+        };
+
+        List<DocumentTypeDTO> result;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
 
