@@ -19,8 +19,8 @@ public class CreateFaTransHeaderDetailDTO {
     private Long currencyId;
     private String currencyCode;
     private String description;
-    private Long creditAccountId;
-    private Long debitAccountId;
+    private Long creditAccountId; // có
+    private Long debitAccountId; // nợ
     private Date startDate;
     private BigDecimal localAmount;  // Số tiền nguyên tệ
     private BigDecimal transactionAmount;         // Số tiền quy đổi

@@ -2247,7 +2247,7 @@ public class FaTransHeaderService {
 
             FaTransDetails faTransDetails = new FaTransDetails();
             faTransDetails.setAssetId(newObj.getAssetId());
-            faTransDetails.setAccountId(detail.getCreditAccountId());
+            faTransDetails.setAccountId(detail.getDebitAccountId());
             faTransDetails.setFaTransHeaderId(newObj.getId());
             faTransDetails.setLocalAmount(detail.getLocalAmount());
             faTransDetails.setTransactionAmount(detail.getTransactionAmount());
