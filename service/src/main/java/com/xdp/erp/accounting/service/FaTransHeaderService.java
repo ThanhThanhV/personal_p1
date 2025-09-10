@@ -2208,6 +2208,7 @@ public class FaTransHeaderService {
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
 
+        List<FaTransDetails> faTransDetailList = new ArrayList<>();
         List<FaTransHeaderDTO> faTransHeaderDTOS = new ArrayList<>();
         request.getDetails().forEach(detail -> {
             FaTransHeader newObj = new FaTransHeader();
@@ -2256,6 +2257,7 @@ public class FaTransHeaderService {
             faTransDetails.setIndexItem(1);
             faTransDetails.setDescription(detail.getDescription());
             faTransDetails.setRecordType(1);
+            faTransDetailList.add(faTransDetails);
 
             FaTransDetails newObjectDetail = new FaTransDetails();
             newObjectDetail.setAssetId(newObj.getAssetId());
@@ -2268,8 +2270,11 @@ public class FaTransHeaderService {
             newObjectDetail.setIndexItem(1);
             newObjectDetail.setDescription(detail.getDescription());
             newObjectDetail.setRecordType(2);
+            faTransDetailList.add(newObjectDetail);
+
             faTransHeaderDTOS.add(MapperUtils.map(faTransDetails, FaTransHeaderDTO.class));
         });
+        faTransDetailsRepo.saveAll(faTransDetailList);
         return faTransHeaderDTOS;
     }
 }
