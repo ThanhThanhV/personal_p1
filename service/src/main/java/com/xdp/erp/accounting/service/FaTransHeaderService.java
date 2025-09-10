@@ -2199,6 +2199,7 @@ public class FaTransHeaderService {
     }
 
 
+    @Transactional
     public List<FaTransHeaderDTO> createMulrequesttiByAsset(Long cid, String uid, CreateFaTransHeaderDTO request) {
 
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
@@ -2272,7 +2273,7 @@ public class FaTransHeaderService {
             newObjectDetail.setRecordType(2);
             faTransDetailList.add(newObjectDetail);
 
-            faTransHeaderDTOS.add(MapperUtils.map(faTransDetails, FaTransHeaderDTO.class));
+            faTransHeaderDTOS.add(MapperUtils.map(newObj, FaTransHeaderDTO.class));
         });
         faTransDetailsRepo.saveAll(faTransDetailList);
         return faTransHeaderDTOS;
