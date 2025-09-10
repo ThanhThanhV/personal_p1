@@ -2223,6 +2223,8 @@ public class FaTransHeaderService {
             newObj.setExchangeRate(request.getExchangeRate());
             newObj.setFiscalYearId(periodDTO.getFiscalYearId());
             newObj.setFuncType(14);
+            newObj.setCompanyId(cid);
+            newObj.setCreateBy(uid);
             newObj.setModuleId(4L);
             newObj.setPeriodId(request.getPeriodId());
             newObj.setTransactionTypeId(request.getTransactionTypeId());
@@ -2248,6 +2250,8 @@ public class FaTransHeaderService {
             newObj = repo.save(newObj);
 
             FaTransDetails faTransDetails = new FaTransDetails();
+            faTransDetails.setCompanyId(cid);
+            faTransDetails.setCreateBy(uid);
             faTransDetails.setAssetId(newObj.getAssetId());
             faTransDetails.setAccountId(detail.getDebitAccountId());
             faTransDetails.setFaTransHeaderId(newObj.getId());
@@ -2261,6 +2265,8 @@ public class FaTransHeaderService {
             faTransDetailList.add(faTransDetails);
 
             FaTransDetails newObjectDetail = new FaTransDetails();
+            newObjectDetail.setCompanyId(cid);
+            newObjectDetail.setCreateBy(uid);
             newObjectDetail.setAssetId(newObj.getAssetId());
             newObjectDetail.setAccountId(detail.getCreditAccountId());
             newObjectDetail.setFaTransHeaderId(newObj.getId());
