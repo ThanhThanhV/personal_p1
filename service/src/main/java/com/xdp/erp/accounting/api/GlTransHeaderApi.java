@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
+import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
@@ -109,6 +110,22 @@ public class GlTransHeaderApi {
             , @RequestBody CreateGlTransHeader request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("create-by-trans-header")
+    @ActionMapping(action = Permission.CREATE)
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createBytransHeader(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody GLtransHeaderShareDto request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createBytransHeader(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
