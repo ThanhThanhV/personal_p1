@@ -143,7 +143,7 @@ public class ApTransHeaderService {
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
-        }else{
+        } else {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
@@ -2530,25 +2530,29 @@ public class ApTransHeaderService {
 
             //change stage AR
             if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.postWithClearing.v()) {
-                var arTransHeader = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId()).orElse(new ArTransHeader());
-                if (arTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
-                    arTransHeader.setTransStage(request.getStage());
-                    arTransHeader.setFiscalYearId(apTransHeader.getFiscalYearId());
-                    arTransHeader.setFromCurrencyId(apTransHeader.getFromCurrencyId());
-                    arTransHeader.setUpdateBy(uid);
-                    arTransHeaderRepo.save(arTransHeader);
-                }
+                var arTransHeader = arTransHeaderRepo.findByCompanyIdAndClearingHeaderId(cid, apTransHeader.getClearingHeaderId());
+                arTransHeader.forEach(arTransHeader1 -> {
+                    if (arTransHeader1.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
+                        arTransHeader1.setTransStage(request.getStage());
+                        arTransHeader1.setFiscalYearId(apTransHeader.getFiscalYearId());
+                        arTransHeader1.setFromCurrencyId(apTransHeader.getFromCurrencyId());
+                        arTransHeader1.setUpdateBy(uid);
+                        arTransHeaderRepo.save(arTransHeader1);
+                    }
+                });
             }
             //change stage AP
             if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.postWithClearing.v()) {
-                var apTransHeaderClearing = repo.findByCompanyIdAndClearingHeaderIdAndIdIsNot(cid, apTransHeader.getClearingHeaderId(), apTransHeader.getId()).orElse(new ApTransHeader());
-                if (apTransHeaderClearing.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
-                    apTransHeaderClearing.setTransStage(request.getStage());
-                    apTransHeaderClearing.setFiscalYearId(apTransHeader.getFiscalYearId());
-                    apTransHeaderClearing.setFromCurrencyId(apTransHeader.getFromCurrencyId());
-                    apTransHeaderClearing.setUpdateBy(uid);
-                    repo.save(apTransHeaderClearing);
-                }
+                var apTransHeaderClearing = repo.findByCompanyIdAndClearingHeaderIdAndIdIsNot(cid, apTransHeader.getClearingHeaderId(), apTransHeader.getId());
+                apTransHeaderClearing.forEach(header -> {
+                    if (header.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.waiting.v()) {
+                        header.setTransStage(request.getStage());
+                        header.setFiscalYearId(apTransHeader.getFiscalYearId());
+                        header.setFromCurrencyId(apTransHeader.getFromCurrencyId());
+                        header.setUpdateBy(uid);
+                        repo.save(header);
+                    }
+                });
             }
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
