@@ -142,6 +142,8 @@ public class ApTransHeaderService {
 
 
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
+            obj.setDocumentNumber(request.getDocumentNumber());
+        }else{
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
@@ -150,6 +152,8 @@ public class ApTransHeaderService {
 
         // create printFormatLog
         if (!ObjectUtils.isEmpty(request.getPrintFormatNumber()) && !Objects.isNull(request.getId())) {
+            obj.setPrintFormatNumber(request.getPrintFormatNumber());
+        } else {
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
             printFormatLogDTO.setHeaderTransId(obj.getId());
             printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
@@ -157,8 +161,6 @@ public class ApTransHeaderService {
 
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             obj.setPrintFormatNumber(printFormatLog.getFormat());
-        } else {
-            obj.setPrintFormatNumber(request.getPrintFormatNumber());
         }
 
         obj = repo.save(obj);
