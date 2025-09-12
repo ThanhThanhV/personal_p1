@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.md.share.dto.*;
@@ -435,6 +436,24 @@ public class GlTransHeaderService {
         var result = createGeneralLedger(cid, uid, request);
         return result;
     }
+
+
+    public Object createBytransHeader(Long cid, String uid, GLtransHeaderShareDto request) {
+        GlTransHeader glTransHeader = MapperUtils.map(request, GlTransHeader.class);
+        glTransHeader.setCompanyId(cid);
+        glTransHeader.setUpdateBy(uid);
+        glTransHeader.setCreateBy(uid);
+        glTransHeader = repo.save(glTransHeader);
+
+        List<GlTransDetails> glTransDetails = new ArrayList<>();
+        request.getDetails().forEach(detail -> {
+            GlTransDetails newDetail = MapperUtils.map(detail, GlTransDetails.class);
+            glTransDetails.add(newDetail);
+        });
+        glTransDetailsRepo.saveAll(glTransDetails);
+        return glTransHeader;
+    }
+
 
     public BudgetTransactionResponse checkValidIntegration(Long cid, String uid, IntegratedTransactionRequest integratedTransactionRequest) {
         return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
