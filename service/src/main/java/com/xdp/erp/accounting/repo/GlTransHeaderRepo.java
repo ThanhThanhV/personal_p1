@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.DocumentOffsettingDTO;
 import com.xdp.erp.accounting.dto.GlUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -14,6 +13,8 @@ import java.util.*;
 
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<GlTransHeader> findAllByCompanyId(Long cid);
+
+    List<GlTransHeader> findByCompanyIdAndFuncIdAndCancelStatusIsNot(Long companyId, Long funcId, Integer cancelStatus);
 
     List<GlTransHeader> findByTransactionStage(Integer stage);
     List<GlTransHeader> findByIdInAndCancelStatusInAndStatus(List<Long> ids, List<Integer> cancelstatus, Integer status);
