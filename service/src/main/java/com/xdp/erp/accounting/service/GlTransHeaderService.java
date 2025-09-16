@@ -442,7 +442,7 @@ public class GlTransHeaderService {
     public GLtransHeaderShareDto createOrUpdateBytransHeader(Long cid, String uid, GLtransHeaderShareDto request) {
         GlTransHeader glTransHeader;
 
-        validateCreateGlTransRequestV2(cid,uid,request);
+        validateCreateGlTransRequestV2(cid, uid, request);
         // Check if this is an update or create operation
         if (request.getId() != null && request.getId() > 0) {
             // UPDATE: Find existing record
@@ -466,6 +466,23 @@ public class GlTransHeaderService {
             glTransHeader.setUpdateBy(uid);
             // Save header
             glTransHeader = repo.save(glTransHeader);
+
+            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+            //create invoiceFormatLog
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), documentTypeDTO.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+            // create printFormatLog
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+            glTransHeader = repo.save(glTransHeader);
+
             if (glTransHeader.getCancelFromId() != null) {
                 GlTransHeader glTransHeaderInDb = repo.findById(glTransHeader.getCancelFromId()).orElse(null);
                 if (glTransHeaderInDb != null) {
@@ -3210,6 +3227,14 @@ public class GlTransHeaderService {
                 .toList();
         dto.setDetails(details);
         return dto;
+    }
+
+    public GLtransHeaderShareDto syncCancel(Long cid, String uid, GLtransHeaderShareDto payload) {
+        GlTransHeader glTransHeader = repo.findById(payload.getId())
+                .orElseThrow(() -> new BusinessException("gl-id-not-found"));
+        glTransHeader.setCancelStatus(2);
+        repo.save(glTransHeader);
+        return MapperUtils.map(glTransHeader, GLtransHeaderShareDto.class);
     }
 
 
