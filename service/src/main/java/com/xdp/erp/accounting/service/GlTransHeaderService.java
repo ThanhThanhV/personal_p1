@@ -441,6 +441,14 @@ public class GlTransHeaderService {
 
     public GLtransHeaderShareDto createOrUpdateBytransHeader(Long cid, String uid, GLtransHeaderShareDto request) {
         GlTransHeader glTransHeader;
+        Long salePersonId = null;
+        //create transaction header
+        if (!uid.equals("system")) {
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
 
         validateCreateGlTransRequestV2(cid, uid, request);
         // Check if this is an update or create operation
@@ -463,6 +471,7 @@ public class GlTransHeaderService {
             glTransHeader = MapperUtils.map(request, GlTransHeader.class);
             glTransHeader.setCompanyId(cid);
             glTransHeader.setCreateBy(uid);
+            glTransHeader.setSalePersonId(salePersonId);
             glTransHeader.setUpdateBy(uid);
             // Save header
             glTransHeader = repo.save(glTransHeader);
@@ -528,7 +537,8 @@ public class GlTransHeaderService {
                     newDetail.setCompanyId(cid);
                     newDetail.setCreateBy(uid);
                     newDetail.setUpdateBy(uid);
-                    detailsToSave.add(newDetail);
+//                    detailsToSave.add(newDetail);
+                    createTransDetail(cid,uid,request.getPostingType(),MapperUtils.map(newDetail,GlTransDetailsDTO.class),glTransHeader);
                 }
             }
 
