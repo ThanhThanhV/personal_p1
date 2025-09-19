@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
 import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.GLTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.MapStateFM;
@@ -430,7 +431,7 @@ public class GlTransHeaderService {
     }
 
     public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
-        if(request.getFuncType() == null) {
+        if (request.getFuncType() == null) {
             request.setFuncType(Constants.FUNC_TYPE.gl.v());
         }
         var result = createGeneralLedger(cid, uid, request);
@@ -438,20 +439,135 @@ public class GlTransHeaderService {
     }
 
 
-    public Object createBytransHeader(Long cid, String uid, GLtransHeaderShareDto request) {
-        GlTransHeader glTransHeader = MapperUtils.map(request, GlTransHeader.class);
-        glTransHeader.setCompanyId(cid);
-        glTransHeader.setUpdateBy(uid);
-        glTransHeader.setCreateBy(uid);
-        glTransHeader = repo.save(glTransHeader);
+    public GLtransHeaderShareDto createOrUpdateBytransHeader(Long cid, String uid, GLtransHeaderShareDto request) {
+        GlTransHeader glTransHeader;
+        Long salePersonId = null;
+        //create transaction header
+        if (!uid.equals("system")) {
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
 
-        List<GlTransDetails> glTransDetails = new ArrayList<>();
-        request.getDetails().forEach(detail -> {
-            GlTransDetails newDetail = MapperUtils.map(detail, GlTransDetails.class);
-            glTransDetails.add(newDetail);
-        });
-        glTransDetailsRepo.saveAll(glTransDetails);
-        return glTransHeader;
+        validateCreateGlTransRequestV2(cid, uid, request);
+        // Check if this is an update or create operation
+        if (request.getId() != null && request.getId() > 0) {
+            // UPDATE: Find existing record
+            Optional<GlTransHeader> existingHeader = repo.findById(request.getId());
+            if (existingHeader.isPresent()) {
+                glTransHeader = existingHeader.get();
+                // Map updated fields from request
+                MapperUtils.map(request, glTransHeader);
+                glTransHeader.setUpdateBy(uid);
+                glTransHeader.setUpdateBy(uid); // Assuming you have this field
+            } else {
+                throw new RuntimeException("GL Transaction Header with ID " + request.getId() + " not found");
+            }
+            // Save header
+            glTransHeader = repo.save(glTransHeader);
+        } else {
+            // CREATE: New record
+            glTransHeader = MapperUtils.map(request, GlTransHeader.class);
+            glTransHeader.setCompanyId(cid);
+            glTransHeader.setCreateBy(uid);
+            glTransHeader.setSalePersonId(salePersonId);
+            glTransHeader.setUpdateBy(uid);
+            // Save header
+            glTransHeader = repo.save(glTransHeader);
+
+            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+            //create invoiceFormatLog
+            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), documentTypeDTO.getInvoiceFormatId());
+            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+
+
+            // create printFormatLog
+            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+            printFormatLogDTO.setPostingDate(request.getPostingDate());
+
+            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+            glTransHeader = repo.save(glTransHeader);
+
+            if (glTransHeader.getCancelFromId() != null) {
+                GlTransHeader glTransHeaderInDb = repo.findById(glTransHeader.getCancelFromId()).orElse(null);
+                if (glTransHeaderInDb != null) {
+                    glTransHeaderInDb.setCancelFromId(glTransHeader.getId());
+                    repo.save(glTransHeaderInDb);
+                }
+            }
+        }
+
+        // Handle details with proper Create/Update/Delete logic
+        List<GlTransDetails> detailsToSave = new ArrayList<>();
+        List<Long> detailsToDelete = new ArrayList<>();
+
+        if (request.getDetails() != null && !request.getDetails().isEmpty()) {
+
+            // If this is an update operation, get existing details
+            List<GlTransDetails> existingDetails = new ArrayList<>();
+            if (request.getId() != null && request.getId() > 0) {
+                existingDetails = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderId(cid, glTransHeader.getId());
+            }
+
+            // Process incoming details
+            for (GLTransDetailShareDto detailDto : request.getDetails()) {
+                if (detailDto.getId() != null && detailDto.getId() > 0) {
+                    // UPDATE existing detail
+                    Optional<GlTransDetails> existingDetail = existingDetails.stream()
+                            .filter(d -> d.getId().equals(detailDto.getId()))
+                            .findFirst();
+
+                    if (existingDetail.isPresent()) {
+                        GlTransDetails detailToUpdate = existingDetail.get();
+                        // Map updated fields, preserving audit info
+                        MapperUtils.map(detailDto, detailToUpdate);
+                        detailToUpdate.setUpdateBy(uid);
+                        detailsToSave.add(detailToUpdate);
+                    } else {
+                        throw new RuntimeException("Detail with ID " + detailDto.getId() + " not found");
+                    }
+                } else {
+                    // CREATE new detail
+                    GlTransDetails newDetail = MapperUtils.map(detailDto, GlTransDetails.class);
+                    newDetail.setGlTransHeaderId(glTransHeader.getId());
+                    newDetail.setCompanyId(cid);
+                    newDetail.setCreateBy(uid);
+                    newDetail.setUpdateBy(uid);
+//                    detailsToSave.add(newDetail);
+                    createTransDetail(cid,uid,request.getPostingType(),MapperUtils.map(newDetail,GlTransDetailsDTO.class),glTransHeader);
+                }
+            }
+
+            // Find details to DELETE (existing details not in the request)
+            if (!existingDetails.isEmpty()) {
+                Set<Long> incomingDetailIds = request.getDetails().stream()
+                        .map(GLTransDetailShareDto::getId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+
+                detailsToDelete = existingDetails.stream()
+                        .map(GlTransDetails::getId)
+                        .filter(id -> !incomingDetailIds.contains(id))
+                        .collect(Collectors.toList());
+            }
+        }
+
+        // Execute database operations
+        // 1. DELETE removed details
+        if (!detailsToDelete.isEmpty()) {
+            glTransDetailsRepo.deleteAllById(detailsToDelete);
+        }
+
+        // 2. SAVE (CREATE/UPDATE) details
+        if (!detailsToSave.isEmpty()) {
+            glTransDetailsRepo.saveAll(detailsToSave);
+        }
+
+        return MapperUtils.map(glTransHeader, GLtransHeaderShareDto.class);
     }
 
 
@@ -529,7 +645,7 @@ public class GlTransHeaderService {
 //            if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
             AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
-            if(accountDTO == null) continue;
+            if (accountDTO == null) continue;
             if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
 
             if (Objects.isNull(accountDTO)) {
@@ -1080,7 +1196,7 @@ public class GlTransHeaderService {
         }
 
         if (postFm && cid.equals(properties.getCid())
-          && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
+                && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
@@ -1481,6 +1597,75 @@ public class GlTransHeaderService {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
+
+    private void validateCreateGlTransRequestV2(Long cid, String uid, GLtransHeaderShareDto request) {
+        if (Objects.isNull(request.getTransactionTypeId())) {
+            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
+        }
+        if (Objects.isNull(request.getDocumentTypeId())) {
+            throw new BusinessException(errorMessage("document_type_id_is_null"));
+        }
+        if (Objects.isNull(request.getCurrencyId())) {
+            throw new BusinessException(errorMessage("currency_id_is_null"));
+        }
+        if (Objects.isNull(request.getPostingDate())) {
+            throw new BusinessException(errorMessage("posting_date_is_null"));
+        }
+        if (Objects.isNull(request.getDocDate())) {
+            throw new BusinessException(errorMessage("doc_date_is_null"));
+        }
+        if (Objects.isNull(request.getSobId())) {
+            throw new BusinessException(errorMessage("sob_id_is_null"));
+        }
+        if (Objects.isNull(request.getPeriodId())) {
+            throw new BusinessException(errorMessage("period_id_is_null"));
+        }
+//        if (Objects.isNull(request.getDocumentNumber())) {
+//            if (Objects.isNull(request.getInvoiceFormatId())) {
+//                throw new BusinessException(errorMessage("invoice_format_id_is_null"));
+//            }
+//        }
+        if (request.getExchangeRate() == null) {
+            throw new BusinessException(errorMessage("exchange_rate_is_null"));
+        }
+        //funcTypeId
+        if (Objects.isNull(request.getFuncType())) {
+            throw new BusinessException(errorMessage("func_type_id_is_null"));
+        } else {
+            if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
+                throw new BusinessException(errorMessage("func_id_is_not_null"));
+            }
+        }
+        //moduleId
+        if (Objects.isNull(request.getModuleId())) {
+            throw new BusinessException(errorMessage("module_id_is_null"));
+        }
+        //postingType
+        if (Objects.isNull(request.getPostingType())) {
+            throw new BusinessException(errorMessage("posting_type_is_null"));
+        } else {
+            List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
+
+            for (var item : periodDTO) {
+                if (!item.getIsOpen()) {
+                    throw new BusinessException(errorMessage("period_is_not_open"));
+                }
+            }
+        }
+//        //DocumentNumberRoot
+//        if (Objects.nonNull(request.getDocumentNumberRoot())) {
+//            if (Objects.isNull(request.getEditFromId())) {
+//                throw new BusinessException(errorMessage("edit_from_id_is_null"));
+//            }
+//        }
+        if (request.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            if (Objects.isNull(request.getFiscalYearId())) {
+                throw new BusinessException(errorMessage("fiscal_year_is_null"));
+            }
+        }
+
+    }
+
 
     public List<GlTransHeaderDTO> createMulti(Long cid, String uid, List<CreateGlTransHeader> requestDTOs) {
         var result = new ArrayList<GlTransHeaderDTO>();
@@ -3035,6 +3220,31 @@ public class GlTransHeaderService {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    public GLtransHeaderShareDto getDetail(Long cid, String uid, Long funcId) {
+        GlTransHeader gl = repo.findByCompanyIdAndFuncIdAndCancelStatusIsNot(cid, funcId, 2).stream().findFirst().orElse(null);
+        if (gl == null) {
+            return null;
+        }
+        GLtransHeaderShareDto dto = MapperUtils.map(gl, GLtransHeaderShareDto.class);
+        List<GLTransDetailShareDto> details = glTransDetailsRepo.findByCompanyIdAndGlTransHeaderIdAndStatus(cid, gl.getId(), Constants.ENTITY_ACTIVE)
+                .stream()
+                .map(glTransDetails -> {
+                    GLTransDetailShareDto glTransDetail = MapperUtils.map(glTransDetails, GLTransDetailShareDto.class);
+                    return glTransDetail;
+                })
+                .toList();
+        dto.setDetails(details);
+        return dto;
+    }
+
+    public GLtransHeaderShareDto syncCancel(Long cid, String uid, GLtransHeaderShareDto payload) {
+        GlTransHeader glTransHeader = repo.findById(payload.getId())
+                .orElseThrow(() -> new BusinessException("gl-id-not-found"));
+        glTransHeader.setCancelStatus(2);
+        repo.save(glTransHeader);
+        return MapperUtils.map(glTransHeader, GLtransHeaderShareDto.class);
     }
 
 

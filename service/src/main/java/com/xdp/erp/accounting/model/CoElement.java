@@ -82,7 +82,8 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .originalAmount(request.getOriginalAmount())
                 .localAmount(request.getLocalAmount())
                 .description(request.getDescription())
-
+                .transactionItemId(request.getTransactionItemId())
+                .transactionHeaderId(request.getTransactionHeaderId())
                 .segment01(request.getSegment01())
                 .segment02(request.getSegment02())
                 .segment03(request.getSegment03())

@@ -2985,8 +2985,9 @@ public class ArTransHeaderService {
                     GlTransHeader glTransHeader = glTransHeaderMap.get(invoice.getTransHeaderId());
                     if (glTransHeader != null && glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
                         var listDetails = glTransDetailsListMap.get(invoice.getTransHeaderId());
-                        Map<Long, List<GlTransDetails>> glTransDetailsMap = listDetails.stream().filter(g -> g.getTaxId() != null && g.getTaxId().equals(taxId)).collect(Collectors.groupingBy(GlTransDetails::getTaxId));
+                        if (ObjectUtils.isEmpty(listDetails)) continue;
 
+                        Map<Long, List<GlTransDetails>> glTransDetailsMap = listDetails.stream().filter(g -> g.getTaxId() != null && g.getTaxId().equals(taxId)).collect(Collectors.groupingBy(GlTransDetails::getTaxId));
                         glTransDetailsMap.forEach((keyTaxId, detailsList) -> {
                             var resultLine = new SalesInvoiceListReportDTO();
                             resultLine.setInvoiceSign(invoice.getInvoiceSign());
@@ -3036,6 +3037,7 @@ public class ArTransHeaderService {
 
                     if (arTransHeader != null && arTransHeader.getTransStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_CANCEL) && !arTransHeader.getCancelStatus().equals(Constants.CANCEL_STATUS_OPEN)) {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
+                        if (ObjectUtils.isEmpty(listDetails)) continue;
 
                         Map<Long, List<ArTransDetails>> arTransDetailsMap = listDetails.stream().filter(g -> g.getTaxId() != null && g.getTaxId().equals(taxId)).collect(Collectors.groupingBy(ArTransDetails::getTaxId));
 

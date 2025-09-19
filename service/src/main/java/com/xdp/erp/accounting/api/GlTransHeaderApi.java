@@ -116,7 +116,7 @@ public class GlTransHeaderApi {
     }
 
 
-    @PostMapping("create-by-trans-header")
+    @PostMapping("create-or-update-by-trans-header")
     @ActionMapping(action = Permission.CREATE)
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -125,7 +125,22 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody GLtransHeaderShareDto request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createBytransHeader(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.createOrUpdateBytransHeader(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/get-by-func/{funcId}")
+    @ActionMapping(action = Permission.CREATE)
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity getDetail(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @PathVariable Long funcId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getDetail(cid, uid, funcId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -499,6 +514,19 @@ public class GlTransHeaderApi {
             , @RequestParam(value = "sobId") Long sobId) {
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/sync-cancel")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity syncCancel(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody GLtransHeaderShareDto payload) {
+        try {
+            return ResponseUtils.handlerSuccess(service.syncCancel(cid, uid, payload));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
