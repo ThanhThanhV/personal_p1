@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
-@Transactional
+//@Transactional
 
 public class FaTransHeaderService {
 
@@ -2199,7 +2199,7 @@ public class FaTransHeaderService {
     }
 
 
-    @Transactional
+//    @Transactional
     public List<FaTransHeaderDTO> createMulrequesttiByAsset(Long cid, String uid, CreateFaTransHeaderDTO request) {
 
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
@@ -2239,13 +2239,13 @@ public class FaTransHeaderService {
             printFormatLogDTO.setPostingDate(newObj.getPostingDate());
             printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
             printFormatLogDTO = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            newObj.setDocumentNumber(printFormatLogDTO.getFormat());
+            newObj.setPrintFormatNumber(printFormatLogDTO.getFormat());
 
             InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
             invoiceFormatLogDTO.setHeaderTransId(newObj.getId());
             invoiceFormatLogDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
             invoiceFormatLogDTO = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-            newObj.setPrintFormatNumber(invoiceFormatLogDTO.getNumberRange());
+            newObj.setDocumentNumber(invoiceFormatLogDTO.getNumberRange());
 
             newObj = repo.save(newObj);
 
