@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
 import com.xdp.erp.accounting.service.export.ARTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
+import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -122,6 +123,25 @@ public class ArTransHeaderApi {
             , @RequestBody CreateArTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/create-by-do")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create ArTransHeader with mutil Items"
+            , description = "Create single Transaction"
+            , tags = { "ArTransHeader" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createByDo(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ArTransHeaderShareDto request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createByDo(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

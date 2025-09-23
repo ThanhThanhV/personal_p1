@@ -76,4 +76,7 @@ public class ArTransDetailShareDto  {
     private Long invoiceId;
 
     private String integrationKey;
+
+    private Long profitCenter; // segmentId
+    private Long profitAccountId;
 }

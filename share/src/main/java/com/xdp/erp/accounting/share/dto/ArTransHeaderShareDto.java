@@ -25,7 +25,7 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
 
     private Long exchangeRateId;
 
-    private BigDecimal exchangeRate = BigDecimal.ZERO;
+    private BigDecimal exchangeRate;
 
     private Integer postingType;
 
@@ -133,4 +133,6 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
     private String invoiceNumber;
 
     private Long partnerIssueId;
+
+    private Boolean createInvoice;
 }
