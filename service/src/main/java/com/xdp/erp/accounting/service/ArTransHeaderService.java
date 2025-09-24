@@ -1218,11 +1218,14 @@ public class ArTransHeaderService {
 
         var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
         obj.setPrintFormatNumber(printFormatLog.getFormat());
+        obj.setTransStage(1);
 
         obj = repo.save(obj);
         InvoiceDTO resultInvoice = new InvoiceDTO();
         if (request.getCreateInvoice() != null && request.getCreateInvoice()) {
             var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setCompanyId(cid);
+            invoiceDTO.setCreateBy(uid);
             invoiceDTO.setTransHeaderId(obj.getId());
             invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
             invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
@@ -1264,6 +1267,8 @@ public class ArTransHeaderService {
                     && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                     && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
             ) transDetail.setInvoiceId(resultInvoice.getId());
+            transDetail.setCompanyId(cid);
+            transDetail.setCreateBy(uid);
             transDetail = arTransDetailsRepo.save(transDetail);
 
             List<CoElement> coElements = new ArrayList<>();
@@ -1276,7 +1281,7 @@ public class ArTransHeaderService {
                 coElement.setLocalAmount(transDetail.getLocalAmount());
                 coElement.setOriginalAmount(transDetail.getBaseAmount());
                 coElement.setRecordType(2);
-                coElement.setSegment01(item.getSegment01());
+                coElement.setSegment01(item.getProfitCenter());
 
                 coElement.setCompanyId(cid);
                 coElement.setCreateBy(uid);
