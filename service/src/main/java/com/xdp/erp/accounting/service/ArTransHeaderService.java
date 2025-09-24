@@ -1172,6 +1172,7 @@ public class ArTransHeaderService {
 
         List<Long> accountIds = request.getDetails().stream()
                 .map(ArTransDetailShareDto::getAccountId)
+                .filter(Objects::nonNull)  // Skip null values
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
