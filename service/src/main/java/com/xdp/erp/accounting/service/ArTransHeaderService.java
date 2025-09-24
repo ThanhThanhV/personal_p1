@@ -1943,9 +1943,9 @@ public class ArTransHeaderService {
         if (Objects.isNull(request.getDocDate())) {
             throw new BusinessException(errorMessage("doc_date_is_null"));
         }
-//        if (Objects.isNull(request.getSobId())) {
-//            throw new BusinessException(errorMessage("sob_id_is_null"));
-//        }
+        if (Objects.isNull(request.getSobId())) {
+            throw new BusinessException(errorMessage("sob_id_is_null"));
+        }
         if (Objects.isNull(request.getPeriodId())) {
             throw new BusinessException(errorMessage("period_id_is_null"));
         }
@@ -2057,7 +2057,7 @@ public class ArTransHeaderService {
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.add(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
