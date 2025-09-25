@@ -1172,6 +1172,7 @@ public class ArTransHeaderService {
 
         List<Long> accountIds = request.getDetails().stream()
                 .map(ArTransDetailShareDto::getAccountId)
+                .filter(Objects::nonNull)  // Skip null values
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
@@ -1217,11 +1218,14 @@ public class ArTransHeaderService {
 
         var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
         obj.setPrintFormatNumber(printFormatLog.getFormat());
+        obj.setTransStage(1);
 
         obj = repo.save(obj);
         InvoiceDTO resultInvoice = new InvoiceDTO();
         if (request.getCreateInvoice() != null && request.getCreateInvoice()) {
             var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setCompanyId(cid);
+            invoiceDTO.setCreateBy(uid);
             invoiceDTO.setTransHeaderId(obj.getId());
             invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
             invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
@@ -1263,6 +1267,8 @@ public class ArTransHeaderService {
                     && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
                     && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
             ) transDetail.setInvoiceId(resultInvoice.getId());
+            transDetail.setCompanyId(cid);
+            transDetail.setCreateBy(uid);
             transDetail = arTransDetailsRepo.save(transDetail);
 
             List<CoElement> coElements = new ArrayList<>();
@@ -1275,7 +1281,7 @@ public class ArTransHeaderService {
                 coElement.setLocalAmount(transDetail.getLocalAmount());
                 coElement.setOriginalAmount(transDetail.getBaseAmount());
                 coElement.setRecordType(2);
-                coElement.setSegment01(item.getSegment01());
+                coElement.setSegment01(item.getProfitCenter());
 
                 coElement.setCompanyId(cid);
                 coElement.setCreateBy(uid);
@@ -1942,9 +1948,9 @@ public class ArTransHeaderService {
         if (Objects.isNull(request.getDocDate())) {
             throw new BusinessException(errorMessage("doc_date_is_null"));
         }
-//        if (Objects.isNull(request.getSobId())) {
-//            throw new BusinessException(errorMessage("sob_id_is_null"));
-//        }
+        if (Objects.isNull(request.getSobId())) {
+            throw new BusinessException(errorMessage("sob_id_is_null"));
+        }
         if (Objects.isNull(request.getPeriodId())) {
             throw new BusinessException(errorMessage("period_id_is_null"));
         }
@@ -2056,7 +2062,7 @@ public class ArTransHeaderService {
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.add(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
