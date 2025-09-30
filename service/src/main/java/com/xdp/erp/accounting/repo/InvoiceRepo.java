@@ -5,15 +5,13 @@ import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public interface InvoiceRepo extends BaseRepo<Invoice, Long> {
 
     Optional<Invoice> findByCompanyIdAndId(long cid, Long id);
     Optional<Invoice> findByCompanyIdAndTransHeaderId(long cid, Long id);
+    List<Invoice> findAllByCompanyIdAndTransHeaderIdIn(long cid, Set<Long> ids);
     Optional<Invoice> findByCompanyIdAndTransHeaderIdAndStatus(long cid, Long id, Integer status);
 
     List<Invoice> findByCompanyIdAndTransHeaderIdInAndStatus(Long cid, List<Long> arTransHeaderId, Integer status);

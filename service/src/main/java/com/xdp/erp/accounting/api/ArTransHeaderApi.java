@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
-import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
@@ -45,7 +44,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
             , description = "Search all Transaction "
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -60,7 +59,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
-        try{
+        try {
             Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, fromCurrencyIds, transactionStages, fromDate, toDate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -72,7 +71,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
             , description = "Search all Transaction "
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -80,7 +79,7 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "CustomerId") @RequestParam(value = "customerId", defaultValue = "0") Long customerId) {
-        try{
+        try {
             List<Map<String, Object>> results = service.list(cid, uid, customerId);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -92,7 +91,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
             , description = "Search all Transaction "
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -100,7 +99,7 @@ public class ArTransHeaderApi {
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody ArTransHeaderFilterReq request) {
-        try{
+        try {
             List<ArTransHeaderDTO> results = service.getListApproveCustomerInvoiceByCustomerIdsAndDateRange(cid, uid, request);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
@@ -113,7 +112,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -132,7 +131,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"
             , description = "Create single Transaction"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -142,6 +141,25 @@ public class ArTransHeaderApi {
             , @RequestBody ArTransHeaderShareDto request) {
         try {
             return ResponseUtils.handlerSuccess(service.createByDo(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/revert-by-do/{doId}")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create ArTransHeader with mutil Items"
+            , description = "Create single Transaction"
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity revertByDo(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable String doId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.processRevertByDo(cid, uid, doId));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -158,12 +176,11 @@ public class ArTransHeaderApi {
     }
 
 
-
     @PostMapping("/create-single-header")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader "
             , description = "Create single Transaction"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -182,7 +199,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi ArTransHeader"
             , description = "Create multi ArTransHeader"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -201,7 +218,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Change Stage ArTransHeader "
             , description = "Change Stage ArTransHeader"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -220,7 +237,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Change Stage ArTransHeader "
             , description = "Change Stage ArTransHeader"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -254,7 +271,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
             , @RequestParam(value = "transStageIds", defaultValue = "0") String transStageIds
             , Pageable pageable) {
-        try{
+        try {
 
             return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, customerId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
         } catch (Exception ex) {
@@ -276,7 +293,7 @@ public class ArTransHeaderApi {
 
             , @RequestBody ArTransHeaderFilterReq request
             , Pageable pageable) {
-        try{
+        try {
 
             return ResponseUtils.handlerSuccess(service.filterDocument(cid, uid, request, pageable));
         } catch (Exception ex) {
@@ -288,7 +305,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by customer Id"
             , description = "List by customer Id "
-            , tags = { "ArPaymentHeader"  }
+            , tags = {"ArPaymentHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -300,8 +317,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "currencyId", defaultValue = "0") Long currencyId
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
-             ;
+        try {
+            ;
             return ResponseUtils.handlerSuccess(service.listByCustomerIdAndType(cid, uid, customerIds, accountIds, currencyId, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -313,7 +330,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.UPDATE)
     @Operation(summary = "Update ArTransHeader by Id "
             , description = "Update single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -333,14 +350,14 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View Transaction by Id "
             , description = "View single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity getById(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
         } catch (Exception ex) {
@@ -352,14 +369,14 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
             , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id){
+            , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
             return ResponseUtils.handlerSuccess(service.markDelete(cid, uid, id));
         } catch (Exception ex) {
@@ -371,14 +388,14 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.DELETE)
     @Operation(summary = "Delete Transaction by Id "
             , description = "Delete single Transaction, path param is TransactionId"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity deleteById(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestBody DeleteDTO dto){
+            , @RequestBody DeleteDTO dto) {
         try {
             return ResponseUtils.handlerSuccess(service.deleteMulti(cid, uid, dto));
         } catch (Exception ex) {
@@ -400,7 +417,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "search", defaultValue = "#", required = false) String search
             , @RequestParam(value = "customerIds", required = false) String customerIdStr
             , Pageable pageable) {
-        try{
+        try {
             return ResponseUtils.handlerSuccess(service.searchArCustomer(cid, uid, customerIdStr, search, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -411,7 +428,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by Aged Trial Balance Report"
             , description = "List by Aged Trial Balance Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -423,7 +440,7 @@ public class ArTransHeaderApi {
 //            , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate));
         } catch (Exception ex) {
@@ -435,7 +452,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Sales invoice list Report"
             , description = "Sales invoice list Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -445,7 +462,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.listInvoiceReport(cid, uid, fromDate, toDate));
         } catch (Exception ex) {
@@ -457,7 +474,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Trial Balance Detail Report"
             , description = "Trial Balance Detail Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -470,7 +487,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.trialBalanceDetailReportV2(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
@@ -482,7 +499,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Accounts Receivable Payments Report"
             , description = "Accounts Receivable Payments Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -494,7 +511,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReport(cid, uid, customerIds, accountIds, fromDate, toDate));
         } catch (Exception ex) {
@@ -506,7 +523,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Accounts Receivable Payments Report Ver2"
             , description = "Accounts Receivable Payments Report Ver2"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -519,7 +536,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
-        try{
+        try {
             ;
             return ResponseUtils.handlerSuccess(service.accountsReceivablePaymentsReportVer3(cid, uid, customerIds, customerId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
@@ -531,14 +548,14 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "exists by Sob"
             , description = "exists by Sob"
-            , tags = { "ArTransHeader" }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity existsByCoaId(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "sobId") Long sobId){
+            , @RequestParam(value = "sobId") Long sobId) {
         try {
             return ResponseUtils.handlerSuccess(service.existsByCoaId(cid, uid, sobId));
         } catch (Exception ex) {
@@ -567,12 +584,11 @@ public class ArTransHeaderApi {
     }
 
 
-
     @PostMapping("/trial-balance-detail/export")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Export Report"
             , description = "Export Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -587,9 +603,9 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
-        try{
+        try {
             ;
-            return (ResponseEntity) service.exportTrialBalanceDetail(cid, uid, customerIds, customerId, accountIds, fromDate, toDate,file,type);
+            return (ResponseEntity) service.exportTrialBalanceDetail(cid, uid, customerIds, customerId, accountIds, fromDate, toDate, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -599,7 +615,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Trial Balance Detail Report"
             , description = "Trial Balance Detail Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -614,8 +630,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
-        try{
-            return (ResponseEntity) service.exportAccountsReceivablePayments(cid, uid, customerIds, customerId, accountIds, fromDate, toDate,file,type);
+        try {
+            return (ResponseEntity) service.exportAccountsReceivablePayments(cid, uid, customerIds, customerId, accountIds, fromDate, toDate, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -626,11 +642,11 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export Report"
             , description = "export Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity  exportListInvoiceReport(
+    protected ResponseEntity exportListInvoiceReport(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "fromDate", required = false) Date fromDate
@@ -638,8 +654,8 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
-        try{
-            return (ResponseEntity) service.exportListInvoiceReport(cid, uid, fromDate, toDate,file,type);
+        try {
+            return (ResponseEntity) service.exportListInvoiceReport(cid, uid, fromDate, toDate, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -650,21 +666,21 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export Report"
             , description = "export Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity  exportListAgedTrialBalance(
+    protected ResponseEntity exportListAgedTrialBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @RequestParam(value = "accountIds")  String accountIds
+            , @RequestParam(value = "accountIds") String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "toDate", required = false) Date toDate
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
-        try{
-            return (ResponseEntity) service.exportListAgedTrialBalance(cid, uid,customerIds,accountIds, toDate,file,type);
+        try {
+            return (ResponseEntity) service.exportListAgedTrialBalance(cid, uid, customerIds, accountIds, toDate, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -675,19 +691,19 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "export Report"
             , description = "export Report"
-            , tags = { "ArTransHeader"  }
+            , tags = {"ArTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    protected ResponseEntity  exportListARCustomer(
+    protected ResponseEntity exportListARCustomer(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestParam(value = "attachment") String attachment
             , @RequestParam(value = "file", required = false) MultipartFile file
             , @RequestParam(value = "type") String type
     ) {
-        try{
-            return (ResponseEntity) service.exportListARCustomer(cid, uid,attachment,file,type);
+        try {
+            return (ResponseEntity) service.exportListARCustomer(cid, uid, attachment, file, type);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -934,7 +950,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi ArTransHeader"
             , description = "Create multi ArTransHeader"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -953,7 +969,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi ArTransHeader"
             , description = "Create multi ArTransHeader"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
@@ -972,7 +988,7 @@ public class ArTransHeaderApi {
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create multi ArTransHeader"
             , description = "Create multi ArTransHeader"
-            , tags = { "ApTransHeader" }
+            , tags = {"ApTransHeader"}
     )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
