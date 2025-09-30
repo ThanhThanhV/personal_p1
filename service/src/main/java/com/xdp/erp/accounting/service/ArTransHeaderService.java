@@ -256,10 +256,7 @@ public class ArTransHeaderService {
     }
 
     private boolean hasSegment(ArTransDetailsDTO item) {
-        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
-                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
-                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
-                || hasValue(item.getSegment10());
+        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03()) || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06()) || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09()) || hasValue(item.getSegment10());
     }
 
     public List<ArTransHeaderDTO> getListApproveCustomerInvoiceByCustomerIdsAndDateRange(Long cid, String uid, ArTransHeaderFilterReq request) {
@@ -275,8 +272,7 @@ public class ArTransHeaderService {
         if (!arTransDetails.isEmpty()) {
             for (ArTransHeader arTransHeader : arTransHeaders) {
                 ArTransHeaderDTO arTransHeaderDTO = arTransHeader.toDTO();
-                List<ArTransDetailsDTO> arTransDetailsDTO = MapperUtils.map(arTransDetails.stream().filter(arTransDetail
-                        -> arTransDetail.getArTransHeaderId().equals(arTransHeader.getId())).collect(Collectors.toList()), ArTransDetailsDTO.class);
+                List<ArTransDetailsDTO> arTransDetailsDTO = MapperUtils.map(arTransDetails.stream().filter(arTransDetail -> arTransDetail.getArTransHeaderId().equals(arTransHeader.getId())).collect(Collectors.toList()), ArTransDetailsDTO.class);
                 arTransHeaderDTO.setArTransDetails(arTransDetailsDTO);
                 result.add(arTransHeaderDTO);
             }
@@ -300,48 +296,36 @@ public class ArTransHeaderService {
             throw new BusinessException("ar-trans-details-do-not-exist");
         }
         //get md accounts
-        Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid,
-                        arTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid, arTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
         //get md taxes
         Map<Long, TaxDTO> mapTaxes = erpMdModuleService.listTax(cid, uid).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
         //get md customers
-        Map<Long, CustomerDTO> mapCustomers = erpMdModuleService.getAllCustomerByCid(cid, uid).
-                stream().collect(Collectors.toMap(CustomerDTO::getId, Function.identity()));
+        Map<Long, CustomerDTO> mapCustomers = erpMdModuleService.getAllCustomerByCid(cid, uid).stream().collect(Collectors.toMap(CustomerDTO::getId, Function.identity()));
         //get md company
         CompanyCodeDTO company = erpMdModuleService.getListCompanyCode(cid, uid).stream().findFirst().orElse(new CompanyCodeDTO());
         //get md currency
         List<Long> currencyIds = request.stream().map(ArTransHeaderDTO::getFromCurrencyId).collect(Collectors.toList());
-        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds)
-                .stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds).stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
 
         List<ARDoDetailDTO> arDoDetailDTOs = new ArrayList<>();
         Map<Long, UnitDTO> mapUnits = new HashMap<>();
         if (request.stream().anyMatch(x -> x.getDeliveryOrderIds() != null && !x.getDeliveryOrderIds().isEmpty())) {
 
-            List<Long> refDoIds = request.stream().map(ArTransHeaderDTO::getDeliveryOrderIds)
-                    .filter(Objects::nonNull).flatMap(x -> Arrays.stream(x.split(",")))
-                    .map(Long::parseLong).collect(Collectors.toList());
+            List<Long> refDoIds = request.stream().map(ArTransHeaderDTO::getDeliveryOrderIds).filter(Objects::nonNull).flatMap(x -> Arrays.stream(x.split(","))).map(Long::parseLong).collect(Collectors.toList());
 
             arDoDetailDTOs = erpInvService.getArListItemByIds(cid, uid, refDoIds);
             if (arDoDetailDTOs.isEmpty()) {
                 throw new BusinessException("ar-do-details-not-found");
             }
             //get md unit
-            mapUnits = erpMdModuleService.listUnitByIds(cid, uid, arDoDetailDTOs.stream().map(ARDoDetailDTO::getUnitId).collect(Collectors.toList()))
-                    .stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
+            mapUnits = erpMdModuleService.listUnitByIds(cid, uid, arDoDetailDTOs.stream().map(ARDoDetailDTO::getUnitId).collect(Collectors.toList())).stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
         }
 
         List<EInvoiceDTO> eInvoices = new ArrayList<>();
         for (ArTransHeaderDTO arTransHeaderDTO : request) {
-            List<ArTransDetails> arTransDetailsList = arTransDetails.stream().filter(arTransDetail ->
-                    arTransDetail.getArTransHeaderId().equals(arTransHeaderDTO.getId())
-                            && arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
-                            && arTransDetail.getTaxId() != null
-            ).toList();
+            List<ArTransDetails> arTransDetailsList = arTransDetails.stream().filter(arTransDetail -> arTransDetail.getArTransHeaderId().equals(arTransHeaderDTO.getId()) && arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) && arTransDetail.getTaxId() != null).toList();
             if (!arTransDetailsList.isEmpty()) {
-                List<AccountDTO> filteredAccounts = arTransDetailsList.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeaderDTO.getId()))
-                        .map(x -> mapAccounts.get(x.getAccountId())).toList();
+                List<AccountDTO> filteredAccounts = arTransDetailsList.stream().filter(x -> x.getArTransHeaderId().equals(arTransHeaderDTO.getId())).map(x -> mapAccounts.get(x.getAccountId())).toList();
                 if (filteredAccounts.stream().allMatch(x -> x.getAccountCode().startsWith("33311"))) {
                     throw new BusinessException("can-not-find-info-to-create-invoice");
                 }
@@ -400,10 +384,7 @@ public class ArTransHeaderService {
                 invoiceDetailsWS.Amount = Math.abs(arTransDetail.getBaseAmount().doubleValue());
 
                 if (arTransDetail.getDeliveryOrderItemId() != null) {
-                    ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x ->
-                            x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId())
-                                    && x.getIndexItem().equals(arTransDetail.getIndexItem())
-                    ).findFirst().orElse(new ARDoDetailDTO());
+                    ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x -> x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId()) && x.getIndexItem().equals(arTransDetail.getIndexItem())).findFirst().orElse(new ARDoDetailDTO());
                     if (arDoDetailDTO.getIndexItem() == null) {
                         throw new BusinessException("ar-do-detail-not-found");
                     }
@@ -501,29 +482,21 @@ public class ArTransHeaderService {
         }
 
         //get md accounts
-        Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid,
-                        newArTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+        Map<Long, AccountDTO> mapAccounts = erpMdModuleService.listAccountByIds(cid, uid, newArTransDetails.stream().map(ArTransDetails::getAccountId).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
         //get md taxes
         Map<Long, TaxDTO> mapTaxes = erpMdModuleService.listTax(cid, uid).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
         //get md customers
-        Map<Long, CustomerDTO> mapCustomers = erpMdModuleService.getAllCustomerByCid(cid, uid).
-                stream().collect(Collectors.toMap(CustomerDTO::getId, Function.identity()));
+        Map<Long, CustomerDTO> mapCustomers = erpMdModuleService.getAllCustomerByCid(cid, uid).stream().collect(Collectors.toMap(CustomerDTO::getId, Function.identity()));
         //get md company
         CompanyCodeDTO company = erpMdModuleService.getListCompanyCode(cid, uid).stream().findFirst().orElse(new CompanyCodeDTO());
         //get md currency
         List<Long> currencyIds = new ArrayList<>();
         currencyIds.add(newRequest.getFromCurrencyId());
-        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds)
-                .stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds).stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
 
-        newArTransDetails = newArTransDetails.stream().filter(arTransDetail ->
-                arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
-                        && arTransDetail.getTaxId() != null
-        ).toList();
+        newArTransDetails = newArTransDetails.stream().filter(arTransDetail -> arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) && arTransDetail.getTaxId() != null).toList();
         if (!newArTransDetails.isEmpty()) {
-            List<AccountDTO> filteredAccounts = newArTransDetails.stream()
-                    .map(x -> mapAccounts.get(x.getAccountId())).toList();
+            List<AccountDTO> filteredAccounts = newArTransDetails.stream().map(x -> mapAccounts.get(x.getAccountId())).toList();
             if (filteredAccounts.stream().allMatch(x -> x.getAccountCode().startsWith("33311"))) {
                 throw new BusinessException("can-not-find-info-to-create-invoice");
             }
@@ -543,8 +516,7 @@ public class ArTransHeaderService {
                 throw new BusinessException("ar-do-details-not-found");
             }
             //get md unit
-            mapUnits = erpMdModuleService.listUnitByIds(cid, uid, arDoDetailDTOs.stream().map(ARDoDetailDTO::getUnitId).collect(Collectors.toList()))
-                    .stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
+            mapUnits = erpMdModuleService.listUnitByIds(cid, uid, arDoDetailDTOs.stream().map(ARDoDetailDTO::getUnitId).collect(Collectors.toList())).stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
         }
 
 
@@ -597,9 +569,7 @@ public class ArTransHeaderService {
             invoiceDetailsWS.ItemName = arTransDetail.getDescription();
             invoiceDetailsWS.Amount = Math.abs(arTransDetail.getBaseAmount().doubleValue());
             if (arTransDetail.getDeliveryOrderItemId() != null) {
-                ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x ->
-                        x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId())
-                ).findFirst().orElse(new ARDoDetailDTO());
+                ARDoDetailDTO arDoDetailDTO = arDoDetailDTOs.stream().filter(x -> x.getDeliveryOrderItemId().equals(arTransDetail.getDeliveryOrderItemId())).findFirst().orElse(new ARDoDetailDTO());
                 if (arDoDetailDTO.getIndexItem() == null) {
                     throw new BusinessException("ar-do-detail-not-found");
                 }
@@ -929,10 +899,7 @@ public class ArTransHeaderService {
                     }
                 }
                 var listCo = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItemIds);
-                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItem.stream()
-                        .map(ArTransDetails::getId)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toList()));
+                var listCoNull = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, listItem.stream().map(ArTransDetails::getId).filter(Objects::nonNull).collect(Collectors.toList()));
 
                 listCoNull.removeAll(listCo);
 
@@ -1092,18 +1059,8 @@ public class ArTransHeaderService {
         obj = repo.save(obj);
 
         if (obj.getArDocType() != null && obj.getArDocType() == 5 && cid.equals(properties.getCid())) {
-            Set<Long> requestIdSet = request.getItems()
-                    .parallelStream()
-                    .filter(x -> x.getId() != null)
-                    .map(x -> x.getId())
-                    .collect(Collectors.toSet());
-            Set<String> deleteIds = listItem
-                    .parallelStream()
-                    .map(x -> x.getId())
-                    .filter(Objects::nonNull)
-                    .filter(existId -> !requestIdSet.contains(existId))
-                    .map(x -> x.toString())
-                    .collect(Collectors.toSet());
+            Set<Long> requestIdSet = request.getItems().parallelStream().filter(x -> x.getId() != null).map(x -> x.getId()).collect(Collectors.toSet());
+            Set<String> deleteIds = listItem.parallelStream().map(x -> x.getId()).filter(Objects::nonNull).filter(existId -> !requestIdSet.contains(existId)).map(x -> x.toString()).collect(Collectors.toSet());
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
@@ -1170,9 +1127,7 @@ public class ArTransHeaderService {
     @Transactional
     public ArTransHeaderShareDto createByDo(Long cid, String uid, ArTransHeaderShareDto request) {
 
-        List<Long> accountIds = request.getDetails().stream()
-                .map(ArTransDetailShareDto::getAccountId)
-                .filter(Objects::nonNull)  // Skip null values
+        List<Long> accountIds = request.getDetails().stream().map(ArTransDetailShareDto::getAccountId).filter(Objects::nonNull)  // Skip null values
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
@@ -1263,10 +1218,8 @@ public class ArTransHeaderService {
         for (var item : request.getDetails()) {
             ArTransDetails transDetail = MapperUtils.copy(item, new ArTransDetails());
             transDetail.setArTransHeaderId(obj.getId());
-            if (item.getInvoiceId() == null
-                    && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
-                    && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
-            ) transDetail.setInvoiceId(resultInvoice.getId());
+            if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
+                transDetail.setInvoiceId(resultInvoice.getId());
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail = arTransDetailsRepo.save(transDetail);
@@ -1308,9 +1261,7 @@ public class ArTransHeaderService {
     @Transactional
     public ArTransHeaderDTO create(Long cid, String uid, CreateArTransHeaderDTO request) {
 
-        List<Long> accountIds = request.getItems().stream()
-                .map(ArTransDetailsDTO::getAccountId)
-                .collect(Collectors.toList());
+        List<Long> accountIds = request.getItems().stream().map(ArTransDetailsDTO::getAccountId).collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
         if (longList == null || longList.isEmpty()) {
             throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-customer-account-object"));
@@ -1364,10 +1315,8 @@ public class ArTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
-            if (item.getInvoiceId() == null
-                    && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
-                    && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v())
-            ) item.setInvoiceId(resultInvoice.getId());
+            if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
+                item.setInvoiceId(resultInvoice.getId());
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
@@ -1506,9 +1455,7 @@ public class ArTransHeaderService {
         do {
             int number = ThreadLocalRandom.current().nextInt(1000, 10000);
             result = "ERP-AR-INV" + "_" + formattedDate + "_" + number;
-        } while (
-                repo.findByCompanyIdAndReferenceDocument(cid, result).isPresent()
-        );
+        } while (repo.findByCompanyIdAndReferenceDocument(cid, result).isPresent());
 
         return result;
     }
@@ -1533,19 +1480,9 @@ public class ArTransHeaderService {
 
         Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid, uid);
 
-        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet()))
-                .stream()
-                .collect(Collectors.toMap(
-                        AccountDTO::getId,
-                        Function.identity()
-                ));
+        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-        Map<Long, DoHeaderDTO> doHeaderDTOMap = erpInvService.getDoHearList(cid, uid)
-                .stream()
-                .collect(Collectors.toMap(
-                        DoHeaderDTO::getId,
-                        Function.identity()
-                ));
+        Map<Long, DoHeaderDTO> doHeaderDTOMap = erpInvService.getDoHearList(cid, uid).stream().collect(Collectors.toMap(DoHeaderDTO::getId, Function.identity()));
 
         String refDocumentCode = null;
         DoHeaderDTO doHeaderDTO = doHeaderDTOMap.get(payload);
@@ -1556,12 +1493,7 @@ public class ArTransHeaderService {
         Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
         List<Long> taxtIds = payload.getItems().stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
         if (!taxtIds.isEmpty()) {
-            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE)
-                    .stream()
-                    .collect(Collectors.toMap(
-                            TaxDTO::getId,
-                            Function.identity()
-                    ));
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(TaxDTO::getId, Function.identity()));
         }
 
 
@@ -2624,11 +2556,7 @@ public class ArTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid,
-                (req.getCustomerIds() == null || req.getCustomerIds().isEmpty()) ? null : req.getCustomerIds()
-                , req.getFromDate(), req.getToDate(),
-                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds()
-                , search);
+        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, (req.getCustomerIds() == null || req.getCustomerIds().isEmpty()) ? null : req.getCustomerIds(), req.getFromDate(), req.getToDate(), (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds(), search);
 
         var listArTransIds = new ArrayList<Long>();
 
@@ -2645,10 +2573,7 @@ public class ArTransHeaderService {
             if (listDetails != null && !listDetails.isEmpty()) {
                 mapDetails = listDetails.stream().collect(Collectors.groupingBy(ArTransDetails::getArTransHeaderId));
             }
-            List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid,
-                    listArTrans.stream().map(ArTransHeader::getDocumentNumber).collect(Collectors.toList()),
-                    listArTrans.stream().map(ArTransHeader::getCustomerId).collect(Collectors.toList()),
-                    listArTrans.stream().map(ArTransHeader::getPeriodId).collect(Collectors.toList()));
+            List<Map<String, Object>> arTransHeaderRefs = repo.listDoctypeFromItem(cid, listArTrans.stream().map(ArTransHeader::getDocumentNumber).collect(Collectors.toList()), listArTrans.stream().map(ArTransHeader::getCustomerId).collect(Collectors.toList()), listArTrans.stream().map(ArTransHeader::getPeriodId).collect(Collectors.toList()));
 
             for (ArTransHeader arTransHeader : listArTrans) {
 
@@ -2664,14 +2589,8 @@ public class ArTransHeaderService {
                     List<ArTransDetails> details = mapDetails.get(arTransHeader.getId());
                     for (var paymentDetails : details) {
 
-                        if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
-                                (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
-                                        && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
-                            var arTransHeaderRef = arTransHeaderRefs.stream().filter(x ->
-                                    x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader())
-                                            && x.get("periodId").equals(arTransHeader.getPeriodId())
-                                            && x.get("customerId").equals(arTransHeader.getCustomerId())
-                            ).findFirst().orElse(null);
+                        if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
+                            var arTransHeaderRef = arTransHeaderRefs.stream().filter(x -> x.get("documentNumber").equals(paymentDetails.getDocumentNumberHeader()) && x.get("periodId").equals(arTransHeader.getPeriodId()) && x.get("customerId").equals(arTransHeader.getCustomerId())).findFirst().orElse(null);
                             if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                             } else if (arTransHeaderRef != null && arTransHeaderRef.get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
@@ -2680,8 +2599,7 @@ public class ArTransHeaderService {
                         } else {
                             if (arTransHeader.getArDocType() == Constants.AP_DOC_TYPE.downPayment.v())
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                            else
-                                amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
+                            else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     }
                 }
@@ -2925,61 +2843,26 @@ public class ArTransHeaderService {
 
         Map<Long, Invoice> invoiceMap = invoices.stream().collect(Collectors.toMap(Invoice::getId, Function.identity()));
 
-        Map<Long, List<ArTransDetails>> detailNonDebitMapInvoice = listAccountDetails.stream()
-                .filter(
-                        arTransDetails -> arTransDetails.getInvoiceId() != null
-                                && arTransDetails.getDueDate() == null
-                )
-                .collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
+        Map<Long, List<ArTransDetails>> detailNonDebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() == null).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
 
-        Map<Long, List<ArTransDetails>> detailInDueDebitMapInvoice = listAccountDetails.stream()
-                .filter(
-                        arTransDetails -> arTransDetails.getInvoiceId() != null
-                                && arTransDetails.getDueDate() != null
-                                && diffDay(arTransDetails.getDueDate(), toDate) < 0
-                )
-                .collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
+        Map<Long, List<ArTransDetails>> detailInDueDebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay(arTransDetails.getDueDate(), toDate) < 0).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
 
-        Map<Long, List<ArTransDetails>> detailDueDebitMapInvoice = listAccountDetails.stream()
-                .filter(
-                        arTransDetails -> arTransDetails.getInvoiceId() != null
-                                && arTransDetails.getDueDate() != null
-                                && diffDay(arTransDetails.getDueDate(), toDate) == 0
-                )
-                .collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
+        Map<Long, List<ArTransDetails>> detailDueDebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay(arTransDetails.getDueDate(), toDate) == 0).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
 
-        Map<Long, List<ArTransDetails>> detailInDue1_30DebitMapInvoice = listAccountDetails.stream()
-                .filter(
-                        arTransDetails -> {
-                            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
-                            return arTransDetails.getInvoiceId() != null
-                                    && arTransDetails.getDueDate() != null
-                                    && diffDay > 0 && diffDay <= 30;
-                        }
-                )
-                .collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
+        Map<Long, List<ArTransDetails>> detailInDue1_30DebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> {
+            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
+            return arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay > 0 && diffDay <= 30;
+        }).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
 
-        Map<Long, List<ArTransDetails>> detailInDue31_60DebitMapInvoice = listAccountDetails.stream()
-                .filter(
-                        arTransDetails -> {
-                            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
-                            return arTransDetails.getInvoiceId() != null
-                                    && arTransDetails.getDueDate() != null
-                                    && diffDay > 30 && diffDay <= 60;
-                        }
-                )
-                .collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
+        Map<Long, List<ArTransDetails>> detailInDue31_60DebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> {
+            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
+            return arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay > 30 && diffDay <= 60;
+        }).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
 
-        Map<Long, List<ArTransDetails>> detailOver60DebitMapInvoice = listAccountDetails.stream()
-                .filter(
-                        arTransDetails -> {
-                            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
-                            return arTransDetails.getInvoiceId() != null
-                                    && arTransDetails.getDueDate() != null
-                                    && diffDay >= 61;
-                        }
-                )
-                .collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
+        Map<Long, List<ArTransDetails>> detailOver60DebitMapInvoice = listAccountDetails.stream().filter(arTransDetails -> {
+            int diffDay = diffDay(arTransDetails.getDueDate(), toDate);
+            return arTransDetails.getInvoiceId() != null && arTransDetails.getDueDate() != null && diffDay >= 61;
+        }).collect(Collectors.groupingBy(ArTransDetails::getInvoiceId));
 
 
         for (var accountDetails : listAccountDetails) {
@@ -3122,10 +3005,8 @@ public class ArTransHeaderService {
                         }
                     });
 
-                    if (!duplicate.get())
-                        result.add(resultLine);
-                } else
-                    result.add(resultLine);
+                    if (!duplicate.get()) result.add(resultLine);
+                } else result.add(resultLine);
 
             }
         }
@@ -3171,9 +3052,7 @@ public class ArTransHeaderService {
         BigDecimal nonDueAmount = BigDecimal.ZERO;
 
         if (arTransDetailDebit != null && !arTransDetailDebit.isEmpty()) {
-            nonDueAmount = arTransDetailDebit.stream()
-                    .map(ArTransDetails::getLocalAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            nonDueAmount = arTransDetailDebit.stream().map(ArTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
         return nonDueAmount;
@@ -3864,28 +3743,11 @@ public class ArTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
-        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(
-                        cid,
-                        listAccountIdsTemp.stream().collect(Collectors.toList()),
-                        fromPeriodDTO.getId(),
-                        listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
-                .stream()
-                .collect(
-                        Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()),
-                                Function.identity())
-                );
+        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), fromPeriodDTO.getId(), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()), Function.identity()));
 
         // lấy các kỳ khác
 
-        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(
-                        cid,
-                        listAccountIdsTemp.stream().collect(Collectors.toList()),
-                        listBeforeFromPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()),
-                        listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
-                .stream()
-                .collect(
-                        Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()))
-                );
+        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), listBeforeFromPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId())));
 
         for (var accountLine : listAccountIdsTemp) {
             List<OffSettingItemReportAr> offSettingItemReportArs = listReportGroupAccountId.get(accountLine);
@@ -4707,28 +4569,11 @@ public class ArTransHeaderService {
 
         Map<Long, List<OffSettingItemReportAr>> listReportGroupAccountId = listReport.stream().collect(Collectors.groupingBy(OffSettingItemReportAr::getAccountId));
 
-        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(
-                        cid,
-                        listAccountIdsTemp.stream().collect(Collectors.toList()),
-                        fromPeriodDTO.getId(),
-                        listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
-                .stream()
-                .collect(
-                        Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()),
-                                Function.identity())
-                );
+        Map<String, AccountCustomerHistory> lineFromAccountCustomerMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), fromPeriodDTO.getId(), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.toMap(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()), Function.identity()));
 
         // lấy các kỳ khác
 
-        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(
-                        cid,
-                        listAccountIdsTemp.stream().collect(Collectors.toList()),
-                        listBeforeFromPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()),
-                        listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE)
-                .stream()
-                .collect(
-                        Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId()))
-                );
+        Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), listBeforeFromPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId())));
 
 
         for (var accountLine : listAccountIdsTemp) {
@@ -4920,8 +4765,7 @@ public class ArTransHeaderService {
 
         var periods = arTransHeaders.stream().map(ArTransHeader::getPeriodId).collect(Collectors.toList());
 
-        Map<Long, List<ArTransDetails>> localAmountOfAccount = arTransDetails.stream()
-                .collect(Collectors.groupingBy(ArTransDetails::getAccountId));
+        Map<Long, List<ArTransDetails>> localAmountOfAccount = arTransDetails.stream().collect(Collectors.groupingBy(ArTransDetails::getAccountId));
 
         Map<Long, AccountDTO> accountDTOMap = accounts.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
@@ -4930,15 +4774,11 @@ public class ArTransHeaderService {
         Map<Long, List<AccountHistory>> accountHistoryMap = accountHistories.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
 
         accountHistoryMap.forEach((accountId, detail) -> {
-            BigDecimal endBalance = detail.stream()
-                    .map(AccountHistory::getEndBalance)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal endBalance = detail.stream().map(AccountHistory::getEndBalance).reduce(BigDecimal.ZERO, BigDecimal::add);
 
             List<ArTransDetails> arTransDetailsAccount = localAmountOfAccount.get(accountId);
 
-            BigDecimal localAmount = arTransDetailsAccount.stream()
-                    .map(ArTransDetails::getLocalAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal localAmount = arTransDetailsAccount.stream().map(ArTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
             if (accountDTOMap.get(accountId).getAccountType().equals(Constants.RECON_ACCOUNT_TYPE.account.v()) && endBalance.add(localAmount).compareTo(BigDecimal.ZERO) < 0) {
                 response.add(accountDTOMap.get(accountId).getAccountCode());
@@ -5113,9 +4953,7 @@ public class ArTransHeaderService {
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
         ExcelHeader cellDocument1 = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
-        cellDocument1.setChildren(List.of(
-                new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code"), styleAlignLeft),
-                new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft)));
+        cellDocument1.setChildren(List.of(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code"), styleAlignLeft), new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft)));
         new ExcelHeader("postingDate", ConstantsAccounting.getLocalisedText("posting-date"), styleAlignLeft);
         listHeader.add(cellDocument1);
 
@@ -5124,8 +4962,7 @@ public class ArTransHeaderService {
         listHeader.add(new ExcelHeader("offsetAccountCode", ConstantsAccounting.getLocalisedText("offset-account-code"), styleAlignLeft));
 
         ExcelHeader cellDocument2 = new ExcelHeader("amount", ConstantsAccounting.getLocalisedText("amount"), styleAlignLeft);
-        cellDocument2.setChildren(List.of(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
-                new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        cellDocument2.setChildren(List.of(new ExcelHeader("debitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft), new ExcelHeader("creditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
         listHeader.add(cellDocument2);
 
         listHeader.add(new ExcelHeader("noted", ConstantsAccounting.getLocalisedText("noted"), styleAlignLeft));
@@ -5328,10 +5165,7 @@ public class ArTransHeaderService {
         listHeader.add(new ExcelHeader("postingDate", ConstantsAccounting.getLocalisedText("posting-date"), styleAlignLeft));
 
         ExcelHeader cellDocument1 = new ExcelHeader("document", ConstantsAccounting.getLocalisedText("document"), styleAlignLeft);
-        cellDocument1.setChildren(List.of(
-                new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft),
-                new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft)
-        ));
+        cellDocument1.setChildren(List.of(new ExcelHeader("documentNumber", ConstantsAccounting.getLocalisedText("document-number"), styleAlignLeft), new ExcelHeader("documentDate", ConstantsAccounting.getLocalisedText("document-date"), styleAlignLeft)));
         listHeader.add(cellDocument1);
 
         listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description"), styleAlignLeft));
@@ -5339,13 +5173,11 @@ public class ArTransHeaderService {
         listHeader.add(new ExcelHeader("discountDueDate", ConstantsAccounting.getLocalisedText("discount-due-date"), styleAlignLeft));
 
         ExcelHeader cellDocument2 = new ExcelHeader("amount", ConstantsAccounting.getLocalisedText("amount"), styleAlignLeft);
-        cellDocument2.setChildren(List.of(new ExcelHeader("localDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
-                new ExcelHeader("localCreditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        cellDocument2.setChildren(List.of(new ExcelHeader("localDebitAmount", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft), new ExcelHeader("localCreditAmount", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
         listHeader.add(cellDocument2);
 
         ExcelHeader cellDocument3 = new ExcelHeader("amount", ConstantsAccounting.getLocalisedText("amount"), styleAlignLeft);
-        cellDocument3.setChildren(List.of(new ExcelHeader("accountDebitBalance", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft),
-                new ExcelHeader("accountCreditBalance", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
+        cellDocument3.setChildren(List.of(new ExcelHeader("accountDebitBalance", ConstantsAccounting.getLocalisedText("debit"), styleAlignLeft), new ExcelHeader("accountCreditBalance", ConstantsAccounting.getLocalisedText("credit"), styleAlignLeft)));
         listHeader.add(cellDocument3);
 
 
@@ -5517,12 +5349,7 @@ public class ArTransHeaderService {
         listHeader.add(new ExcelHeader("taxName", ConstantsAccounting.getLocalisedText("tax-name"), styleAlignLeft));
 
         ExcelHeader cellDocument1 = new ExcelHeader("InvoicesSaleDocuments", ConstantsAccounting.getLocalisedText("invoices-sale-documents"), styleAlignLeft);
-        cellDocument1.setChildren(List.of(
-                new ExcelHeader("invoiceFormat", ConstantsAccounting.getLocalisedText("invoice-format"), styleAlignLeft),
-                new ExcelHeader("invoiceSign", ConstantsAccounting.getLocalisedText("invoice-sign"), styleAlignLeft),
-                new ExcelHeader("invoiceNumber", ConstantsAccounting.getLocalisedText("invoice-number"), styleAlignLeft),
-                new ExcelHeader("invoiceDate", ConstantsAccounting.getLocalisedText("invoice-date"), styleAlignLeft)
-        ));
+        cellDocument1.setChildren(List.of(new ExcelHeader("invoiceFormat", ConstantsAccounting.getLocalisedText("invoice-format"), styleAlignLeft), new ExcelHeader("invoiceSign", ConstantsAccounting.getLocalisedText("invoice-sign"), styleAlignLeft), new ExcelHeader("invoiceNumber", ConstantsAccounting.getLocalisedText("invoice-number"), styleAlignLeft), new ExcelHeader("invoiceDate", ConstantsAccounting.getLocalisedText("invoice-date"), styleAlignLeft)));
         listHeader.add(cellDocument1);
 
         listHeader.add(new ExcelHeader("salesPersonName", ConstantsAccounting.getLocalisedText("sales-person-name"), styleAlignLeft));
@@ -5766,12 +5593,7 @@ public class ArTransHeaderService {
         listHeader.add(new ExcelHeader("inDueDate", ConstantsAccounting.getLocalisedText("in-due-date"), styleAlignLeft));
         listHeader.add(new ExcelHeader("dueAmount", ConstantsAccounting.getLocalisedText("due-amount"), styleAlignLeft));
         ExcelHeader cellDocument1 = new ExcelHeader("overdue", ConstantsAccounting.getLocalisedText("overdue"), styleAlignLeft);
-        cellDocument1.setChildren(List.of(
-                new ExcelHeader("overDue1_30Amount", ConstantsAccounting.getLocalisedText("over-due1-30-amount"), styleAlignLeft),
-                new ExcelHeader("overDue31_60Amount", ConstantsAccounting.getLocalisedText("over-due31-60-amount"), styleAlignLeft),
-                new ExcelHeader("overDueOver60Amount", ConstantsAccounting.getLocalisedText("over-due-over-60-amount"), styleAlignLeft),
-                new ExcelHeader("dueDay", ConstantsAccounting.getLocalisedText("due-day"), styleAlignLeft),
-                new ExcelHeader("totalDebitDueAmount", ConstantsAccounting.getLocalisedText("total-debit-due-amount"), styleAlignLeft)
+        cellDocument1.setChildren(List.of(new ExcelHeader("overDue1_30Amount", ConstantsAccounting.getLocalisedText("over-due1-30-amount"), styleAlignLeft), new ExcelHeader("overDue31_60Amount", ConstantsAccounting.getLocalisedText("over-due31-60-amount"), styleAlignLeft), new ExcelHeader("overDueOver60Amount", ConstantsAccounting.getLocalisedText("over-due-over-60-amount"), styleAlignLeft), new ExcelHeader("dueDay", ConstantsAccounting.getLocalisedText("due-day"), styleAlignLeft), new ExcelHeader("totalDebitDueAmount", ConstantsAccounting.getLocalisedText("total-debit-due-amount"), styleAlignLeft)
 
         ));
         listHeader.add(cellDocument1);
@@ -5823,9 +5645,7 @@ public class ArTransHeaderService {
         attachment = attachment.replaceAll("[\\[\\]\\s]", "");
         String[] parts = attachment.split(",");
 
-        List<Long> ids = Arrays.stream(parts)
-                .map(Long::parseLong)
-                .collect(Collectors.toList());
+        List<Long> ids = Arrays.stream(parts).map(Long::parseLong).collect(Collectors.toList());
 
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("id-not-found");
@@ -5850,23 +5670,21 @@ public class ArTransHeaderService {
         calculateArCustomer(arCustomerDTOS, cid, uid);
 
 
-        List<Map<String, Object>> resultMapList = arCustomerDTOS.stream()
-                .map(dto -> {
-                    Map<String, Object> map = new HashMap<>();
-                    map.put("customerCode", dto.getCustomerCode());
-                    map.put("customerName", dto.getCustomerName());
-                    map.put("taxCode", dto.getTaxCode());
-                    map.put("address1", dto.getAddress1());
-                    map.put("address2", dto.getAddress2());
-                    map.put("contactName", dto.getContactName());
-                    map.put("contactPhone", dto.getContactPhone());
-                    map.put("contactEmail", dto.getContactEmail());
-                    map.put("downPayment", formatAmount(dto.getDownPayment()));
-                    map.put("dept", formatAmount(dto.getDept()));
-                    map.put("deptRemain", formatAmount(dto.getDeptRemain()));
-                    return map;
-                })
-                .collect(Collectors.toList());
+        List<Map<String, Object>> resultMapList = arCustomerDTOS.stream().map(dto -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("customerCode", dto.getCustomerCode());
+            map.put("customerName", dto.getCustomerName());
+            map.put("taxCode", dto.getTaxCode());
+            map.put("address1", dto.getAddress1());
+            map.put("address2", dto.getAddress2());
+            map.put("contactName", dto.getContactName());
+            map.put("contactPhone", dto.getContactPhone());
+            map.put("contactEmail", dto.getContactEmail());
+            map.put("downPayment", formatAmount(dto.getDownPayment()));
+            map.put("dept", formatAmount(dto.getDept()));
+            map.put("deptRemain", formatAmount(dto.getDeptRemain()));
+            return map;
+        }).collect(Collectors.toList());
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
 
@@ -5975,5 +5793,19 @@ public class ArTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
+    public String processRevertByDo(Long cid, String uid, String doId) {
+        List<ArTransHeader> arTransHeaders = repo.findByCompanyIdAndDeliveryOrderIds(cid, doId);
+        Set<Long> transHeaders = arTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toSet());
+        List<Invoice> invoices = invoiceRepo.findAllByCompanyIdAndTransHeaderIdIn(cid, transHeaders).parallelStream().map(x -> {
+            x.setCompanyId(51712l);
+            return x;
+        }).toList();
+        arTransHeaders.forEach(arTransHeader -> {
+            arTransHeader.setCompanyId(51712l);
+        });
+        repo.saveAll(arTransHeaders);
+        invoiceRepo.saveAll(invoices);
+        return "SUCESS";
+    }
 }
 
