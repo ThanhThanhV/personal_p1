@@ -5807,5 +5807,25 @@ public class ArTransHeaderService {
         invoiceRepo.saveAll(invoices);
         return "SUCESS";
     }
+
+    public String processRevertByListAr(Long cid, String uid, List<Long> arIds) {
+        List<ArTransHeader> arTransHeaders = repo.findAllByIdIn(arIds);
+        Set<Long> transHeaders = arTransHeaders.stream().map(ArTransHeader::getId).collect(Collectors.toSet());
+        List<Invoice> invoices = invoiceRepo.findAllByCompanyIdAndTransHeaderIdIn(cid, transHeaders).parallelStream().map(x -> {
+            x.setCompanyId(51712l);
+            return x;
+        }).toList();
+        arTransHeaders.forEach(arTransHeader -> {
+            arTransHeader.setCompanyId(51712l);
+        });
+        repo.saveAll(arTransHeaders);
+        invoiceRepo.saveAll(invoices);
+        return "SUCESS";
+    }
+
+    public List<ArTransHeaderShareDto> listByDo(Long cid, String uid, String doId) {
+        return repo.findByCompanyIdAndDeliveryOrderIds(cid, doId)
+                .stream().map(ar -> MapperUtils.map(ar, ArTransHeaderShareDto.class)).toList();
+    }
 }
 

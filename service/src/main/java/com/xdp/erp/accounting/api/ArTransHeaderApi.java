@@ -87,6 +87,22 @@ public class ArTransHeaderApi {
         }
     }
 
+    @GetMapping("/list-by-do/{doId}")
+    @ActionMapping(action = Permission.VIEW)
+
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity listByDo(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @PathVariable String doId) {
+        try {
+            return ResponseUtils.handlerSuccess(service.listByDo(cid, uid, doId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/list-by-customer-and-date-range")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "Search all Transaction with type"
@@ -160,6 +176,26 @@ public class ArTransHeaderApi {
             , @PathVariable String doId) {
         try {
             return ResponseUtils.handlerSuccess(service.processRevertByDo(cid, uid, doId));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
+    @PostMapping("/revert-by-do")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create ArTransHeader with mutil Items"
+            , description = "Create single Transaction"
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity revertByDo(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<Long> arIds) {
+        try {
+            return ResponseUtils.handlerSuccess(service.processRevertByListAr(cid, uid, arIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
