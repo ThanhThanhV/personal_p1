@@ -16,7 +16,7 @@ public interface CoProfitPlanDetailRepo extends XDPBaseRepo<CoProfitPlanDetail, 
             "where b.coProfitPlanId=:coProfitPlanId and b.companyId=:cid " +
             "and ( b.status = :status or (coalesce(:status, -1) = -1) )"
     )
-    List<CoProfitPlanDetail> listByCoProfitPlanIddAndCompanyId(@Param("cid") Long cid,
+    List<CoProfitPlanDetail> listByCoProfitPlanIdAndCompanyId(@Param("cid") Long cid,
                                                                @Param("coProfitPlanId") Long bomId,
                                                                @Param("status") Integer status);
 

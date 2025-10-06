@@ -35,4 +35,16 @@ public interface CoProfitPlanRepo extends XDPBaseRepo<CoProfitPlan, Long> {
             "where b.companyId=:cid"
     )
     List<CoProfitPlan> getAll(@Param("cid") Long cid);
+
+    boolean existsByCompanyIdAndSegmentValueIdAndPeriodIdAndReportIdAndStatus(
+            Long companyId, Long segmentValueId, Long periodId, Long reportId, Integer status);
+
+    boolean existsByCompanyIdAndSegmentValueIdAndPeriodIdAndReportIdAndStatusAndIdNot(
+            Long companyId,
+            Long segmentValueId,
+            Long periodId,
+            Long reportId,
+            Integer status,
+            Long excludeId
+    );
 }

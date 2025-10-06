@@ -58,6 +58,17 @@ public class CoProfitPlanService {
             if (countCode > 0) {
                 throw new BusinessException("coProfitPlan-code-existed");
             }
+            boolean exists = repo.existsByCompanyIdAndSegmentValueIdAndPeriodIdAndReportIdAndStatus(
+                    cid,
+                    request.getSegmentValueId(),
+                    request.getPeriodId(),
+                    request.getReportId(),
+                    Constants.ENTITY_ACTIVE
+            );
+
+            if (exists && (request.getId() == null)) {
+                throw new BusinessException("Mã đối tượng đã tồn tại kế hoạch");
+            }
 
             CoProfitPlan coProfitPlan = MapperUtils.map(request, CoProfitPlan.class);
             coProfitPlan.setCompanyId(cid);
@@ -84,7 +95,19 @@ public class CoProfitPlanService {
         CoProfitPlan coProfitPlan = repo.findByCompanyIdAndId(cid, id);
         Integer countCoProfitPlanCode = repo.findByCompanyIdAndCodeAndStatus(cid, request.getPlanCode(), Constants.ENTITY_ACTIVE);
         if (!request.getPlanCode().equals(coProfitPlan.getPlanCode()) && countCoProfitPlanCode > 0) {
-            throw new BusinessException("coProfitPlan-code-existed");
+            throw new BusinessException("coProfitPlan-code-not-existed");
+        }
+        boolean isDuplicate = repo.existsByCompanyIdAndSegmentValueIdAndPeriodIdAndReportIdAndStatusAndIdNot(
+                cid,
+                request.getSegmentValueId(),
+                request.getPeriodId(),
+                request.getReportId(),
+                Constants.ENTITY_ACTIVE,
+                id // loại trừ bản ghi hiện tại
+        );
+
+        if (isDuplicate) {
+            throw new BusinessException("Mã đối tượng đã tồn tại kế hoạch");
         }
         BeanUtils.copyProperties(request, coProfitPlan, "companyId", "createBy", "createDate", "modifiedDate", "version", "id");
         coProfitPlan.setUpdateBy(uid);
@@ -129,7 +152,7 @@ public class CoProfitPlanService {
             throw new BusinessException("coProfitPlan-not-existed");
         }
         CoProfitPlanDTO coProfitPlanDTO = MapperUtils.map(coProfitPlan, CoProfitPlanDTO.class);
-        List<CoProfitPlanDetail> coProfitPlanDetails = detailRepo.listByCoProfitPlanIddAndCompanyId(cid, id, Constants.ENTITY_ACTIVE);
+        List<CoProfitPlanDetail> coProfitPlanDetails = detailRepo.listByCoProfitPlanIdAndCompanyId(cid, id, Constants.ENTITY_ACTIVE);
         if (coProfitPlanDetails != null && !coProfitPlanDetails.isEmpty()) {
             List<CoProfitPlanDetailDTO> coProfitPlanDTOs = MapperUtils.map(coProfitPlanDetails, CoProfitPlanDetailDTO.class);
             coProfitPlanDTO.setCoProfitPlanDetailList(coProfitPlanDTOs);
@@ -152,7 +175,7 @@ public class CoProfitPlanService {
         if (coProfitPlanDetailDTOs != null && !coProfitPlanDetailDTOs.isEmpty()) {
             //validate coProfitPlanDetai details if they are existed
 
-            List<CoProfitPlanDetail> currentProfitPlanDetails = detailRepo.listByCoProfitPlanIddAndCompanyId(cid, coProfitPlanId, Constants.ENTITY_ACTIVE);
+            List<CoProfitPlanDetail> currentProfitPlanDetails = detailRepo.listByCoProfitPlanIdAndCompanyId(cid, coProfitPlanId, Constants.ENTITY_ACTIVE);
             Map<String, CoProfitPlanDetail> currentProfitPlanDetailMap = new HashMap<>();
             if (currentProfitPlanDetails != null && !currentProfitPlanDetails.isEmpty()) {
                 currentProfitPlanDetails.forEach(x -> {
