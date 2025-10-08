@@ -1033,7 +1033,7 @@ public class ApTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid())) {
+        if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid()) && obj.getPoType() != null && obj.getPoType() != 1) {
             Set<Long> requestIdSet = request.getItems()
                     .parallelStream()
                     .filter(x -> x.getId() != null)
