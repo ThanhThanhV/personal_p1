@@ -173,6 +173,9 @@ public class ApTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateApTransHeaderDTO payload) {
+        if (payload.getPoType() != null && payload.getPoType() == 1) { // importRevice ko cần check FM
+            return new BudgetTransactionResponse();
+        }
         if (!cid.equals(properties.getCid())) {
             return new BudgetTransactionResponse();
         }
@@ -1071,9 +1074,8 @@ public class ApTransHeaderService {
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
         try {
-            if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid())) {
+            if (obj.getApDocType() != null && obj.getApDocType() == 5 && cid.equals(properties.getCid()) && obj.getPoType() != null && obj.getPoType() != 1) {
                 shareTransactionAPI.deleteBy(cid, uid, SOURCE, obj.getPrintFormatNumber());
-//                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, obj.getPrintFormatNumber(), 0);
             }
         } catch (Exception e) {
             log.error("Error sync cancel fm {} ", e.getMessage());
@@ -1462,7 +1464,7 @@ public class ApTransHeaderService {
         }
         System.out.println("check cid: " + cid);
         System.out.println("check config cid: " + properties.getCid() + " " + cid.equals(properties.getCid()));
-        if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(properties.getCid())) {
+        if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(properties.getCid()) && request.getPoType() != null && request.getPoType() != 1) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
@@ -1470,7 +1472,6 @@ public class ApTransHeaderService {
                 throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
             }
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-
         }
 
         return result;
@@ -2879,7 +2880,7 @@ public class ApTransHeaderService {
             var result = repo.save(apTransHeader);
 
             try {
-                if (apTransHeader.getApDocType() != null && apTransHeader.getApDocType() == 5 && cid.equals(properties.getCid())) {
+                if (apTransHeader.getApDocType() != null && apTransHeader.getApDocType() == 5 && cid.equals(properties.getCid()) && apTransHeader.getPoType() != null && apTransHeader.getPoType() != 1) {
                     Integer fmSate = MapStateFM.mapPRState(request.getStage());
                     if (fmSate != null) {
                         shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);

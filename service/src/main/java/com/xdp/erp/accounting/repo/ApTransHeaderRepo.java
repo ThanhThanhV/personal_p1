@@ -270,6 +270,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", i.partnerIssueId as partnerIssueId " +
             ", a.isOrderCost as isOrderCost " +
             ", a.printFormatNumber as printFormatNumber " +
+            ", a.poType as poType " +
             ", a.printFormatId as printFormatId " +
 //            ", a.processInstanceId as processInstanceId" +
 //            ", a.processInstanceName as processInstanceName" +
