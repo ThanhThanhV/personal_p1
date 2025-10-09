@@ -1028,7 +1028,7 @@ public class ApTransHeaderService {
             invoiceRepo.save(invoice);
         }
 
-
+        obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
