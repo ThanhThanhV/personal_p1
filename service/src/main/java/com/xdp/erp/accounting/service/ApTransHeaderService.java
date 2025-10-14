@@ -3009,7 +3009,7 @@ public class ApTransHeaderService {
         List<VendorDTO> vendorDTOS = new ArrayList<>();
         for (VendorDTO vendorDTO : allVendorDTOs) {
             boolean isValid = false;
-            if (StringUtils.equals(search, "#") || StringUtils.contains(vendorDTO.getVendorCode().toLowerCase(), search.toLowerCase())) {
+            if (StringUtils.equals(search, "#") || StringUtils.contains(vendorDTO.getVendorCode().toLowerCase(), search.toLowerCase()) || StringUtils.contains(vendorDTO.getVendorName().toLowerCase(), search.toLowerCase())) {
                 isValid = true;
             }
             if (isValid && !ObjectUtils.isEmpty(vendorIds) && !vendorIds.contains(vendorDTO.getId())) {
