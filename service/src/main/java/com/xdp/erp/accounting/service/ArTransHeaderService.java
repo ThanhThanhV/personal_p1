@@ -2692,7 +2692,7 @@ public class ArTransHeaderService {
         List<CustomerDTO> customerDTOS = new ArrayList<>();
         for (CustomerDTO customerDTO : allCustomerDTO) {
             boolean isValid = false;
-            if (StringUtils.equals(search, "#") || StringUtils.contains(customerDTO.getCustomerCode().toLowerCase(), search.toLowerCase())) {
+            if (StringUtils.equals(search, "#") || StringUtils.contains(customerDTO.getCustomerCode().toLowerCase(), search.toLowerCase()) || StringUtils.contains(customerDTO.getCustomerName().toLowerCase(), search.toLowerCase())) {
                 isValid = true;
             }
             if (isValid && !ObjectUtils.isEmpty(customerIds) && !customerIds.contains(customerDTO.getId())) {
