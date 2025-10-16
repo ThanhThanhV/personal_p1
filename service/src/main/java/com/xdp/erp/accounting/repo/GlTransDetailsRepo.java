@@ -10,6 +10,8 @@ import java.util.*;
 
 public interface GlTransDetailsRepo extends BaseRepo<GlTransDetails, Long> {
 
+    List<GlTransDetails> findByCompanyId(Long companyId);
+
     Optional<GlTransDetails> findByCompanyIdAndId(long cid, Long id);
 
     List<GlTransDetails> findByCompanyIdAndGlTransHeaderIdAndStatus(long cid, Long transHeaderId, Integer status);

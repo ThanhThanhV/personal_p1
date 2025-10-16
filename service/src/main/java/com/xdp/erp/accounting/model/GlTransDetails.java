@@ -52,6 +52,9 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
     private Long taxId;
 
     @Column
+    private Long oldId;
+
+    @Column
     private Boolean isTax;
 
     public static GlTransDetailsDTO toDTO(GlTransDetails request){
