@@ -2394,7 +2394,7 @@ public class GlTransHeaderService {
                     //tao ban ghi debit
                     Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
                     List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (!glTransDetails.isEmpty()) {
+                    if (!ObjectUtils.isEmpty(glTransDetails.isEmpty())) {
                         glTransDetails.stream().filter(g -> g.getRecordType().equals(2)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
                     }
                     mapDetailDebit.put("account", codeDebitAccount);
