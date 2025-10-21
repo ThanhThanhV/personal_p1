@@ -351,4 +351,38 @@ public class GlTransDetailsService {
         return rs;
     }
 
+    @Transactional
+    public List<GlTransDetails> updateId(Long cid) {
+        // 1. Lấy tất cả bản ghi và sắp xếp
+        List<GlTransDetails> oldRecords = repo.findByCompanyId(cid).stream()
+                .sorted(Comparator.comparing(GlTransDetails::getId))
+                .collect(Collectors.toList());
+
+        if (oldRecords.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // 2. Tính base_id
+        Long baseId = (oldRecords.get(0).getId() / 1000000) * 1000000;
+
+        // 3. Tạo danh sách entity mới với id mới
+        List<GlTransDetails> newRecords = new ArrayList<>();
+        for (int i = 0; i < oldRecords.size(); i++) {
+            GlTransDetails oldRecord = oldRecords.get(i);
+            // Tạo entity mới
+            GlTransDetails newRecord = MapperUtils.copy(oldRecord, new GlTransDetails(),"id");
+            if (newRecord.getVersion() == null){
+                newRecord.setVersion(0L);
+            }
+            newRecord.setOldId(oldRecord.getId());
+            newRecords.add(newRecord);
+        }
+
+        // 4. Xóa các bản ghi cũ
+        repo.deleteAll(oldRecords);
+        repo.flush(); // Đảm bảo xóa xong
+
+        // 5. Lưu các bản ghi mới
+        return repo.saveAll(newRecords);
+    }
 }
