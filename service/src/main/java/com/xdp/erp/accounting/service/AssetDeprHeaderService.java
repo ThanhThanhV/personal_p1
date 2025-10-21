@@ -807,4 +807,8 @@ public class AssetDeprHeaderService {
         }
     }
 
+    public List<AssetDeprHeaderDTO> getListByDocumentNumbersAndDeprType(Long cid, Integer deprType, List<String> documentNumbers) {
+        List<AssetDeprHeader> assetDeprHeaders = repo.getListByDocumentNumbersAndDeprType(cid, deprType, documentNumbers);
+        return assetDeprHeaders.stream().map(assetDeprHeader -> assetDeprHeader.toDTO()).toList();
+    }
 }

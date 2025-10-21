@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.CreateFaTransHeaderDTO;
-import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
-import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.FaTransDetails;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.erp.accounting.request.*;
@@ -479,6 +476,26 @@ public class FaTransHeaderApi {
             , @RequestBody @Valid CreateFaTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.createMulrequesttiByAsset(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("get-by-asset-ids")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View FaTransHeaders by asset id "
+            , description = "Get FaTransHeaders by assetIds"
+            , tags = {"FaTransHeader"}
+    )
+
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity getByAssetIds(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(required = false) String uid,
+            @RequestBody List<Long> assetIds) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getListByAssetIds(cid, uid, assetIds));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

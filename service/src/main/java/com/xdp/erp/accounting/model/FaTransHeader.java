@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
@@ -91,6 +90,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
 
     private String application;
 
+    @Column
+    private String refExportEtc;
+    @Column
+    private BigDecimal transactionAmount;
+
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
 
@@ -124,6 +128,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
                 .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
                 .build();
 
     }
@@ -168,6 +174,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
                 .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
                 .build();
     }
 
@@ -213,6 +221,8 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
                 .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
                 .build();
     }
 

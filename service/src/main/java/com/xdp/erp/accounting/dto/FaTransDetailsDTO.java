@@ -2,13 +2,10 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
-import com.xdp.erp.accounting.model.AssetDeprHeader;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.FaTransDetails;
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
