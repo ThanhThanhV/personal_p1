@@ -193,5 +193,16 @@ public class GlTransDetailsApi {
         }
     }
 
+    @PostMapping("/convert-item-id")
+    protected ResponseEntity convertItemId(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid){
+        try {
+            return ResponseUtils.handlerSuccess(service.convertItemId(cid));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
 
 }
