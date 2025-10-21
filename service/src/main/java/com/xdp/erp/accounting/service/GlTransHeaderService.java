@@ -2394,7 +2394,7 @@ public class GlTransHeaderService {
                     //tao ban ghi debit
                     Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
                     List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (!ObjectUtils.isEmpty(glTransDetails.isEmpty())) {
+                    if (!ObjectUtils.isEmpty(glTransDetails)) {
                         glTransDetails.stream().filter(g -> g.getRecordType().equals(2)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
                     }
                     mapDetailDebit.put("account", codeDebitAccount);
@@ -2431,7 +2431,7 @@ public class GlTransHeaderService {
                     //tao ban ghi credit
                     Map<String, Object> mapDetailCredit = new LinkedHashMap<>(mapDetail);
                     glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
-                    if (!glTransDetails.isEmpty()) {
+                    if (!ObjectUtils.isEmpty(glTransDetails)) {
                         glTransDetails.stream().filter(g -> g.getRecordType().equals(1)).findFirst().ifPresent(details -> mapDetailDebit.put("description", details.getDescription()));
                     }
                     mapDetailCredit.put("account", codeCreditAccount);
