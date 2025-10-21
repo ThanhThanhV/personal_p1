@@ -2,7 +2,6 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -13,15 +12,12 @@ import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.AccountDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.camunda.bpm.engine.impl.identity.Account;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -30,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.validation.Payload;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -83,7 +78,7 @@ public class GlTransDetailsService {
 
     public GlTransDetailsDTO update(Long cid, String uid, Long id, GlTransDetailsDTO request) {
 //        valid(cid, request);
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         MapperUtils.copyWithoutAudit(request, obj);
         obj.setCompanyId(cid);
         obj.setUpdateBy(uid);
@@ -100,7 +95,7 @@ public class GlTransDetailsService {
      * **/
 
     public GlTransDetailsDTO markDelete(Long cid, String uid, Long id) {
-        GlTransDetails obj = repo.findByCompanyIdAndId(cid,id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
+        GlTransDetails obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
         obj.setStatus(Constants.ENTITY_INACTIVE);
         obj.setUpdateBy(uid);
         obj = repo.save(obj);
@@ -119,13 +114,13 @@ public class GlTransDetailsService {
 
         var result = new ArrayList<GlTransDetailsDTO>();
 
-        for (var item : items){
+        for (var item : items) {
 
             var dto = new GlTransDetailsDTO();
 
             var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, item.getId()).orElse(new CoElement());
 
-            if (!co.isNew()){
+            if (!co.isNew()) {
                 dto = GlTransDetails.setSegment(item, co);
             } else {
                 dto = item.toDTO();
@@ -143,25 +138,23 @@ public class GlTransDetailsService {
 
         var result = new ArrayList<GlTransDetailsDTO>();
 
-        for (var item : items){
+        for (var item : items) {
             result.add(item.toDTO());
         }
 
         return result;
     }
 
-    public Long countByAccountId(Long id, Long accountId){
-        Long count = repo.countByAccountId(id,accountId);
+    public Long countByAccountId(Long id, Long accountId) {
+        Long count = repo.countByAccountId(id, accountId);
         return count;
     }
 
 
-
-
     public Object exportListByGlTransHeaderId(Long cid, String uid, Long glTransHeaderId, MultipartFile file, String type) throws Exception {
-        var result = listByGlTransHeaderId(cid,glTransHeaderId);
-        List<Map<String,Object>> resultMapList = new ArrayList<>() ;
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+        var result = listByGlTransHeaderId(cid, glTransHeaderId);
+        List<Map<String, Object>> resultMapList = new ArrayList<>();
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         var listAccount = repo.findAllAccountByCompanyId(cid);
         final BigDecimal[] totalDebit = {new BigDecimal(0)};
         final BigDecimal[] totalCredit = {new BigDecimal(0)};
@@ -171,8 +164,8 @@ public class GlTransDetailsService {
             map.put("glTransHeaderId", dto.getGlTransHeaderId());
             map.put("accountId", dto.getAccountId());
             map.put("recordType", dto.getRecordType());
-            map.put("transactionAmount", formatAmount( dto.getTransactionAmount()));
-            map.put("localAmount",formatAmount( dto.getLocalAmount()));
+            map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
+            map.put("localAmount", formatAmount(dto.getLocalAmount()));
             map.put("description", dto.getDescription());
             map.put("referenceItemId", dto.getReferenceItemId());
             map.put("segment01", dto.getSegment01());
@@ -214,13 +207,13 @@ public class GlTransDetailsService {
 
         if (result != null && !result.isEmpty()) {
             Map<String, Object> lastObject = new HashMap<>();
-                lastObject.put("description","tổng cộng");
-                lastObject.put("debit", totalDebit[0]);
-                lastObject.put("credit", totalCredit[0]);
+            lastObject.put("description", "tổng cộng");
+            lastObject.put("debit", totalDebit[0]);
+            lastObject.put("credit", totalCredit[0]);
             resultMapList.add(lastObject);
         }
 
-        return   listByGlTransHeaderIdExport(cid,uid,file,resultMapList,listDataFieldsTemplate,type);
+        return listByGlTransHeaderIdExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
     }
 
 
@@ -285,7 +278,7 @@ public class GlTransDetailsService {
         Map<String, Object> styleAlignCenter = new HashMap<>();
         styleAlignCenter.put(com.xdp.document.utils.Constants.ALIGN_KEY, com.xdp.document.utils.Constants.ALIGN_CENTER_KEY);
 
-        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code") ));
+        listHeader.add(new ExcelHeader("accountCode", ConstantsAccounting.getLocalisedText("account-code")));
         listHeader.add(new ExcelHeader("description", ConstantsAccounting.getLocalisedText("description")));
         listHeader.add(new ExcelHeader("debit", ConstantsAccounting.getLocalisedText("debit")));
         listHeader.add(new ExcelHeader("credit", ConstantsAccounting.getLocalisedText("credit")));
@@ -303,26 +296,24 @@ public class GlTransDetailsService {
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-        }
-        else {
-            throw  new BusinessException("type note found");
+        } else {
+            throw new BusinessException("type note found");
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        if(type.trim().equals("pdf")){
+        if (type.trim().equals("pdf")) {
             headers.setContentDispositionFormData("attachment", "example.pdf");
-        }
-        else if(type.trim().equals("excel")){
+        } else if (type.trim().equals("excel")) {
             headers.setContentDispositionFormData("attachment", "example.xlsx");
         }
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
-    private  String formatAmount(BigDecimal amount){
+
+    private String formatAmount(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator(',');
         symbols.setDecimalSeparator('.');
@@ -340,7 +331,7 @@ public class GlTransDetailsService {
         var coes = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, ids);
         var dtos = list.stream().map(o -> o.toDTO()).collect(Collectors.toList());
         List<GlTransDetailsDTO> rs = new ArrayList<>();
-        for (GlTransDetailsDTO item: dtos) {
+        for (GlTransDetailsDTO item : dtos) {
             var co = coes.stream().filter(o -> o.getTransactionItemId().equals(item.getId())).findFirst().orElse(null);
             if (co != null && (co.getItemId() != null || co.getActivityCenterId() != null)) {
                 item.setItemId(co.getItemId());
@@ -349,6 +340,32 @@ public class GlTransDetailsService {
             }
         }
         return rs;
+    }
+
+    @Transactional
+    public List<GlTransDetails> convertItemId(Long cid) {
+        // 1. Lấy tất cả bản ghi và sắp xếp
+        List<GlTransDetails> oldRecords = repo.findByCompanyId(cid);
+
+        if (oldRecords.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, GlTransDetails> glTransDetailsMap = oldRecords.stream()
+                .filter(x -> x.getOldId() != null)
+                .collect(Collectors.toMap(GlTransDetails::getOldId, x -> x));
+        if (glTransDetailsMap.isEmpty()) return Collections.emptyList();
+
+        List<GlTransDetails> updates = new ArrayList<>();
+        oldRecords.forEach(glTransDetails -> {
+            GlTransDetails gl = glTransDetailsMap.get(glTransDetails.getReferenceItemId());
+            if (gl != null) {
+                glTransDetails.setReferenceItemId(glTransDetails.getId()); // update lại id
+                updates.add(glTransDetails);
+            }
+        });
+
+        return repo.saveAll(updates);
     }
 
     @Transactional
@@ -370,8 +387,8 @@ public class GlTransDetailsService {
         for (int i = 0; i < oldRecords.size(); i++) {
             GlTransDetails oldRecord = oldRecords.get(i);
             // Tạo entity mới
-            GlTransDetails newRecord = MapperUtils.copy(oldRecord, new GlTransDetails(),"id");
-            if (newRecord.getVersion() == null){
+            GlTransDetails newRecord = MapperUtils.copy(oldRecord, new GlTransDetails(), "id");
+            if (newRecord.getVersion() == null) {
                 newRecord.setVersion(0L);
             }
             newRecord.setOldId(oldRecord.getId());
