@@ -2230,6 +2230,8 @@ public class FaTransHeaderService {
             newObj.setTransactionTypeId(request.getTransactionTypeId());
             newObj.setCancelStatus(0);
             newObj.setStartDeprDate(detail.getStartDate());
+            newObj.setRefExportEtc(detail.getReference());
+            newObj.setTransactionAmount(detail.getTransactionAmount());
 //            newObj.setPrintFormatNumber();
 
             newObj = repo.save(newObj);
@@ -2284,4 +2286,10 @@ public class FaTransHeaderService {
         faTransDetailsRepo.saveAll(faTransDetailList);
         return faTransHeaderDTOS;
     }
+
+    public List<FaTransHeaderDTO> getListByAssetIds(Long cid, String uid, List<Long> assetIds) {
+        List<FaTransHeader> faTransHeaders = repo.getListByAssetIds(cid, assetIds);
+        return faTransHeaders.stream().map(faTransHeader -> faTransHeader.toDTO()).toList();
+    }
+
 }

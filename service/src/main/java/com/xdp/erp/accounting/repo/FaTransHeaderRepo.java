@@ -1,11 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
-import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
-import org.camunda.feel.syntaxtree.In;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -241,4 +237,10 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     @Query(value = "select sum(ftd.localAmount) from FaTransHeader fth join FaTransDetails ftd on fth.id = ftd.faTransHeaderId " +
             "where fth.assetId = :assetId and fth.funcType in :funcTypes")
     BigDecimal cost(@Param("assetId") Long assetId, @Param("funcTypes") List<Integer> funcTypes);
+
+    @Query("SELECT i FROM FaTransHeader i WHERE i.companyId = :cid AND i.assetId IN :assetIds")
+    List<FaTransHeader> getListByAssetIds(
+            @Param("cid") Long cid,
+            @Param("assetIds") List<Long> assetIds
+    );
 }
