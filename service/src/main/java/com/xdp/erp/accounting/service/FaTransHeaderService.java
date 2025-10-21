@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
 @Service
-//@Transactional
+@Transactional
 
 public class FaTransHeaderService {
 
