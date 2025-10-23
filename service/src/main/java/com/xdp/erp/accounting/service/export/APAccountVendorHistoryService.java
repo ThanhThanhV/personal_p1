@@ -5,8 +5,10 @@ import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.APTrialBalanceReportDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
@@ -22,6 +24,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.poi.sl.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +47,8 @@ public class APAccountVendorHistoryService {
     static Logger LOGGER = LoggerFactory.getLogger(APAccountVendorHistoryService.class);
 
     AccountVendorHistoryService accountVendorHistoryService;
+    private final ApTransHeaderRepo apTransHeaderRepo;
+    private final ErpMdModuleService erpMdModuleService;
 
     public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -231,10 +238,22 @@ public class APAccountVendorHistoryService {
 
         List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+                .stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+
+        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Báo cáo tổng hợp công nợ phải trả").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS,reportRequest.getAccountIds()));
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
+
 
     private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWidthRow) {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();

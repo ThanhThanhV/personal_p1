@@ -16,6 +16,7 @@ import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelRowDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.OutputStreamDTO;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MessageContext;
@@ -38,6 +39,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -112,6 +114,25 @@ public class ExcelUtils {
         rowData.put(key, ObjectUtils.isNotEmpty(amount) ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
     }
 
+    public static String formatDate(Date date) {
+        if (date == null) {
+            return "";
+        }
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+        return sdf.format(date);
+    }
+
+    public static String getAccountNames(Map<Long, AccountDTO> accountDTOS, Set<Long> accountIds) {
+        if (ObjectUtils.isEmpty(accountIds)) return "";
+        return accountIds.stream()
+                .map(accountDTOS::get)                // lấy AccountDTO theo id
+                .filter(Objects::nonNull)              // bỏ null nếu id không tồn tại
+                .map(AccountDTO::getAccountName)              // lấy name
+                .filter(Objects::nonNull)              // bỏ name null (nếu có)
+                .collect(Collectors.joining(", "));    // nối bằng dấu phẩy
+    }
+
+
     public static String formatAmountWithParentheses1(BigDecimal amount) {
         // So am moi co ngoac
         if (amount.compareTo(BigDecimal.ZERO) > 0) {
@@ -162,54 +183,134 @@ public class ExcelUtils {
         return value == null || value.compareTo(BigDecimal.ZERO) == 0;
     }
 
+    // THAY THẾ METHOD createReportHeader BẰNG CODE NÀY (dùng Aspose.Cells)
+    private static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
+                                                 Map<String, Object> headerData) throws Exception {
+        com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
+        com.aspose.cells.Cells cells = sheet.getCells();
+
+        // Style cho tiêu đề chính
+        com.aspose.cells.Style titleStyle = workbook.createStyle();
+        titleStyle.getFont().setName("Times New Roman");
+        titleStyle.getFont().setSize(14);
+        titleStyle.getFont().setBold(true);
+        titleStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+        titleStyle.setVerticalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+
+        // Style cho label (ĐƠN VỊ, KỲ BÁO CÁO...)
+        com.aspose.cells.Style labelStyle = workbook.createStyle();
+        labelStyle.getFont().setName("Times New Roman");
+        labelStyle.getFont().setSize(11);
+        labelStyle.getFont().setBold(true);
+
+        // Style cho content
+        com.aspose.cells.Style contentStyle = workbook.createStyle();
+        contentStyle.getFont().setName("Times New Roman");
+        contentStyle.getFont().setSize(11);
+
+        int currentRow = 0;
+
+        // Row 0: Tiêu đề (SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ)
+        com.aspose.cells.Cell titleCell = cells.get(currentRow, 0);
+        titleCell.setValue(headerData.getOrDefault("reportTitle", "SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ").toString());
+        titleCell.setStyle(titleStyle);
+        cells.merge(currentRow, 0, 1, 9); // Merge A1:I1
+        sheet.getCells().setRowHeight(currentRow, 25);
+        currentRow++;
+
+        // Row 1: Empty
+        currentRow++;
+
+        // Row 2: ĐƠN VỊ
+        com.aspose.cells.Cell labelCell2 = cells.get(currentRow, 0);
+        labelCell2.setValue("ĐƠN VỊ:");
+        labelCell2.setStyle(labelStyle);
+        cells.merge(currentRow, 0, 1, 3); // Merge A-C
+
+        com.aspose.cells.Cell valueCell2 = cells.get(currentRow, 3);
+        valueCell2.setValue(headerData.getOrDefault("companyName", "").toString());
+        valueCell2.setStyle(contentStyle);
+        cells.merge(currentRow, 3, 1, 6); // Merge D-I
+        currentRow++;
+
+        // Row 3: KỲ BÁO CÁO
+        com.aspose.cells.Cell labelCell3 = cells.get(currentRow, 0);
+        labelCell3.setValue("KỲ BÁO CÁO:");
+        labelCell3.setStyle(labelStyle);
+        cells.merge(currentRow, 0, 1, 3); // Merge A-C
+
+        com.aspose.cells.Cell fromDateCell = cells.get(currentRow, 3);
+        fromDateCell.setValue("Từ ngày hạch toán: " + headerData.getOrDefault("fromDate", ""));
+        fromDateCell.setStyle(contentStyle);
+        cells.merge(currentRow, 3, 1, 2); // Merge D-E
+
+        com.aspose.cells.Cell toDateCell = cells.get(currentRow, 5);
+        toDateCell.setValue("Đến ngày hạch toán: " + headerData.getOrDefault("toDate", ""));
+        toDateCell.setStyle(contentStyle);
+        cells.merge(currentRow, 5, 1, 4); // Merge F-I
+        currentRow++;
+
+        // Row 4: TÀI KHOẢN
+        com.aspose.cells.Cell labelCell4 = cells.get(currentRow, 0);
+        labelCell4.setValue("TÀI KHOẢN:");
+        labelCell4.setStyle(labelStyle);
+        cells.merge(currentRow, 0, 1, 3); // Merge A-C
+
+        com.aspose.cells.Cell accountCell = cells.get(currentRow, 3);
+        accountCell.setValue(headerData.getOrDefault("accountCode", "").toString());
+        accountCell.setStyle(contentStyle);
+        cells.merge(currentRow, 3, 1, 6); // Merge D-I
+        currentRow++;
+
+        // Row 5: Empty
+        currentRow++;
+    }
     public static ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
                                                       List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
                                                       String type) throws Exception {
         InputStream inputStream = null;
+
         if (file != null && !file.isEmpty()) {
             try {
                 inputStream = file.getInputStream();
-            } catch (Exception e) {
-                LOGGER.error(e.getMessage());
-            }
-        }
 
-        if (inputStream != null) {
-            Workbook workbook = new XSSFWorkbook(inputStream);
-            Sheet sheet = workbook.getSheetAt(0);
-            for (Row row : sheet) {
-                for (Cell cell : row) {
-                    if (cell.getCellType() == CellType.STRING) {
-                        String cellValue = cell.getStringCellValue();
-                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
-                            String placeholder = "${" + entry.getKey() + "}";
-                            if (cellValue.contains(placeholder)) {
-                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                // XỬ LÝ FILE TEMPLATE CÓ SẴN (dùng Apache POI để replace placeholder)
+                org.apache.poi.ss.usermodel.Workbook poiWorkbook = new XSSFWorkbook(inputStream);
+                org.apache.poi.ss.usermodel.Sheet sheet = poiWorkbook.getSheetAt(0);
+
+                for (org.apache.poi.ss.usermodel.Row row : sheet) {
+                    for (org.apache.poi.ss.usermodel.Cell cell : row) {
+                        if (cell.getCellType() == CellType.STRING) {
+                            String cellValue = cell.getStringCellValue();
+                            for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                                String placeholder = "${" + entry.getKey() + "}";
+                                if (cellValue.contains(placeholder)) {
+                                    cellValue = cellValue.replace(placeholder,
+                                            entry.getValue() != null ? entry.getValue().toString() : "");
+                                }
                             }
+                            cell.setCellValue(cellValue);
                         }
-                        cell.setCellValue(cellValue);
                     }
                 }
+
+                ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+                poiWorkbook.write(updatedInputStream);
+                poiWorkbook.close();
+                inputStream.close();
+                inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+                inputStream = null;
             }
-
-            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
-            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
-            workbook.write(updatedInputStream);
-            workbook.close();
-            inputStream.close();
-
-            // Đổi inputStream thành updatedInputStream
-            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
         }
 
-        // Tao format List ExcelSheet
+        // TẠO EXCEL SHEET (phần này giữ nguyên như cũ)
         ExcelSheet excelSheet = new ExcelSheet();
-
-        // Ten trung voi ten Sheet trong template hoac de trong
         excelSheet.setName("Sheet1");
         excelSheet.setCode("Sheet1");
 
-        // Tao Style cho Sheet, cau hinh In
         Map<String, Object> styleExcelSheet = new HashMap<>();
         Map<String, Object> paperSetup = new HashMap<>();
         paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
@@ -222,7 +323,7 @@ public class ExcelUtils {
 
         List<ExcelSheet> excelSheets = List.of(excelSheet);
 
-        // Goi ham xu ly export
+        // EXPORT
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
 
@@ -239,11 +340,110 @@ public class ExcelUtils {
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
-                throw new BusinessException("Type note found");
+                throw new BusinessException("Type not found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
+
+
+    public static ResponseEntity<?> processExportDataV2(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
+                                                      List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
+                                                      String type) throws Exception {
+        InputStream inputStream = null;
+
+        if (file != null && !file.isEmpty()) {
+            try {
+                inputStream = file.getInputStream();
+
+                // XỬ LÝ FILE TEMPLATE CÓ SẴN (dùng Apache POI để replace placeholder)
+                org.apache.poi.ss.usermodel.Workbook poiWorkbook = new XSSFWorkbook(inputStream);
+                org.apache.poi.ss.usermodel.Sheet sheet = poiWorkbook.getSheetAt(0);
+
+                for (org.apache.poi.ss.usermodel.Row row : sheet) {
+                    for (org.apache.poi.ss.usermodel.Cell cell : row) {
+                        if (cell.getCellType() == CellType.STRING) {
+                            String cellValue = cell.getStringCellValue();
+                            for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                                String placeholder = "${" + entry.getKey() + "}";
+                                if (cellValue.contains(placeholder)) {
+                                    cellValue = cellValue.replace(placeholder,
+                                            entry.getValue() != null ? entry.getValue().toString() : "");
+                                }
+                            }
+                            cell.setCellValue(cellValue);
+                        }
+                    }
+                }
+
+                ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+                poiWorkbook.write(updatedInputStream);
+                poiWorkbook.close();
+                inputStream.close();
+                inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+                inputStream = null;
+            }
+        }
+
+        // NẾU KHÔNG CÓ FILE TEMPLATE -> TẠO MỚI BẰNG ASPOSE
+        if (inputStream == null) {
+            com.aspose.cells.Workbook asposeWorkbook = new com.aspose.cells.Workbook();
+
+            // TẠO HEADER REPORT bằng Aspose
+            createReportHeaderAspose(asposeWorkbook, listDataFieldsTemplate);
+
+            // Ghi ra ByteArrayOutputStream
+            ByteArrayOutputStream tempOutputStream = new ByteArrayOutputStream();
+            asposeWorkbook.save(tempOutputStream, com.aspose.cells.SaveFormat.XLSX);
+            asposeWorkbook.dispose();
+
+            // Chuyển thành InputStream
+            inputStream = new ByteArrayInputStream(tempOutputStream.toByteArray());
+        }
+
+        // TẠO EXCEL SHEET (phần này giữ nguyên như cũ)
+        ExcelSheet excelSheet = new ExcelSheet();
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        paperSetup.put("paperSize", PaperSizeType.PAPER_A_4);
+        styleExcelSheet.put("paperSetup", paperSetup);
+
+        excelSheet.setStyle(styleExcelSheet);
+        excelSheet.setHeaders(excelHeaders);
+        excelSheet.setBody(excelRows);
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        // EXPORT
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        switch (type) {
+            case FILE_PDF:
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case FILE_EXCEL:
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type not found");
+        }
+
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
 
     public static OutputStreamDTO processOutputStreamDTO(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
                                                          List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,

@@ -2505,6 +2505,7 @@ public class ApTransHeaderService {
     }
 
 
+    @Transactional
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
         if (!uid.equals("system")) {
