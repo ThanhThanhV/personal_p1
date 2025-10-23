@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.utils.excel_helper;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.PaperSizeType;
 import com.aspose.cells.SaveFormat;
+import com.aspose.cells.TextAlignmentType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -183,7 +184,7 @@ public class ExcelUtils {
         return value == null || value.compareTo(BigDecimal.ZERO) == 0;
     }
 
-    // THAY THẾ METHOD createReportHeader BẰNG CODE NÀY (dùng Aspose.Cells)
+
     private static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
                                                  Map<String, Object> headerData) throws Exception {
         com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
@@ -197,74 +198,68 @@ public class ExcelUtils {
         titleStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
         titleStyle.setVerticalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
 
-        // Style cho label (ĐƠN VỊ, KỲ BÁO CÁO...)
+        // Style cho label
         com.aspose.cells.Style labelStyle = workbook.createStyle();
         labelStyle.getFont().setName("Times New Roman");
         labelStyle.getFont().setSize(11);
         labelStyle.getFont().setBold(true);
+        labelStyle.setHorizontalAlignment(TextAlignmentType.LEFT);
 
         // Style cho content
         com.aspose.cells.Style contentStyle = workbook.createStyle();
         contentStyle.getFont().setName("Times New Roman");
         contentStyle.getFont().setSize(11);
 
+        // Style cho content in đậm (riêng dòng “ĐƠN VỊ”)
+        com.aspose.cells.Style boldContentStyle = workbook.createStyle();
+        boldContentStyle.copy(contentStyle);
+        boldContentStyle.getFont().setBold(true);
+
         int currentRow = 0;
 
-        // Row 0: Tiêu đề (SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ)
-        com.aspose.cells.Cell titleCell = cells.get(currentRow, 0);
-        titleCell.setValue(headerData.getOrDefault("reportTitle", "SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ").toString());
+        // === Row 0: Tiêu đề chính ===
+        com.aspose.cells.Cell titleCell = cells.get(currentRow, 3);
+        titleCell.setValue(headerData.getOrDefault("reportTitle", "BÁO CÁO TỔNG HỢP CÔNG NỢ PHẢI TRẢ").toString());
         titleCell.setStyle(titleStyle);
-        cells.merge(currentRow, 0, 1, 9); // Merge A1:I1
+        cells.merge(currentRow, 3, 1, 4); // merge D-H để canh giữa
         sheet.getCells().setRowHeight(currentRow, 25);
+        currentRow += 2; // chừa 1 dòng trống sau tiêu đề
+
+        // === Row 2: ĐƠN VỊ ===
+        cells.get(currentRow, 3).setValue("ĐƠN VỊ:");
+        cells.get(currentRow, 3).setStyle(labelStyle);
+
+        cells.get(currentRow, 4).setValue(headerData.getOrDefault("companyName", "").toString());
+        cells.get(currentRow, 4).setStyle(boldContentStyle);
         currentRow++;
 
-        // Row 1: Empty
+        // === Row 3: KỲ BÁO CÁO ===
+        cells.get(currentRow, 3).setValue("KỲ BÁO CÁO:");
+        cells.get(currentRow, 3).setStyle(labelStyle);
+
+        String fromDate = headerData.getOrDefault("fromDate", "").toString();
+        String toDate = headerData.getOrDefault("toDate", "").toString();
+        cells.get(currentRow, 4).setValue("Từ ngày hạch toán: " + fromDate + "   Đến ngày hạch toán: " + toDate);
+        cells.get(currentRow, 4).setStyle(contentStyle);
         currentRow++;
 
-        // Row 2: ĐƠN VỊ
-        com.aspose.cells.Cell labelCell2 = cells.get(currentRow, 0);
-        labelCell2.setValue("ĐƠN VỊ:");
-        labelCell2.setStyle(labelStyle);
-        cells.merge(currentRow, 0, 1, 3); // Merge A-C
+        Object accountCode = headerData.get("accountCode");
+        if (ObjectUtils.isNotEmpty(accountCode)) {
+            // === Row 4: TÀI KHOẢN ===
+            cells.get(currentRow, 3).setValue("TÀI KHOẢN:");
+            cells.get(currentRow, 3).setStyle(labelStyle);
 
-        com.aspose.cells.Cell valueCell2 = cells.get(currentRow, 3);
-        valueCell2.setValue(headerData.getOrDefault("companyName", "").toString());
-        valueCell2.setStyle(contentStyle);
-        cells.merge(currentRow, 3, 1, 6); // Merge D-I
-        currentRow++;
+            cells.get(currentRow, 4).setValue(headerData.getOrDefault("accountCode", "").toString());
+            cells.get(currentRow, 4).setStyle(contentStyle);
+            currentRow++;
+        }
 
-        // Row 3: KỲ BÁO CÁO
-        com.aspose.cells.Cell labelCell3 = cells.get(currentRow, 0);
-        labelCell3.setValue("KỲ BÁO CÁO:");
-        labelCell3.setStyle(labelStyle);
-        cells.merge(currentRow, 0, 1, 3); // Merge A-C
-
-        com.aspose.cells.Cell fromDateCell = cells.get(currentRow, 3);
-        fromDateCell.setValue("Từ ngày hạch toán: " + headerData.getOrDefault("fromDate", ""));
-        fromDateCell.setStyle(contentStyle);
-        cells.merge(currentRow, 3, 1, 2); // Merge D-E
-
-        com.aspose.cells.Cell toDateCell = cells.get(currentRow, 5);
-        toDateCell.setValue("Đến ngày hạch toán: " + headerData.getOrDefault("toDate", ""));
-        toDateCell.setStyle(contentStyle);
-        cells.merge(currentRow, 5, 1, 4); // Merge F-I
-        currentRow++;
-
-        // Row 4: TÀI KHOẢN
-        com.aspose.cells.Cell labelCell4 = cells.get(currentRow, 0);
-        labelCell4.setValue("TÀI KHOẢN:");
-        labelCell4.setStyle(labelStyle);
-        cells.merge(currentRow, 0, 1, 3); // Merge A-C
-
-        com.aspose.cells.Cell accountCell = cells.get(currentRow, 3);
-        accountCell.setValue(headerData.getOrDefault("accountCode", "").toString());
-        accountCell.setStyle(contentStyle);
-        cells.merge(currentRow, 3, 1, 6); // Merge D-I
-        currentRow++;
-
-        // Row 5: Empty
-        currentRow++;
+        // === Row 5: Dòng trống sau header ===
+        cells.get(currentRow, 3).setValue("");
+        sheet.getCells().setRowHeight(currentRow, 10);
     }
+
+
     public static ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
                                                       List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
                                                       String type) throws Exception {
