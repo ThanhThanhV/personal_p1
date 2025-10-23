@@ -51,6 +51,7 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private String application;
     private String refExportEtc;
     private BigDecimal transactionAmount;
+    private Long assetJoinId;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
