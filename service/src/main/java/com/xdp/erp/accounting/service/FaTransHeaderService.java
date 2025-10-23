@@ -18,6 +18,7 @@ import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -2292,4 +2293,103 @@ public class FaTransHeaderService {
         return faTransHeaders.stream().map(faTransHeader -> faTransHeader.toDTO()).toList();
     }
 
+    @Transactional
+    public List<FaTransHeaderDTO> updateByDocumentNumbers(Long cid, String uid, List<FaTransHeaderDTO> request) {
+        if (request == null || request.isEmpty()) {
+            throw new BusinessException("Không có dữ liệu cập nhật");
+        }
+
+        List<String> documentNumbers = request.stream()
+                .map(FaTransHeaderDTO::getDocumentNumber)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        List<FaTransHeader> faTransHeaders = repo.findAllByCompanyIdAndStatusAndDocumentNumberIn(
+                cid, Constants.ENTITY_ACTIVE, documentNumbers
+        );
+
+        Map<String, FaTransHeaderDTO> dtoMap = request.stream()
+                .collect(Collectors.toMap(FaTransHeaderDTO::getDocumentNumber, Function.identity(), (a, b) -> a));
+
+        List<FaTransHeaderDTO> newFaTransHeaderDTOS = new ArrayList<>();
+        for (FaTransHeader header : faTransHeaders) {
+            FaTransHeaderDTO dto = dtoMap.get(header.getDocumentNumber());
+            if (dto == null) continue;
+
+            if (dto.getFuncType() != null) {
+                FaTransHeader newHeader = new FaTransHeader();
+                BeanUtils.copyProperties(header, newHeader);
+                newHeader.setId(null);
+                newHeader.setFuncType(dto.getFuncType());
+                if (dto.getTransactionAmount() != null) {
+                    newHeader.setTransactionAmount(dto.getTransactionAmount());
+                }
+                FaTransHeader savedHeader = repo.save(newHeader);
+
+                var document = erpMdModuleService.getDocumentTypeById(cid, uid, header.getDocumentTypeId());
+                if (document != null) {
+                    var invoiceFormatLog = new InvoiceFormatLogDTO();
+                    invoiceFormatLog.setHeaderTransId(savedHeader.getId());
+                    invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
+                    InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
+                    if (invoice != null) {
+                        newHeader.setDocumentNumber(invoice.getNumberRange());
+                        repo.save(newHeader);
+                    }
+                }
+
+                List<FaTransDetails> details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(
+                        cid, header.getId(), Constants.ENTITY_ACTIVE
+                );
+
+                List<FaTransDetails> newDetails = new ArrayList<>();
+                for (FaTransDetails detail : details) {
+                    FaTransDetails newDetail = new FaTransDetails();
+                    BeanUtils.copyProperties(detail, newDetail);
+                    newDetail.setId(null);
+
+                    BigDecimal oldAmount = detail.getTransactionAmount() != null ? detail.getTransactionAmount() : BigDecimal.ZERO;
+                    BigDecimal newAmount = dto.getTransactionAmount() != null ? dto.getTransactionAmount() : oldAmount;
+                    BigDecimal localAmount = newAmount.subtract(oldAmount);
+
+                    if (localAmount.compareTo(BigDecimal.ZERO) < 0) {
+                        newDetail.setRecordType(
+                                detail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)
+                                        ? Constants.TRANSACTION_RECORD_TYPE_DEBIT
+                                        : Constants.TRANSACTION_RECORD_TYPE_CREDIT
+                        );
+                    }
+                    newDetail.setLocalAmount(localAmount);
+                    newDetails.add(newDetail);
+                }
+
+                for (FaTransDetails d : newDetails) {
+                    d.setFaTransHeaderId(savedHeader.getId());
+                }
+                faTransDetailsRepo.saveAll(newDetails);
+
+                FaTransHeaderDTO newFaTransHeaderDTO = savedHeader.toDTO();
+                newFaTransHeaderDTO.setAssetJoinId(dto.getAssetJoinId());
+
+                newFaTransHeaderDTOS.add(newFaTransHeaderDTO);
+            } else {
+                if (dto.getTransactionAmount() != null) {
+                    header.setTransactionAmount(dto.getTransactionAmount());
+                }
+                List<FaTransDetails> details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(
+                        cid, header.getId(), Constants.ENTITY_ACTIVE
+                );
+
+                for (FaTransDetails detail : details) {
+                    if (dto.getTransactionAmount() != null) {
+                        detail.setTransactionAmount(dto.getTransactionAmount());
+                    }
+                }
+                faTransDetailsRepo.saveAll(details);
+            }
+        }
+
+        repo.saveAll(faTransHeaders);
+        return newFaTransHeaderDTOS;
+    }
 }

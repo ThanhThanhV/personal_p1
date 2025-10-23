@@ -60,7 +60,8 @@ public interface AssetDeprHeaderRepo extends BaseRepo<AssetDeprHeader, Long> {
                                                                   @Param("ids") Set<Long> ids,
                                                                   @Param("status") Integer status);
 
-    @Query("SELECT i FROM AssetDeprHeader i WHERE i.companyId = :cid AND i.deprType = :deprType AND i.documentNumber IN :documentNumbers")
+    @Query("SELECT i FROM AssetDeprHeader i WHERE i.companyId = :cid AND i.cancelStatus = 0" +
+            " AND i.deprType = :deprType AND i.documentNumber IN :documentNumbers")
     List<AssetDeprHeader> getListByDocumentNumbersAndDeprType(
             @Param("cid") Long cid,
             @Param("deprType") Integer deprType,

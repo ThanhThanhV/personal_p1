@@ -243,4 +243,6 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("cid") Long cid,
             @Param("assetIds") List<Long> assetIds
     );
+
+    List<FaTransHeader> findAllByCompanyIdAndStatusAndDocumentNumberIn(Long cid, Integer status, List<String> documentNumbers);
 }

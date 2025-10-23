@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.CreateFaTransHeaderDTO;
+import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.FaTransDetails;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.erp.accounting.request.*;
@@ -496,6 +497,32 @@ public class FaTransHeaderApi {
             @RequestBody List<Long> assetIds) {
         try {
             return ResponseUtils.handlerSuccess(service.getListByAssetIds(cid, uid, assetIds));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/update-by-document-numbers")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(
+            summary = "Update FaTransHeader with multiple document numbers",
+            description = "Update multiple FaTransHeader records by document numbers",
+            tags = {"FaTransHeader"}
+    )
+    @Parameter(
+            in = ParameterIn.HEADER,
+            description = "Addition Key to bypass authentication",
+            name = "key",
+            schema = @Schema(implementation = String.class)
+    )
+    public ResponseEntity<?> updateByDocumentNumbers(
+            @Parameter(description = "Company ID") @RequestHeader("cid") Long cid,
+            @Parameter(description = "User ID") @RequestHeader("uid") String uid,
+            @RequestBody List<FaTransHeaderDTO> request
+    ) {
+        try {
+            List<FaTransHeaderDTO> result = service.updateByDocumentNumbers(cid, uid, request);
+            return ResponseUtils.handlerSuccess(result);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
