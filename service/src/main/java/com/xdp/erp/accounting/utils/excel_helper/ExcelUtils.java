@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.utils.excel_helper;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.PaperSizeType;
 import com.aspose.cells.SaveFormat;
+import com.aspose.cells.TextAlignmentType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -183,9 +184,9 @@ public class ExcelUtils {
         return value == null || value.compareTo(BigDecimal.ZERO) == 0;
     }
 
-    // THAY THẾ METHOD createReportHeader BẰNG CODE NÀY (dùng Aspose.Cells)
-    private static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
-                                                 Map<String, Object> headerData) throws Exception {
+
+    public static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
+                                                Map<String, Object> headerData) throws Exception {
         com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
         com.aspose.cells.Cells cells = sheet.getCells();
 
@@ -197,74 +198,68 @@ public class ExcelUtils {
         titleStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
         titleStyle.setVerticalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
 
-        // Style cho label (ĐƠN VỊ, KỲ BÁO CÁO...)
+        // Style cho label
         com.aspose.cells.Style labelStyle = workbook.createStyle();
         labelStyle.getFont().setName("Times New Roman");
         labelStyle.getFont().setSize(11);
         labelStyle.getFont().setBold(true);
+        labelStyle.setHorizontalAlignment(TextAlignmentType.LEFT);
 
         // Style cho content
         com.aspose.cells.Style contentStyle = workbook.createStyle();
         contentStyle.getFont().setName("Times New Roman");
         contentStyle.getFont().setSize(11);
 
+        // Style cho content in đậm (riêng dòng “ĐƠN VỊ”)
+        com.aspose.cells.Style boldContentStyle = workbook.createStyle();
+        boldContentStyle.copy(contentStyle);
+        boldContentStyle.getFont().setBold(true);
+
         int currentRow = 0;
 
-        // Row 0: Tiêu đề (SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ)
-        com.aspose.cells.Cell titleCell = cells.get(currentRow, 0);
-        titleCell.setValue(headerData.getOrDefault("reportTitle", "SỔ CHI TIẾT CÔNG NỢ PHẢI TRẢ").toString());
+        // === Row 0: Tiêu đề chính ===
+        com.aspose.cells.Cell titleCell = cells.get(currentRow, 3);
+        titleCell.setValue(headerData.getOrDefault("reportTitle", "BÁO CÁO TỔNG HỢP CÔNG NỢ PHẢI TRẢ").toString());
         titleCell.setStyle(titleStyle);
-        cells.merge(currentRow, 0, 1, 9); // Merge A1:I1
+        cells.merge(currentRow, 3, 1, 4); // merge D-H để canh giữa
         sheet.getCells().setRowHeight(currentRow, 25);
+        currentRow += 2; // chừa 1 dòng trống sau tiêu đề
+
+        // === Row 2: ĐƠN VỊ ===
+        cells.get(currentRow, 3).setValue("ĐƠN VỊ:");
+        cells.get(currentRow, 3).setStyle(labelStyle);
+
+        cells.get(currentRow, 4).setValue(headerData.getOrDefault("companyName", "").toString());
+        cells.get(currentRow, 4).setStyle(boldContentStyle);
         currentRow++;
 
-        // Row 1: Empty
+        // === Row 3: KỲ BÁO CÁO ===
+        cells.get(currentRow, 3).setValue("KỲ BÁO CÁO:");
+        cells.get(currentRow, 3).setStyle(labelStyle);
+
+        String fromDate = headerData.getOrDefault("fromDate", "").toString();
+        String toDate = headerData.getOrDefault("toDate", "").toString();
+        cells.get(currentRow, 4).setValue("Từ ngày hạch toán: " + fromDate + "   Đến ngày hạch toán: " + toDate);
+        cells.get(currentRow, 4).setStyle(contentStyle);
         currentRow++;
 
-        // Row 2: ĐƠN VỊ
-        com.aspose.cells.Cell labelCell2 = cells.get(currentRow, 0);
-        labelCell2.setValue("ĐƠN VỊ:");
-        labelCell2.setStyle(labelStyle);
-        cells.merge(currentRow, 0, 1, 3); // Merge A-C
+        Object accountCode = headerData.get("accountCode");
+        if (ObjectUtils.isNotEmpty(accountCode)) {
+            // === Row 4: TÀI KHOẢN ===
+            cells.get(currentRow, 3).setValue("TÀI KHOẢN:");
+            cells.get(currentRow, 3).setStyle(labelStyle);
 
-        com.aspose.cells.Cell valueCell2 = cells.get(currentRow, 3);
-        valueCell2.setValue(headerData.getOrDefault("companyName", "").toString());
-        valueCell2.setStyle(contentStyle);
-        cells.merge(currentRow, 3, 1, 6); // Merge D-I
-        currentRow++;
+            cells.get(currentRow, 4).setValue(headerData.getOrDefault("accountCode", "").toString());
+            cells.get(currentRow, 4).setStyle(contentStyle);
+            currentRow++;
+        }
 
-        // Row 3: KỲ BÁO CÁO
-        com.aspose.cells.Cell labelCell3 = cells.get(currentRow, 0);
-        labelCell3.setValue("KỲ BÁO CÁO:");
-        labelCell3.setStyle(labelStyle);
-        cells.merge(currentRow, 0, 1, 3); // Merge A-C
-
-        com.aspose.cells.Cell fromDateCell = cells.get(currentRow, 3);
-        fromDateCell.setValue("Từ ngày hạch toán: " + headerData.getOrDefault("fromDate", ""));
-        fromDateCell.setStyle(contentStyle);
-        cells.merge(currentRow, 3, 1, 2); // Merge D-E
-
-        com.aspose.cells.Cell toDateCell = cells.get(currentRow, 5);
-        toDateCell.setValue("Đến ngày hạch toán: " + headerData.getOrDefault("toDate", ""));
-        toDateCell.setStyle(contentStyle);
-        cells.merge(currentRow, 5, 1, 4); // Merge F-I
-        currentRow++;
-
-        // Row 4: TÀI KHOẢN
-        com.aspose.cells.Cell labelCell4 = cells.get(currentRow, 0);
-        labelCell4.setValue("TÀI KHOẢN:");
-        labelCell4.setStyle(labelStyle);
-        cells.merge(currentRow, 0, 1, 3); // Merge A-C
-
-        com.aspose.cells.Cell accountCell = cells.get(currentRow, 3);
-        accountCell.setValue(headerData.getOrDefault("accountCode", "").toString());
-        accountCell.setStyle(contentStyle);
-        cells.merge(currentRow, 3, 1, 6); // Merge D-I
-        currentRow++;
-
-        // Row 5: Empty
-        currentRow++;
+        // === Row 5: Dòng trống sau header ===
+        cells.get(currentRow, 3).setValue("");
+        sheet.getCells().setRowHeight(currentRow, 10);
     }
+
+
     public static ResponseEntity<?> processExportData(MultipartFile file, Map<String, Object> listDataFieldsTemplate,
                                                       List<ExcelHeader> excelHeaders, List<ExcelRow> excelRows,
                                                       String type) throws Exception {
@@ -344,6 +339,242 @@ public class ExcelUtils {
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    // THAY THẾ METHOD createReportFooter BẰNG CODE NÀY
+    public static void createReportFooter(com.aspose.cells.Workbook workbook,
+                                           Map<String, Object> footerData,
+                                           int startRow) throws Exception {
+        com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
+        com.aspose.cells.Cells cells = sheet.getCells();
+
+        // Style cho text thường
+        com.aspose.cells.Style normalStyle = workbook.createStyle();
+        normalStyle.getFont().setName("Times New Roman");
+        normalStyle.getFont().setSize(11);
+        normalStyle.setBorder(com.aspose.cells.BorderType.TOP_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        normalStyle.setBorder(com.aspose.cells.BorderType.BOTTOM_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        normalStyle.setBorder(com.aspose.cells.BorderType.LEFT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        normalStyle.setBorder(com.aspose.cells.BorderType.RIGHT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+
+        // Style cho text in đậm (chỉ dùng cho title: Người lập biểu, Kế toán trưởng, Giám đốc)
+        com.aspose.cells.Style boldStyle = workbook.createStyle();
+        boldStyle.getFont().setName("Times New Roman");
+        boldStyle.getFont().setSize(11);
+        boldStyle.getFont().setBold(true);
+        boldStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+        boldStyle.setBorder(com.aspose.cells.BorderType.TOP_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        boldStyle.setBorder(com.aspose.cells.BorderType.BOTTOM_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        boldStyle.setBorder(com.aspose.cells.BorderType.LEFT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        boldStyle.setBorder(com.aspose.cells.BorderType.RIGHT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+
+        // Style cho text center (ghi chú dưới)
+        com.aspose.cells.Style centerStyle = workbook.createStyle();
+        centerStyle.getFont().setName("Times New Roman");
+        centerStyle.getFont().setSize(11);
+        centerStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+        centerStyle.setBorder(com.aspose.cells.BorderType.TOP_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        centerStyle.setBorder(com.aspose.cells.BorderType.BOTTOM_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        centerStyle.setBorder(com.aspose.cells.BorderType.LEFT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        centerStyle.setBorder(com.aspose.cells.BorderType.RIGHT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+
+        int currentRow = startRow;
+
+        // Row 1: Empty
+        currentRow++;
+
+        // Row 2: Dòng chữ ký (IN ĐẬM chỉ có title: Người lập biểu, Kế toán trưởng, Giám đốc)
+        // Cột A (index 0) - Người lập biểu
+        com.aspose.cells.Cell nguoiLapCell = cells.get(currentRow, 0);
+        nguoiLapCell.setValue("Người lập biểu");
+        nguoiLapCell.setStyle(boldStyle);
+
+        // Cột C (index 2) - Kế toán trưởng (có gạch dưới)
+        com.aspose.cells.Cell keToanCell = cells.get(currentRow, 2);
+        keToanCell.setValue("Kế toán trưởng");
+        com.aspose.cells.Style keToanStyle = workbook.createStyle();
+        keToanStyle.getFont().setName("Times New Roman");
+        keToanStyle.getFont().setSize(11);
+        keToanStyle.getFont().setBold(true);
+        keToanStyle.getFont().setUnderline(com.aspose.cells.FontUnderlineType.SINGLE);
+        keToanStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+        keToanStyle.setBorder(com.aspose.cells.BorderType.TOP_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        keToanStyle.setBorder(com.aspose.cells.BorderType.BOTTOM_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        keToanStyle.setBorder(com.aspose.cells.BorderType.LEFT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        keToanStyle.setBorder(com.aspose.cells.BorderType.RIGHT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        keToanCell.setStyle(keToanStyle);
+
+        // Cột D (index 3) - Giám đốc
+        com.aspose.cells.Cell giamDocCell = cells.get(currentRow, 3);
+        giamDocCell.setValue("Giám đốc");
+        giamDocCell.setStyle(boldStyle);
+
+        // Cột F-I (index 5-8) - Địa điểm + Ngày (KHÔNG IN ĐẬM)
+        com.aspose.cells.Cell ngayThangCell = cells.get(currentRow, 5);
+        String locationDate = footerData.getOrDefault("location", "Hà nội") + ", Ngày "
+                + footerData.getOrDefault("signDate", "31 tháng 10 năm 2025");
+        ngayThangCell.setValue(locationDate);
+        com.aspose.cells.Style dateStyle = workbook.createStyle();
+        dateStyle.getFont().setName("Times New Roman");
+        dateStyle.getFont().setSize(11);
+        dateStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+        dateStyle.setBorder(com.aspose.cells.BorderType.TOP_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        dateStyle.setBorder(com.aspose.cells.BorderType.BOTTOM_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        dateStyle.setBorder(com.aspose.cells.BorderType.LEFT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        dateStyle.setBorder(com.aspose.cells.BorderType.RIGHT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        ngayThangCell.setStyle(dateStyle);
+        cells.merge(currentRow, 5, 1, 4); // Merge F-I
+        currentRow++;
+
+        // Row 3: Empty (khoảng trống cho chữ ký)
+        currentRow++;
+
+        // Row 4: Ghi chú dưới chữ ký
+        // Cột A - (Ký, ghi rõ họ tên)
+        com.aspose.cells.Cell ghiChuNguoiLap = cells.get(currentRow, 0);
+        ghiChuNguoiLap.setValue("(Ký, ghi rõ họ tên)");
+        ghiChuNguoiLap.setStyle(centerStyle);
+
+        // Cột C - (Ký, ghi rõ họ tên)
+        com.aspose.cells.Cell ghiChuKeToan = cells.get(currentRow, 2);
+        ghiChuKeToan.setValue("(Ký, ghi rõ họ tên)");
+        ghiChuKeToan.setStyle(centerStyle);
+
+        // Cột D - (Ký, đóng dấu, ghi rõ họ tên) - KHÔNG MERGE
+        com.aspose.cells.Cell ghiChuGiamDoc = cells.get(currentRow, 3);
+        ghiChuGiamDoc.setValue("(Ký, đóng dấu, ghi rõ họ\ntên)"); // Xuống dòng
+        ghiChuGiamDoc.setStyle(centerStyle);
+
+        // Set wrap text cho cell Giám đốc
+        com.aspose.cells.Style wrapStyle = workbook.createStyle();
+        wrapStyle.getFont().setName("Times New Roman");
+        wrapStyle.getFont().setSize(11);
+        wrapStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+        wrapStyle.setTextWrapped(true);
+        wrapStyle.setBorder(com.aspose.cells.BorderType.TOP_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        wrapStyle.setBorder(com.aspose.cells.BorderType.BOTTOM_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        wrapStyle.setBorder(com.aspose.cells.BorderType.LEFT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        wrapStyle.setBorder(com.aspose.cells.BorderType.RIGHT_BORDER,
+                com.aspose.cells.CellBorderType.NONE,
+                com.aspose.cells.Color.getWhite());
+        ghiChuGiamDoc.setStyle(wrapStyle);
+
+        // Set row height để text wrap hiển thị đẹp
+        sheet.getCells().setRowHeight(currentRow, 30);
+    }
+
+    // THÊM METHOD NÀY VÀO CLASS ExcelUtils
+    private static void createReportFooterV2(com.aspose.cells.Workbook workbook,
+                                           Map<String, Object> footerData,
+                                           int startRow) throws Exception {
+        com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
+        com.aspose.cells.Cells cells = sheet.getCells();
+
+        // Style cho text thường
+        com.aspose.cells.Style normalStyle = workbook.createStyle();
+        normalStyle.getFont().setName("Times New Roman");
+        normalStyle.getFont().setSize(11);
+
+        // Style cho text in đậm
+        com.aspose.cells.Style boldStyle = workbook.createStyle();
+        boldStyle.getFont().setName("Times New Roman");
+        boldStyle.getFont().setSize(11);
+        boldStyle.getFont().setBold(true);
+
+        // Style cho text center
+        com.aspose.cells.Style centerStyle = workbook.createStyle();
+        centerStyle.getFont().setName("Times New Roman");
+        centerStyle.getFont().setSize(11);
+        centerStyle.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+
+        int currentRow = startRow;
+
+        // Row 1: Empty
+        currentRow++;
+
+        // Row 2: Dòng chữ ký (Người lập biểu, Kế toán trưởng, Giám đốc, Địa điểm + Ngày)
+        com.aspose.cells.Cell nguoiLapCell = cells.get(currentRow, 1);
+        nguoiLapCell.setValue("Người lập biểu");
+        nguoiLapCell.setStyle(centerStyle);
+
+        com.aspose.cells.Cell keToanCell = cells.get(currentRow, 2);
+        keToanCell.setValue("Kế toán trưởng");
+        keToanCell.setStyle(centerStyle);
+
+        com.aspose.cells.Cell giamDocCell = cells.get(currentRow, 3);
+        giamDocCell.setValue("Giám đốc");
+        giamDocCell.setStyle(centerStyle);
+
+        com.aspose.cells.Cell ngayThangCell = cells.get(currentRow, 4);
+        String locationDate = footerData.getOrDefault("location", "Hà nội") + ", Ngày "
+                + footerData.getOrDefault("signDate", "31 tháng 10 năm 2025");
+        ngayThangCell.setValue(locationDate);
+        ngayThangCell.setStyle(normalStyle);
+        cells.merge(currentRow, 4, 1, 5); // Merge để text dài
+        currentRow++;
+
+        // Row 3: Empty (khoảng trống cho chữ ký)
+        currentRow++;
+
+        // Row 4: Ghi chú dưới chữ ký
+        com.aspose.cells.Cell ghiChuNguoiLap = cells.get(currentRow, 1);
+        ghiChuNguoiLap.setValue("(Ký, ghi rõ họ tên)");
+        ghiChuNguoiLap.setStyle(centerStyle);
+
+        com.aspose.cells.Cell ghiChuKeToan = cells.get(currentRow, 2);
+        ghiChuKeToan.setValue("(Ký, ghi rõ họ tên)");
+        ghiChuKeToan.setStyle(centerStyle);
+
+        com.aspose.cells.Cell ghiChuGiamDoc = cells.get(currentRow, 3);
+        ghiChuGiamDoc.setValue("(Ký, đóng dấu, ghi rõ họ tên)");
+        ghiChuGiamDoc.setStyle(centerStyle);
+        cells.merge(currentRow, 3, 1, 2); // Merge vì text dài hơn
     }
 
 
@@ -439,6 +670,30 @@ public class ExcelUtils {
                 break;
             default:
                 throw new BusinessException("Type not found");
+        }
+
+        // ===== THÊM FOOTER SAU KHI EXPORT DATA =====
+        try {
+            // Load lại workbook vừa export
+            com.aspose.cells.Workbook finalWorkbook = new com.aspose.cells.Workbook(
+                    new ByteArrayInputStream(byteArrayOutputStream.toByteArray())
+            );
+
+            // Tính startRow cho footer (sau dòng data cuối cùng)
+            com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
+            int lastDataRow = sheet.getCells().getMaxDataRow();
+
+            // Thêm footer
+            createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
+
+            // Save lại
+            byteArrayOutputStream.reset();
+            finalWorkbook.save(byteArrayOutputStream,
+                    type.equals(FILE_PDF) ? com.aspose.cells.SaveFormat.PDF : com.aspose.cells.SaveFormat.XLSX);
+            finalWorkbook.dispose();
+
+        } catch (Exception e) {
+            LOGGER.error("Error adding footer: " + e.getMessage());
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
