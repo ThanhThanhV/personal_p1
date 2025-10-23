@@ -49,7 +49,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.createReportHeaderAspose;
+import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.*;
 
 @Service
 @RequiredArgsConstructor
@@ -958,6 +958,31 @@ public class ARTransHeaderService {
                 break;
             default:
                 throw new BusinessException("Type note found");
+        }
+
+
+        // ===== THÊM FOOTER SAU KHI EXPORT DATA =====
+        try {
+            // Load lại workbook vừa export
+            com.aspose.cells.Workbook finalWorkbook = new com.aspose.cells.Workbook(
+                    new ByteArrayInputStream(byteArrayOutputStream.toByteArray())
+            );
+
+            // Tính startRow cho footer (sau dòng data cuối cùng)
+            com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
+            int lastDataRow = sheet.getCells().getMaxDataRow();
+
+            // Thêm footer
+            createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
+
+            // Save lại
+            byteArrayOutputStream.reset();
+            finalWorkbook.save(byteArrayOutputStream,
+                    type.equals(FILE_PDF) ? com.aspose.cells.SaveFormat.PDF : com.aspose.cells.SaveFormat.XLSX);
+            finalWorkbook.dispose();
+
+        } catch (Exception e) {
+            LOGGER.error("Error adding footer: " + e.getMessage());
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);

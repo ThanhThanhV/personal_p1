@@ -185,8 +185,8 @@ public class ExcelUtils {
     }
 
 
-    private static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
-                                                 Map<String, Object> headerData) throws Exception {
+    public static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
+                                                Map<String, Object> headerData) throws Exception {
         com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
         com.aspose.cells.Cells cells = sheet.getCells();
 
@@ -342,7 +342,7 @@ public class ExcelUtils {
     }
 
     // THAY THẾ METHOD createReportFooter BẰNG CODE NÀY
-    private static void createReportFooter(com.aspose.cells.Workbook workbook,
+    public static void createReportFooter(com.aspose.cells.Workbook workbook,
                                            Map<String, Object> footerData,
                                            int startRow) throws Exception {
         com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
