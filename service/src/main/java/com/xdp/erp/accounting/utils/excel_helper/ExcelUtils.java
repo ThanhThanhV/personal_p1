@@ -184,8 +184,8 @@ public class ExcelUtils {
     }
 
     // THAY THẾ METHOD createReportHeader BẰNG CODE NÀY (dùng Aspose.Cells)
-    private static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
-                                                 Map<String, Object> headerData) throws Exception {
+    public static void createReportHeaderAspose(com.aspose.cells.Workbook workbook,
+                                                Map<String, Object> headerData) throws Exception {
         com.aspose.cells.Worksheet sheet = workbook.getWorksheets().get(0);
         com.aspose.cells.Cells cells = sheet.getCells();
 
