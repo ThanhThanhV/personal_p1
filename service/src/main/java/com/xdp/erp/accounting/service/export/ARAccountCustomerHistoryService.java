@@ -5,8 +5,10 @@ import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.ARTrialBalanceReportDTO;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
+import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.request.export.ARReportRequest;
 import com.xdp.erp.accounting.service.AccountCustomerHistoryService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
@@ -31,6 +33,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +45,8 @@ public class ARAccountCustomerHistoryService {
     static Logger LOGGER = LoggerFactory.getLogger(ARAccountCustomerHistoryService.class);
 
     AccountCustomerHistoryService accountCustomerHistoryService;
+    private final ApTransHeaderRepo apTransHeaderRepo;
+    private final ErpMdModuleService erpMdModuleService;
 
     public ResponseEntity<?> exportDataTrialBalance(Long cid, String uid, MultipartFile file, String jsonData) throws Exception {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
@@ -230,9 +235,20 @@ public class ARAccountCustomerHistoryService {
 
         List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+                .stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-        return ExcelUtils.processExportData(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
+
+        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Tổng hợp công nợ phải thu khách hàng").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
+
+        return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
 
     private List<ExcelHeader> renderExcelHeader(Map<String, Object> styleWidthRow) {

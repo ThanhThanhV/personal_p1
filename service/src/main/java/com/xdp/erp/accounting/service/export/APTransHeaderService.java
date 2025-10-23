@@ -8,9 +8,11 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.erp.accounting.repo.ApTransHeaderRepo;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.export.APReportRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
+import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
@@ -47,13 +49,20 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static com.xdp.erp.accounting.utils.excel_helper.ExcelUtils.*;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class APTransHeaderService {
+
+    private final ApTransHeaderRepo apTransHeaderRepo;
+    private final ErpMdModuleService erpMdModuleService;
+
 
     static Logger LOGGER = LoggerFactory.getLogger(APTransHeaderService.class);
 
@@ -169,9 +178,20 @@ public class APTransHeaderService {
             }
         }
 
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+                .stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
+
+        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ phải trả").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
     /**
@@ -289,10 +309,21 @@ public class APTransHeaderService {
                 listResult.add(rowData);
             }
         }
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+                .stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
+
+
+        String companyName = apTransHeaderRepo.getCompanyName(cid);
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết thanh toán với người bán").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_2);
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_2);
     }
 
     /**
@@ -379,9 +410,19 @@ public class APTransHeaderService {
             }
         }
 
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+                .stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3);
+
+        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3);
     }
 
     /**
@@ -516,9 +557,20 @@ public class APTransHeaderService {
         ExcelUtils.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
 
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+                .stream()
+                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
-        return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
+
+        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+        listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ theo tuổi nợ").toUpperCase());
+        listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
+        listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
+        listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
+        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
+
+        return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
     }
 
     /**
@@ -678,7 +730,6 @@ public class APTransHeaderService {
                 .collect(Collectors.toList());
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
         return processExportData(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_6);
     }
 
@@ -756,6 +807,197 @@ public class APTransHeaderService {
 
         return processExportData(file, listDataFieldsTemplate, listResult, request.getExportType(), TYPE_REPORT_7);
     }
+
+    private ResponseEntity<?> processExportDataV2(MultipartFile file,
+                                                  Map<String, Object> listDataFieldsTemplate,
+                                                  List<Map<String, Object>> result,
+                                                  String type, String typeReport) throws Exception {
+        InputStream inputStream = null;
+        if (file != null && !file.isEmpty()) {
+            try {
+                inputStream = file.getInputStream();
+            } catch (Exception e) {
+                LOGGER.error(e.getMessage());
+            }
+        }
+
+        if (inputStream != null) {
+            Workbook workbook = new XSSFWorkbook(inputStream);
+            Sheet sheet = workbook.getSheetAt(0);
+            for (Row row : sheet) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING) {
+                        String cellValue = cell.getStringCellValue();
+                        for (Map.Entry<String, Object> entry : listDataFieldsTemplate.entrySet()) {
+                            String placeholder = "${" + entry.getKey() + "}";
+                            if (cellValue.contains(placeholder)) {
+                                cellValue = cellValue.replace(placeholder, entry.getValue().toString());
+                            }
+                        }
+                        cell.setCellValue(cellValue);
+                    }
+                }
+            }
+            // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
+            ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
+            workbook.write(updatedInputStream);
+            workbook.close();
+            inputStream.close();
+
+            // Đổi inputStream thành updatedInputStream
+            inputStream = new ByteArrayInputStream(updatedInputStream.toByteArray());
+        }
+
+        // NẾU KHÔNG CÓ FILE TEMPLATE -> TẠO MỚI BẰNG ASPOSE
+        if (inputStream == null) {
+            com.aspose.cells.Workbook asposeWorkbook = new com.aspose.cells.Workbook();
+
+            // TẠO HEADER REPORT bằng Aspose
+            createReportHeaderAspose(asposeWorkbook, listDataFieldsTemplate);
+
+            // Ghi ra ByteArrayOutputStream
+            ByteArrayOutputStream tempOutputStream = new ByteArrayOutputStream();
+            asposeWorkbook.save(tempOutputStream, com.aspose.cells.SaveFormat.XLSX);
+            asposeWorkbook.dispose();
+
+            // Chuyển thành InputStream
+            inputStream = new ByteArrayInputStream(tempOutputStream.toByteArray());
+        }
+
+        List<Map<String, Object>> listResult = new ArrayList<>(result);
+
+        // Tao format List ExcelSheet
+        ExcelSheet excelSheet = new ExcelSheet();
+
+        // Ten trung voi ten Sheet trong template hoac de trong
+        excelSheet.setName("Sheet1");
+        excelSheet.setCode("Sheet1");
+
+        // Tao Style cho Sheet, cau hinh In
+        Map<String, Object> styleExcelSheet = new HashMap<>();
+        Map<String, Object> paperSetup = new HashMap<>();
+        paperSetup.put("orientation", PageOrientationType.LANDSCAPE);
+        styleExcelSheet.put("paperSetup", paperSetup);
+        excelSheet.setStyle(styleExcelSheet);
+
+        // Custom style align trai
+        Map<String, Object> styleAlignLeft = new HashMap<>();
+        styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
+
+        // Tao cac cot
+        // Cai nay tu tao kieu gi ra List<ExcelColumn> tuong ung voi cac cot trong file excel
+        List<ExcelHeader> listHeader;
+        switch (typeReport) {
+            case TYPE_REPORT_1:
+                listHeader = renderExcelHeaderTrialBalance();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
+            case TYPE_REPORT_2:
+                listHeader = renderExcelHeaderAccountPayablePayments();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "postingDate"
+                );
+                break;
+            case TYPE_REPORT_3:
+                listHeader = renderExcelHeaderInvoiceDocuments();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            case TYPE_REPORT_4:
+                listHeader = renderExcelHeaderAgedTrialBalance();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "documentNumber"
+                );
+                break;
+            case TYPE_REPORT_5:
+                listHeader = renderExcelHeaderVendors();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            case TYPE_REPORT_6:
+                listHeader = renderExcelHeaderVendorDetail();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            case TYPE_REPORT_7:
+                listHeader = renderExcelHeaderDocument();
+                excelSheet.setHeaders(listHeader);
+                ExcelUtils.setupExcelSheet(
+                        excelSheet, listHeader, listResult,
+                        styleAlignLeft, "stt"
+                );
+                break;
+            default:
+                throw new BusinessException("Not Found Report");
+        }
+
+        List<ExcelSheet> excelSheets = List.of(excelSheet);
+
+        // Goi ham xu ly export
+        ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        switch (type) {
+            case "pdf":
+                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case "excel":
+                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type note found");
+        }
+
+
+        // ===== THÊM FOOTER SAU KHI EXPORT DATA =====
+        try {
+            // Load lại workbook vừa export
+            com.aspose.cells.Workbook finalWorkbook = new com.aspose.cells.Workbook(
+                    new ByteArrayInputStream(byteArrayOutputStream.toByteArray())
+            );
+
+            // Tính startRow cho footer (sau dòng data cuối cùng)
+            com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
+            int lastDataRow = sheet.getCells().getMaxDataRow();
+
+            // Thêm footer
+            createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
+
+            // Save lại
+            byteArrayOutputStream.reset();
+            finalWorkbook.save(byteArrayOutputStream,
+                    type.equals(FILE_PDF) ? com.aspose.cells.SaveFormat.PDF : com.aspose.cells.SaveFormat.XLSX);
+            finalWorkbook.dispose();
+
+        } catch (Exception e) {
+            LOGGER.error("Error adding footer: " + e.getMessage());
+        }
+
+        return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
 
     private ResponseEntity<?> processExportData(MultipartFile file,
                                                 Map<String, Object> listDataFieldsTemplate,
