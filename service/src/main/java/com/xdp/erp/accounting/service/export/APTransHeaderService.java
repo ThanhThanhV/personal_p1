@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service.export;
 
 import com.aspose.cells.PageOrientationType;
+import com.aspose.cells.PdfSaveOptions;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
@@ -183,14 +184,20 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (result != null) {
+            companyName = (String) result[0];
+            address = (String) result[1];
+        }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ phải trả").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
         listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
-        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
-
+        listDataFieldsTemplate.put("address", address);
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
     }
 
@@ -314,14 +321,21 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (result != null) {
+            companyName = (String) result[0];
+            address = (String) result[1];
+        }
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết thanh toán với người bán").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
         listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
-        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
+        listDataFieldsTemplate.put("address", address);
 
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_2);
     }
@@ -415,13 +429,20 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (result != null) {
+            companyName = (String) result[0];
+            address = (String) result[1];
+        }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
         listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
-
+        listDataFieldsTemplate.put("address",address);
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_3);
     }
 
@@ -562,13 +583,20 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        String companyName = apTransHeaderRepo.getCompanyName(cid);
+        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (result != null) {
+            companyName = (String) result[0];
+            address = (String) result[1];
+        }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ theo tuổi nợ").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
         listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
-        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
+        listDataFieldsTemplate.put("address", address);
 
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_4);
     }
@@ -952,47 +980,53 @@ public class APTransHeaderService {
 
         // Goi ham xu ly export
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        ByteArrayOutputStream tempDataOutputStream = new ByteArrayOutputStream();
+        // Export data vào Excel trước (luôn là XLSX)
+        processor.createTemplate(inputStream, excelSheets, tempDataOutputStream, SaveFormat.XLSX);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-
-        switch (type) {
-            case "pdf":
-                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
-                break;
-            case "excel":
-                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
-                break;
-            default:
-                throw new BusinessException("Type note found");
-        }
-
-
-        // ===== THÊM FOOTER SAU KHI EXPORT DATA =====
+        // ===== THÊM FOOTER VÀO WORKBOOK =====
+        com.aspose.cells.Workbook finalWorkbook = null;
         try {
-            // Load lại workbook vừa export
-            com.aspose.cells.Workbook finalWorkbook = new com.aspose.cells.Workbook(
-                    new ByteArrayInputStream(byteArrayOutputStream.toByteArray())
+            // Load workbook đã có data
+            finalWorkbook = new com.aspose.cells.Workbook(
+                    new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
 
-            // Tính startRow cho footer (sau dòng data cuối cùng)
+            // Tính startRow cho footer
             com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
             int lastDataRow = sheet.getCells().getMaxDataRow();
 
             // Thêm footer
             createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
 
-            // Save lại
-            byteArrayOutputStream.reset();
-            finalWorkbook.save(byteArrayOutputStream,
-                    type.equals(FILE_PDF) ? com.aspose.cells.SaveFormat.PDF : com.aspose.cells.SaveFormat.XLSX);
-            finalWorkbook.dispose();
-
         } catch (Exception e) {
             LOGGER.error("Error adding footer: " + e.getMessage());
+            throw e;
+        }
+        // ===== EXPORT RA FORMAT CUỐI CÙNG (PDF hoặc EXCEL) =====
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        switch (type) {
+            case "pdf":
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.setAllColumnsInOnePagePerSheet(true);
+                finalWorkbook.save(byteArrayOutputStream, pdfOptions);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+
+//                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+//                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case "excel":
+                finalWorkbook.save(byteArrayOutputStream, com.aspose.cells.SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+//
+//                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+//                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type note found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);

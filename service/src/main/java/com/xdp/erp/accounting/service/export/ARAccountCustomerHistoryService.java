@@ -240,13 +240,21 @@ public class ARAccountCustomerHistoryService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        String companyName = apTransHeaderRepo.getCompanyName(cid);
+
+        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        String companyName = "";
+        String address = "";
+
+        if (result != null) {
+            companyName = (String) result[0];
+            address = (String) result[1];
+        }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Tổng hợp công nợ phải thu khách hàng").toUpperCase());
         listDataFieldsTemplate.put("companyName", companyName.toUpperCase());
         listDataFieldsTemplate.put("fromDate", ExcelUtils.formatDate(reportRequest.getFromDate()));
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
-        listDataFieldsTemplate.put("accountCode", ExcelUtils.getAccountNames(accountDTOS, reportRequest.getAccountIds()));
+        listDataFieldsTemplate.put("address", address);
 
         return ExcelUtils.processExportDataV2(file, listDataFieldsTemplate, excelHeaders, excelRows, reportRequest.getExportType());
     }
