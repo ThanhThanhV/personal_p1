@@ -184,13 +184,19 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";
 
-        if (result != null) {
-            companyName = (String) result[0];
-            address = (String) result[1];
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0); // Lấy hàng đầu tiên
+            // Kiểm tra row có 2 phần tử
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            }else if (row.length == 1){
+                companyName = (String) row[0];
+            }
         }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ phải trả").toUpperCase());
@@ -321,13 +327,19 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";
 
-        if (result != null) {
-            companyName = (String) result[0];
-            address = (String) result[1];
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0); // Lấy hàng đầu tiên
+            // Kiểm tra row có 2 phần tử
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            }else if (row.length == 1){
+                companyName = (String) row[0];
+            }
         }
 
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
@@ -429,13 +441,19 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";
 
-        if (result != null) {
-            companyName = (String) result[0];
-            address = (String) result[1];
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0); // Lấy hàng đầu tiên
+            // Kiểm tra row có 2 phần tử
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            }else if (row.length == 1){
+                companyName = (String) row[0];
+            }
         }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào").toUpperCase());
@@ -583,13 +601,19 @@ public class APTransHeaderService {
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
 
-        Object[] result = apTransHeaderRepo.getCompanyInfo(cid);
+        List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";
 
-        if (result != null) {
-            companyName = (String) result[0];
-            address = (String) result[1];
+        if (resultList != null && !resultList.isEmpty()) {
+            Object[] row = resultList.get(0); // Lấy hàng đầu tiên
+            // Kiểm tra row có 2 phần tử
+            if (row.length >= 2) {
+                companyName = (String) row[0];
+                address = (String) row[1];
+            }else if (row.length == 1){
+                companyName = (String) row[0];
+            }
         }
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
         listDataFieldsTemplate.put("reportTitle", String.valueOf("Sổ chi tiết công nợ theo tuổi nợ").toUpperCase());
