@@ -547,46 +547,52 @@ public class ExcelUtils {
 
         // EXPORT
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        ByteArrayOutputStream tempDataOutputStream = new ByteArrayOutputStream();
+        // Export data vào Excel trước (luôn là XLSX)
+        processor.createTemplate(inputStream, excelSheets, tempDataOutputStream, SaveFormat.XLSX);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-
-        switch (type) {
-            case FILE_PDF:
-                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-                headers.setContentDispositionFormData("attachment", "example.pdf");
-                break;
-            case FILE_EXCEL:
-                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-                headers.setContentDispositionFormData("attachment", "example.xlsx");
-                break;
-            default:
-                throw new BusinessException("Type not found");
-        }
-
-        // ===== THÊM FOOTER SAU KHI EXPORT DATA =====
+        // ===== THÊM FOOTER VÀO WORKBOOK =====
+        com.aspose.cells.Workbook finalWorkbook = null;
         try {
-            // Load lại workbook vừa export
-            com.aspose.cells.Workbook finalWorkbook = new com.aspose.cells.Workbook(
-                    new ByteArrayInputStream(byteArrayOutputStream.toByteArray())
+            // Load workbook đã có data
+            finalWorkbook = new com.aspose.cells.Workbook(
+                    new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
 
-            // Tính startRow cho footer (sau dòng data cuối cùng)
+            // Tính startRow cho footer
             com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
             int lastDataRow = sheet.getCells().getMaxDataRow();
 
             // Thêm footer
             createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
 
-            // Save lại
-            byteArrayOutputStream.reset();
-            finalWorkbook.save(byteArrayOutputStream,
-                    type.equals(FILE_PDF) ? com.aspose.cells.SaveFormat.PDF : com.aspose.cells.SaveFormat.XLSX);
-            finalWorkbook.dispose();
-
         } catch (Exception e) {
             LOGGER.error("Error adding footer: " + e.getMessage());
+            throw e;
+        }
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        switch (type) {
+            case FILE_PDF:
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                pdfOptions.setAllColumnsInOnePagePerSheet(true);
+                finalWorkbook.save(byteArrayOutputStream, pdfOptions);
+                headers.setContentDispositionFormData("attachment", "example.pdf");
+
+//                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
+//                headers.setContentDispositionFormData("attachment", "example.pdf");
+                break;
+            case FILE_EXCEL:
+                finalWorkbook.save(byteArrayOutputStream, com.aspose.cells.SaveFormat.XLSX);
+                headers.setContentDispositionFormData("attachment", "example.xlsx");
+//
+//                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
+//                headers.setContentDispositionFormData("attachment", "example.xlsx");
+                break;
+            default:
+                throw new BusinessException("Type not found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
