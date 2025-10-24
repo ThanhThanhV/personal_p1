@@ -15,7 +15,7 @@ import java.util.*;
 public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query(value = "select company_name, address from erp_md_service.company_code where company_id = :cid limit 1", nativeQuery = true)
-    Object[] getCompanyInfo(@Param("cid") Long cid);
+    List<Object[]> getCompanyInfo(@Param("cid") Long cid);
 
     Optional<ApTransHeader> findByCompanyIdAndPrintFormatNumber(Long companyId, String printFormatNumber);
 
