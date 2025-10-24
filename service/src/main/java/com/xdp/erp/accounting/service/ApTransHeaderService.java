@@ -1648,7 +1648,7 @@ public class ApTransHeaderService {
                     .collect(Collectors.groupingBy(ApTransDetailDTO::getTaxId));
 
             detailsGroupByTax.forEach((taxId, detailsOfTax) -> {
-
+                if (taxId != null && taxId == 568028552945152L) return; // bỏ qua với tax ko chịu thuế
                 TaxDTO taxDTO = taxDTOMap.get(taxId);
 
                 var listByIsTax = detailsOfTax
