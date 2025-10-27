@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service.export;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.PdfSaveOptions;
 import com.aspose.cells.SaveFormat;
+import com.aspose.cells.Worksheet;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.*;
@@ -1024,6 +1025,12 @@ public class ARTransHeaderService {
             case "pdf":
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 pdfOptions.setAllColumnsInOnePagePerSheet(true);
+                for (int i = 0; i < finalWorkbook.getWorksheets().getCount(); i++) {
+                    Worksheet ws = finalWorkbook.getWorksheets().get(i);
+                    ws.autoFitRows(); // căn dòng theo text
+                    ws.getPageSetup().setFitToPagesWide(1);
+                    ws.getPageSetup().setFitToPagesTall(0);
+                }
                 finalWorkbook.save(byteArrayOutputStream, pdfOptions);
                 headers.setContentDispositionFormData("attachment", "example.pdf");
 
