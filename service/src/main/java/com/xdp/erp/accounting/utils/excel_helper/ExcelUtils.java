@@ -578,6 +578,12 @@ public class ExcelUtils {
             case FILE_PDF:
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
                 pdfOptions.setAllColumnsInOnePagePerSheet(true);
+                for (int i = 0; i < finalWorkbook.getWorksheets().getCount(); i++) {
+                    Worksheet ws = finalWorkbook.getWorksheets().get(i);
+                    ws.autoFitRows(); // căn dòng theo text
+                    ws.getPageSetup().setFitToPagesWide(1);
+                    ws.getPageSetup().setFitToPagesTall(0);
+                }
                 finalWorkbook.save(byteArrayOutputStream, pdfOptions);
                 headers.setContentDispositionFormData("attachment", "example.pdf");
 
