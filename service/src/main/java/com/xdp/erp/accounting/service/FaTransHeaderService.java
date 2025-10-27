@@ -2324,9 +2324,33 @@ public class FaTransHeaderService {
                 if (dto.getTransactionAmount() != null) {
                     newHeader.setTransactionAmount(dto.getTransactionAmount());
                 }
+                CreateFaTransHeader createFaTransHeader = MapperUtils.map(newHeader.toDTO(), CreateFaTransHeader.class);
+                validateTransactionRequest(cid, uid, createFaTransHeader);
+
+                List<AutoFieldDTO> autoFieldDTOS = erpMdModuleService.getAutoFieldByModuleIdAndFuncType(cid, uid,
+                        Constants.MODULE_ID.FA.v(), Constants.FUNC_TYPE.asset_revaluation.v());
+                Long transactionTypeId = Optional.ofNullable(autoFieldDTOS)
+                        .filter(list -> !list.isEmpty())
+                        .map(List::getFirst)
+                        .map(AutoFieldDTO::getItems)
+                        .map(List::getFirst)
+                        .map(AutoFieldDetailDTO::getTransactionTypeId)
+                        .orElse(null);
+                Long documentTypeId = Optional.ofNullable(autoFieldDTOS)
+                        .filter(list -> !list.isEmpty())
+                        .map(List::getFirst)
+                        .map(AutoFieldDTO::getItems)
+                        .map(List::getFirst)
+                        .map(AutoFieldDetailDTO::getDocumentTypeId)
+                        .orElse(null);
+
+                newHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+                newHeader.setTransactionTypeId(transactionTypeId);
+                newHeader.setDocumentTypeId(documentTypeId);
                 FaTransHeader savedHeader = repo.save(newHeader);
 
                 var document = erpMdModuleService.getDocumentTypeById(cid, uid, header.getDocumentTypeId());
+
                 if (document != null) {
                     var invoiceFormatLog = new InvoiceFormatLogDTO();
                     invoiceFormatLog.setHeaderTransId(savedHeader.getId());
@@ -2360,6 +2384,7 @@ public class FaTransHeaderService {
                         );
                     }
                     newDetail.setLocalAmount(localAmount);
+                    newDetail.setTransactionAmount(localAmount);
                     newDetails.add(newDetail);
                 }
 
@@ -2383,6 +2408,7 @@ public class FaTransHeaderService {
                 for (FaTransDetails detail : details) {
                     if (dto.getTransactionAmount() != null) {
                         detail.setTransactionAmount(dto.getTransactionAmount());
+                        detail.setLocalAmount(dto.getTransactionAmount());
                     }
                 }
                 faTransDetailsRepo.saveAll(details);
