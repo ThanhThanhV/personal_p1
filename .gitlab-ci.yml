@@ -9,8 +9,8 @@ dev-deploy:
     - xdp-v2
   script:
     - gradle :application:build
-    - docker build -t registry.xdp.vn:5000/erp-accounting-service-v2:1.0.0 --rm=true  -f Dockerfile application/
-    - docker push registry.xdp.vn:5000/erp-accounting-service-v2:1.0.0
+    - docker build -t oci.xdp.vn/dev/erp-accounting-service-v2:1.0.0 --rm=true  -f Dockerfile application/
+    - docker push oci.xdp.vn/dev/erp-accounting-service-v2:1.0.0
     - kubectl -n erp-accounting rollout restart deployment erp-accounting-service-v2
   only:
     - dev
@@ -21,8 +21,8 @@ qas-deploy:
     - xdp-v2
   script:
     - gradle :application:build
-    - docker build -t registry.xdp.vn:5000/erp-accounting-service-v2:qas-1.0.0 --rm=true  -f Dockerfile application/
-    - docker push registry.xdp.vn:5000/erp-accounting-service-v2:qas-1.0.0
+    - docker build -t oci.xdp.vn/qas/erp-accounting-service-v2:qas-1.0.0 --rm=true  -f Dockerfile application/
+    - docker push oci.xdp.vn/qas/erp-accounting-service-v2:qas-1.0.0
   only:
     - qas
   except:
