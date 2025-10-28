@@ -103,7 +103,7 @@ public class GlTransHeaderService {
     private final ErpCoService erpCoService;
 
     private final ShareTransactionAPI shareTransactionAPI;
-    private final static String SOURCE = "erp-accounting-service";
+    private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-GL";
 
 

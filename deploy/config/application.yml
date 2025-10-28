@@ -1,5 +1,5 @@
-dbschema: erp_accounting_service
-applicationName: erp-accounting-service
+dbschema: erp_accounting_service_v2
+applicationName: erp-accounting-service-v2
 
 server:
   port: 8080

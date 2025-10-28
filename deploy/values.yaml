@@ -15,7 +15,7 @@ container:
       protocol: TCP
   replicaCount: 1
   image:
-    repository: erp-accounting-service
+    repository: erp-accounting-service-v2
     pullPolicy: Always
     # Overrides the image tag whose default is the chart appVersion.
     tag: ""

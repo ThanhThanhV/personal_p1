@@ -1,1 +1,1 @@
-CREATE SCHEMA IF NOT EXISTS erp_accounting_service;
+CREATE SCHEMA IF NOT EXISTS erp_accounting_service_v2;

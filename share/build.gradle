@@ -1,4 +1,4 @@
-version '2.0.5'
+version '1.0.0'
 apply plugin: 'maven-publish'
 
 
@@ -24,7 +24,7 @@ publishing {
     publications {
         maven(MavenPublication) {
             groupId = 'com.xdp.erp'
-            artifactId = 'accounting-share'
+            artifactId = 'accounting-share-v2'
             from components.java
             versionMapping {
                 usage('java-api') {

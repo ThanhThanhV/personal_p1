@@ -1,5 +1,5 @@
-dbschema: erp_accounting_service
-applicationName: erp_accounting_service
+dbschema: erp_accounting_service_v2
+applicationName: erp_accounting_service_v2
 DB_HOST: 172.16.101.43
 DB_URL: jdbc:postgresql://localhost:5432/nspace?stringtype=unspecified
 DB_USERNAME: postgres
@@ -48,7 +48,7 @@ spring:
       properties:
         hibernate:
           dialect: org.hibernate.dialect.PostgreSQLDialect
-          default_schema: erp_accounting_service
+          default_schema: erp_accounting_service_v2
   jpa:
     open-in-view: false
     hibernate:
@@ -56,7 +56,7 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        default_schema: erp_accounting_service
+        default_schema: erp_accounting_service_v2
   datasource:
     driver-class-name: org.postgresql.Driver
     url: ${DB_URL}
@@ -64,7 +64,7 @@ spring:
     password: admin
   flyway:
     schemas:
-      - erp_accounting_service
+      - erp_accounting_service_v2
     enabled: false
   kafka:
     bootstrap-servers: 172.16.101.37:9092
@@ -160,7 +160,7 @@ nspace:
     request:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       url: ${ROUTE_CONTEXT}/wf/request
-    erp_accounting_service:
+    erp_accounting_service_v2:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/accounting

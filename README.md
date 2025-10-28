@@ -15,12 +15,12 @@ Sau khi tạo mới một dự án trắng, sẽ copy toàn bộ source code t�
 ![](https://gitlab.xdp.vn/xdp/xdp-template/template-service/-/raw/main/guide/_replace.png)
 
 > - erp-accounting => Tên namespace trên Rancher được cấp bởi DevOps, ví dụ (erp)
-> - erp-accounting-service => tên service (lưu ý sẽ phải trùng với app_name khi build ra image trên gitlab-ci pattern tên là *module-app-service* )
+> - erp-accounting-service-v2 => tên service (lưu ý sẽ phải trùng với app_name khi build ra image trên gitlab-ci pattern tên là *module-app-service* )
 > - Quản lý kế toán => mô tả (ui for erp)
 > - erp-accounting => Topic đặt lịch trên hệ thống core (có thể không sử dụng)
 > - "1.0.0" => version lựa chọn mặc định khi bật ứng dụng (ví dụ: "1.0.0", "qas-1.0.0", "prod-1.0.0" ...)
 > - ["1.0.0", "1.0.1", "1.0.2"] => danh sách version hiện hữu trên registry (ví dụ: ["1.0.0", "1.0.1", "1.0.2"] ...)
-> - erp_accounting_service => Schema của database (đặt theo chuẩn ###_###)
+> - erp_accounting_service_v2 => Schema của database (đặt theo chuẩn ###_###)
 > - 172.16.101.39 => IP Host của database
 > - 5432 => Port của database
 > - xdp => Username trên database

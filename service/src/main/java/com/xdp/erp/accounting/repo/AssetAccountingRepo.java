@@ -42,7 +42,7 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             " from erp_md_service.asset a " +
             "         inner join erp_md_service.asset_group ag on a.asset_group_id = ag.id " +
             "         inner join erp_md_service.organization og on a.organization_id = og.id " +
-            "         left join erp_accounting_service.asset_accounting asa on a.id = asa.asset_id " +
+            "         left join {h-schema}.asset_accounting asa on a.id = asa.asset_id " +
             " where a.company_id = :companyId " +
             "  and ( a.asset_type in (:assetTypes) or 0 in (:assetTypes) ) " +
             "  and ( a.status = 1 )" +

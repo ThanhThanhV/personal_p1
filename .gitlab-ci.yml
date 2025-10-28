@@ -9,9 +9,9 @@ dev-deploy:
     - xdp-v2
   script:
     - gradle :application:build
-    - docker build -t registry.xdp.vn:5000/erp-accounting-service:1.0.0 --rm=true  -f Dockerfile application/
-    - docker push registry.xdp.vn:5000/erp-accounting-service:1.0.0
-    - kubectl -n erp-accounting rollout restart deployment erp-accounting-service
+    - docker build -t registry.xdp.vn:5000/erp-accounting-service-v2:1.0.0 --rm=true  -f Dockerfile application/
+    - docker push registry.xdp.vn:5000/erp-accounting-service-v2:1.0.0
+    - kubectl -n erp-accounting rollout restart deployment erp-accounting-service-v2
   only:
     - dev
 
@@ -21,8 +21,8 @@ qas-deploy:
     - xdp-v2
   script:
     - gradle :application:build
-    - docker build -t registry.xdp.vn:5000/erp-accounting-service:qas-1.0.0 --rm=true  -f Dockerfile application/
-    - docker push registry.xdp.vn:5000/erp-accounting-service:qas-1.0.0
+    - docker build -t registry.xdp.vn:5000/erp-accounting-service-v2:qas-1.0.0 --rm=true  -f Dockerfile application/
+    - docker push registry.xdp.vn:5000/erp-accounting-service-v2:qas-1.0.0
   only:
     - qas
   except:
@@ -35,8 +35,8 @@ prod-deploy:
   #when: manual
   script:
     - gradle :application:build
-    - docker build -t $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG --rm=true -f Dockerfile application/
-    - docker push $CI_REGISTRY/$CI_GROUP/erp-accounting-service:$CI_COMMIT_TAG
+    - docker build -t $CI_REGISTRY/$CI_GROUP/erp-accounting-service-v2:$CI_COMMIT_TAG --rm=true -f Dockerfile application/
+    - docker push $CI_REGISTRY/$CI_GROUP/erp-accounting-service-v2:$CI_COMMIT_TAG
     - $HOME/helm_publish.sh sicix $CI_COMMIT_TAG
   only:
     - /^prod-[0-9]+(?:.[0-9]+)+(?:.[0-9]+)+$/

@@ -117,7 +117,7 @@ public class ArTransHeaderService {
 
     private final ShareTransactionAPI shareTransactionAPI;
     private final ErpCoService erpCoService;
-    private final static String SOURCE = "erp-accounting-service";
+    private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-AR-INV";
     private final FmServiceProperties properties;
     /** common validate **/
