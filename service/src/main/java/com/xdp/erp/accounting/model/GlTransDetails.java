@@ -74,6 +74,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .taxId(request.getTaxId())
                 .isTax(request.getIsTax())
+                .companyId(request.getCompanyId())
                 .build();
     }
 
