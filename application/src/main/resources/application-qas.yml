@@ -1,5 +1,5 @@
 dbschema: erp_accounting_service_v2
-applicationName: erp_accounting_service_v2
+applicationName: erp-accounting-service-v2
 DB_HOST: 172.16.101.43
 DB_URL: jdbc:postgresql://172.16.101.43:5432/nspace?stringtype=unspecified
 DB_USERNAME: xdp
