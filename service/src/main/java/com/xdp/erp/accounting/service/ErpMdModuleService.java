@@ -785,13 +785,13 @@ public class ErpMdModuleService {
         List<CustomerDTO> customerDTOS = new ArrayList<>();
         for (Map<String, Object> rs : result) {
             CustomerDTO customerDTO = new CustomerDTO();
-            customerDTO.setCustomerCode((String) rs.get("customerCode"));
-            customerDTO.setCustomerName((String) rs.get("customerName"));
+            customerDTO.setCustomerCode((String) rs.get("accountCode"));
+            customerDTO.setCustomerName((String) rs.get("accountName"));
             customerDTO.setId(Long.parseLong(rs.get("id").toString()));
-            customerDTO.setAddress1((String) rs.get("address1"));
-            customerDTO.setAddress2((String) rs.get("address2"));
+            customerDTO.setAddress1((String) rs.get("accountAddress"));
+            customerDTO.setAddress2((String) rs.get("accountAddress"));
             customerDTO.setContactName((String) rs.get("contactName"));
-            customerDTO.setContactPhone((String) rs.get("contactPhone"));
+            customerDTO.setContactPhone((String) rs.get("accountPhone"));
             customerDTO.setTaxCode((String) rs.get("taxCode"));
             customerDTO.setBankAccount((String) rs.get("bankAccount"));
             customerDTO.setInvoiceReceiveEmail((String) rs.get("invoiceReceiveEmail"));
@@ -990,8 +990,8 @@ public class ErpMdModuleService {
         List<VendorDTO> vendorDTOS = new ArrayList<>();
         for (Map<String, Object> rs : result) {
             VendorDTO vendorDTO = new VendorDTO();
-            vendorDTO.setVendorCode((String) rs.get("vendorCode"));
-            vendorDTO.setVendorName((String) rs.get("vendorName"));
+            vendorDTO.setVendorCode((String) rs.get("code"));
+            vendorDTO.setVendorName((String) rs.get("nameViPri"));
             vendorDTO.setId(Long.parseLong(rs.get("id").toString()));
             vendorDTO.setAddress1((String) rs.get("address1"));
             vendorDTO.setAddress2((String) rs.get("address2"));
