@@ -1,4 +1,4 @@
-version '1.0.1'
+version '1.0.2'
 apply plugin: 'maven-publish'
 
 
@@ -15,6 +15,7 @@ dependencies {
     implementation "org.springframework.boot:spring-boot-starter-webflux"
     implementation "org.springframework.boot:spring-boot-starter-data-jpa"
     implementation "jakarta.validation:jakarta.validation-api"
+    implementation "com.xdp.erp:md-share-v2"
 //    api "com.xdp.time:share"
 
     runtimeOnly "org.postgresql:postgresql"
