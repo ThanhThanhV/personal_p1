@@ -79,8 +79,10 @@ public class FaTransHeaderService {
     private final FaTransHeaderRepo faTransHeaderRepo;
     private final TransactionDefinition transactionDefinition;
 
+    private final ExecuteAssetService executeAssetService;
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition) {
+
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, ExecuteAssetService executeAssetService) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -97,6 +99,7 @@ public class FaTransHeaderService {
         this.assetDeprDetailRepo = assetDeprDetailRepo;
         this.faTransHeaderRepo = faTransHeaderRepo;
         this.transactionDefinition = transactionDefinition;
+        this.executeAssetService = executeAssetService;
     }
 
 
@@ -212,7 +215,7 @@ public class FaTransHeaderService {
         }
         List<AssetDTO> assets = new ArrayList<>();
         if (!assetIds.isEmpty()) {
-            assets = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
+            assets = executeAssetService.listAssetByIds(cid, uid, assetIds);
         }
         for (FaDocumentDTO item : activeList) {
             var _details = details.stream().filter(o -> o.getFaTransHeaderId().equals(item.getId())).collect(Collectors.toList());
