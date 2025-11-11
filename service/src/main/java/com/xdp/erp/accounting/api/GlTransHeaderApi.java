@@ -1,22 +1,19 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.MapUtils;
-import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -1,7 +1,5 @@
-package com.xdp.erp.accounting.request.oldMd;
+package com.xdp.erp.accounting.share.dto;
 
-import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,9 +12,6 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CreateGlTransHeader extends GlTransHeaderDTO {
-
-    private List<GlTransDetailsDTO> items;
-
-
+    private List<GlTransHeaderDTO> items;
 }
 

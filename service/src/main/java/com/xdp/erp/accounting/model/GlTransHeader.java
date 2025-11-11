@@ -2,8 +2,7 @@ package com.xdp.erp.accounting.model;
 
 
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;

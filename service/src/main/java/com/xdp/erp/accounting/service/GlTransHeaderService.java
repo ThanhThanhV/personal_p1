@@ -4,7 +4,7 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -14,7 +14,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GLTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -1068,6 +1068,12 @@ public class GlTransHeaderService {
         validateCreateGlTransRequest(cid, uid, request);
 
         return createGeneralLedgerWithoutValid(cid, uid, request, true);
+    }
+
+    @Transactional
+    public void createGlTransSCM(Long cid, String uid, Map<String, Object> data) {
+        CreateGlTransHeader request = new CreateGlTransHeader();
+        createGeneralLedgerWithoutValid(cid, uid, request, true);
     }
 
     @Transactional
