@@ -1071,8 +1071,14 @@ public class GlTransHeaderService {
     }
 
     @Transactional
-    public void createGlTransSCM(Long cid, String uid, Map<String, Object> data) {
-        CreateGlTransHeader request = new CreateGlTransHeader();
+    public void createGlTransSCM(Long cid, String uid, CreateGlTransHeader request) {
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        request.setModuleId(Constants.MODULE_ID.GL.v());
+        request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        request.setDescription("Create GL from SCM");
         createGeneralLedgerWithoutValid(cid, uid, request, true);
     }
 
@@ -1210,6 +1216,16 @@ public class GlTransHeaderService {
                 throw new BusinessException("Lỗi xử lý dữ liệu FM");
             }
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+        }
+        ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
+        if (glTransHeader.getId() != null) {
+            approveTransactionRequest.setTransactionHeaderId(glTransHeader.getId());
+            approveTransactionRequest.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
         }
         return glTransHeader.toDTO();
     }
@@ -1736,11 +1752,12 @@ public class GlTransHeaderService {
 
 
     public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) throws ParseException {
-
-        try {
-            erpMdModuleService.getSalePersonByUid(cid, uid);
-        } catch (Exception e) {
-            throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
+        if (!uid.equals("system")) {
+            try {
+                erpMdModuleService.getSalePersonByUid(cid, uid);
+            } catch (Exception e) {
+                throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
+            }
         }
 
 //        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);

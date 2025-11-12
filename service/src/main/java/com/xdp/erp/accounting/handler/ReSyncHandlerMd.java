@@ -1,10 +1,14 @@
 package com.xdp.erp.accounting.handler;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
+import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.kafka.dto.EventRequest;
 import com.xdp.kafka.handler.AbstractHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -21,22 +25,23 @@ public class ReSyncHandlerMd extends AbstractHandler<Map<String, Object>> {
         return TYPE;
     }
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     @Override
     public Object process(EventRequest<Map<String, Object>> request) {
         try {
             Map<String, Object> mapper = request.getPayload();
-            String entity = (String) mapper.get("entity");
-            String action = (String) mapper.get("action");
-            Map<String, Object> data = (Map<String, Object>) mapper.get("data");
-            Long companyId = Long.valueOf(
-                    String.valueOf(data.getOrDefault("companyId", "0")));
-            log.info("ReSyncHandler processing action: {} ", action);
-            log.info("ReSyncHandler processing entity: {}", entity);
-            if (entity != null && data != null) {
-                log.info("ReSyncHandler processing data: {} ", data);
-                switch (entity) {
-                    case "GLCreate":
-                        handleVendorReSync(companyId, data);
+            CreateGlTransHeader createGlTransHeader = new CreateGlTransHeader();
+            createGlTransHeader = objectMapper.convertValue(mapper, CreateGlTransHeader.class);
+            createGlTransHeader.setCompanyId(request.getCompanyId());
+            createGlTransHeader.setFuncType(Constants.FUNC_TYPE.gl.v());
+            String event = request.getEvent();
+            if (event != null) {
+                log.info("ReSyncHandler processing data: {} ", event);
+                switch (event) {
+                    case "CREATE_GL_SCM":
+                        handleVendorReSync(request.getCompanyId(), createGlTransHeader);
                         break;
                 }
             }
@@ -46,8 +51,8 @@ public class ReSyncHandlerMd extends AbstractHandler<Map<String, Object>> {
         return null;
     }
 
-    public void handleVendorReSync(Long companyId, Map<String, Object> data) {
-        String uid = data.get("updateBy") != null ? data.get("updateBy").toString() : "system";
-        glTransHeaderService.createGlTransSCM(companyId, uid, data);
+    public void handleVendorReSync(Long companyId, CreateGlTransHeader createGlTransHeader) {
+        String uid = createGlTransHeader.getCreateBy() != null ? createGlTransHeader.getCreateBy() : "system";
+        glTransHeaderService.createGlTransSCM(companyId, uid, createGlTransHeader);
     }
 }
