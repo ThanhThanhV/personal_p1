@@ -807,6 +807,21 @@ public class ErpMdModuleService {
         return customerDTOS;
     }
 
+    public CustomerDTO mapDataForCrmCustomer(Map<String, Object> rs) {
+        CustomerDTO customerDTO = new CustomerDTO();
+        customerDTO.setCustomerCode((String) rs.get("accountCode"));
+        customerDTO.setCustomerName((String) rs.get("accountName"));
+        customerDTO.setId(Long.parseLong(rs.get("id").toString()));
+        customerDTO.setAddress1((String) rs.get("accountAddress"));
+        customerDTO.setAddress2((String) rs.get("accountAddress"));
+        customerDTO.setContactName((String) rs.get("contactName"));
+        customerDTO.setContactPhone((String) rs.get("accountPhone"));
+        customerDTO.setTaxCode((String) rs.get("taxCode"));
+        customerDTO.setBankAccount((String) rs.get("bankAccount"));
+        customerDTO.setInvoiceReceiveEmail((String) rs.get("invoiceReceiveEmail"));
+        return customerDTO;
+    }
+
     public List<CustomerDTO> listCustomerByIds(Long cid, String uid, Set<Long> customerIds) {
 
         var customerIdsParam = String.join(",", customerIds.stream().map(String::valueOf).toArray(String[]::new));
@@ -878,17 +893,18 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/customer/" + id.toString());
-        var responseType = new ParameterizedTypeReference<BaseResponse<CustomerDTO>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/crm-customer/" + id.toString());
+        var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
         };
 
-        CustomerDTO result = null;
+        Map<String, Object> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
+        List<CustomerDTO> customerDTOS = new ArrayList<>();
 
-        return result;
+        return mapDataForCrmCustomer(result);
     }
 
 
@@ -1015,6 +1031,20 @@ public class ErpMdModuleService {
         return vendorDTOS;
     }
 
+    public VendorDTO mapToSCMVendor(Map<String, Object> rs) {
+        VendorDTO vendorDTO = new VendorDTO();
+        vendorDTO.setVendorCode((String) rs.get("code"));
+        vendorDTO.setVendorName((String) rs.get("nameViPri"));
+        vendorDTO.setId(Long.parseLong(rs.get("id").toString()));
+        vendorDTO.setAddress1((String) rs.get("address1"));
+        vendorDTO.setAddress2((String) rs.get("address2"));
+        vendorDTO.setContactName((String) rs.get("contactName"));
+        vendorDTO.setContactPhone((String) rs.get("contactPhone"));
+        vendorDTO.setTaxCode((String) rs.get("taxCode"));
+        vendorDTO.setEmail((String) rs.get("email"));
+        return vendorDTO;
+    }
+
     public List<VendorDTO> listVendor(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -1028,19 +1058,16 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/get-all");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<VendorDTO>>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/scm/vendor/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
         };
 
-
-        List<VendorDTO> result = null;
+        List<Map<String, Object>> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
-
-
-        return result;
+        return mapToSCMVendor(result);
     }
 
     public List<VendorDTO> findByVendorIds(Long cid, String uid, Set<Long> vendorIds) {
@@ -1084,19 +1111,16 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/" + vendorId);
-        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/scm/vendor/" + vendorId);
+        var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
         };
 
-
-        VendorDTO result = null;
+        Map<String, Object> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
-
-
-        return result;
+        return mapToSCMVendor(result);
     }
 
     public VendorDTO saveVendor(Long cid, String uid, VendorDTO vendor) {
@@ -1110,14 +1134,16 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(vendor, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/");
-        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/scm/vendor/");
+        var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
         };
 
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-        var body = response.getBody();
+        Map<String, Object> result = null;
 
-        return body.getData();
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        return mapToSCMVendor(result);
 
     }
 
@@ -2401,7 +2427,7 @@ public class ErpMdModuleService {
     }
 
     public CustomerDTO findCustomerDTOById(Long cid, String uid, Long id) {
-        String url = ErpMDServiceURL + "/customer/" + id;
+        String url = ErpMDServiceURL + "/crm-customer/" + id;
         try {
             HttpMethod method = HttpMethod.GET;
             RestTemplate restTemplate = new RestTemplate();
@@ -2425,7 +2451,7 @@ public class ErpMdModuleService {
     }
 
     public VendorDTO findVendorDTOById(Long cid, String uid, Long id) {
-        String url = ErpMDServiceURL + "/vendor/" + id;
+        String url = ErpMDServiceURL + "/scm/vendor/" + id;
         try {
             HttpMethod method = HttpMethod.GET;
             RestTemplate restTemplate = new RestTemplate();
@@ -2926,20 +2952,17 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(dto, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/vendor/auto-create");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/scm/vendor/auto-create");
 
-        var responseType = new ParameterizedTypeReference<BaseResponse<VendorDTO>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<Map<String, Object>>>() {
         };
 
-        VendorDTO result = null;
+        Map<String, Object> result = null;
 
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
-
         result = body.getData();
-
-        return result;
+        return mapToSCMVendor(result);
 
     }
 
