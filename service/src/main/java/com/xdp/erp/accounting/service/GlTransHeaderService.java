@@ -1079,6 +1079,7 @@ public class GlTransHeaderService {
         request.setModuleId(Constants.MODULE_ID.GL.v());
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");
+        request.setExchangeRate(BigDecimal.ONE);
         createGeneralLedgerWithoutValid(cid, uid, request, true);
     }
 
