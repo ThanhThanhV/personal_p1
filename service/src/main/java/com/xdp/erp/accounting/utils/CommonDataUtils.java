@@ -130,7 +130,7 @@ public class CommonDataUtils {
     }
 
     public static Map<Long, TermDTO> getTermDTOByMap(Long cid, String uid, String search) {
-        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid, search);
+        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid);
         return CommonUtils.collectToMap(
                 termDTOs,
                 TermDTO::getId,
