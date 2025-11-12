@@ -49,7 +49,7 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 @Service
-@Transactional
+//@Transactional
 @Slf4j
 @AllArgsConstructor
 public class ApTransHeaderService {
@@ -3537,7 +3537,7 @@ public class ApTransHeaderService {
 
         var listVendor = erpMdModuleService.listVendor(cid, uid);
 
-        var listAccount = erpMdModuleService.getAllAccountByCid(cid);
+        var listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 

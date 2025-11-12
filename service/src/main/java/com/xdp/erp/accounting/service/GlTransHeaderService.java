@@ -225,7 +225,7 @@ public class GlTransHeaderService {
 //                        Function.identity()
 //                ));
 //
-//        Map<Long, AccountDTO> mapAccount = erpMdModuleService.getAllAccountByCid(cid)
+//        Map<Long, AccountDTO> mapAccount = erpMdModuleService.getAllAccountByCid(cid, uid)
 //                .stream()
 //                .collect(Collectors.toMap(
 //                        AccountDTO::getId,
@@ -2295,7 +2295,7 @@ public class GlTransHeaderService {
         Date fromDate = req.getFromDate();
         Date toDate = req.getToDate();
 
-        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
         List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED));
         if (req.getCancelDoc() != null && req.getCancelDoc()) {

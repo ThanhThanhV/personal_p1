@@ -79,7 +79,7 @@ public class ARAccountCustomerHistoryService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Khach hang Map theo ID
         Map<Long, CustomerDTO> customerDTOByMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);
@@ -235,7 +235,7 @@ public class ARAccountCustomerHistoryService {
 
         List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 

@@ -81,7 +81,7 @@ public class APAccountVendorHistoryService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
@@ -238,7 +238,7 @@ public class APAccountVendorHistoryService {
 
         List<ExcelHeader> excelHeaders = renderExcelHeader(styleWidthRow);
 
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid)
+        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 

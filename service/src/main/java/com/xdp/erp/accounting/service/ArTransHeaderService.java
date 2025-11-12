@@ -3082,7 +3082,7 @@ public class ArTransHeaderService {
 
         var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
-        var listAccount = erpMdModuleService.getAllAccountByCid(cid);
+        var listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 

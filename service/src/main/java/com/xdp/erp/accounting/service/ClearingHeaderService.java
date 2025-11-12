@@ -776,9 +776,13 @@ public class ClearingHeaderService {
                         clearingDocDTO.setVendorId(Long.parseLong(clearingTrans.get("vendorId").toString()));
                     }
                     //baseAmount
-                    clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    if (clearingTrans.get("baseAmount") != null) {
+                        clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    }
                     //localAmount
-                    clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
+                    if (clearingTrans.get("baseAmount") != null) {
+                        clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    }
                     //description
                     if (clearingTrans.get("description") != null) {
                         clearingDocDTO.setDescription(clearingTrans.get("description").toString());
@@ -978,7 +982,7 @@ public class ClearingHeaderService {
 
         var result = searchByCustomers(cid, uid, request);
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
         Map<Long, AccountDTO> accountDTOByMap = accountDTOs
                 .stream()
                 .collect(Collectors.toMap(
