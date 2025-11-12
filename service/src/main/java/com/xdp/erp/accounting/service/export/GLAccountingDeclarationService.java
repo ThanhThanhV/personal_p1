@@ -61,7 +61,7 @@ public class GLAccountingDeclarationService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
         Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
                 accountDTOs,
                 AccountDTO::getId,

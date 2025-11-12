@@ -426,13 +426,14 @@ public class ErpMdModuleService {
 
     //-------------------------------------------------Account-------------------------------------------------
 
-    public List<AccountDTO> getAllAccountByCid(Long cid) {
+    public List<AccountDTO> getAllAccountByCid(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();
         headers.set("cid", String.valueOf(cid));
         headers.set("key", ErpMDServiceKey);
+        headers.set("uid", uid);
 
         Map<String, Object> map = new HashMap<>();
 

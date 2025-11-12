@@ -982,7 +982,7 @@ public class ClearingHeaderService {
 
         var result = searchByCustomers(cid, uid, request);
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
         Map<Long, AccountDTO> accountDTOByMap = accountDTOs
                 .stream()
                 .collect(Collectors.toMap(
