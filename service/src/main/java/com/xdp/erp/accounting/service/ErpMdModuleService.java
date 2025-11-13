@@ -71,8 +71,8 @@ public class ErpMdModuleService {
 //        HttpEntity requestHttp = new HttpEntity<>(map, headers);
 //
 //        // build url with path variable
-////        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "erp/asset/mass-change/${id}");
-//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "erp/asset/mass-change/" + id);
+////        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/erp/asset/mass-change/${id}");
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/erp/asset/mass-change/" + id);
 //
 //        var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
 //        };
@@ -108,8 +108,8 @@ public class ErpMdModuleService {
 //
 //        // build url with path variable
 
-    ////        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "erp/asset/mass-change/${id}");
-//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "erp/asset/mass-change-transfer/" + id);
+    ////        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/erp/asset/mass-change/${id}");
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(UserServiceURL + "/erp/asset/mass-change-transfer/" + id);
 //
 //        var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
 //        };
@@ -212,7 +212,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "erp/asset/dto/" + asset.getId());
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/asset/dto/" + asset.getId());
         var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
         };
 
@@ -235,7 +235,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "erp/asset/update-asset-group/" + id + "/" + groupId);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/asset/update-asset-group/" + id + "/" + groupId);
         var responseType = new ParameterizedTypeReference<>() {
         };
 
@@ -255,7 +255,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "erp/asset/" + id);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/asset/" + id);
         var responseType = new ParameterizedTypeReference<BaseResponse<AssetDTO>>() {
         };
 
@@ -346,7 +346,7 @@ public class ErpMdModuleService {
 //
 //        HttpEntity requestHttp = new HttpEntity<>(map, headers);
 //
-//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "erp/asset/get-all");
+//        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/asset/get-all");
 //        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
 //        };
 //
@@ -397,7 +397,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "erp/asset/ids");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/asset/ids");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
         };
 
@@ -415,7 +415,7 @@ public class ErpMdModuleService {
         final HttpHeaders headers = createHeader(uid, cid);
 
         HttpEntity requestHttp = new HttpEntity<>(request, headers);
-        String url = ErpMDServiceURL + "erp/asset/accounting";
+        String url = ErpMDServiceURL + "/erp/asset/accounting";
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(url);
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetDTO>>>() {
         };
