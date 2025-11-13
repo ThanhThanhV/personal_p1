@@ -444,8 +444,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     Map<String,Object>  findExchangeRateByFromCurrency(@Param("fromCurrency") Long fromCurrency, @Param("cid") Long cid,@Param("entityActive") int entityActive);
 
 //    @Query(value = "SELECT atd.account_id " +
-//            "FROM {h-schema}.ap_trans_details atd  " +
-//            "LEFT JOIN {h-schema}.ap_trans_header ath ON atd.ap_trans_header_id = ath.id  " +
+//            "FROM {h-schema}ap_trans_details atd  " +
+//            "LEFT JOIN {h-schema}ap_trans_header ath ON atd.ap_trans_header_id = ath.id  " +
 //            "LEFT JOIN md_service.erp_transaction_type tt ON ath.transaction_type_id = tt.id " +
 //            "LEFT JOIN d_service.erp_account a ON a.id = atd.account_id " +
 //            "WHERE tt.id = :transactionTypeId " +
@@ -454,8 +454,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     @Query(value = "SELECT a.id, tc.get_all_account as get_all " +
             "FROM md_service.erp_account a " +
-            "LEFT JOIN {h-schema}.ap_trans_details atd on a.id = atd.account_id " +
-            "LEFT JOIN {h-schema}.ap_trans_header ath ON atd.ap_trans_header_id = ath.id " +
+            "LEFT JOIN {h-schema}ap_trans_details atd on a.id = atd.account_id " +
+            "LEFT JOIN {h-schema}ap_trans_header ath ON atd.ap_trans_header_id = ath.id " +
             "LEFT JOIN md_service.erp_transaction_type tt ON ath.transaction_type_id = tt.id " +
             "LEFT JOIN md_service.erp_trans_coa tc ON ath.transaction_type_id = tc.transaction_type_id " +
             "WHERE tt.id = :transactionTypeId AND a.company_id = :cid AND a.status = 1 AND a.recon_account_type = 3",
