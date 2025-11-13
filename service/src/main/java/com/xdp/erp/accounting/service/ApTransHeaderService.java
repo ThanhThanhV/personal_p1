@@ -1294,6 +1294,36 @@ public class ApTransHeaderService {
         return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId);
     }
 
+    @Transactional
+    public void createApTransSCM(Long cid, String uid, CreateApTransHeaderDTO request) {
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        request.setModuleId(Constants.MODULE_ID.AP.v());
+        request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        request.setDescription("Create AP from SCM");
+        request.setExchangeRate(BigDecimal.ONE);
+        createGeneralWithoutValid(cid, uid, request);
+
+    }
+
+    @Transactional
+    public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
+        ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
+        ApproveRequest approveTransactionRequest = new ApproveRequest();
+        if (apTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setHeaderId(apTransHeaderDTO.getId());
+            approveTransactionRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
+        return apTransHeaderDTO;
+
+    }
 
     @Transactional
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
@@ -2601,10 +2631,10 @@ public class ApTransHeaderService {
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
 
-                //Auto doi ung
-                if (listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(apTransHeader.getId()));
-                }
+//                //Auto doi ung
+//                if (listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+//                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(apTransHeader.getId()));
+//                }
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
@@ -2633,6 +2663,11 @@ public class ApTransHeaderService {
                 }
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
+
+                //Auto doi ung
+                if (listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(glHeaderDTO.getId()));
+                }
 
                 // check update gl because cancelStatus = 1
                 if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
