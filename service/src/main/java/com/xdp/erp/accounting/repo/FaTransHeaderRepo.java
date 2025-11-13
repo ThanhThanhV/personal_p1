@@ -35,7 +35,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             Long cid, Long assetId, Integer functype, Integer status
     );
 
-    @Query(value = "SELECT * FROM {h-schema}.fa_trans_header " +
+    @Query(value = "SELECT * FROM {h-schema}fa_trans_header " +
             "WHERE company_id = :companyId " +
             "AND asset_id = :assetId " +
             "AND func_type = :funcType " +
