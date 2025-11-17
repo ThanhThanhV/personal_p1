@@ -26,8 +26,11 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -105,6 +108,8 @@ public class GlTransHeaderService {
     private final ShareTransactionAPI shareTransactionAPI;
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-GL";
+    private final WorkflowService<GlTransHeader> workflowService;
+
 
 
     private final FmServiceProperties properties;
@@ -3344,5 +3349,105 @@ public class GlTransHeaderService {
 
     }
 
+    public GlTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
+        GlTransHeader courseHeader = repo.findById(id)
+                .orElseThrow(() -> new BusinessException("transheader not found"));
+        courseHeader.setState(state);
+        courseHeader.setUpdateBy(uid);
+        return GlTransHeader.toDTO(repo.save(courseHeader));
+    }
+
+    public GlTransHeader sendRequest(Long cid, Long id, String uid, Integer state, GlTransHeaderDTO req, Set<String> include) {
+        GlTransHeader form = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            workflowService.cancelRequest(form, cid, uid);
+            form.setTransactionStage(state);
+            repo.save(form);
+            return form;
+        }
+        form = startProcess(cid, uid, form, req.getLocale());
+        form.setTransactionStage(state);
+        repo.save(form);
+        return form;
+    }
+
+    private GlTransHeader startProcess(Long cid, String uid, GlTransHeader divingHour, String locale) {
+        String workFlowCode = "wf_gl_trans_header_process";
+        String requestCode = divingHour.getDocumentNumber();
+        String customerName = divingHour.getDocumentNumber();
+        return (GlTransHeader) workflowService.start(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
+    }
+
+    @Transactional
+    public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
+        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
+        Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
+        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+            throw new BusinessException("invalid-workflow");
+        }
+        GlTransHeader form = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
+        form.setTransactionStage(state);
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            try {
+                form.setApprovedBy(uid);
+                form.setApprovedDate(new Date());
+
+                form.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, form.getPeriodId());
+                form.setFiscalYearId(period.getFiscalYearId());
+                //update AccountHistory
+
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, form.getId(), Constants.ENTITY_ACTIVE);
+
+                //Auto doi ung
+                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(form.getId()));
+                }
+
+                for (var item : listTransactionItem) {
+
+                    //Save account history
+                    AccountHistoryDTO dto = new AccountHistoryDTO();
+                    dto.setAccountId(item.getAccountId());
+                    dto.setPeriodId(form.getPeriodId());
+
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        dto.setDebitAmount(item.getLocalAmount());
+                        dto.setCreditAmount(BigDecimal.ZERO);
+                    }
+
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        dto.setCreditAmount(item.getLocalAmount());
+                        dto.setDebitAmount(BigDecimal.ZERO);
+                    }
+
+                    accountHistoryService.create(cid, uid, dto);
+
+                    try {
+                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                            Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
+                            if (fmSate != null) {
+                                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.error("Error sysn state: {} to fm {} ", form.getTransactionStage(), e.getMessage());
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
+            }
+        }
+        log.info("---> GL.finishRequest() ---> state: {}", state);
+        log.info("---> GL.finishRequest() ---> form: {}", form);
+        repo.save(form);
+    }
+
+    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+                .map(GlTransHeader::getId)
+                .orElse(null);
+    }
 }
 

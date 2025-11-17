@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
+
+    Optional<GlTransHeader> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
+
     List<GlTransHeader> findAllByCompanyId(Long cid);
 
     List<GlTransHeader> findByCompanyIdAndFuncIdAndCancelStatusIsNot(Long companyId, Long funcId, Integer cancelStatus);
@@ -455,4 +458,13 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     Optional<List<DocumentOffsettingDTO>> findAllByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
     Optional<GlTransHeader> findByCompanyIdAndReferenceDocument(Long cid, String result);
+
+    @Query("select p " +
+            " from GlTransHeader p" +
+            " where p.companyId = :companyId" +
+            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+    Optional<GlTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+                                                                   @Param("id") Long id,
+                                                                   @Param("processInstanceId") Long processInstanceId);
 }

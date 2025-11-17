@@ -78,6 +78,9 @@ subprojects {
             dependency "org.hibernate:hibernate-envers:${hibernateEnvers}"
             dependency "org.springframework.boot:spring-boot-starter-quartz:${springBootVersion}"
             dependency "com.xdp:fm-sdk:${fmSdkVersion}"
+            dependency "com.xdp:workflow-sdk:${workflowSDKVersion}"
+            dependency "com.xdp:storage-share:${storageShareVersion}"
+
         }
     }
 

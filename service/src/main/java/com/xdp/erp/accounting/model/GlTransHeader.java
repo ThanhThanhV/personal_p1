@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -25,7 +26,7 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class GlTransHeader extends XDPBasePersistModel<Long> {
+public class GlTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
@@ -123,7 +124,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
 
     @Column
     private Long cancelFromId;
-
+    private Long processInstanceId;
+    private String state;
+    private String type;
 
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()
@@ -157,6 +160,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .printFormatId(request.getPrintFormatId())
                 .taxId(request.getTaxId())
                 .taxCal(request.getTaxCal())
+                .state(request.getState())
+                .processInstanceId(request.getProcessInstanceId())
+                .type(request.getType())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
@@ -197,6 +203,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .taxCal(request.getTaxCal())
                 .namePartner(request.getNamePartner())
                 .address(request.getAddress())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
                 .build();
@@ -244,6 +253,9 @@ public class GlTransHeader extends XDPBasePersistModel<Long> {
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
     }
 
