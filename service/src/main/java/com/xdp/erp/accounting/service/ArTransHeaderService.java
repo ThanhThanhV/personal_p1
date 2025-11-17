@@ -29,7 +29,10 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
@@ -120,6 +123,8 @@ public class ArTransHeaderService {
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-AR-INV";
     private final FmServiceProperties properties;
+    private final WorkflowService<ArTransHeader> workflowService;
+
     /** common validate **/
 //    public void valid(Long cid, TransactionDTO request){
 //        Validation.validSelectedValue("postingType", request.getPostingType(), "postingType", true);
@@ -2110,11 +2115,6 @@ public class ArTransHeaderService {
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
-                //Auto doi ung
-                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
-                }
-
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
                     itemGL.setReferenceItemId(arToGlItem.getId());
@@ -2131,6 +2131,10 @@ public class ArTransHeaderService {
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
+                //Auto doi ung
+                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
+                }
 
                 if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     if (!gl.isNew()) {
@@ -5826,6 +5830,272 @@ public class ArTransHeaderService {
     public List<ArTransHeaderShareDto> listByDo(Long cid, String uid, String doId) {
         return repo.findByCompanyIdAndDeliveryOrderIds(cid, doId)
                 .stream().map(ar -> MapperUtils.map(ar, ArTransHeaderShareDto.class)).toList();
+    }
+
+    public ArTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
+        ArTransHeader courseHeader = repo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new BusinessException("transheader not found"));
+        courseHeader.setState(state);
+        courseHeader.setUpdateBy(uid);
+        return ArTransHeader.toDTO(repo.save(courseHeader));
+    }
+
+    public ArTransHeader sendRequest(Long cid, Long id, String uid, Integer state, ArTransHeaderDTO req, Set<String> include) {
+        ArTransHeader form = repo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            workflowService.cancelRequest(form, cid, uid);
+            form.setTransStage(state);
+            repo.save(form);
+            return form;
+        }
+        form = startProcess(cid, uid, form, req.getLocale());
+        form.setTransStage(state);
+        repo.save(form);
+        return form;
+    }
+
+    private ArTransHeader startProcess(Long cid, String uid, ArTransHeader divingHour, String locale) {
+        String workFlowCode = "wf_ar_trans_header_process";
+        String requestCode = divingHour.getDocumentNumber();
+        String customerName = divingHour.getDocumentNumber();
+        return (ArTransHeader) workflowService.start(divingHour, cid, uid, "ar_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
+    }
+
+    @Transactional
+    public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
+        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
+        Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
+        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+            throw new BusinessException("invalid-workflow");
+        }
+        ArTransHeader arTransHeader = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId)
+                .orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
+
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            try {
+                var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
+
+                var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
+                var listAccountCustomer = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
+
+                if (extendPeriod.size() > 1) {
+                    throw new BusinessException("period is invalid");
+                }
+
+                if (!extendPeriod.get(0).getIsOpen()) {
+                    throw new BusinessException(errorMessage("please-open-period"));
+                }
+
+                arTransHeader.setApprovedBy(uid);
+                arTransHeader.setApprovedDate(new Date());
+
+                arTransHeader.setTransStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                var transHeaderDTO = ArTransHeaderDTO.toGlTransHeaderDTO(arTransHeader.toDTO());
+                transHeaderDTO.setExchangeRate(arTransHeader.getExchangeRate());
+                transHeaderDTO.setFuncId(arTransHeader.getId());
+                transHeaderDTO.setCancelStatus(arTransHeader.getCancelStatus());
+
+                if (arTransHeader.getArDocType() != null) {
+                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_incoming_payment.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.downPayment.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_down_payment.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.customerInvoice.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.post_with_clearing.v());
+                    } else if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.customerInvoiceDo.v())) {
+                        transHeaderDTO.setFuncType(Constants.FUNC_TYPE.customer_invoice_do.v());
+                    }
+                }
+
+                var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
+
+                for (var arToGlItem : listArDetails) {
+                    var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
+                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    itemGL.setTransactionAmount(itemGL.getTransactionAmount());
+                    itemGL.setLocalAmount(itemGL.getLocalAmount());
+                    listGlDetails.add(itemGL);
+                }
+
+                transHeaderDTO.setItems(listGlDetails);
+                var gl = glTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodIdAndStatus(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId(), Constants.ENTITY_ACTIVE).orElse(new GlTransHeader());
+                if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                    transHeaderDTO.setCancelFromId(gl.getId());
+                }
+
+                var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
+
+                //Auto doi ung
+                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
+                }
+
+                if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                    if (!gl.isNew()) {
+                        gl.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                        gl.setCancelFromId(glHeaderDTO.getId());
+                        gl.setUpdateBy(uid);
+                        glTransHeaderRepo.save(gl);
+                        glHeaderDTO.setCancelFromId(gl.getId());
+                    }
+                }
+
+                for (var arDetails : listArDetails) {
+
+                    var accountCustomer = listAccountCustomer.stream().filter(x -> x.getId().equals(arDetails.getAccountId())).findFirst().orElse(null);
+                    //Save account customer history
+                    if (accountCustomer != null) {
+                        AccountCustomerHistoryDTO dtoCustomer = new AccountCustomerHistoryDTO();
+                        dtoCustomer.setAccountId(arDetails.getAccountId());
+                        dtoCustomer.setPeriodId(glHeaderDTO.getPeriodId());
+                        dtoCustomer.setCustomerId(arDetails.getCustomerId());
+                        if (arDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoCustomer.setDebitAmount(arDetails.getLocalAmount());
+                            dtoCustomer.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (arDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoCustomer.setCreditAmount(arDetails.getLocalAmount());
+                            dtoCustomer.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountCustomerHistoryService.create(cid, uid, dtoCustomer);
+                    }
+
+                    var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(arDetails.getAccountId())).findFirst().orElse(null);
+                    //Save account vendor history
+                    if (accountVendor != null) {
+                        AccountVendorHistoryDTO dtoVendor = new AccountVendorHistoryDTO();
+                        dtoVendor.setAccountId(arDetails.getAccountId());
+                        dtoVendor.setPeriodId(glHeaderDTO.getPeriodId());
+                        dtoVendor.setVendorId(arDetails.getVendorId());
+                        if (arDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                            dtoVendor.setDebitAmount(arDetails.getLocalAmount());
+                            dtoVendor.setCreditAmount(BigDecimal.ZERO);
+                        }
+
+                        if (arDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                            dtoVendor.setCreditAmount(arDetails.getLocalAmount());
+                            dtoVendor.setDebitAmount(BigDecimal.ZERO);
+                        }
+
+                        accountVendorHistoryService.create(cid, uid, dtoVendor);
+                    }
+
+                    if (arDetails.getReferenceItemId() != null && Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_NORMAL)) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        var apTransDetails = apTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+
+                        if (arTransDetails.isPresent()) {
+                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
+                            arTransDetails.get().setUpdateBy(uid);
+                            arTransDetailsRepo.save(arTransDetails.get());
+                        }
+
+                        if (apTransDetails.isPresent()) {
+                            apTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                            apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_CLOSE);
+                            apTransDetails.get().setUpdateBy(uid);
+                            apTransDetailsRepo.save(apTransDetails.get());
+                        }
+                    }
+                    /**
+                     * process clearing status when cancel transaction
+                     **/
+                    if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
+                        var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        if (arTransDetails.isPresent()) {
+                            arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                            arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                            arTransDetails.get().setUpdateBy(uid);
+                            arTransDetailsRepo.save(arTransDetails.get());
+                            var arTransDetailOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransDetails.get().getArTransHeaderId(), Constants.ENTITY_ACTIVE);
+                            for (var arTransDetailOther : arTransDetailOthers) {
+                                if (arTransDetailOther.getReferenceItemId() == null) {
+                                    arTransDetailOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                    arTransDetailOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    arTransDetailOther.setUpdateBy(uid);
+                                    arTransDetailsRepo.save(arTransDetailOther);
+                                }
+                            }
+                            var arTransHeaderCancels = repo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId());
+                            for (var arTransHeaderCancel : arTransHeaderCancels) {
+                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                arTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                arTransHeaderCancel.setUpdateBy(uid);
+                                repo.save(arTransHeaderCancel);
+
+                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
+                                    arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                    arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    arTransHeaderCancelsOther.setUpdateBy(uid);
+                                    arTransDetailsRepo.save(arTransHeaderCancelsOther);
+                                }
+                            }
+
+                            if (arTransDetails.get().getReferenceItemId() != null) {
+                                var arTransDetailsRoot = arTransDetailsRepo.findByCompanyIdAndId(cid, arTransDetails.get().getReferenceItemId());
+                                if (arTransDetailsRoot.isPresent()) {
+                                    arTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                    arTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    arTransDetailsRoot.get().setUpdateBy(uid);
+                                    arTransDetailsRepo.save(arTransDetailsRoot.get());
+                                }
+                            }
+
+                            var apTransHeaderCancels = apTransHeaderRepo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId());
+                            for (var apTransHeaderCancel : apTransHeaderCancels) {
+                                apTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                                apTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                                apTransHeaderCancel.setUpdateBy(uid);
+                                apTransHeaderRepo.save(apTransHeaderCancel);
+
+                                var apTransHeaderCancelsOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, apTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                for (var apTransHeaderCancelsOther : apTransHeaderCancelsOthers) {
+                                    apTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                    apTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                    apTransHeaderCancelsOther.setUpdateBy(uid);
+                                    apTransDetailsRepo.save(apTransHeaderCancelsOther);
+
+                                    var apTransDetailsRoot = apTransDetailsRepo.findByCompanyIdAndId(cid, apTransHeaderCancelsOther.getReferenceItemId());
+                                    if (apTransDetailsRoot.isPresent()) {
+                                        if (apTransDetailsRoot.isPresent()) {
+                                            apTransDetailsRoot.get().setClearingStatus(Constants.CONTRA_STATUS_OPEN);
+                                            apTransDetailsRoot.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                            apTransDetailsRoot.get().setUpdateBy(uid);
+                                            apTransDetailsRepo.save(apTransDetailsRoot.get());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    /**
+                     * End process clearing status when cancel transaction
+                     **/
+                }
+
+            } catch (Exception e) {
+                log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
+            };
+            log.info("---> AR.finishRequest() ---> state: {}", state);
+            log.info("---> AR.finishRequest() ---> form: {}", arTransHeader);
+            repo.save(arTransHeader);
+        }
+    }
+
+    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+                .map(ArTransHeader::getId)
+                .orElse(null);
     }
 }
 
