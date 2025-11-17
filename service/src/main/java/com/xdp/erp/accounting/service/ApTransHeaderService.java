@@ -5986,7 +5986,7 @@ public class ApTransHeaderService {
     }
 
     private ApTransHeader startProcess(Long cid, String uid, ApTransHeader divingHour, String locale) {
-        String workFlowCode = "wf_ap_trans_header_process";
+        String workFlowCode = "AP_workflow";
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getDocumentNumber();
         return (ApTransHeader) workflowService.start(divingHour, cid, uid, "ap_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
