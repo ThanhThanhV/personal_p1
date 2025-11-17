@@ -2143,7 +2143,7 @@ public class ErpMdModuleService {
     }
 
     public List<TermDTO> getTermDTOs(Long cid, String uid) {
-            String url = ErpMDServiceURL + "/erp/term/search";
+            String url = ErpMDServiceURL + "/erp/term/list";
         try {
             HttpMethod method = HttpMethod.GET;
             RestTemplate restTemplate = new RestTemplate();
