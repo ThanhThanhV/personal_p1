@@ -5840,7 +5840,7 @@ public class ArTransHeaderService {
         return ArTransHeader.toDTO(repo.save(courseHeader));
     }
 
-    public ArTransHeader sendRequest(Long cid, Long id, String uid, Integer state, ArTransHeaderDTO req, Set<String> include) {
+    public ArTransHeader sendRequest(Long cid, Long id, String uid, Integer state, Set<String> include, String locale) {
         ArTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
@@ -5849,7 +5849,7 @@ public class ArTransHeaderService {
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, req.getLocale());
+        form = startProcess(cid, uid, form, locale);
         form.setTransStage(state);
         repo.save(form);
         return form;
@@ -5858,8 +5858,8 @@ public class ArTransHeaderService {
     public List<ArTransHeader> sendRequest(Long cid, String uid, List<CreateMultiArTransHeaderWfDTO> request, String locale) {
         List<ArTransHeader> arTransHeaders = request.stream()
                 .map(dto -> {
-                    ArTransHeader form = repo.findByCompanyIdAndId(cid, dto.getArTransHeaderId())
-                            .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, dto.getArTransHeaderId()));
+                    ArTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
+                            .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, dto.getHeaderId()));
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                         workflowService.cancelRequest(form, cid, uid);
                         form.setTransStage(dto.getState());

@@ -1063,11 +1063,9 @@ public class ArTransHeaderApi {
                                          @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
                                          @PathVariable("id") Long id,
                                          @PathVariable("state") Integer state,
-                                         @RequestParam(value = "include",defaultValue = "") Set<String> include,
-                                         @RequestBody ArTransHeaderDTO req) {
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include) {
         try {
-            req.setLocale(locale);
-            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, id, uid, state, req, include));
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, id, uid, state, include, locale));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

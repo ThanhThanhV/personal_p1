@@ -5970,7 +5970,7 @@ public class ApTransHeaderService {
     }
 
 
-    public ApTransHeader sendRequest(Long cid, Long id, String uid, Integer state, ApTransHeaderDTO req, Set<String> include) {
+    public ApTransHeader sendRequest(Long cid, Long id, String uid, Integer state, Set<String> include, String locale) {
         ApTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
@@ -5979,7 +5979,7 @@ public class ApTransHeaderService {
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, req.getLocale());
+        form = startProcess(cid, uid, form, locale);
         form.setTransStage(state);
         repo.save(form);
         return form;
@@ -5988,8 +5988,8 @@ public class ApTransHeaderService {
     public List<ApTransHeader> sendRequest(Long cid, String uid, List<CreateMultiApTransHeaderWfDTO> request, String locale) {
         List<ApTransHeader> apTransHeaders = request.stream()
                 .map(dto -> {
-                    ApTransHeader form = repo.findByCompanyIdAndId(cid, dto.getApTransHeaderId())
-                            .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getApTransHeaderId()));
+                    ApTransHeader form = repo.findByCompanyIdAndId(cid, dto.getHeaderId())
+                            .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getHeaderId()));
                     if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                         workflowService.cancelRequest(form, cid, uid);
                         form.setTransStage(dto.getState());

@@ -170,6 +170,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.transStage as transStage " +
             ", a.debitAmount as debitAmount " +
             ", a.creditAmount as creditAmount " +
+            ", a.processInstanceId as processInstanceId " +
+            ", a.processInstanceName as processInstanceName" +
+            ", a.type as type " +
+            ", a.locale as locale " +
+            ", a.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -252,6 +257,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.debitAmount as debitAmount " +
             ", a.creditAmount as creditAmount " +
             ", a.moduleId as moduleId " +
+            ", a.processInstanceId as processInstanceId " +
+            ", a.processInstanceName as processInstanceName" +
+            ", a.type as type " +
+            ", a.locale as locale " +
+            ", a.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +

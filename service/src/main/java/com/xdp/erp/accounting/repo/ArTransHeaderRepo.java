@@ -157,6 +157,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.creditAmount as creditAmount " +
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
+            ", ath.processInstanceId as processInstanceId " +
+            ", ath.processInstanceName as processInstanceName" +
+            ", ath.type as type " +
+            ", ath.locale as locale " +
+            ", ath.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -228,6 +233,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.creditAmount as creditAmount " +
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
+            ", ath.processInstanceId as processInstanceId " +
+            ", ath.processInstanceName as processInstanceName" +
+            ", ath.type as type " +
+            ", ath.locale as locale " +
+            ", ath.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
