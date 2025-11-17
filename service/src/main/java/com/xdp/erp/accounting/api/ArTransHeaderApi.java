@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
+import com.xdp.erp.accounting.service.CreateMultiArTransHeaderWfDTO;
 import com.xdp.erp.accounting.service.export.ARTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
@@ -1067,6 +1068,19 @@ public class ArTransHeaderApi {
         try {
             req.setLocale(locale);
             return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/create-multi")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @RequestBody List<CreateMultiArTransHeaderWfDTO> createMultiArTransHeaderWfDTOS) {
+        try {
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, uid, createMultiArTransHeaderWfDTOS, locale));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

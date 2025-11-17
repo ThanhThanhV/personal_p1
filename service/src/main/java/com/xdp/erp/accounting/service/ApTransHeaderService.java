@@ -5985,6 +5985,26 @@ public class ApTransHeaderService {
         return form;
     }
 
+    public List<ApTransHeader> sendRequest(Long cid, String uid, List<CreateMultiApTransHeaderWfDTO> request, String locale) {
+        List<ApTransHeader> apTransHeaders = request.stream()
+                .map(dto -> {
+                    ApTransHeader form = repo.findByCompanyIdAndId(cid, dto.getApTransHeaderId())
+                            .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, dto.getApTransHeaderId()));
+                    if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                        workflowService.cancelRequest(form, cid, uid);
+                        form.setTransStage(dto.getState());
+                        form.setLocale(locale);
+                        return form;
+                    }
+                    form = startProcess(cid, uid, form, locale);
+                    form.setTransStage(dto.getState());
+                    return form;
+                })
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        return repo.saveAll(apTransHeaders);
+    }
+
     private ApTransHeader startProcess(Long cid, String uid, ApTransHeader divingHour, String locale) {
         String workFlowCode = "AP_workflow";
         String requestCode = divingHour.getDocumentNumber();

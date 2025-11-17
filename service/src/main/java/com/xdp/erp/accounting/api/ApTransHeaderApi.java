@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
+import com.xdp.erp.accounting.service.CreateMultiApTransHeaderWfDTO;
 import com.xdp.erp.accounting.service.export.APTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
 import com.xdp.erp.md.share.dto.DeleteDTO;
@@ -919,6 +920,19 @@ public class ApTransHeaderApi {
         try {
             req.setLocale(locale);
             return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/create-multi")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @RequestBody List<CreateMultiApTransHeaderWfDTO> createMultiApTransHeaderWfDTOS) {
+        try {
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, uid, createMultiApTransHeaderWfDTOS, locale));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

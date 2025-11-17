@@ -5855,6 +5855,26 @@ public class ArTransHeaderService {
         return form;
     }
 
+    public List<ArTransHeader> sendRequest(Long cid, String uid, List<CreateMultiArTransHeaderWfDTO> request, String locale) {
+        List<ArTransHeader> arTransHeaders = request.stream()
+                .map(dto -> {
+                    ArTransHeader form = repo.findByCompanyIdAndId(cid, dto.getArTransHeaderId())
+                            .orElseThrow(() -> new EntityNotFoundException(ArTransHeader.class, dto.getArTransHeaderId()));
+                    if (Objects.equals(dto.getState(), Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+                        workflowService.cancelRequest(form, cid, uid);
+                        form.setTransStage(dto.getState());
+                        form.setLocale(locale);
+                        return form;
+                    }
+                    form = startProcess(cid, uid, form, locale);
+                    form.setTransStage(dto.getState());
+                    return form;
+                })
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        return repo.saveAll(arTransHeaders);
+    }
+
     private ArTransHeader startProcess(Long cid, String uid, ArTransHeader divingHour, String locale) {
         String workFlowCode = "AP_workflow";
         String requestCode = divingHour.getDocumentNumber();
