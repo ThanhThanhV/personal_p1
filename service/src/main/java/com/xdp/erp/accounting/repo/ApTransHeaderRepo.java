@@ -1,9 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ApUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ApTransHeader;
-import com.xdp.erp.md.share.dto.ExchangeRateDTO;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,7 +23,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
-    List<ApTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);
+    Optional<ApTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);
 
     List<ApTransHeader> findByCompanyIdAndDocumentNumberAndPeriodId(Long cid, String documentNumber, Long periodId);
 
@@ -172,6 +170,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.transStage as transStage " +
             ", a.debitAmount as debitAmount " +
             ", a.creditAmount as creditAmount " +
+            ", a.processInstanceId as processInstanceId " +
+            ", a.processInstanceName as processInstanceName" +
+            ", a.type as type " +
+            ", a.locale as locale " +
+            ", a.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -254,6 +257,11 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             ", a.debitAmount as debitAmount " +
             ", a.creditAmount as creditAmount " +
             ", a.moduleId as moduleId " +
+            ", a.processInstanceId as processInstanceId " +
+            ", a.processInstanceName as processInstanceName" +
+            ", a.type as type " +
+            ", a.locale as locale " +
+            ", a.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -493,4 +501,12 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
     @Query(value = "select c.id as id from md_service.erp_currency c where c.currency_code=:currencyCode and c.company_id = :cid  and c.status=:status",nativeQuery = true)
     Map<String,Object> getCurrencyIdByCode(@Param("currencyCode") String currencyCode, @Param("cid") Long cid,@Param("status") int entityActive);
 
+    @Query("select p " +
+            " from ApTransHeader p" +
+            " where p.companyId = :companyId" +
+            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+    Optional<ApTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+                                                                    @Param("id") Long id,
+                                                                    @Param("processInstanceId") Long processInstanceId);
 }

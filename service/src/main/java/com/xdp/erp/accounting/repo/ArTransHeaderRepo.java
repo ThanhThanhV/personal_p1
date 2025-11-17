@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -158,6 +157,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.creditAmount as creditAmount " +
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
+            ", ath.processInstanceId as processInstanceId " +
+            ", ath.processInstanceName as processInstanceName" +
+            ", ath.type as type " +
+            ", ath.locale as locale " +
+            ", ath.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -229,6 +233,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.creditAmount as creditAmount " +
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
+            ", ath.processInstanceId as processInstanceId " +
+            ", ath.processInstanceName as processInstanceName" +
+            ", ath.type as type " +
+            ", ath.locale as locale " +
+            ", ath.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -432,4 +441,14 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                                                              @Param("fromDate") Date fromDate,
                                                              @Param("toDate") Date toDate);
 
+    @Query("select p " +
+            " from ArTransHeader p" +
+            " where p.companyId = :companyId" +
+            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+    Optional<ArTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+                                                                    @Param("id") Long id,
+                                                                    @Param("processInstanceId") Long processInstanceId);
+
+    Optional<ArTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);
 }

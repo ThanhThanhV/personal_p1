@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ArTransHeaderService;
+import com.xdp.erp.accounting.service.CreateMultiArTransHeaderWfDTO;
 import com.xdp.erp.accounting.service.export.ARTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
@@ -27,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
@@ -1034,6 +1036,76 @@ public class ArTransHeaderApi {
             , @RequestBody Map<String, Object> payload) {
         try {
             return ResponseUtils.handlerSuccess(service.replaceEInvoice(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/change-state/{id}/{status}")
+    @ActionMapping(action = Permission.UPDATE)
+    ResponseEntity<?> changeStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Path Variable Status") @PathVariable("status") String state
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStatus(cid, uid, id, state));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/send-request/{id}/{state}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @PathVariable("id") Long id,
+                                         @PathVariable("state") Integer state,
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include) {
+        try {
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, id, uid, state, include, locale));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PutMapping("/send-request/create-multi")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @RequestBody List<CreateMultiArTransHeaderWfDTO> createMultiArTransHeaderWfDTOS) {
+        try {
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, uid, createMultiArTransHeaderWfDTOS, locale));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            service.finishRequest(cid,uid,data,state);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/byProcessInstance/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> get(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @PathVariable(value = "id") Long id) {
+        try {
+            Long formId = service.getByProcessInstance(cid, uid, id);
+            return ResponseUtils.handlerSuccess(formId);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
