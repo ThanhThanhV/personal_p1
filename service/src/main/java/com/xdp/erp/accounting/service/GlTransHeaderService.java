@@ -1086,7 +1086,17 @@ public class GlTransHeaderService {
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");
         request.setExchangeRate(BigDecimal.ONE);
-        createGeneralLedgerWithoutValid(cid, uid, request, true);
+        GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, true);
+        ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
+        if (glTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setTransactionHeaderId(glTransHeaderDTO.getId());
+            approveTransactionRequest.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -1223,16 +1233,6 @@ public class GlTransHeaderService {
                 throw new BusinessException("Lỗi xử lý dữ liệu FM");
             }
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-        }
-        ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
-        if (glTransHeader.getId() != null) {
-            approveTransactionRequest.setTransactionHeaderId(glTransHeader.getId());
-            approveTransactionRequest.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-            try {
-                changeStage(cid, uid, approveTransactionRequest);
-            } catch (ParseException e) {
-                log.error("Error approve transaction header: " + e.getMessage());
-            }
         }
         return glTransHeader.toDTO();
     }
