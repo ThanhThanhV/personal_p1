@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
@@ -22,7 +22,7 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class ApTransHeader extends XDPBasePersistModel<Long> {
+public class ApTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
@@ -190,6 +190,9 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private String processInstanceName; // giải pháp tạm thời
 
+    private String state;
+    private String type;
+    private String locale;
 
     public static ApTransHeader of(Long cid, String uid, ApTransHeaderDTO request) {
         return ApTransHeader.builder()
@@ -241,8 +244,11 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .accountBank(request.getAccountBank())
                 .isPaymentBlock(request.getIsPaymentBlock())
                 .isOrderCost(request.getIsOrderCost())
-//                .processInstanceId(request.getProcessInstanceId())
-//                .processInstanceName(request.getProcessInstanceName())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .processInstanceName(request.getProcessInstanceName())
+                .locale(request.getLocale())
                 .build();
     }
 
@@ -307,8 +313,11 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
-//                .processInstanceId(request.getProcessInstanceId())
-//                .processInstanceName(request.getProcessInstanceName())
+                .processInstanceId(request.getProcessInstanceId())
+                .processInstanceName(request.getProcessInstanceName())
+                .state(request.getState())
+                .type(request.getType())
+                .locale(request.getLocale())
                 .build();
     }
 
@@ -375,8 +384,11 @@ public class ApTransHeader extends XDPBasePersistModel<Long> {
                 .isOrderCost(request.getIsOrderCost())
                 .printFormatId(request.getPrintFormatId())
                 .printFormatNumber(request.getPrintFormatNumber())
-//                .processInstanceId(request.getProcessInstanceId())
-//                .processInstanceName(request.getProcessInstanceName())
+                .processInstanceId(request.getProcessInstanceId())
+                .processInstanceName(request.getProcessInstanceName())
+                .state(request.getState())
+                .type(request.getType())
+                .locale(request.getLocale())
                 .build();
     }
 }
