@@ -3381,6 +3381,7 @@ public class GlTransHeaderService {
 
     @Transactional
     public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
+        log.info("---> GL.finishRequest() ---> payload: {}", payload);
         Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
         Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
         if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
