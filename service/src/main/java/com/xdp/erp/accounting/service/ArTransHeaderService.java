@@ -39,6 +39,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -1434,6 +1435,12 @@ public class ArTransHeaderService {
                 throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
             }
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+        }
+
+        //        Create WF with case submit
+        if (Objects.equals(result.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            String locale = LocaleContextHolder.getLocale().toString();
+            sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.waiting.v(), null, locale);
         }
 
         return result;
@@ -5876,7 +5883,7 @@ public class ArTransHeaderService {
     }
 
     private ArTransHeader startProcess(Long cid, String uid, ArTransHeader divingHour, String locale) {
-        String workFlowCode = "AP_workflow";
+        String workFlowCode = "AR_workflow";
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getDocumentNumber();
         return (ArTransHeader) workflowService.start(divingHour, cid, uid, "ar_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);

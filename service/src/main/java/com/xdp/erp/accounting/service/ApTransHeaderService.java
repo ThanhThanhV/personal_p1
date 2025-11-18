@@ -31,6 +31,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -1506,6 +1507,12 @@ public class ApTransHeaderService {
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
 
+//        Create WF with case submit
+        if (Objects.equals(result.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            String locale = LocaleContextHolder.getLocale().toString();
+            sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.waiting.v(), null, locale);
+        }
+
         return result;
     }
 
@@ -2535,7 +2542,6 @@ public class ApTransHeaderService {
         }
         return faTransHeader.toDTO();
     }
-
 
     @Transactional
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
