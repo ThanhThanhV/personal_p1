@@ -151,6 +151,16 @@ public class ApTransHeaderService {
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         }
 
+        PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
+        if (periodDTO == null) {
+            throw new BusinessException("Period not found with id " + request.getPeriodId());
+        }
+        Long fiscalYearId = periodDTO.getFiscalYearId();
+        if (fiscalYearId == null) {
+            throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
+        }
+
+        obj.setFiscalYearId(fiscalYearId);
 
         // create printFormatLog
         if (!ObjectUtils.isEmpty(request.getPrintFormatNumber()) && !Objects.isNull(request.getId())) {
