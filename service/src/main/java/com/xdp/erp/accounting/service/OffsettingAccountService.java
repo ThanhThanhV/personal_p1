@@ -299,6 +299,111 @@ public class OffsettingAccountService {
     }
 
     @Transactional
+    public OffsettingDocumentRequest checkAndCreateOffsettingDocument(Long cid, String uid, Long tranId) {
+
+        GlTransHeader glTransHeader = transHeaderRepo.findByCompanyIdAndId(cid, tranId)
+                .orElseThrow(() -> new BusinessException("Transaction header not found"));
+
+        List<GlTransDetails> glTransDetails = transDetailsRepo
+                .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
+
+        glTransDetails.forEach(td -> {
+            if (td.getReferenceItemId() == null)
+                throw new BusinessException("reference_item_id_not_found");
+        });
+
+        OffsettingDocumentRequest offsettingDocumentRequest = new OffsettingDocumentRequest();
+        offsettingDocumentRequest.setTransHeaderId(tranId);
+        List<OffsettingAccountItemRequest> result = new ArrayList<>();
+
+        Map<String, List<GlTransDetails>> mapByDesc =
+                glTransDetails.stream().collect(Collectors.groupingBy(GlTransDetails::getDescription));
+
+        boolean allGroupsValid = true;
+
+        // ====== VALIDATE ======
+        boolean hasNullDescription = glTransDetails.stream()
+                .anyMatch(t -> t.getDescription() == null);
+
+        if (hasNullDescription) {
+            return null;
+        }
+        for (var entry : mapByDesc.entrySet()) {
+
+            List<GlTransDetails> group = entry.getValue();
+
+            List<GlTransDetails> debits = group.stream()
+                    .filter(t -> t.getRecordType() == 1)
+                    .sorted(Comparator.comparing(GlTransDetails::getTransactionAmount))
+                    .toList();
+
+            List<GlTransDetails> credits = group.stream()
+                    .filter(t -> t.getRecordType() == 2)
+                    .sorted(Comparator.comparing(GlTransDetails::getTransactionAmount))
+                    .toList();
+
+            // 1. Count match
+            if (debits.size() != credits.size()) {
+                allGroupsValid = false;
+                break;
+            }
+
+            // 2. Amount match
+            for (int i = 0; i < debits.size(); i++) {
+                if (debits.get(i).getTransactionAmount().abs()
+                        .compareTo(credits.get(i).getTransactionAmount().abs()) != 0) {
+                    allGroupsValid = false;
+                    break;
+                }
+            }
+
+            if (!allGroupsValid) break;
+        }
+
+        // INVALID → KHÔNG TẠO ĐỐI ỨNG
+        if (!allGroupsValid) {
+            return null;
+        }
+
+        // ====== CREATE OFFSETTING ======
+        for (var entry : mapByDesc.entrySet()) {
+
+            List<GlTransDetails> debits = entry.getValue().stream()
+                    .filter(t -> t.getRecordType() == 1)
+                    .sorted(Comparator.comparing(GlTransDetails::getTransactionAmount))
+                    .toList();
+
+            List<GlTransDetails> credits = entry.getValue().stream()
+                    .filter(t -> t.getRecordType() == 2)
+                    .sorted(Comparator.comparing(GlTransDetails::getTransactionAmount))
+                    .toList();
+
+            for (int i = 0; i < debits.size(); i++) {
+
+                GlTransDetails d = debits.get(i);
+                GlTransDetails c = credits.get(i);
+
+                OffsettingAccountItemRequest item = new OffsettingAccountItemRequest();
+                item.setDebitAcct(d.getAccountId());
+                item.setCreditAcct(c.getAccountId());
+                item.setReferenceDebitId(d.getId());
+                item.setReferenceCreditId(c.getId());
+                item.setLocalAmount(d.getLocalAmount());
+                item.setTransactionAmount(d.getTransactionAmount());
+                result.add(item);
+            }
+        }
+
+        offsettingDocumentRequest.setOffsettingAccountItems(result);
+
+        // SAVE / PROCESS
+        offsettingDocument(cid, uid, offsettingDocumentRequest);
+
+        return offsettingDocumentRequest;
+    }
+
+
+    @Transactional
     public List<ResultAutoOffsetDTO> autoOffsettingDocument(Long cid, String uid, List<Long> tranIds) {
         List<ResultAutoOffsetDTO> resultAutoOffsetDTOS = new ArrayList<>();
 

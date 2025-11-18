@@ -1820,6 +1820,13 @@ public class GlTransHeaderService {
                 //Auto doi ung
                 if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(transactionHeader.getId()));
+                } else {
+                    //check và tạo bút toán đối ứng
+                    try {
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, transactionHeader.getId());
+                    } catch (Exception e) {
+                        log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", transactionHeader.getId(), e.getMessage());
+                    }
                 }
 
                 for (var item : listTransactionItem) {
