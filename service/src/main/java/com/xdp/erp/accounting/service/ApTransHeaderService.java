@@ -1510,7 +1510,7 @@ public class ApTransHeaderService {
 //        Create WF with case submit
         if (Objects.equals(result.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
             String locale = LocaleContextHolder.getLocale().toString();
-            sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.approved.v(), null, locale);
+            sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.waiting.v(), null, locale);
         }
 
         return result;
