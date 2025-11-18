@@ -226,6 +226,16 @@ public class ArTransHeaderService {
             obj.setPrintFormatNumber(request.getPrintFormatNumber());
         }
 
+        PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
+        if (periodDTO == null) {
+            throw new BusinessException("Period not found with id " + request.getPeriodId());
+        }
+        Long fiscalYearId = periodDTO.getFiscalYearId();
+        if (fiscalYearId == null) {
+            throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
+        }
+        obj.setFiscalYearId(fiscalYearId);
+
         obj = repo.save(obj);
 
         return obj.toDTO();
