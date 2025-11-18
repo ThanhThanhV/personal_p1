@@ -39,6 +39,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -1434,6 +1435,12 @@ public class ArTransHeaderService {
                 throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
             }
             shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+        }
+
+        //        Create WF with case submit
+        if (Objects.equals(result.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            String locale = LocaleContextHolder.getLocale().toString();
+            sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.approved.v(), null, locale);
         }
 
         return result;
