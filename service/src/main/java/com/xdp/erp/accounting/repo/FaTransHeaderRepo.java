@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.FaTransHeader;
+import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,8 @@ import java.util.Optional;
 public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
 
     Optional<FaTransHeader> findByCompanyIdAndId(long cid, Long id);
+
+    Optional<FaTransHeader> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
 
     List<FaTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
@@ -245,4 +248,13 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     );
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndDocumentNumberIn(Long cid, Integer status, List<String> documentNumbers);
+
+    @Query("select p " +
+            " from GlTransHeader p" +
+            " where p.companyId = :companyId" +
+            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+    Optional<FaTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+                                                                    @Param("id") Long id,
+                                                                    @Param("processInstanceId") Long processInstanceId);
 }
