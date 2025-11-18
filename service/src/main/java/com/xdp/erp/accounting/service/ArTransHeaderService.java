@@ -5883,7 +5883,7 @@ public class ArTransHeaderService {
     }
 
     private ArTransHeader startProcess(Long cid, String uid, ArTransHeader divingHour, String locale) {
-        String workFlowCode = "AP_workflow";
+        String workFlowCode = "AR_workflow";
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getDocumentNumber();
         return (ArTransHeader) workflowService.start(divingHour, cid, uid, "ar_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
