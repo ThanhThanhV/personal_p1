@@ -2131,10 +2131,10 @@ public class ArTransHeaderService {
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
-                //Auto doi ung
-                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
-                }
+//                //Auto doi ung
+//                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+//                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
+//                }
 
                 if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     if (!gl.isNew()) {
@@ -5951,10 +5951,10 @@ public class ArTransHeaderService {
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 
-                //Auto doi ung
-                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
-                }
+//                //Auto doi ung
+//                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+//                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(arTransHeader.getId()));
+//                }
 
                 if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     if (!gl.isNew()) {

@@ -1104,8 +1104,19 @@ public class GlTransHeaderService {
 
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
-
-        return createGeneralLedgerWithoutValid(cid, uid, request, false);
+        request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, false);
+        ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
+        if (glTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setTransactionHeaderId(glTransHeaderDTO.getId());
+            approveTransactionRequest.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
+        return glTransHeaderDTO;
     }
 
     @Transactional
