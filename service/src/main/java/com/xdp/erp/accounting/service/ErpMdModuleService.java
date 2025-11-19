@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.esotericsoftware.minlog.Log;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
@@ -1152,7 +1153,7 @@ public class ErpMdModuleService {
     //-------------------------------------------------ExchangeRate-------------------------------------------------
 
     public ExchangeRateDTO getBaseExchangeRate(Long cid, String uid) {
-
+        Log.info("---->cid: " + cid + " uid: " + uid);
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();

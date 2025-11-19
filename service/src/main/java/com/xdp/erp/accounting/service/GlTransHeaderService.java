@@ -1082,7 +1082,7 @@ public class GlTransHeaderService {
         request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
         request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-        request.setModuleId(Constants.MODULE_ID.GL.v());
+        request.setModuleId(Constants.MODULE_ID.INV.v());
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");
         request.setExchangeRate(BigDecimal.ONE);

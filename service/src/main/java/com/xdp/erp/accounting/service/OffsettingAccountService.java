@@ -307,39 +307,35 @@ public class OffsettingAccountService {
         List<GlTransDetails> glTransDetails = transDetailsRepo
                 .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
-        glTransDetails.forEach(td -> {
-            if (td.getReferenceItemId() == null)
-                throw new BusinessException("reference_item_id_not_found");
-        });
+        boolean hasNullDescription = glTransDetails.stream()
+                .anyMatch(t -> t.getReferenceItemId() == null);
+
+        if (hasNullDescription) {
+            return null;
+        }
 
         OffsettingDocumentRequest offsettingDocumentRequest = new OffsettingDocumentRequest();
         offsettingDocumentRequest.setTransHeaderId(tranId);
         List<OffsettingAccountItemRequest> result = new ArrayList<>();
 
-        Map<String, List<GlTransDetails>> mapByDesc =
-                glTransDetails.stream().collect(Collectors.groupingBy(GlTransDetails::getDescription));
+        Map<Long, List<GlTransDetails>> mapByDesc =
+                glTransDetails.stream().collect(Collectors.groupingBy(GlTransDetails::getReferenceItemId));
 
         boolean allGroupsValid = true;
 
         // ====== VALIDATE ======
-        boolean hasNullDescription = glTransDetails.stream()
-                .anyMatch(t -> t.getDescription() == null);
-
-        if (hasNullDescription) {
-            return null;
-        }
         for (var entry : mapByDesc.entrySet()) {
 
             List<GlTransDetails> group = entry.getValue();
 
             List<GlTransDetails> debits = group.stream()
                     .filter(t -> t.getRecordType() == 1)
-                    .sorted(Comparator.comparing(GlTransDetails::getTransactionAmount))
+                    .sorted(Comparator.comparing(GlTransDetails::getReferenceItemId))
                     .toList();
 
             List<GlTransDetails> credits = group.stream()
                     .filter(t -> t.getRecordType() == 2)
-                    .sorted(Comparator.comparing(GlTransDetails::getTransactionAmount))
+                    .sorted(Comparator.comparing(GlTransDetails::getReferenceItemId))
                     .toList();
 
             // 1. Count match
