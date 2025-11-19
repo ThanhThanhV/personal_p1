@@ -2453,7 +2453,7 @@ public class FaTransHeaderService {
     private FaTransHeader startProcess(Long cid, String uid, FaTransHeader divingHour, String locale) {
         String workFlowCode = "wf_fa_trans_header_process";
         String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getDocumentNumber();
+        String customerName = divingHour.getFuncType().toString();
         return (FaTransHeader) workflowService.start(divingHour, cid, uid, "fa_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
     }
 

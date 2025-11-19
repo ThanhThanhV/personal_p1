@@ -134,6 +134,9 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
 
     }
@@ -180,6 +183,9 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
     }
 
@@ -227,6 +233,9 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .application(request.getApplication())
                 .refExportEtc(request.getRefExportEtc())
                 .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
     }
 
