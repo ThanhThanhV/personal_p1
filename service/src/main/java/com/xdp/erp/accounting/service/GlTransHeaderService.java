@@ -155,6 +155,7 @@ public class GlTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(Constants.ENTITY_ACTIVE);
+        obj.setType("GL");
         obj = repo.save(obj);
 
         // call api create invoiceFormatLog
@@ -1151,6 +1152,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
+        glTransHeader.setType("GL");
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         // invoice
         if (glTransHeader.getTaxId() != null) {
@@ -1264,6 +1266,7 @@ public class GlTransHeaderService {
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        glTransHeader.setType("GL");
         glTransHeader = repo.save(glTransHeader);
 
         // invoice
@@ -3393,7 +3396,7 @@ public class GlTransHeaderService {
     private GlTransHeader startProcess(Long cid, String uid, GlTransHeader divingHour, String locale) {
         String workFlowCode = "wf_gl_trans_header_process";
         String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getDocumentNumber();
+        String customerName = divingHour.getType();
         return (GlTransHeader) workflowService.start(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
     }
 

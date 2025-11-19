@@ -656,6 +656,7 @@ public class FaTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setType("FA");
         obj = repo.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
@@ -2196,6 +2197,7 @@ public class FaTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setApplication("HCM");
+        obj.setType("FA");
         obj = repo.save(obj);
 
 //        if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
@@ -2453,7 +2455,7 @@ public class FaTransHeaderService {
     private FaTransHeader startProcess(Long cid, String uid, FaTransHeader divingHour, String locale) {
         String workFlowCode = "wf_fa_trans_header_process";
         String requestCode = divingHour.getDocumentNumber();
-        String customerName = divingHour.getFuncType().toString();
+        String customerName = divingHour.getType();
         return (FaTransHeader) workflowService.start(divingHour, cid, uid, "fa_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
     }
 

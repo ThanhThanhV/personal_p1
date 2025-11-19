@@ -2637,13 +2637,12 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/ids");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/list?type=currency");        var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {
         };
 
         List<UnitDTO> result = null;
 
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body != null ? body.getData() : new ArrayList<>();
         return result;
@@ -2662,8 +2661,8 @@ public class ErpMdModuleService {
         map.put("ids", ids);
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/segment-value/ids");
+
         var responseType = new ParameterizedTypeReference<BaseResponse<List<SegmentValueDTO>>>() {
         };
 

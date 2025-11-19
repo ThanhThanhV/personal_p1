@@ -250,7 +250,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     List<FaTransHeader> findAllByCompanyIdAndStatusAndDocumentNumberIn(Long cid, Integer status, List<String> documentNumbers);
 
     @Query("select p " +
-            " from GlTransHeader p" +
+            " from FaTransHeader p" +
             " where p.companyId = :companyId" +
             " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
             " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
