@@ -482,7 +482,7 @@ public class FaTransHeaderService {
 
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new FaTransHeader());
         var extendFaTransHeaderDTO = new ExtendFaTransHeaderDTO();
-        MapperUtils.copyWithoutAudit(obj.toDTO(), extendFaTransHeaderDTO);
+        MapperUtils.copy(obj.toDTO(), extendFaTransHeaderDTO);
 
         if (obj.getCancelFromId() != null) {
             repo.findByCompanyIdAndId(cid, obj.getCancelFromId()).ifPresent(cancelFrom -> extendFaTransHeaderDTO.setCancelFromDocumentNumber(cancelFrom.getDocumentNumber()));
