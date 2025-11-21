@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
@@ -107,6 +108,7 @@ public class ApTransHeaderService {
     private final ErpInvService erpInvService;
 
     private final DataProcessAutoCreateRepo dataProcessAutoCreateRepo;
+    private final ObjectMapper objectMapper;
 
     private final ShareTransactionAPI shareTransactionAPI;
 
@@ -1308,20 +1310,6 @@ public class ApTransHeaderService {
     }
 
     @Transactional
-    public void createApTransSCM(Long cid, String uid, CreateApTransHeaderDTO request) {
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
-        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
-        request.setModuleId(Constants.MODULE_ID.AP.v());
-        request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-        request.setDescription("Create AP from SCM");
-        request.setExchangeRate(BigDecimal.ONE);
-        createGeneralWithoutValid(cid, uid, request);
-
-    }
-
-    @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
         ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
@@ -1340,10 +1328,11 @@ public class ApTransHeaderService {
 
     @Transactional
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
-        if (request.getCancelStatus() == 1) {
+        Integer cancelStatus = request.getCancelStatus();
+        if (cancelStatus != null && cancelStatus == 1) {
             request.setProcessInstanceName(null);
             request.setProcessInstanceId(null);
-//            request.setRootDocumentNumber(null);
+            // request.setRootDocumentNumber(null);
         }
 
         List<Long> accountIds = request.getItems().stream()
@@ -2656,7 +2645,13 @@ public class ApTransHeaderService {
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(apToGlItem.getId());
+
+                    if (apToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(apToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(apToGlItem.getId());
+                    }
+
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
@@ -6300,5 +6295,44 @@ public class ApTransHeaderService {
         return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
                 .map(ApTransHeader::getId)
                 .orElse(null);
+    }
+
+    public CreateApTransHeaderDTO mapRequestSCMToCreateApTransHeaderDTO(Long cid, Map<String, Object> mapper) {
+        CreateApTransHeaderDTO createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);
+        String uid = createApTransHeaderDTO.getCreateBy() != null ? createApTransHeaderDTO.getCreateBy() : "system";
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createApTransHeaderDTO.getDocumentTypeId());
+
+        createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+        createApTransHeaderDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        createApTransHeaderDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        createApTransHeaderDTO.setModuleId(Constants.MODULE_ID.AP.v());
+        createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        if (Objects.equals(createApTransHeaderDTO.getDescription(), null)) {
+            createApTransHeaderDTO.setDescription("Create AP from SCM");
+        }
+        createApTransHeaderDTO.setApproveBy(uid);
+        createApTransHeaderDTO.setApproveDate(new Date());
+
+        createApTransHeaderDTO.setProcessInstanceName(createApTransHeaderDTO.getDescription());
+        createApTransHeaderDTO.setIsPaymentBlock(false);
+        createApTransHeaderDTO.setIsClearing(false);
+        createApTransHeaderDTO.setCancelStatus(0);
+        createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.vendorInvoice.v());
+
+        if (createApTransHeaderDTO.getPaymentMethod() == null) {
+            createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+        }
+
+        createApTransHeaderDTO.setDocDate(new Date());
+
+        createApTransHeaderDTO.getItems().forEach(detail -> {
+            detail.setDescription(createApTransHeaderDTO.getDescription());
+            detail.setClearingStatus(1);
+            detail.setBlockStatus(1);
+            detail.setVendorId(createApTransHeaderDTO.getVendorId());
+        });
+
+        return createApTransHeaderDTO;
     }
 }

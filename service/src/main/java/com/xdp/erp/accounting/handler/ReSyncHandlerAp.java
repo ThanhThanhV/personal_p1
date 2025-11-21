@@ -31,9 +31,7 @@ public class ReSyncHandlerAp extends AbstractHandler<Map<String, Object>> {
     public Object process(EventRequest<Map<String, Object>> request) {
         try {
             Map<String, Object> mapper = request.getPayload();
-            CreateApTransHeaderDTO createApTransHeaderDTO = new CreateApTransHeaderDTO();
-            createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);
-            createApTransHeaderDTO.setCompanyId(request.getCompanyId());
+            CreateApTransHeaderDTO createApTransHeaderDTO = apTransHeaderService.mapRequestSCMToCreateApTransHeaderDTO(request.getCompanyId(), mapper);
             String event = request.getEvent();
             if (event != null) {
                 log.info("ReSyncHandler processing data: {} ", event);
@@ -51,6 +49,6 @@ public class ReSyncHandlerAp extends AbstractHandler<Map<String, Object>> {
 
     public void handleVendorReSync(Long companyId, CreateApTransHeaderDTO createApTransHeaderDTO) {
         String uid = createApTransHeaderDTO.getCreateBy() != null ? createApTransHeaderDTO.getCreateBy() : "system";
-        apTransHeaderService.createApTransSCM(companyId, uid, createApTransHeaderDTO);
+        apTransHeaderService.createGeneralWithoutValid(companyId, uid, createApTransHeaderDTO);
     }
 }
