@@ -932,6 +932,13 @@ public class GlTransHeaderService {
     public void updateCoElement(Long cid, String uid, List<GlTransDetailsDTO> items, List<GlTransDetails> oldItems) {
         var ids = items.stream().map(o -> o.getId()).collect(Collectors.toList());
         var cos = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, ids);
+        List<Long> coElementIds = new ArrayList<>();
+
+        if (!cos.isEmpty()) {
+            coElementIds = cos.stream().map(CoElement::getId).toList();
+        }
+
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdIn(cid, coElementIds).orElse(new ArrayList<>());
         var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
         var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         List<CoElement> saveCos = new ArrayList<>();
@@ -949,32 +956,54 @@ public class GlTransHeaderService {
                     co.setStatus(Constants.ENTITY_ACTIVE);
 
                     co.setTransactionItemId(itemDTO.getId());
-                    saveCos.add(co);
+                    coElementRepo.save(co);
+                    for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+                        createCoElementDetail(cid, uid, segment, co);
+                    }
                 }
             } else {
                 MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId");
-            }
-            if (hasSegment(itemDTO) && co.getAccountId() != null) {
-                var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
-                if (account != null) {
-                    if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
-                        co.setStatus(Constants.ENTITY_INACTIVE);
-                        co.setSegment01(0L);
-                        co.setSegment02(0L);
-                        co.setSegment03(0L);
-                        co.setSegment04(0L);
-                        co.setSegment05(0L);
-                        co.setSegment06(0L);
-                        co.setSegment07(0L);
-                        co.setSegment08(0L);
-                        co.setSegment09(0L);
-                        co.setSegment10(0L);
+                //update coElementDetail
+                for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+                    if (segment.getId() != null) {
+                        var coElementDetail = coElementDetails.stream()
+                                .filter(o -> {
+                                    assert o.getId() != null;
+                                    return o.getId().equals(segment.getId());
+                                })
+                                .findFirst()
+                                .orElse(new CoElementDetail());
+                        if (!coElementDetail.isNew()) {
+                            MapperUtils.copy(segment, coElementDetail, "createBy", "createDate", "version", "status", "companyId", "id", "coElementId");
+                            coElementDetail.setUpdateBy(uid);
+                            coElementDetailRepo.save(coElementDetail);
+                        }
                     } else {
-                        co.setStatus(Constants.ENTITY_ACTIVE);
+                        createCoElementDetail(cid, uid, segment, co);
                     }
                 }
-                saveCos.add(co);
             }
+//            if (hasSegment(itemDTO) && co.getAccountId() != null) {
+//                var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
+//                if (account != null) {
+//                    if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+//                        co.setStatus(Constants.ENTITY_INACTIVE);
+//                        co.setSegment01(0L);
+//                        co.setSegment02(0L);
+//                        co.setSegment03(0L);
+//                        co.setSegment04(0L);
+//                        co.setSegment05(0L);
+//                        co.setSegment06(0L);
+//                        co.setSegment07(0L);
+//                        co.setSegment08(0L);
+//                        co.setSegment09(0L);
+//                        co.setSegment10(0L);
+//                    } else {
+//                        co.setStatus(Constants.ENTITY_ACTIVE);
+//                    }
+//                }
+//                saveCos.add(co);
+//            }
         }
         coElementRepo.saveAll(saveCos);
         var listItemIds = items.stream().map(o -> o.getId()).collect(Collectors.toList());
@@ -1398,11 +1427,11 @@ public class GlTransHeaderService {
     }
 
     private boolean hasSegment(GlTransDetailsDTO item) {
-        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
-                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
-                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
-                || hasValue(item.getSegment10());
-//        return item.getSegments() != null && !item.getSegments().isEmpty();
+//        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
+//                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
+//                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
+//                || hasValue(item.getSegment10());
+        return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
     private boolean hasValue(Long segment) {
