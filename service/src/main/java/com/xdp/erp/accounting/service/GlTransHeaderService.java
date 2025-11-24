@@ -939,7 +939,7 @@ public class GlTransHeaderService {
             coElementIds = cos.stream().map(CoElement::getId).toList();
         }
 
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatus(cid, coElementIds, Constants.ENTITY_ACTIVE).orElse(new ArrayList<>());
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, coElementIds, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
         var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
         var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         List<CoElement> saveCos = new ArrayList<>();
@@ -2447,7 +2447,7 @@ public class GlTransHeaderService {
         Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
 
 
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE).orElse(new ArrayList<>());
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
         Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();

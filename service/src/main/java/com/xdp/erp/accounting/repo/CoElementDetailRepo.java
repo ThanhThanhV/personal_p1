@@ -13,5 +13,5 @@ public interface CoElementDetailRepo extends BaseRepo<CoElementDetail, Long> {
     Optional<CoElementDetail> findByCompanyIdAndId(long cid, Long id);
 
     Optional<List<CoElementDetail>> findByCompanyIdAndCoElementIdAndType(long cid, Long coElementId, String type);
-    Optional<List<CoElementDetail>> findByCompanyIdAndCoElementIdInAndStatus(long cid, List<Long> coElementId, Integer status);
+    Optional<List<CoElementDetail>> findByCompanyIdAndCoElementIdInAndStatusAndType(long cid, List<Long> coElementId, Integer status, String type);
 }
