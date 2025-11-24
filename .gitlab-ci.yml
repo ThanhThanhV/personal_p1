@@ -61,4 +61,4 @@ variables:
   QAS_BUILD: native
   PROD_BUILD: native
   KUBE_NAMESPACE: erp-accounting
-  KUBE_DEPLOYMENT: erp-accounting-service
+  KUBE_DEPLOYMENT: 	erp-accounting-service-v2

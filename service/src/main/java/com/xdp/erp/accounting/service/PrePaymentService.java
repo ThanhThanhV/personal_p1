@@ -51,6 +51,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -705,17 +706,32 @@ public class PrePaymentService {
         List<PrePaymentSettingDetailDTO> prePaymentSettingDTOs = prePaymentSettingRepo.findAllByPrePaymentId(prepaymentId).stream()
                 .map(prePaymentSetting -> mapper.convertValue(prePaymentSetting, PrePaymentSettingDetailDTO.class))
                 .collect(Collectors.toList());
-        List<PrePaymentAllo> prePaymentAllos;
+        List<PrePaymentAllo> prePaymentAllos = new ArrayList<>();
         if (!prePaymentSettingDTOs.isEmpty()) {
             prePaymentAllos =
                     prePaymentAlloRepo.findByPrepaymentSettingIdInAndStatus(
                             prePaymentSettingDTOs.stream().map(PrePaymentSettingDetailDTO::getId).collect(Collectors.toList()), Constants.STATUS_ACTIVE
                     ).orElse(new ArrayList<>());
         }
+
+        List<Long> prePaymentIds = prePaymentSettingDTOs.stream()
+                .map(PrePaymentSettingDetailDTO::getId)
+                .toList();
+        List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(
+                cid, prePaymentIds, Constants.STATUS_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()).orElse(new ArrayList<>());
+        List<CoElementDetailDTO> coElementDetailDTOList = coElementDetailList.stream()
+                .map(coElementDetail -> mapper.convertValue(coElementDetail, CoElementDetailDTO.class))
+                .toList();
+        Map<Long, List<CoElementDetailDTO>> coElementDetailMap = coElementDetailDTOList.stream().collect(Collectors.groupingBy(CoElementDetailDTO::getCoElementId));
         for (PrePaymentSettingDetailDTO prePaymentSettingDTO : prePaymentSettingDTOs) {
-            PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getId());
+            PrePaymentAllo prePaymentAllo = prePaymentAllos.stream()
+                    .filter(allo -> allo.getPrepaymentSettingId().equals(prePaymentSettingDTO.getId()))
+                    .findFirst()
+                    .orElse(null);
+            List<CoElementDetailDTO> coElementDetailsForSetting = coElementDetailMap.get(prePaymentSettingDTO.getId());
             if (prePaymentAllo != null) {
                 PrePaymentAlloDTO prePaymentAlloDTO = mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class);
+                prePaymentAlloDTO.setCoElementDetailDTOS(coElementDetailsForSetting);
                 prePaymentSettingDTO.setPrePaymentAlloDTO(prePaymentAlloDTO);
             }
         }
