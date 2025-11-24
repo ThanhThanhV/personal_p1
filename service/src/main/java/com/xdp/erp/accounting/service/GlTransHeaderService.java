@@ -110,6 +110,7 @@ public class GlTransHeaderService {
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-GL";
     private final WorkflowService<GlTransHeader> workflowService;
+    private final CoElementDetailRepo coElementDetailRepo;
 
 
 
@@ -773,7 +774,10 @@ public class GlTransHeaderService {
                     itemDTO.setId(item.getId());
                     if (hasSegment(itemDTO)) {
                         coElement.setTransactionItemId(item.getId());
-                        coElementRepo.save(coElement);
+//                        coElement = coElementRepo.save(coElement);
+//                        for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+//                            createCoElementDetail(cid, uid, segment, coElement);
+//                        }
                     }
 
                 } else {
@@ -945,7 +949,7 @@ public class GlTransHeaderService {
                     co.setStatus(Constants.ENTITY_ACTIVE);
 
                     co.setTransactionItemId(itemDTO.getId());
-//                    co = coElementRepo.save(coElement);
+                    saveCos.add(co);
                 }
             } else {
                 MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId");
@@ -969,8 +973,8 @@ public class GlTransHeaderService {
                         co.setStatus(Constants.ENTITY_ACTIVE);
                     }
                 }
+                saveCos.add(co);
             }
-            saveCos.add(co);
         }
         coElementRepo.saveAll(saveCos);
         var listItemIds = items.stream().map(o -> o.getId()).collect(Collectors.toList());
@@ -1394,10 +1398,7 @@ public class GlTransHeaderService {
     }
 
     private boolean hasSegment(GlTransDetailsDTO item) {
-        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
-                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
-                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
-                || hasValue(item.getSegment10());
+        return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
     private boolean hasValue(Long segment) {
@@ -1491,8 +1492,28 @@ public class GlTransHeaderService {
 
         if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
             coElement.setTransactionItemId(item.getId());
-            coElementRepo.save(coElement);
+            coElement = coElementRepo.save(coElement);
+            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+            if (segments != null && !segments.isEmpty()) {
+                for (GlTransDetailsSegmentDTO segment : segments) {
+                    createCoElementDetail(cid, uid, segment, coElement);
+                }
+            }
         }
+    }
+
+    private void createCoElementDetail(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
+        CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
+        CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
+
+        coElementDetail.setCompanyId(cid);
+        coElementDetail.setCreateBy(uid);
+        coElementDetail.setUpdateBy(uid);
+        coElementDetail.setStatus(Constants.ENTITY_ACTIVE);
+        coElementDetail.setCoElementId(coElement.getId());
+        coElementDetail.setTransactionItemId(coElement.getTransactionItemId());
+        coElementDetail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+        coElementDetailRepo.save(coElementDetail);
     }
 
 

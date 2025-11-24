@@ -73,6 +73,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
     private Long segment10;
     private Long activityCenterId;
     private Long itemId;
+    private Long controllingAreaId;
 
     public static CoElement of(Long cid, String uid, CoElementDTO request){
         CoElement object = CoElement.builder()
@@ -95,6 +96,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment09(request.getSegment09())
                 .segment10(request.getSegment10())
                 .activityCenterId(request.getActivityCenterId())
+                .controllingAreaId(request.getControllingAreaId())
                 .itemId(request.getItemId())
                 .build();
 
@@ -128,6 +130,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment09(request.getSegment09())
                 .segment10(request.getSegment10())
                 .activityCenterId(request.getActivityCenterId())
+                .controllingAreaId(request.getControllingAreaId())
                 .itemId(request.getItemId())
                 .build();
     }
@@ -155,6 +158,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment08(item.getSegment08() == null ? 0l : item.getSegment08())
                 .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
                 .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
+                .controllingAreaId(item.getControllingAreaId())
                 .build();
     }
 
@@ -178,6 +182,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
                 .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
                 .activityCenterId(item.getActivityCenterId())
+                .controllingAreaId(item.getControllingAreaId())
                 .build();
     }
 
@@ -201,6 +206,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment09(item.getSegment09() == null ? 0l : item.getSegment09())
                 .segment10(item.getSegment10() == null ? 0l : item.getSegment10())
                 .activityCenterId(item.getActivityCenterId())
+                .controllingAreaId(item.getControllingAreaId())
                 .build();
     }
 
@@ -223,6 +229,7 @@ public class CoElement extends XDPBasePersistModel<Long> {
                 .segment08(item.getSegment08() == null ? 0L : item.getSegment08())
                 .segment09(item.getSegment09() == null ? 0L : item.getSegment09())
                 .segment10(item.getSegment10() == null ? 0L : item.getSegment10())
+                .controllingAreaId(item.getControllingAreaId())
                 .build();
     }
 }

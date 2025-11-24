@@ -1,21 +1,19 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.CoElementDetail;
+import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.md.share.dto.CoElementDTO;
+import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 
@@ -24,9 +22,11 @@ import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
 public class CoElementService {
 
     private final CoElementRepo repo;
+    private final CoElementDetailRepo detailRepo;
 
-    public CoElementService(CoElementRepo repo) {
+    public CoElementService(CoElementRepo repo, CoElementDetailRepo detailRepo) {
         this.repo = repo;
+        this.detailRepo = detailRepo;
     }
 
 
@@ -206,8 +206,14 @@ public class CoElementService {
 
     }
 
-    public CoElement findByTransactionItemId(Long cid, Long id) {
-        return repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
+    public CoElementDTO findByTransactionItemId(Long cid, Long id) {
+        CoElement coElement = repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
+        CoElementDTO coElementDTO = coElement.toDTO();
+        List<CoElementDetail> coElementDetails = detailRepo.findByCompanyIdAndCoElementId(cid, coElement.getId()).orElse(new ArrayList<>());
+        if (!coElementDetails.isEmpty()) {
+            coElementDTO.setDetails(MapperUtils.map(coElementDetails, CoElementDetailDTO.class));
+        }
+        return coElementDTO;
     }
 
     public List<CoElement> findByTransactionItemIds(List<Long> ids) {

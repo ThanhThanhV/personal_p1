@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,6 +15,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -97,6 +99,9 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private String integrationKey;
     private Long budgetTransactionId;
+    private List<GlTransDetailsSegmentDTO> segments;
+
+    private Long controllingAreaId;
 
 
     public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
@@ -142,6 +147,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
                 .activityCenterId(coElement.getActivityCenterId())
+                .controllingAreaId(coElement.getControllingAreaId())
                 .taxAmount(apTransDetails.getTaxAmount())
                 .printFormatNumberHeader(apTransDetails.getPrintFormatNumberHeader())
                 .build();

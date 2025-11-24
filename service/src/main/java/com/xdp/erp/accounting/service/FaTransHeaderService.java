@@ -2000,10 +2000,10 @@ public class FaTransHeaderService {
     public FaTransHeaderDTO createHcm(Long cid, String uid, CreateFaTransHeader request) {
 //        validateTransactionRequest(cid, uid, request);
 
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
-        }
+//        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+//            throw new BusinessException("company-code-is-inactive");
+//        }
 
         if (request.getTransactionTypeId() == null) {
             AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
@@ -2011,7 +2011,7 @@ public class FaTransHeaderService {
         }
 
         FaTransHeaderDTO faTransHeaderDTO = FaTransHeader.toDTOFromFaTransHeader(cid, uid, request);
-        var result = createSingleFaTransHeaderHcm(cid, uid, request, salePersonDTO);
+        var result = createSingleFaTransHeaderHcm(cid, uid, request);
 
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
 
@@ -2180,18 +2180,18 @@ public class FaTransHeaderService {
         return result;
     }
 
-    public FaTransHeaderDTO createSingleFaTransHeaderHcm(Long cid, String uid, CreateFaTransHeader request, SalePersonDTO salePersonDTO) {
+    public FaTransHeaderDTO createSingleFaTransHeaderHcm(Long cid, String uid, CreateFaTransHeader request) {
 
         FaTransHeader obj = FaTransHeader.of(cid, uid, request);
 
-        if (salePersonDTO == null) {
-            salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-        }
+//        if (salePersonDTO == null) {
+//            salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        }
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
-        obj.setSalePersonId(salePersonDTO.getId());
+//        obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
