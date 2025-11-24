@@ -2517,32 +2517,29 @@ public class ArTransHeaderService {
 
                 for (var paymentDetails : listDetails) {
 //                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
+                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
+                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) &&
+                                    arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing())) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                                arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                                arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     } else {
-                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                        if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.downPayment.v()))
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
-                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                     arDocument.setPrepaidAmount(amountPrepaid);
                     arDocument.setTotalPaymentAmount(amountTotalPayment.add(amount));
                 }
-//                else {
-//                    if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
-//                        arDocument.setPrepaidAmount(amount);
-//                    } else {
-//                        arDocument.setTotalPaymentAmount(amount);
-//                    }
-//                }
 
                 if (!invoice.isNew()) {
                     arDocument.setInvoiceId(invoice.getId());
@@ -2618,7 +2615,7 @@ public class ArTransHeaderService {
                                 amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                             }
                         } else {
-                            if (arTransHeader.getArDocType() == Constants.AP_DOC_TYPE.downPayment.v())
+                            if (arTransHeader.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
                                 amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                             else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
@@ -2626,7 +2623,7 @@ public class ArTransHeaderService {
                 }
 
                 arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
-                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                     arDocument.setPrepaidAmount(amountPrepaid);
                     arDocument.setTotalPaymentAmount(amountTotalPayment);
                 }
@@ -2640,59 +2637,6 @@ public class ArTransHeaderService {
 
             }
         }
-
-
-//        if (!listArTrans.isEmpty()) {
-//            for (ArTransHeader arTransHeader : listArTrans) {
-//
-//                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(arTransHeader.getId())).findFirst().orElse(new Invoice());
-//
-//                var arDocument = new ArDocumentDTO();
-//
-//                var listDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(cid, arTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
-//
-//                var amount = BigDecimal.ZERO;
-//                var amountPrepaid = BigDecimal.ZERO;
-//                var amountTotalPayment = BigDecimal.ZERO;
-//
-//                for (var paymentDetails : listDetails) {
-////                    if (paymentDetails.getDocumentNumberHeader() != null) {
-//                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
-//                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-//                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
-//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-//                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
-//                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-//                        }
-//                    } else {
-//                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
-//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-//                        else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-//                    }
-//                }
-//
-//                arDocument = ArDocumentDTO.toDTOFromArTrans(arTransHeader.toDTO());
-//                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-//                    arDocument.setPrepaidAmount(amountPrepaid);
-//                    arDocument.setTotalPaymentAmount(amountTotalPayment.add(amount));
-//                }
-////                else {
-////                    if (arDocument.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
-////                        arDocument.setPrepaidAmount(amount);
-////                    } else {
-////                        arDocument.setTotalPaymentAmount(amount);
-////                    }
-////                }
-//
-//                if (!invoice.isNew()) {
-//                    arDocument.setInvoiceId(invoice.getId());
-//                    arDocument.setInvoiceNumber(invoice.getInvoiceNumber());
-//                }
-//
-//                listArDocument.add(arDocument);
-//
-//            }
-//        }
 
         int start = (int) pageable.getOffset();
 
@@ -2770,16 +2714,19 @@ public class ArTransHeaderService {
                 var amountTotalPayment = BigDecimal.ZERO;
 
                 for (var paymentDetails : arTransDetails) {
-//                    if (paymentDetails.getDocumentNumberHeader() != null) {
-                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) || (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing() == true)) {
+                    if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.postWithClearing.v()) ||
+                            (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())
+                                    && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing())) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
+                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                                arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
+                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                                arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
                     } else {
-                        if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v())
+                        if (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.downPayment.v()))
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
                         else amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                     }
@@ -2802,19 +2749,12 @@ public class ArTransHeaderService {
 
                 }
 
-                if (arTransHeader.getTransStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
-                    if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
+                if (Objects.equals(arTransHeader.getTransStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                    if (!amountPrepaid.equals(BigDecimal.ZERO) || !amountTotalPayment.equals(BigDecimal.ZERO)) {
                         arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(amountPrepaid));
                         arCustomerDTO.setDept(arCustomerDTO.getDept().add(amountTotalPayment.add(amount)));
                     }
                 }
-//                else {
-//                    if (arTransHeader.getArDocType() == Constants.AR_DOC_TYPE.downPayment.v()) {
-//                        arCustomerDTO.setDownPayment(arCustomerDTO.getDownPayment().add(amount));
-//                    } else {
-//                        arCustomerDTO.setDept(arCustomerDTO.getDept().add(amount));
-//                    }
-//                }
             }
             arCustomerDTO.setDeptRemain(arCustomerDTO.getDownPayment().add(arCustomerDTO.getDept()));
         }
