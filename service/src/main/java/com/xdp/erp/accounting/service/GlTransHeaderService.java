@@ -1398,7 +1398,11 @@ public class GlTransHeaderService {
     }
 
     private boolean hasSegment(GlTransDetailsDTO item) {
-        return item.getSegments() != null && !item.getSegments().isEmpty();
+        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
+                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
+                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
+                || hasValue(item.getSegment10());
+//        return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
     private boolean hasValue(Long segment) {
