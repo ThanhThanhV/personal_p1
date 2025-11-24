@@ -40,6 +40,7 @@ public class CoElementDetail extends XDPBasePersistModel<Long> {
     private Long segmentValueId;
 
     private String segmentValueName;
+    private String type;
 
     public static CoElementDetail of(Long cid, String uid, CoElementDetailDTO request){
         return CoElementDetail.builder()
@@ -62,6 +63,17 @@ public class CoElementDetail extends XDPBasePersistModel<Long> {
                 .transactionItemId(request.getTransactionItemId())
                 .transactionHeaderId(request.getTransactionHeaderId())
                 .coElementId(request.getCoElementId())
+                .segmentId(request.getSegmentId())
+                .segmentValueId(request.getSegmentValueId())
+                .segmentValueName(request.getSegmentValueName())
+                .status(request.getStatus())
+                .companyId(request.getCompanyId())
+                .build();
+    }
+
+    public static GlTransDetailsSegmentDTO toDTOTrans(CoElementDetail request) {
+        return GlTransDetailsSegmentDTO.builder()
+                .id(request.getId())
                 .segmentId(request.getSegmentId())
                 .segmentValueId(request.getSegmentValueId())
                 .segmentValueName(request.getSegmentValueName())

@@ -131,4 +131,20 @@ public  class ConstantsAccounting {
             throw new IllegalArgumentException("Không tìm thấy trạng thái với giá trị: " + value);
         }
     }
+
+    public static enum CO_ELEMENT_TYPE {
+        CO_ELEMENT("CO_ELEMENT"),
+        PRE_PAYMENT("PRE_PAYMENT"),
+        PRE_PAYMENT_ALLO("PRE_PAYMENT_ALLO");
+
+        String value;
+
+        private CO_ELEMENT_TYPE(String v) {
+            this.value = v;
+        }
+
+        public String v() {
+            return this.value;
+        }
+    }
 }

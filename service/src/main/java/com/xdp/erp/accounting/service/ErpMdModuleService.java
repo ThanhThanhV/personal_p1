@@ -2684,7 +2684,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/segment-value/list");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/segment-value/list");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<SegmentValueDTO>>>() {
         };
 

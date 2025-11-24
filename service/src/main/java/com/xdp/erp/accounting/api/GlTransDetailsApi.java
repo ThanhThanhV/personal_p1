@@ -203,6 +203,4 @@ public class GlTransDetailsApi {
             return ResponseUtils.handlerException(ex);
         }
     }
-
-
 }

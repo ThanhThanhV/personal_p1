@@ -1,9 +1,13 @@
 package com.xdp.erp.accounting.request.prePayment;
 
+import com.xdp.erp.accounting.model.CoElementDetail;
+import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @Data
 @Builder
@@ -33,6 +37,8 @@ public class PrePaymentAlloRequest{
     
     private Long segment10ObjectId;
     private Long activityCenterObjectId;
+    private Long controllingAreaId;
+    private List<CoElementDetailDTO> coElementDetailDTOS;
     
 }
 

@@ -811,6 +811,7 @@ public class GlTransHeaderService {
                     }
 
                     existItems.setUpdateBy(uid);
+                    existItems.setCompanyId(cid);
                     existItems = glTransDetailsRepo.save(existItems);
                     itemDTO.setId(existItems.getId());
 
@@ -938,7 +939,7 @@ public class GlTransHeaderService {
             coElementIds = cos.stream().map(CoElement::getId).toList();
         }
 
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdIn(cid, coElementIds).orElse(new ArrayList<>());
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatus(cid, coElementIds, Constants.ENTITY_ACTIVE).orElse(new ArrayList<>());
         var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
         var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         List<CoElement> saveCos = new ArrayList<>();
@@ -964,22 +965,24 @@ public class GlTransHeaderService {
             } else {
                 MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId");
                 //update coElementDetail
-                for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
-                    if (segment.getId() != null) {
-                        var coElementDetail = coElementDetails.stream()
-                                .filter(o -> {
-                                    assert o.getId() != null;
-                                    return o.getId().equals(segment.getId());
-                                })
-                                .findFirst()
-                                .orElse(new CoElementDetail());
-                        if (!coElementDetail.isNew()) {
-                            MapperUtils.copy(segment, coElementDetail, "createBy", "createDate", "version", "status", "companyId", "id", "coElementId");
-                            coElementDetail.setUpdateBy(uid);
-                            coElementDetailRepo.save(coElementDetail);
+                if (itemDTO.getSegments() != null) {
+                    for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+                        if (segment.getId() != null) {
+                            var coElementDetail = coElementDetails.stream()
+                                    .filter(o -> {
+                                        assert o.getId() != null;
+                                        return o.getId().equals(segment.getId());
+                                    })
+                                    .findFirst()
+                                    .orElse(new CoElementDetail());
+                            if (!coElementDetail.isNew()) {
+                                MapperUtils.copy(segment, coElementDetail, "createBy", "createDate", "version", "status", "companyId", "id", "coElementId");
+                                coElementDetail.setUpdateBy(uid);
+                                coElementDetailRepo.save(coElementDetail);
+                            }
+                        } else {
+                            createCoElementDetail(cid, uid, segment, co);
                         }
-                    } else {
-                        createCoElementDetail(cid, uid, segment, co);
                     }
                 }
             }
@@ -1538,6 +1541,7 @@ public class GlTransHeaderService {
         coElementDetail.setCoElementId(coElement.getId());
         coElementDetail.setTransactionItemId(coElement.getTransactionItemId());
         coElementDetail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v());
         coElementDetailRepo.save(coElementDetail);
     }
 
@@ -2339,20 +2343,21 @@ public class GlTransHeaderService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    private boolean isSegmentValueInvalid(CoElement coElement, List<Long> segmentValues) {
-        if (coElement == null) {
+    private boolean isSegmentValueInvalid(List<CoElementDetail> coElementDetail, CoElement coElement, List<Long> segmentValues) {
+        if (coElement == null || coElementDetail == null || coElementDetail.isEmpty()) {
             return true;
         }
-        return (coElement.getSegment01() == null || coElement.getSegment01() == 0 || !segmentValues.contains(coElement.getSegment01()))
-                && (coElement.getSegment02() == null || coElement.getSegment02() == 0 || !segmentValues.contains(coElement.getSegment02()))
-                && (coElement.getSegment03() == null || coElement.getSegment03() == 0 || !segmentValues.contains(coElement.getSegment03()))
-                && (coElement.getSegment04() == null || coElement.getSegment04() == 0 || !segmentValues.contains(coElement.getSegment04()))
-                && (coElement.getSegment05() == null || coElement.getSegment05() == 0 || !segmentValues.contains(coElement.getSegment05()))
-                && (coElement.getSegment06() == null || coElement.getSegment06() == 0 || !segmentValues.contains(coElement.getSegment06()))
-                && (coElement.getSegment07() == null || coElement.getSegment07() == 0 || !segmentValues.contains(coElement.getSegment07()))
-                && (coElement.getSegment08() == null || coElement.getSegment08() == 0 || !segmentValues.contains(coElement.getSegment08()))
-                && (coElement.getSegment09() == null || coElement.getSegment09() == 0 || !segmentValues.contains(coElement.getSegment09()))
-                && (coElement.getSegment10() == null || coElement.getSegment10() == 0 || !segmentValues.contains(coElement.getSegment10()));
+
+        for (Long segmentValue : segmentValues) {
+            CoElementDetail coElementDetail1 = coElementDetail.stream()
+                    .filter(detail -> detail.getCoElementId().equals(coElement.getId()) && detail.getSegmentValueId().equals(segmentValue))
+                    .findFirst()
+                    .orElse(null);
+            if (coElementDetail1 == null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
@@ -2440,6 +2445,10 @@ public class GlTransHeaderService {
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
         List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
         Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
+
+
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE).orElse(new ArrayList<>());
+        Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
@@ -2451,14 +2460,15 @@ public class GlTransHeaderService {
                 for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
                     CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     CoElement coElementCredit = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
-
+                    List<CoElementDetail> coElementDetailDebits = mapCoElementDetails.get(detailAccountDTO.getReferenceDebitId());
+                    List<CoElementDetail> coElementDetailCredits = mapCoElementDetails.get(detailAccountDTO.getReferenceCreditId());
                     if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
                         if (coElementCredit == null && coElementDebit == null) {
                             continue;
                         }
                         //code ngu nào
                         if (
-                                isSegmentValueInvalid(coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDebit, req.getSegmentValues())
+                                isSegmentValueInvalid(coElementDetailCredits, coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDetailDebits, coElementDebit, req.getSegmentValues())
                         ) {
                             continue;
                         }
@@ -2574,16 +2584,16 @@ public class GlTransHeaderService {
     private String getNameManagementEntity(CoElement coElement, Map<Long, String> mapIdName) {
         if (coElement == null) return "";
         StringBuilder name = new StringBuilder();
-        appendCoNameIfPresent(coElement.getSegment01(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment02(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment03(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment04(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment05(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment06(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment07(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment08(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment09(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment10(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment01(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment02(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment03(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment04(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment05(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment06(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment07(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment08(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment09(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment10(), mapIdName, name);
         if (name.length() > 0) {
             return name.substring(2);
         }

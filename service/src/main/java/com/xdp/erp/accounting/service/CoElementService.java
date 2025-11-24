@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -209,7 +210,7 @@ public class CoElementService {
     public CoElementDTO findByTransactionItemId(Long cid, Long id) {
         CoElement coElement = repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
         CoElementDTO coElementDTO = coElement.toDTO();
-        List<CoElementDetail> coElementDetails = detailRepo.findByCompanyIdAndCoElementId(cid, coElement.getId()).orElse(new ArrayList<>());
+        List<CoElementDetail> coElementDetails = detailRepo.findByCompanyIdAndCoElementIdAndType(cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
         if (!coElementDetails.isEmpty()) {
             coElementDTO.setDetails(MapperUtils.map(coElementDetails, CoElementDetailDTO.class));
         }

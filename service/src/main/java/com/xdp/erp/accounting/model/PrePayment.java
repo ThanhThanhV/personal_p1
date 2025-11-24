@@ -53,6 +53,8 @@ public class PrePayment extends XDPBasePersistModel<Long> {
     @Column
     private Integer recordType;
     @Column
+    private Long controllingAreaId;
+    @Column
     private Long segment1ObjectId;
     @Column
     private Long segment2ObjectId;
