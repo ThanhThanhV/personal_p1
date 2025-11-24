@@ -956,7 +956,7 @@ public class GlTransHeaderService {
                     co.setStatus(Constants.ENTITY_ACTIVE);
 
                     co.setTransactionItemId(itemDTO.getId());
-                    coElementRepo.save(co);
+                    co = coElementRepo.save(co);
                     for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
                         createCoElementDetail(cid, uid, segment, co);
                     }
@@ -983,27 +983,19 @@ public class GlTransHeaderService {
                     }
                 }
             }
-//            if (hasSegment(itemDTO) && co.getAccountId() != null) {
-//                var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
-//                if (account != null) {
-//                    if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
-//                        co.setStatus(Constants.ENTITY_INACTIVE);
-//                        co.setSegment01(0L);
-//                        co.setSegment02(0L);
-//                        co.setSegment03(0L);
-//                        co.setSegment04(0L);
-//                        co.setSegment05(0L);
-//                        co.setSegment06(0L);
-//                        co.setSegment07(0L);
-//                        co.setSegment08(0L);
-//                        co.setSegment09(0L);
-//                        co.setSegment10(0L);
-//                    } else {
-//                        co.setStatus(Constants.ENTITY_ACTIVE);
-//                    }
-//                }
-//                saveCos.add(co);
-//            }
+            if (hasSegment(itemDTO) && co.getAccountId() != null) {
+                var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
+                if (account != null) {
+                    if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
+                        co.setStatus(Constants.ENTITY_INACTIVE);
+                    } else {
+                        co.setStatus(Constants.ENTITY_ACTIVE);
+                    }
+                }
+            }
+            if (co.getTransactionItemId() != null) {
+                saveCos.add(co);
+            }
         }
         coElementRepo.saveAll(saveCos);
         var listItemIds = items.stream().map(o -> o.getId()).collect(Collectors.toList());
