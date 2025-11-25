@@ -272,7 +272,8 @@ public class ArTransHeaderService {
     }
 
     private boolean hasSegment(ArTransDetailsDTO item) {
-        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03()) || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06()) || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09()) || hasValue(item.getSegment10());
+//        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03()) || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06()) || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09()) || hasValue(item.getSegment10());
+        return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
     public List<ArTransHeaderDTO> getListApproveCustomerInvoiceByCustomerIdsAndDateRange(Long cid, String uid, ArTransHeaderFilterReq request) {
@@ -855,10 +856,17 @@ public class ArTransHeaderService {
                     itemDTO.setId(item.getId());
                     if (hasSegment(itemDTO)) {
                         coElement.setTransactionItemId(item.getId());
-                        coElementRepo.save(coElement);
+                        coElement = coElementRepo.save(coElement);
+                        List<GlTransDetailsSegmentDTO> segments = item.toDTO().getSegments();
+                        if (segments != null && !segments.isEmpty()) {
+                            for (GlTransDetailsSegmentDTO segment : segments) {
+                                glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
+                            }
+                        }
                     }
 //                    }
                 } else {
+                    ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
 
                     if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
@@ -904,7 +912,13 @@ public class ArTransHeaderService {
                             coElement.setStatus(Constants.ENTITY_ACTIVE);
 
                             coElement.setTransactionItemId(existItems.getId());
-                            coElementRepo.save(coElement);
+                            coElement = coElementRepo.save(coElement);
+                            List<GlTransDetailsSegmentDTO> segments = item.toDTO().getSegments();
+                            if (segments != null && !segments.isEmpty()) {
+                                for (GlTransDetailsSegmentDTO segment : segments) {
+                                    glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
+                                }
+                            }
                         }
                     }
                 }
@@ -1430,7 +1444,13 @@ public class ArTransHeaderService {
                     if (hasCoElement(coElementDTO)) {
                         if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                             coElement.setTransactionItemId(transDetail.getId());
-                            coElementRepo.save(coElement);
+                            coElement = coElementRepo.save(coElement);
+                            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+                            if (segments != null && !segments.isEmpty()) {
+                                for (GlTransDetailsSegmentDTO segment : segments) {
+                                    glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
+                                }
+                            }
                         }
                     }
                 }
@@ -1660,7 +1680,13 @@ public class ArTransHeaderService {
                     if (hasCoElement(coElementDTO)) {
                         if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                             coElement.setTransactionItemId(transDetail.getId());
-                            coElementRepo.save(coElement);
+                            coElement = coElementRepo.save(coElement);
+                            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+                            if (segments != null && !segments.isEmpty()) {
+                                for (GlTransDetailsSegmentDTO segment : segments) {
+                                    glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
+                                }
+                            }
                         }
                     }
                     ArTransDetails finalTransDetail = transDetail;
@@ -6063,10 +6089,12 @@ public class ArTransHeaderService {
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
             };
-            log.info("---> AR.finishRequest() ---> state: {}", state);
-            log.info("---> AR.finishRequest() ---> form: {}", arTransHeader);
-            repo.save(arTransHeader);
+        } else {
+            arTransHeader.setTransStage(state);
         }
+        log.info("---> AR.finishRequest() ---> state: {}", state);
+        log.info("---> AR.finishRequest() ---> form: {}", arTransHeader);
+        repo.save(arTransHeader);
     }
 
     public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
