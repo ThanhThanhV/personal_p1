@@ -1405,6 +1405,7 @@ public class ApTransHeaderService {
 
                     if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                         coElement.setTransactionItemId(transDetail.getId());
+                        coElement = coElementRepo.save(coElement);
                         List<GlTransDetailsSegmentDTO> segments = item.getSegments();
                         if (segments != null && !segments.isEmpty()) {
                             for (GlTransDetailsSegmentDTO segment : segments) {
@@ -2102,6 +2103,7 @@ public class ApTransHeaderService {
                     if (hasCoElementFa(MapperUtils.map(coElementDTO, CoElement.class))) {
                         if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                             coElement.setTransactionItemId(transDetail.getId());
+                            coElement = coElementRepo.save(coElement);
                             List<GlTransDetailsSegmentDTO> segments = item.getSegments();
                             if (segments != null && !segments.isEmpty()) {
                                 for (GlTransDetailsSegmentDTO segment : segments) {
