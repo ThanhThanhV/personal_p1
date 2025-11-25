@@ -1441,7 +1441,7 @@ public class ArTransHeaderService {
                     transDetail = arTransDetailsRepo.save(transDetail);
                     item.setId(transDetail.getId());
 
-                    if (hasCoElement(coElementDTO)) {
+                    if (hasSegment(item)) {
                         if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                             coElement.setTransactionItemId(transDetail.getId());
                             coElement = coElementRepo.save(coElement);
