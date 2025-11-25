@@ -1677,7 +1677,7 @@ public class ArTransHeaderService {
                 if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                     transDetail = arTransDetailsRepo.save(transDetail);
                     arTransDetailsList.add(transDetail);
-                    if (hasCoElement(coElementDTO)) {
+                    if (hasSegment(item)) {
                         if (listAccountIdType1.contains(transDetail.getAccountId()) || listAccountIdType3.contains(transDetail.getAccountId())) {
                             coElement.setTransactionItemId(transDetail.getId());
                             coElement = coElementRepo.save(coElement);
