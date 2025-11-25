@@ -811,7 +811,7 @@ public class ApTransHeaderService {
                     if (hasSegment(itemDTO)) {
                         coElement.setTransactionItemId(item.getId());
                         coElement = coElementRepo.save(coElement);
-                        List<GlTransDetailsSegmentDTO> segments = item.toDTO().getSegments();
+                        List<GlTransDetailsSegmentDTO> segments = itemDTO.getSegments();
                         if (segments != null && !segments.isEmpty()) {
                             for (GlTransDetailsSegmentDTO segment : segments) {
                                 glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
@@ -866,7 +866,7 @@ public class ApTransHeaderService {
 
                             coElement.setTransactionItemId(existItems.getId());
                             coElement = coElementRepo.save(coElement);
-                            List<GlTransDetailsSegmentDTO> segments = item.toDTO().getSegments();
+                            List<GlTransDetailsSegmentDTO> segments = itemDTO.getSegments();
                             if (segments != null && !segments.isEmpty()) {
                                 for (GlTransDetailsSegmentDTO segment : segments) {
                                     glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
@@ -6205,6 +6205,8 @@ public class ApTransHeaderService {
             }
         } else {
             apTransHeader.setTransStage(state);
+            apTransHeader.setApproveBy(uid);
+            apTransHeader.setApproveDate(new Date());
         }
         log.info("---> AP.finishRequest() ---> state: {}", state);
         log.info("---> AP.finishRequest() ---> form: {}", apTransHeader);
