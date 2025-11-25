@@ -1530,7 +1530,7 @@ public class GlTransHeaderService {
         }
     }
 
-    private void createCoElementDetail(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
+    public void createCoElementDetail(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
         CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
         CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
 

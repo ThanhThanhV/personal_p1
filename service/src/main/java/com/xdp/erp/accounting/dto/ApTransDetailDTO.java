@@ -104,7 +104,7 @@ public class ApTransDetailDTO extends XDPBaseDTO {
     private Long controllingAreaId;
 
 
-    public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
+    public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS) {
         return ApTransDetailDTO.builder()
                 .id(apTransDetails.getId())
                 .status(apTransDetails.getStatus())
@@ -136,18 +136,19 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .isExchangeRateDiff(apTransDetails.getIsExchangeRateDiff())
                 .indexItem(apTransDetails.getIndexItem())
 
-                .segment01(coElement.getSegment01())
-                .segment02(coElement.getSegment02())
-                .segment03(coElement.getSegment03())
-                .segment04(coElement.getSegment04())
-                .segment05(coElement.getSegment05())
-                .segment06(coElement.getSegment06())
-                .segment07(coElement.getSegment07())
-                .segment08(coElement.getSegment08())
-                .segment09(coElement.getSegment09())
-                .segment10(coElement.getSegment10())
-                .activityCenterId(coElement.getActivityCenterId())
+//                .segment01(coElement.getSegment01())
+//                .segment02(coElement.getSegment02())
+//                .segment03(coElement.getSegment03())
+//                .segment04(coElement.getSegment04())
+//                .segment05(coElement.getSegment05())
+//                .segment06(coElement.getSegment06())
+//                .segment07(coElement.getSegment07())
+//                .segment08(coElement.getSegment08())
+//                .segment09(coElement.getSegment09())
+//                .segment10(coElement.getSegment10())
                 .controllingAreaId(coElement.getControllingAreaId())
+                .segments(coElementDetailDTOS)
+                .activityCenterId(coElement.getActivityCenterId())
                 .taxAmount(apTransDetails.getTaxAmount())
                 .printFormatNumberHeader(apTransDetails.getPrintFormatNumberHeader())
                 .build();
