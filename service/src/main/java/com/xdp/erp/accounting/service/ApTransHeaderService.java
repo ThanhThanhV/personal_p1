@@ -6164,7 +6164,6 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setDocDate(new Date());
 
         createApTransHeaderDTO.getItems().forEach(detail -> {
-            detail.setDescription(createApTransHeaderDTO.getDescription());
             detail.setClearingStatus(1);
             detail.setBlockStatus(1);
             detail.setVendorId(createApTransHeaderDTO.getVendorId());
