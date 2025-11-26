@@ -324,7 +324,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/asset-group/get-all");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/asset-group/get-all");
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AssetGroupDTO>>>() {
         };
 
