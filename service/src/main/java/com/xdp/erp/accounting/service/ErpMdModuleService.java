@@ -2648,6 +2648,29 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public com.xdp.fm.sdk.dto.other.UnitDTO getUnitById(Long cid, String uid, Long id) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/" + id);
+        var responseType = new ParameterizedTypeReference<BaseResponse<com.xdp.fm.sdk.dto.other.UnitDTO>>() {
+        };
+
+        com.xdp.fm.sdk.dto.other.UnitDTO result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body != null ? body.getData() : new com.xdp.fm.sdk.dto.other.UnitDTO();
+        return result;
+    }
+
     public List<SegmentValueDTO> listSegmentValueByIds(Long cid, String uid, List<Long> ids) {
         RestTemplate restTemplate = new RestTemplate();
 
