@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -10,6 +11,7 @@ import lombok.experimental.SuperBuilder;
 import jakarta.persistence.Column;
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -69,5 +71,9 @@ public class ClearingDetailsDTO extends XDPBaseDTO {
     private Long segment09;
 
     private Long segment10;
+
+    private List<GlTransDetailsSegmentDTO> segments;
+
+    private Long controllingAreaId;
 }
 
