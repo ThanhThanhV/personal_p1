@@ -58,7 +58,7 @@ variables:
   QAS_TAG: 1.0.0
   #Build jdk/native
   DEV_BUILD: jdk
-  QAS_BUILD: native
+  QAS_BUILD: jdk
   PROD_BUILD: native
   KUBE_NAMESPACE: erp-accounting
   KUBE_DEPLOYMENT: 	erp-accounting-service-v2
