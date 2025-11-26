@@ -12,7 +12,7 @@ dependencies {
     implementation "com.xdp:ns-permission"
     implementation "com.xdp:person-share"
 //    implementation "com.xdp.erp:gl-share"
-    implementation "com.xdp.erp:md-share"
+    implementation "com.xdp.erp:md-share-v2"
     implementation project(":service")
     implementation project(":share")
 

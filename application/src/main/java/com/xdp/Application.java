@@ -18,7 +18,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EnableJpaRepositories({"com.xdp"})
 @EntityScan(basePackages = {"com.xdp"})
-@OpenAPIDefinition(info = @Info(title = "erp-accounting-service", version = "0.1", description = "Quản lý kế toán"))
+@OpenAPIDefinition(info = @Info(title = "erp-accounting-service-v2", version = "0.1", description = "Quản lý kế toán"))
 public class    Application {
     public static void main(String[] args) {
         SpringApplication.run(Application.class, args);

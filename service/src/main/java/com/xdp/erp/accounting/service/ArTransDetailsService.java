@@ -3,8 +3,12 @@ package com.xdp.erp.accounting.service;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.repo.ArTransDetailsRepo;
+import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -25,9 +29,12 @@ public class ArTransDetailsService {
 
     private final CoElementRepo coElementRepo;
 
-    public ArTransDetailsService(ArTransDetailsRepo repo, CoElementRepo coElementRepo) {
+    private final CoElementDetailRepo coElementDetailRepo;
+
+    public ArTransDetailsService(ArTransDetailsRepo repo, CoElementRepo coElementRepo, CoElementDetailRepo coElementDetailRepo) {
         this.repo = repo;
         this.coElementRepo = coElementRepo;
+        this.coElementDetailRepo = coElementDetailRepo;
     }
 
     /** create Account
@@ -106,8 +113,10 @@ public class ArTransDetailsService {
         for (var item : items) {
 
             var coElement = listCoElements.stream().filter(x -> x.getTransactionItemId().equals(item.getId())).findFirst().orElse(new CoElement());
-            
-            var resultDetails = ArTransDetailsDTO.setSegment(item, coElement);
+            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                    cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+            List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
+            var resultDetails = ArTransDetailsDTO.setSegment(item, coElement, coElementDetailDTOS);
 
             result.add(resultDetails);
         }

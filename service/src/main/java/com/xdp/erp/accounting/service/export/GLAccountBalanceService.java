@@ -276,7 +276,7 @@ public class GLAccountBalanceService {
         }
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Loai tai lieu Map theo ID
         Map<Long, DocumentTypeDTO> documentTypeDTOByMap = CommonDataUtils.getDocumentTypeDTOByMap(cid, uid);

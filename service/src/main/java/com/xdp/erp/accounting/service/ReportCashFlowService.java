@@ -62,7 +62,7 @@ public class ReportCashFlowService {
                                                          Long prevFiscalYearId, Long fromPeriodPrevYear,
                                                          Long toPeriodPrevYear) {
         //Get all account with cid
-        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
         if (ObjectUtils.isEmpty(accountDTOS)) {
             return new ArrayList<>();
         }

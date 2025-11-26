@@ -1,16 +1,13 @@
 package com.xdp.erp.accounting.request;
 
-import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.model.AssetDeprHeader;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
 import com.xdp.erp.md.share.utils.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.apache.bcel.classfile.ConstantString;
 
 import java.math.BigDecimal;
 import java.util.Date;

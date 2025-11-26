@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
+import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -14,6 +16,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Data
@@ -74,6 +77,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(request.getReferenceItemId())
                 .taxId(request.getTaxId())
                 .isTax(request.getIsTax())
+                .companyId(request.getCompanyId())
                 .build();
     }
 
@@ -97,7 +101,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
         return object;
     }
 
-    public static GlTransDetailsDTO setSegment( GlTransDetails glTransDetails, CoElement coElement) {
+    public static GlTransDetailsDTO setSegment(GlTransDetails glTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS) {
         return GlTransDetailsDTO.builder()
                 .id(glTransDetails.getId())
                 .status(glTransDetails.getStatus())
@@ -115,18 +119,19 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .referenceItemId(glTransDetails.getReferenceItemId())
                 .taxId(glTransDetails.getTaxId())
                 .isTax(glTransDetails.getIsTax())
-
-
-                .segment01(coElement.getSegment01())
-                .segment02(coElement.getSegment02())
-                .segment03(coElement.getSegment03())
-                .segment04(coElement.getSegment04())
-                .segment05(coElement.getSegment05())
-                .segment06(coElement.getSegment06())
-                .segment07(coElement.getSegment07())
-                .segment08(coElement.getSegment08())
-                .segment09(coElement.getSegment09())
-                .segment10(coElement.getSegment10())
+                .activityCenterId(coElement.getActivityCenterId())
+                .controllingAreaId(coElement.getControllingAreaId())
+                .segments(coElementDetailDTOS)
+//                .segment01(coElement.getSegment01())
+//                .segment02(coElement.getSegment02())
+//                .segment03(coElement.getSegment03())
+//                .segment04(coElement.getSegment04())
+//                .segment05(coElement.getSegment05())
+//                .segment06(coElement.getSegment06())
+//                .segment07(coElement.getSegment07())
+//                .segment08(coElement.getSegment08())
+//                .segment09(coElement.getSegment09())
+//                .segment10(coElement.getSegment10())
                 .build();
     }
 

@@ -1,7 +1,7 @@
-package com.xdp.erp.accounting.request.oldMd;
+package com.xdp.erp.accounting.share.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,10 +13,8 @@ import java.util.List;
 @SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CreateGlTransHeader extends GlTransHeaderDTO {
-
     private List<GlTransDetailsDTO> items;
-
-
 }
 

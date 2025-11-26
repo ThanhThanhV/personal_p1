@@ -3,16 +3,20 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.model.CoElement;
+import com.xdp.erp.accounting.model.CoElementDetail;
 import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.erp.accounting.repo.CoElementDetailRepo;
 import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -44,9 +48,12 @@ public class GlTransDetailsService {
 
     private final CoElementRepo coElementRepo;
 
-    public GlTransDetailsService(GlTransDetailsRepo repo, CoElementRepo coElementRepo) {
+    private final CoElementDetailRepo coElementDetailRepo;
+
+    public GlTransDetailsService(GlTransDetailsRepo repo, CoElementRepo coElementRepo, CoElementDetailRepo coElementDetailRepo) {
         this.repo = repo;
         this.coElementRepo = coElementRepo;
+        this.coElementDetailRepo = coElementDetailRepo;
     }
 
     /** create Account
@@ -119,9 +126,10 @@ public class GlTransDetailsService {
             var dto = new GlTransDetailsDTO();
 
             var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, item.getId()).orElse(new CoElement());
-
+            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(cid, co.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+            List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
             if (!co.isNew()) {
-                dto = GlTransDetails.setSegment(item, co);
+                dto = GlTransDetails.setSegment(item, co, coElementDetailDTOS);
             } else {
                 dto = item.toDTO();
             }

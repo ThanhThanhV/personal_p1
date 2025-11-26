@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -126,6 +126,14 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private List<ArTransDetailsDTO> arTransDetails;
 
+    private Long processInstanceId;
+
+    private String processInstanceName;// giải pháp tạm thời
+
+    private String state;
+    private String type;
+    private String locale;
+
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
         return CreateGlTransHeader.builder()
@@ -150,6 +158,10 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .fiscalYearId(request.getFiscalYearId())
                 .printFormatNumber(request.getPrintFormatNumber())
                 .printFormatId(request.getPrintFormatId())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .locale(request.getLocale())
                 .build();
     }
 

@@ -8,6 +8,6 @@ keywords:
 maintainers:
 - email: ducta286@gmail.com
   name: xdp
-name: erp-accounting-service
+name: erp-accounting-service-v2
 type: application
 version: 3.0.0

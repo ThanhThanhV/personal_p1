@@ -80,7 +80,10 @@ public class ClearingHeaderService {
 
     private final CoElementRepo coElementRepo;
 
-    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, CoElementRepo coElementRepo) {
+    private final GlTransHeaderService glTransHeaderService;
+
+
+    public ClearingHeaderService(ClearingHeaderRepo repo, ClearingDetailsRepo clearingDetailsRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, ApTransDetailsService apTransDetailService, ApTransDetailsRepo apTransDetailsRepo, ApTransHeaderRepo apTransHeaderRepo, ArTransDetailsService arTransDetailService, ArTransDetailsRepo arTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, CoElementRepo coElementRepo, GlTransHeaderService glTransHeaderService) {
         this.repo = repo;
         this.clearingDetailsRepo = clearingDetailsRepo;
         this.erpMdModuleService = erpMdModuleService;
@@ -92,6 +95,7 @@ public class ClearingHeaderService {
         this.arTransDetailsRepo = arTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.coElementRepo = coElementRepo;
+        this.glTransHeaderService = glTransHeaderService;
     }
 
 
@@ -201,26 +205,9 @@ public class ClearingHeaderService {
                 }
 
             }
-
-//            /**
-//             * process clearing status when cancel transaction
-//             **/
-//            if (request.getReferenceDocument() != null) {
-//                var clearingDetails = clearingDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getReferenceItemId());
-//
-//                if (clearingDetails.isPresent()) {
-//                    clearingDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-//                    clearingDetails.get().setUpdateBy(uid);
-//                    clearingDetailsRepo.save(clearingDetails.get());
-//                }
-//            }
-//            /**
-//             * End process clearing status when cancel transaction
-//             **/
-
             details.setCompanyId(cid);
             details.setCreateBy(uid);
-            details.setUpdateBy(uid);
+//            details.setUpdateBy(uid);
             details.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
             if (details.getLocalAmount() != null) {
                 if (details.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
@@ -242,75 +229,27 @@ public class ClearingHeaderService {
             coElement.setOriginalAmount(details.getBaseAmount());
             coElement.setLocalAmount(details.getLocalAmount());
             coElement.setDescription(details.getDescription());
-            coElement.setSegment01(itemDTO.getSegment01());
-            coElement.setSegment02(itemDTO.getSegment02());
-            coElement.setSegment03(itemDTO.getSegment03());
-            coElement.setSegment04(itemDTO.getSegment04());
-            coElement.setSegment05(itemDTO.getSegment05());
-            coElement.setSegment06(itemDTO.getSegment06());
-            coElement.setSegment07(itemDTO.getSegment07());
-            coElement.setSegment08(itemDTO.getSegment08());
-            coElement.setSegment09(itemDTO.getSegment09());
-            coElement.setSegment10(itemDTO.getSegment10());
+            coElement.setTransactionHeaderId(obj.getId());
+            coElement.setTransactionItemId(itemDTO.getId());
 
+            List<GlTransDetailsSegmentDTO> segments = itemDTO.getSegments();
+            if (segments != null && !segments.isEmpty()) {
+                for (GlTransDetailsSegmentDTO segment : segments) {
+                    glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
+                }
+            }
 
             clearingDetails.add(details);
             coElements.add(coElement);
-//            details = clearingDetailsRepo.save(details);
-//            resultItemDTO.add(details.toDTO());
         }
 
         clearingDetails= clearingDetailsRepo.saveAll(clearingDetails);
-
-        ClearingHeader finalObj = obj;
-        Iterator<CoElement> coElementIterator = coElements.iterator();
-
-        for (int i = 0; i < clearingDetails.size(); i++) {
-            if (coElementIterator.hasNext()) {
-                CoElement coElement = coElementIterator.next();
-                coElement.setTransactionHeaderId(finalObj.getId());
-                coElement.setTransactionItemId(clearingDetails.get(i).getId());
-            } else {
-                break;
-            }
-        }
-
-        coElements =coElementRepo.saveAll(coElements);
-
+        coElementRepo.saveAll(coElements);
         result.setItems(MapperUtils.map(clearingDetails,ClearingDetailsDTO.class));
 
         return result;
     }
 
-//    public Page<Map<String, Object>> search(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Pageable pageable) {
-//
-//        var transactionTypeIdsToQuery = new ArrayList<Long>();
-//        var exchangeRateIdsToQuery = new ArrayList<Long>();
-//        var transactionStagesToQuery = new ArrayList<Integer>();
-//
-//        for (String x : transactionTypeIds.split(",")) {
-//            transactionTypeIdsToQuery.add(Long.parseLong(x));
-//        }
-//
-//        for (String x : exchangeRateIds.split(",")) {
-//            exchangeRateIdsToQuery.add(Long.parseLong(x));
-//        }
-//
-//        for (String x : transactionStages.split(",")) {
-//            transactionStagesToQuery.add(Integer.parseInt(x));
-//        }
-//
-//        if (toDate != null) {
-//            Calendar c = Calendar.getInstance();
-//            c.setTime(toDate);
-//            c.add(Calendar.DATE, 1);
-//            toDate = c.getTime();
-//        }
-//
-//        var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, exchangeRateIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
-//
-//        return result;
-//    }
 
     /**
      * delete Account
@@ -776,9 +715,13 @@ public class ClearingHeaderService {
                         clearingDocDTO.setVendorId(Long.parseLong(clearingTrans.get("vendorId").toString()));
                     }
                     //baseAmount
-                    clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    if (clearingTrans.get("baseAmount") != null) {
+                        clearingDocDTO.setBaseAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    }
                     //localAmount
-                    clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("localAmount").toString()));
+                    if (clearingTrans.get("baseAmount") != null) {
+                        clearingDocDTO.setLocalAmount(new BigDecimal(clearingTrans.get("baseAmount").toString()));
+                    }
                     //description
                     if (clearingTrans.get("description") != null) {
                         clearingDocDTO.setDescription(clearingTrans.get("description").toString());
@@ -978,7 +921,7 @@ public class ClearingHeaderService {
 
         var result = searchByCustomers(cid, uid, request);
 
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
         Map<Long, AccountDTO> accountDTOByMap = accountDTOs
                 .stream()
                 .collect(Collectors.toMap(

@@ -8,7 +8,7 @@ import com.xdp.erp.accounting.dto.PrePaymentDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDetailDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
@@ -17,14 +17,13 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.ViewAllocationPeriodDTO;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.request.prePayment.*;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -52,6 +51,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -77,10 +77,12 @@ public class PrePaymentService {
 
     private final PrepaymentSettingHisRepo prepaymentSettingHisRepo;
 
+    private final CoElementDetailRepo coElementDetailRepo;
+
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentHisRepo prePaymentHisRepo,
                              PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService,
-                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo) {
+                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo, CoElementDetailRepo coElementDetailRepo) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -90,6 +92,7 @@ public class PrePaymentService {
         this.glTransHeaderService = glTransHeaderService;
         this.coElementService = coElementService;
         this.prepaymentSettingHisRepo = prepaymentSettingHisRepo;
+        this.coElementDetailRepo = coElementDetailRepo;
     }
 
     @Transactional
@@ -97,6 +100,7 @@ public class PrePaymentService {
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
             throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
         }
+        List<CoElementDetail> coElementDetails = new ArrayList<>();
         validatePrepayment(cid, request);
         //create prepayment
         PrePayment prePayment = MapperUtils.map(request.getPrepaymentObject(), PrePayment.class);
@@ -119,6 +123,16 @@ public class PrePaymentService {
         prePayment.setCreateBy(uid);
         prePayment.setUpdateBy(uid);
         PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
+        List<CoElementDetailDTO> coElementDetailDTOS = request.getPrepaymentObject().getCoElementDetailDTOS();
+        if (coElementDetailDTOS != null) {
+            for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS) {
+                CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                coElementDetail.setCompanyId(cid);
+                coElementDetail.setCoElementId(savedPrePayment.getId());
+                coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v());
+                coElementDetails.add(coElementDetail);
+            }
+        }
 
         //create prepayment setting
         for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
@@ -143,9 +157,19 @@ public class PrePaymentService {
                     prePaymentAllo.setCompanyId(cid);
                     prePaymentAlloRepo.save(prePaymentAllo);
                 }
+                List<CoElementDetailDTO> coElementDetailDTOS1 = settingRequest.getAllocationRequest().getCoElementDetailDTOS();
+                if (coElementDetailDTOS1 != null) {
+                    for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS1) {
+                        CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                        coElementDetail.setCompanyId(cid);
+                        coElementDetail.setCoElementId(savedSetting.getId());
+                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
+                        coElementDetails.add(coElementDetail);
+                    }
+                }
             }
         }
-
+        coElementDetailRepo.saveAll(coElementDetails);
         return mapper.convertValue(savedPrePayment, PrePaymentDTO.class);
     }
 
@@ -198,8 +222,13 @@ public class PrePaymentService {
         if (prePayments.isEmpty()) {
             return allocationPeriodDTOS;
         }
+        List<Long> prePaymentIds = prePayments.stream().map(PrePayment::getId).toList();
+        List<CoElementDetail> coElementDetails =
+                coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, prePaymentIds, Constants.STATUS_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v()).orElse(new ArrayList<>());
+        Map<Long, List<CoElementDetail>> coElementDetailMap = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
         //mdModuleService.getPeriod(cid,uid,request.getPeriodId());
         for (PrePayment prePayment : prePayments) {
+            List<CoElementDetail> coElementDetailList = coElementDetailMap.get(prePayment.getId());
             List<ExtendPeriodDTO> periodPayments = allPeriod.stream().filter(p ->
                     //request.getFiscalYearId().equals(p.getFiscalYearId()) &&
                     ((DateTimeUtils.truncMonth(prePayment.getStartDate()).before(p.getStartDate()) || DateTimeUtils.truncMonth(prePayment.getStartDate()).equals(p.getStartDate())) &&
@@ -289,8 +318,21 @@ public class PrePaymentService {
                 }
                 itemDTO.setAmount(allocationPerPeriod);
                 PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSetting.getId());
+                List<CoElementDetail> coElementDetailList1 = coElementDetailRepo
+                        .findByCompanyIdAndCoElementIdInAndStatusAndType(cid,
+                                Collections.singletonList(prePaymentSetting.getId()),
+                                Constants.STATUS_ACTIVE,
+                                ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()).orElse(new ArrayList<>());
+                List<CoElementDetailDTO> coElementDetailDTOS = new ArrayList<>();
+                if (!coElementDetailList1.isEmpty()) {
+                    coElementDetailDTOS = coElementDetailList1.stream()
+                            .map(coElementDetail -> MapperUtils.map(coElementDetail, CoElementDetailDTO.class))
+                            .toList();
+                }
                 if (prePaymentAllo != null) {
-                    itemDTO.setPrePaymentAllo(MapperUtils.map(prePaymentAllo, PrePaymentAlloDTO.class));
+                    PrePaymentAlloDTO prePaymentAlloDTO = MapperUtils.map(prePaymentAllo, PrePaymentAlloDTO.class);
+                    prePaymentAlloDTO.setCoElementDetailDTOS(coElementDetailDTOS);
+                    itemDTO.setPrePaymentAllo(prePaymentAlloDTO);
                 }
                 itemPrepayment.add(itemDTO);
             }
@@ -299,8 +341,12 @@ public class PrePaymentService {
 
             PrePaymentAlloDTO prePaymentAlloDTO = null;
             PrePaymentAllo alloPaymentAccount = MapperUtils.map(prePayment, PrePaymentAllo.class);
-            if (checkAccountHasSegment(alloPaymentAccount)) {
+            if (checkAccountHasSegment(alloPaymentAccount, coElementDetailList)) {
+                List<CoElementDetailDTO> coElementDetailDTOS = coElementDetailList.stream()
+                        .map(coElementDetail -> MapperUtils.map(coElementDetail, CoElementDetailDTO.class))
+                        .toList();
                 prePaymentAlloDTO = MapperUtils.map(alloPaymentAccount, PrePaymentAlloDTO.class);
+                prePaymentAlloDTO.setCoElementDetailDTOS(coElementDetailDTOS);
             }
             ViewAllocationPeriodDTO paymentAccount = ViewAllocationPeriodDTO.builder()
                     .account(prePayment.getPrepaymentAcct())
@@ -426,7 +472,7 @@ public class PrePaymentService {
         createGlTransHeader.setPostingDate(viewAllocationPeriodDTO.getPostingDate());
         createGlTransHeader.setPeriodId(periodId);
         createGlTransHeader.setSobId(prePayment.getSobId());
-        createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+        createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         DocumentTypeDTO documentTypeDTO = mdModuleService.getDocumentTypeById(cid, uid, prePayment.getDocumentTypeId());
         createGlTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.allocation_of_prepayment.v());
@@ -508,11 +554,12 @@ public class PrePaymentService {
         return segment != null && segment != 0;
     }
 
-    private boolean checkAccountHasSegment(PrePaymentAllo item) {
-        return hasValue(item.getSegment1ObjectId()) || hasValue(item.getSegment2ObjectId()) || hasValue(item.getSegment3ObjectId())
-                || hasValue(item.getSegment4ObjectId()) || hasValue(item.getSegment5ObjectId()) || hasValue(item.getSegment6ObjectId())
-                || hasValue(item.getSegment7ObjectId()) || hasValue(item.getSegment8ObjectId()) || hasValue(item.getSegment9ObjectId())
-                || hasValue(item.getSegment10ObjectId());
+    private boolean checkAccountHasSegment(PrePaymentAllo item, List<CoElementDetail> coElementDetails) {
+//        return hasValue(item.getSegment1ObjectId()) || hasValue(item.getSegment2ObjectId()) || hasValue(item.getSegment3ObjectId())
+//                || hasValue(item.getSegment4ObjectId()) || hasValue(item.getSegment5ObjectId()) || hasValue(item.getSegment6ObjectId())
+//                || hasValue(item.getSegment7ObjectId()) || hasValue(item.getSegment8ObjectId()) || hasValue(item.getSegment9ObjectId())
+//                || hasValue(item.getSegment10ObjectId());
+        return coElementDetails == null || !coElementDetails.isEmpty();
     }
 
     private List<PrePayment> validateWritePrepaymentRequest(List<PrePayment> prePayments, List<PrePaymentSettingDTO> settingDTOS) {
@@ -601,6 +648,32 @@ public class PrePaymentService {
             prePayment.setNumPeriodAllo(request.getNumPeriods());
             prePayment.setUpdateBy(uid);
             PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
+            List<CoElementDetail> saved = new ArrayList<>();
+            List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                    cid, savedPrePayment.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v()
+            ).orElse(new ArrayList<>());
+            List<CoElementDetailDTO> coElementDetailDTOS = request.getPrepaymentObject().getCoElementDetailDTOS();
+            if (coElementDetailDTOS != null) {
+                for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS) {
+                    CoElementDetail coElementDetail;
+                    if (coElementDetailDTO.getId() == null) {
+                        coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                        coElementDetail.setCompanyId(cid);
+                        coElementDetail.setCoElementId(savedPrePayment.getId());
+                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v());
+                        saved.add(coElementDetail);
+                    } else {
+                        coElementDetail = coElementDetails.stream()
+                                .filter(c -> c.getId().equals(coElementDetailDTO.getId()))
+                                .findFirst()
+                                .orElseThrow(() -> new BusinessException("Co element detail not found"));
+                        MapperUtils.copyWithoutAudit(coElementDetailDTO, coElementDetail);
+                        coElementDetailDTO.setCompanyId(cid);
+                        saved.add(coElementDetail);
+                    }
+                }
+            }
+
             List<Long> oldSettingIds = prePaymentSettingRepo.findAllByPrePaymentId(request.getId()).stream()
                     .map(PrePaymentSetting::getId).collect(Collectors.toList());
             if (request.getSettingsRequest() != null) {
@@ -633,6 +706,16 @@ public class PrePaymentService {
                                 existedAllo.setStatus(Constants.ENTITY_INACTIVE);
                                 existedAllo.setUpdateBy(uid);
                                 prePaymentAlloRepo.save(existedAllo);
+                                List<CoElementDetailDTO> coElementDetailDTOList = alloRequest.getCoElementDetailDTOS();
+                                if (coElementDetailDTOList != null) {
+                                    for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOList) {
+                                        CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                                        coElementDetail.setCompanyId(cid);
+                                        coElementDetail.setCoElementId(existedAllo.getId());
+                                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
+                                        saved.add(coElementDetail);
+                                    }
+                                }
                             }
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setCreateBy(uid);
@@ -643,6 +726,30 @@ public class PrePaymentService {
                                     .orElseThrow(() -> new BusinessException("Prepayment allocation not found"));
                             prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
                             prePaymentAllo.setUpdateBy(uid);
+                            List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                                    cid, prePaymentAllo.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()
+                            ).orElse(new ArrayList<>());
+                            List<CoElementDetailDTO> coElementDetailDTOList = alloRequest.getCoElementDetailDTOS();
+                            if (coElementDetailDTOList != null) {
+                                for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOList) {
+                                    CoElementDetail coElementDetail;
+                                    if (coElementDetailDTO.getId() == null) {
+                                        coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                                        coElementDetail.setCompanyId(cid);
+                                        coElementDetail.setCoElementId(prePaymentAllo.getId());
+                                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
+                                        saved.add(coElementDetail);
+                                    } else {
+                                        coElementDetail = coElementDetailList.stream()
+                                                .filter(c -> c.getId().equals(coElementDetailDTO.getId()))
+                                                .findFirst()
+                                                .orElseThrow(() -> new BusinessException("Co element detail not found"));
+                                        MapperUtils.copyWithoutAudit(coElementDetailDTO, coElementDetail);
+                                        coElementDetailDTO.setCompanyId(cid);
+                                        saved.add(coElementDetail);
+                                    }
+                                }
+                            }
                         }
                         prePaymentAlloRepo.save(prePaymentAllo);
 
@@ -651,6 +758,7 @@ public class PrePaymentService {
                     }
                 }
             }
+            coElementDetailRepo.saveAll(saved);
             prePaymentSettingRepo.updateStatusByIds(oldSettingIds, Constants.ENTITY_INACTIVE);
             prePaymentAlloRepo.updateStatusBySettingIds(oldSettingIds, Constants.ENTITY_INACTIVE);
         }
@@ -663,18 +771,48 @@ public class PrePaymentService {
         PrepaymentDetailDTO prepaymentDetailDTO;
         PrePayment prePayment = prePaymentRepo.findByIdAndStatus(cid, prepaymentId)
                 .orElseThrow(() -> new BusinessException("Prepayment not found"));
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
+                cid, prepaymentId, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v()
+        ).orElse(new ArrayList<>());
+        List<CoElementDetailDTO> coElementDetailDTOS = coElementDetails.stream()
+                .map(coElementDetail -> mapper.convertValue(coElementDetail, CoElementDetailDTO.class))
+                .toList();
         prepaymentDetailDTO = mapper.convertValue(prePayment, PrepaymentDetailDTO.class);
         PrepaymentAccountDTO prepaymentAccountDTO = mapper.convertValue(prePayment, PrepaymentAccountDTO.class);
+        prepaymentAccountDTO.setCoElementDetailDTOS(coElementDetailDTOS);
         prepaymentDetailDTO.setPrepaymentObject(prepaymentAccountDTO);
         prepaymentDetailDTO.setAllocated(prePaymentHisRepo.existByPrepaymentId(prepaymentId));
 
         List<PrePaymentSettingDetailDTO> prePaymentSettingDTOs = prePaymentSettingRepo.findAllByPrePaymentId(prepaymentId).stream()
                 .map(prePaymentSetting -> mapper.convertValue(prePaymentSetting, PrePaymentSettingDetailDTO.class))
                 .collect(Collectors.toList());
+        List<PrePaymentAllo> prePaymentAllos = new ArrayList<>();
+        if (!prePaymentSettingDTOs.isEmpty()) {
+            prePaymentAllos =
+                    prePaymentAlloRepo.findByPrepaymentSettingIdInAndStatus(
+                            prePaymentSettingDTOs.stream().map(PrePaymentSettingDetailDTO::getId).collect(Collectors.toList()), Constants.STATUS_ACTIVE
+                    ).orElse(new ArrayList<>());
+        }
+
+        List<Long> prePaymentIds = prePaymentSettingDTOs.stream()
+                .map(PrePaymentSettingDetailDTO::getId)
+                .toList();
+        List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(
+                cid, prePaymentIds, Constants.STATUS_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()).orElse(new ArrayList<>());
+        List<CoElementDetailDTO> coElementDetailDTOList = coElementDetailList.stream()
+                .map(coElementDetail -> mapper.convertValue(coElementDetail, CoElementDetailDTO.class))
+                .toList();
+        Map<Long, List<CoElementDetailDTO>> coElementDetailMap = coElementDetailDTOList.stream().collect(Collectors.groupingBy(CoElementDetailDTO::getCoElementId));
         for (PrePaymentSettingDetailDTO prePaymentSettingDTO : prePaymentSettingDTOs) {
-            PrePaymentAllo prePaymentAllo = prePaymentAlloRepo.findByPrepaymentSettingId(prePaymentSettingDTO.getId());
+            PrePaymentAllo prePaymentAllo = prePaymentAllos.stream()
+                    .filter(allo -> allo.getPrepaymentSettingId().equals(prePaymentSettingDTO.getId()))
+                    .findFirst()
+                    .orElse(null);
+            List<CoElementDetailDTO> coElementDetailsForSetting = coElementDetailMap.get(prePaymentSettingDTO.getId());
             if (prePaymentAllo != null) {
-                prePaymentSettingDTO.setPrePaymentAlloDTO(mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class));
+                PrePaymentAlloDTO prePaymentAlloDTO = mapper.convertValue(prePaymentAllo, PrePaymentAlloDTO.class);
+                prePaymentAlloDTO.setCoElementDetailDTOS(coElementDetailsForSetting);
+                prePaymentSettingDTO.setPrePaymentAlloDTO(prePaymentAlloDTO);
             }
         }
         prepaymentDetailDTO.setSettingDTOS(prePaymentSettingDTOs);

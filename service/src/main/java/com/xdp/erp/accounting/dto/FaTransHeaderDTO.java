@@ -1,6 +1,6 @@
 package com.xdp.erp.accounting.dto;
 
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -49,7 +49,13 @@ public class FaTransHeaderDTO extends XDPBaseDTO {
     private String printFormatNumber;
     private Long idFrom;
     private String application;
-
+    private String refExportEtc;
+    private BigDecimal transactionAmount;
+    private Long assetJoinId;
+    private Long processInstanceId;
+    private String state;
+    private String type;
+    private String locale;
     public static CreateGlTransHeader toGlTransHeaderDTO(FaTransHeaderDTO request){
 
         return CreateGlTransHeader.builder()

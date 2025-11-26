@@ -21,7 +21,7 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
             "       adh.accumulated_depr as accumulated_depr, " +
             "       p.period_number      as period, " +
             "       fy.fiscal_year       as year " +
-            "from erp_accounting_service.asset_depr_history adh " +
+            "from {h-schema}asset_depr_history adh " +
             "         inner join erp_md_service.period p on adh.period_id = p.id " +
             "         inner join erp_md_service.fiscal_year fy on p.fiscal_year_id = fy.id " +
             "    and fy.fiscal_year = :year " +
@@ -42,7 +42,7 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
     Map<String, Integer> findPeriodNumberByIdAndCompanyIdAndStatus( @Param("prriodId") Long prriodId, @Param("cid")Long cid ,@Param("status") int entityActive);
 
     @Query(value = "SELECT b.period_number as period_number, fy.fiscal_year as fiscal_year " +
-            "FROM erp_accounting_service.asset_depr_history a " +
+            "FROM {h-schema}asset_depr_history a " +
             "LEFT JOIN erp_md_service.period b ON a.period_id = b.id " +
             "LEFT JOIN erp_md_service.fiscal_year fy ON b.fiscal_year_id = fy.id " +
             "WHERE a.asset_id = :assetId and a.company_id=:cid and a.status=:status", nativeQuery = true)

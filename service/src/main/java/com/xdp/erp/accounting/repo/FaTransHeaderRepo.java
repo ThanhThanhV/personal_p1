@@ -1,11 +1,8 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.ApTransHeader;
 import com.xdp.erp.accounting.model.FaTransHeader;
 import com.xdp.erp.accounting.model.GlTransHeader;
 import com.xdp.lib.repo.BaseRepo;
-import org.camunda.feel.syntaxtree.In;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +17,8 @@ import java.util.Optional;
 public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
 
     Optional<FaTransHeader> findByCompanyIdAndId(long cid, Long id);
+
+    Optional<FaTransHeader> findByCompanyIdAndProcessInstanceId(Long companyId, Long id);
 
     List<FaTransHeader> findByCompanyIdAndDocumentNumber(Long cid, String documentNumber);
 
@@ -39,7 +38,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             Long cid, Long assetId, Integer functype, Integer status
     );
 
-    @Query(value = "SELECT * FROM erp_accounting_service.fa_trans_header " +
+    @Query(value = "SELECT * FROM {h-schema}fa_trans_header " +
             "WHERE company_id = :companyId " +
             "AND asset_id = :assetId " +
             "AND func_type = :funcType " +
@@ -241,4 +240,21 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
     @Query(value = "select sum(ftd.localAmount) from FaTransHeader fth join FaTransDetails ftd on fth.id = ftd.faTransHeaderId " +
             "where fth.assetId = :assetId and fth.funcType in :funcTypes")
     BigDecimal cost(@Param("assetId") Long assetId, @Param("funcTypes") List<Integer> funcTypes);
+
+    @Query("SELECT i FROM FaTransHeader i WHERE i.companyId = :cid AND i.assetId IN :assetIds")
+    List<FaTransHeader> getListByAssetIds(
+            @Param("cid") Long cid,
+            @Param("assetIds") List<Long> assetIds
+    );
+
+    List<FaTransHeader> findAllByCompanyIdAndStatusAndDocumentNumberIn(Long cid, Integer status, List<String> documentNumbers);
+
+    @Query("select p " +
+            " from FaTransHeader p" +
+            " where p.companyId = :companyId" +
+            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+    Optional<FaTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+                                                                    @Param("id") Long id,
+                                                                    @Param("processInstanceId") Long processInstanceId);
 }

@@ -4,7 +4,7 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
@@ -14,7 +14,7 @@ import com.xdp.erp.accounting.process.ExcelSheet;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GLTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -26,8 +26,11 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
+import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -41,6 +44,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -103,8 +107,11 @@ public class GlTransHeaderService {
     private final ErpCoService erpCoService;
 
     private final ShareTransactionAPI shareTransactionAPI;
-    private final static String SOURCE = "erp-accounting-service";
+    private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-GL";
+    private final WorkflowService<GlTransHeader> workflowService;
+    private final CoElementDetailRepo coElementDetailRepo;
+
 
 
     private final FmServiceProperties properties;
@@ -149,6 +156,7 @@ public class GlTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(Constants.ENTITY_ACTIVE);
+        obj.setType("GL");
         obj = repo.save(obj);
 
         // call api create invoiceFormatLog
@@ -225,7 +233,7 @@ public class GlTransHeaderService {
 //                        Function.identity()
 //                ));
 //
-//        Map<Long, AccountDTO> mapAccount = erpMdModuleService.getAllAccountByCid(cid)
+//        Map<Long, AccountDTO> mapAccount = erpMdModuleService.getAllAccountByCid(cid, uid)
 //                .stream()
 //                .collect(Collectors.toMap(
 //                        AccountDTO::getId,
@@ -766,7 +774,10 @@ public class GlTransHeaderService {
                     itemDTO.setId(item.getId());
                     if (hasSegment(itemDTO)) {
                         coElement.setTransactionItemId(item.getId());
-                        coElementRepo.save(coElement);
+//                        coElement = coElementRepo.save(coElement);
+//                        for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+//                            createCoElementDetail(cid, uid, segment, coElement);
+//                        }
                     }
 
                 } else {
@@ -800,6 +811,7 @@ public class GlTransHeaderService {
                     }
 
                     existItems.setUpdateBy(uid);
+                    existItems.setCompanyId(cid);
                     existItems = glTransDetailsRepo.save(existItems);
                     itemDTO.setId(existItems.getId());
 
@@ -921,6 +933,13 @@ public class GlTransHeaderService {
     public void updateCoElement(Long cid, String uid, List<GlTransDetailsDTO> items, List<GlTransDetails> oldItems) {
         var ids = items.stream().map(o -> o.getId()).collect(Collectors.toList());
         var cos = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, ids);
+        List<Long> coElementIds = new ArrayList<>();
+
+        if (!cos.isEmpty()) {
+            coElementIds = cos.stream().map(CoElement::getId).toList();
+        }
+
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, coElementIds, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
         var accountIds = items.stream().map(o -> o.getAccountId()).collect(Collectors.toList());
         var accounts = erpMdModuleService.listAccountByIds(cid, uid, new HashSet<>(accountIds));
         List<CoElement> saveCos = new ArrayList<>();
@@ -938,32 +957,48 @@ public class GlTransHeaderService {
                     co.setStatus(Constants.ENTITY_ACTIVE);
 
                     co.setTransactionItemId(itemDTO.getId());
-//                    co = coElementRepo.save(coElement);
+                    co = coElementRepo.save(co);
+                    for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+                        createCoElementDetail(cid, uid, segment, co);
+                    }
                 }
             } else {
                 MapperUtils.copy(itemDTO, co, "createBy", "createDate", "version", "status", "companyId", "id", "transactionItemId");
+                //update coElementDetail
+                if (itemDTO.getSegments() != null) {
+                    for (GlTransDetailsSegmentDTO segment : itemDTO.getSegments()) {
+                        if (segment.getId() != null) {
+                            var coElementDetail = coElementDetails.stream()
+                                    .filter(o -> {
+                                        assert o.getId() != null;
+                                        return o.getId().equals(segment.getId());
+                                    })
+                                    .findFirst()
+                                    .orElse(new CoElementDetail());
+                            if (!coElementDetail.isNew()) {
+                                MapperUtils.copy(segment, coElementDetail, "createBy", "createDate", "version", "status", "companyId", "id", "coElementId");
+                                coElementDetail.setUpdateBy(uid);
+                                coElementDetailRepo.save(coElementDetail);
+                            }
+                        } else {
+                            createCoElementDetail(cid, uid, segment, co);
+                        }
+                    }
+                }
             }
             if (hasSegment(itemDTO) && co.getAccountId() != null) {
                 var account = accounts.stream().filter(o -> o.getId().equals(itemDTO.getAccountId())).findFirst().orElse(null);
                 if (account != null) {
                     if ((account.getAccountType() != 1 && account.getAccountType() != 3)) {
                         co.setStatus(Constants.ENTITY_INACTIVE);
-                        co.setSegment01(0L);
-                        co.setSegment02(0L);
-                        co.setSegment03(0L);
-                        co.setSegment04(0L);
-                        co.setSegment05(0L);
-                        co.setSegment06(0L);
-                        co.setSegment07(0L);
-                        co.setSegment08(0L);
-                        co.setSegment09(0L);
-                        co.setSegment10(0L);
                     } else {
                         co.setStatus(Constants.ENTITY_ACTIVE);
                     }
                 }
             }
-            saveCos.add(co);
+            if (co.getTransactionItemId() != null) {
+                saveCos.add(co);
+            }
         }
         coElementRepo.saveAll(saveCos);
         var listItemIds = items.stream().map(o -> o.getId()).collect(Collectors.toList());
@@ -1071,12 +1106,46 @@ public class GlTransHeaderService {
     }
 
     @Transactional
+    public void createGlTransSCM(Long cid, String uid, CreateGlTransHeader request) {
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        request.setModuleId(Constants.MODULE_ID.INV.v());
+        request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        request.setDescription("Create GL from SCM");
+        request.setExchangeRate(BigDecimal.ONE);
+        GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, true);
+        ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
+        if (glTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setTransactionHeaderId(glTransHeaderDTO.getId());
+            approveTransactionRequest.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public GlTransHeaderDTO createGeneralLedgerV2(Long cid, String uid, CreateGlTransHeader request) {
 
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
-
-        return createGeneralLedgerWithoutValid(cid, uid, request, false);
+        request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, false);
+        ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
+        if (glTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setTransactionHeaderId(glTransHeaderDTO.getId());
+            approveTransactionRequest.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
+        return glTransHeaderDTO;
     }
 
     @Transactional
@@ -1111,6 +1180,7 @@ public class GlTransHeaderService {
         glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader = repo.save(glTransHeader);
+        glTransHeader.setType("GL");
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         // invoice
         if (glTransHeader.getTaxId() != null) {
@@ -1224,6 +1294,7 @@ public class GlTransHeaderService {
         glTransHeader.setUpdateBy(uid);
         glTransHeader.setSalePersonId(salePersonDTO.getId());
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
+        glTransHeader.setType("GL");
         glTransHeader = repo.save(glTransHeader);
 
         // invoice
@@ -1351,10 +1422,11 @@ public class GlTransHeaderService {
     }
 
     private boolean hasSegment(GlTransDetailsDTO item) {
-        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
-                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
-                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
-                || hasValue(item.getSegment10());
+//        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03())
+//                || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06())
+//                || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09())
+//                || hasValue(item.getSegment10());
+        return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
     private boolean hasValue(Long segment) {
@@ -1448,8 +1520,29 @@ public class GlTransHeaderService {
 
         if (accountsRevenueCost.contains(item.getAccountId()) || accountsExpense.contains(item.getAccountId())) {
             coElement.setTransactionItemId(item.getId());
-            coElementRepo.save(coElement);
+            coElement = coElementRepo.save(coElement);
+            List<GlTransDetailsSegmentDTO> segments = item.getSegments();
+            if (segments != null && !segments.isEmpty()) {
+                for (GlTransDetailsSegmentDTO segment : segments) {
+                    createCoElementDetail(cid, uid, segment, coElement);
+                }
+            }
         }
+    }
+
+    public void createCoElementDetail(Long cid, String uid, GlTransDetailsSegmentDTO segment, CoElement coElement) {
+        CoElementDetailDTO coaSegmentDTO = CoElementDetail.toDTOFromGlTransDetailsSegment(cid, uid, segment);
+        CoElementDetail coElementDetail = CoElementDetail.of(cid, uid, coaSegmentDTO);
+
+        coElementDetail.setCompanyId(cid);
+        coElementDetail.setCreateBy(uid);
+        coElementDetail.setUpdateBy(uid);
+        coElementDetail.setStatus(Constants.ENTITY_ACTIVE);
+        coElementDetail.setCoElementId(coElement.getId());
+        coElementDetail.setTransactionItemId(coElement.getTransactionItemId());
+        coElementDetail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v());
+        coElementDetailRepo.save(coElementDetail);
     }
 
 
@@ -1730,11 +1823,12 @@ public class GlTransHeaderService {
 
 
     public GlTransHeaderDTO changeStage(Long cid, String uid, ApproveTransactionRequest request) throws ParseException {
-
-        try {
-            erpMdModuleService.getSalePersonByUid(cid, uid);
-        } catch (Exception e) {
-            throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
+        if (!uid.equals("system")) {
+            try {
+                erpMdModuleService.getSalePersonByUid(cid, uid);
+            } catch (Exception e) {
+                throw new BusinessException(errorMessage("sale-person-user-id-not-existed"));
+            }
         }
 
 //        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
@@ -1779,6 +1873,13 @@ public class GlTransHeaderService {
                 //Auto doi ung
                 if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
                     offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(transactionHeader.getId()));
+                } else {
+                    //check và tạo bút toán đối ứng
+                    try {
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, transactionHeader.getId());
+                    } catch (Exception e) {
+                        log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", transactionHeader.getId(), e.getMessage());
+                    }
                 }
 
                 for (var item : listTransactionItem) {
@@ -2242,20 +2343,21 @@ public class GlTransHeaderService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    private boolean isSegmentValueInvalid(CoElement coElement, List<Long> segmentValues) {
-        if (coElement == null) {
+    private boolean isSegmentValueInvalid(List<CoElementDetail> coElementDetail, CoElement coElement, List<Long> segmentValues) {
+        if (coElement == null || coElementDetail == null || coElementDetail.isEmpty()) {
             return true;
         }
-        return (coElement.getSegment01() == null || coElement.getSegment01() == 0 || !segmentValues.contains(coElement.getSegment01()))
-                && (coElement.getSegment02() == null || coElement.getSegment02() == 0 || !segmentValues.contains(coElement.getSegment02()))
-                && (coElement.getSegment03() == null || coElement.getSegment03() == 0 || !segmentValues.contains(coElement.getSegment03()))
-                && (coElement.getSegment04() == null || coElement.getSegment04() == 0 || !segmentValues.contains(coElement.getSegment04()))
-                && (coElement.getSegment05() == null || coElement.getSegment05() == 0 || !segmentValues.contains(coElement.getSegment05()))
-                && (coElement.getSegment06() == null || coElement.getSegment06() == 0 || !segmentValues.contains(coElement.getSegment06()))
-                && (coElement.getSegment07() == null || coElement.getSegment07() == 0 || !segmentValues.contains(coElement.getSegment07()))
-                && (coElement.getSegment08() == null || coElement.getSegment08() == 0 || !segmentValues.contains(coElement.getSegment08()))
-                && (coElement.getSegment09() == null || coElement.getSegment09() == 0 || !segmentValues.contains(coElement.getSegment09()))
-                && (coElement.getSegment10() == null || coElement.getSegment10() == 0 || !segmentValues.contains(coElement.getSegment10()));
+
+        for (Long segmentValue : segmentValues) {
+            CoElementDetail coElementDetail1 = coElementDetail.stream()
+                    .filter(detail -> detail.getCoElementId().equals(coElement.getId()) && detail.getSegmentValueId().equals(segmentValue))
+                    .findFirst()
+                    .orElse(null);
+            if (coElementDetail1 == null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
@@ -2272,7 +2374,7 @@ public class GlTransHeaderService {
         Date fromDate = req.getFromDate();
         Date toDate = req.getToDate();
 
-        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> listAccount = erpMdModuleService.getAllAccountByCid(cid, uid);
         Map<Long, AccountDTO> mapAccount = listAccount.stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
         List<Integer> listCancelStatus = new ArrayList<>(List.of(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED));
         if (req.getCancelDoc() != null && req.getCancelDoc()) {
@@ -2343,6 +2445,10 @@ public class GlTransHeaderService {
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
         List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
         Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
+
+
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+        Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
         BigDecimal totalDebit = BigDecimal.ZERO;
@@ -2354,14 +2460,15 @@ public class GlTransHeaderService {
                 for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
                     CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     CoElement coElementCredit = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
-
+                    List<CoElementDetail> coElementDetailDebits = mapCoElementDetails.get(detailAccountDTO.getReferenceDebitId());
+                    List<CoElementDetail> coElementDetailCredits = mapCoElementDetails.get(detailAccountDTO.getReferenceCreditId());
                     if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
                         if (coElementCredit == null && coElementDebit == null) {
                             continue;
                         }
                         //code ngu nào
                         if (
-                                isSegmentValueInvalid(coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDebit, req.getSegmentValues())
+                                isSegmentValueInvalid(coElementDetailCredits, coElementCredit, req.getSegmentValues()) && isSegmentValueInvalid(coElementDetailDebits, coElementDebit, req.getSegmentValues())
                         ) {
                             continue;
                         }
@@ -2477,16 +2584,16 @@ public class GlTransHeaderService {
     private String getNameManagementEntity(CoElement coElement, Map<Long, String> mapIdName) {
         if (coElement == null) return "";
         StringBuilder name = new StringBuilder();
-        appendCoNameIfPresent(coElement.getSegment01(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment02(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment03(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment04(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment05(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment06(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment07(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment08(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment09(), mapIdName, name);
-        appendCoNameIfPresent(coElement.getSegment10(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment01(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment02(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment03(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment04(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment05(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment06(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment07(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment08(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment09(), mapIdName, name);
+//        appendCoNameIfPresent(coElement.getSegment10(), mapIdName, name);
         if (name.length() > 0) {
             return name.substring(2);
         }
@@ -3320,5 +3427,106 @@ public class GlTransHeaderService {
 
     }
 
+    public GlTransHeaderDTO changeStatus(Long cid, String uid, Long id, String state) {
+        GlTransHeader courseHeader = repo.findById(id)
+                .orElseThrow(() -> new BusinessException("transheader not found"));
+        courseHeader.setState(state);
+        courseHeader.setUpdateBy(uid);
+        return GlTransHeader.toDTO(repo.save(courseHeader));
+    }
+
+    public GlTransHeader sendRequest(Long cid, Long id, String uid, Integer state, GlTransHeaderDTO req, Set<String> include) {
+        GlTransHeader form = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            workflowService.cancelRequest(form, cid, uid);
+            form.setTransactionStage(state);
+            repo.save(form);
+            return form;
+        }
+        form = startProcess(cid, uid, form, req.getLocale());
+        form.setTransactionStage(state);
+        repo.save(form);
+        return form;
+    }
+
+    private GlTransHeader startProcess(Long cid, String uid, GlTransHeader divingHour, String locale) {
+        String workFlowCode = "wf_gl_trans_header_process";
+        String requestCode = divingHour.getDocumentNumber();
+        String customerName = divingHour.getType();
+        return (GlTransHeader) workflowService.start(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
+    }
+
+    @Transactional
+    public void finishRequest(Long cid, String uid, Map<String, Object> payload, Integer state) {
+        log.info("---> GL.finishRequest() ---> payload: {}", payload);
+        Long rootId = org.apache.commons.collections.MapUtils.getLong(payload, "rootId", 0L);
+        Long processInstanceId = org.apache.commons.collections.MapUtils.getLong(payload, "processInstanceId", 0L);
+        if (CompareUtil.compare(rootId, 0L) && CompareUtil.compare(processInstanceId, 0L)) {
+            throw new BusinessException("invalid-workflow");
+        }
+        GlTransHeader form = repo.findByCompanyIdAndIdOrProcessInstanceId(cid, rootId, processInstanceId).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, rootId));
+        form.setTransactionStage(state);
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+            try {
+                form.setApprovedBy(uid);
+                form.setApprovedDate(new Date());
+
+                form.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
+                var period = erpMdModuleService.getPeriod(cid, uid, form.getPeriodId());
+                form.setFiscalYearId(period.getFiscalYearId());
+                //update AccountHistory
+
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, form.getId(), Constants.ENTITY_ACTIVE);
+
+                //Auto doi ung
+                if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
+                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(form.getId()));
+                }
+
+                for (var item : listTransactionItem) {
+
+                    //Save account history
+                    AccountHistoryDTO dto = new AccountHistoryDTO();
+                    dto.setAccountId(item.getAccountId());
+                    dto.setPeriodId(form.getPeriodId());
+
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                        dto.setDebitAmount(item.getLocalAmount());
+                        dto.setCreditAmount(BigDecimal.ZERO);
+                    }
+
+                    if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+                        dto.setCreditAmount(item.getLocalAmount());
+                        dto.setDebitAmount(BigDecimal.ZERO);
+                    }
+
+                    accountHistoryService.create(cid, uid, dto);
+
+                    try {
+                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                            Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
+                            if (fmSate != null) {
+                                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.error("Error sysn state: {} to fm {} ", form.getTransactionStage(), e.getMessage());
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
+            }
+        }
+        log.info("---> GL.finishRequest() ---> state: {}", state);
+        log.info("---> GL.finishRequest() ---> form: {}", form);
+        repo.save(form);
+    }
+
+    public Long getByProcessInstance(Long cid, String uid, Long processInstanceId) {
+        return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
+                .map(GlTransHeader::getId)
+                .orElse(null);
+    }
 }
 

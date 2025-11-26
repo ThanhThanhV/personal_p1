@@ -3,8 +3,8 @@ package com.xdp.erp.accounting.model;
 import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
-import com.xdp.erp.md.share.dto.AccountHistoryDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -25,7 +25,7 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class ArTransHeader extends XDPBasePersistModel<Long> {
+public class ArTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
@@ -141,7 +141,15 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
     @Column
     private Long printFormatId;
 
+    @Column
+    private Long processInstanceId;
 
+    @Column
+    private String processInstanceName; // giải pháp tạm thời
+
+    private String state;
+    private String type;
+    private String locale;
 
     public static ArTransHeader of(Long cid, String uid, ArTransHeaderDTO request){
         return ArTransHeader.builder()
@@ -186,6 +194,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .fiscalYearId(request.getFiscalYearId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .printFormatNumber(request.getPrintFormatNumber())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .processInstanceName(request.getProcessInstanceName())
+                .locale(request.getLocale())
                 .build();
 
     }
@@ -244,6 +257,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
                 .version(request.getVersion())
                 .printFormatNumber(request.printFormatNumber)
                 .printFormatId(request.printFormatId)
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .processInstanceName(request.getProcessInstanceName())
+                .locale(request.getLocale())
                 .build();
     }
 
@@ -306,6 +324,11 @@ public class ArTransHeader extends XDPBasePersistModel<Long> {
 
                 .printFormatNumber(request.getPrintFormatNumber())
                 .printFormatId(request.getPrintFormatId())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .processInstanceName(request.getProcessInstanceName())
+                .locale(request.getLocale())
                 .build();
     }
 

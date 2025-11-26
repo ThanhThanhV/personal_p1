@@ -1,10 +1,11 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,6 +15,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -97,9 +99,12 @@ public class ApTransDetailDTO extends XDPBaseDTO {
 
     private String integrationKey;
     private Long budgetTransactionId;
+    private List<GlTransDetailsSegmentDTO> segments;
+
+    private Long controllingAreaId;
 
 
-    public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement) {
+    public static ApTransDetailDTO setSegment(ApTransDetails apTransDetails, CoElement coElement, List<GlTransDetailsSegmentDTO> coElementDetailDTOS) {
         return ApTransDetailDTO.builder()
                 .id(apTransDetails.getId())
                 .status(apTransDetails.getStatus())
@@ -131,16 +136,18 @@ public class ApTransDetailDTO extends XDPBaseDTO {
                 .isExchangeRateDiff(apTransDetails.getIsExchangeRateDiff())
                 .indexItem(apTransDetails.getIndexItem())
 
-                .segment01(coElement.getSegment01())
-                .segment02(coElement.getSegment02())
-                .segment03(coElement.getSegment03())
-                .segment04(coElement.getSegment04())
-                .segment05(coElement.getSegment05())
-                .segment06(coElement.getSegment06())
-                .segment07(coElement.getSegment07())
-                .segment08(coElement.getSegment08())
-                .segment09(coElement.getSegment09())
-                .segment10(coElement.getSegment10())
+//                .segment01(coElement.getSegment01())
+//                .segment02(coElement.getSegment02())
+//                .segment03(coElement.getSegment03())
+//                .segment04(coElement.getSegment04())
+//                .segment05(coElement.getSegment05())
+//                .segment06(coElement.getSegment06())
+//                .segment07(coElement.getSegment07())
+//                .segment08(coElement.getSegment08())
+//                .segment09(coElement.getSegment09())
+//                .segment10(coElement.getSegment10())
+                .controllingAreaId(coElement.getControllingAreaId())
+                .segments(coElementDetailDTOS)
                 .activityCenterId(coElement.getActivityCenterId())
                 .taxAmount(apTransDetails.getTaxAmount())
                 .printFormatNumberHeader(apTransDetails.getPrintFormatNumberHeader())

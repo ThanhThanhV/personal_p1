@@ -59,7 +59,7 @@ public class ARClearingHeaderService {
         Set<Long> currencyIds = CommonUtils.extractSetValues(reportDTOs, ClearingDocDTO::getFromCurrencyId);
 
         // Lay du lieu Tai khoan Map theo ID
-        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid);
+        Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
         // Lay du lieu Khach hang Map theo ID
         Map<Long, CustomerDTO> customerDTOMap = CommonDataUtils.getCustomerDTOByMap(cid, uid);

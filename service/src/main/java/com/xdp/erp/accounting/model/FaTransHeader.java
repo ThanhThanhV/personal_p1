@@ -1,10 +1,10 @@
 package com.xdp.erp.accounting.model;
 
-import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.workflow.sdk.model.WorkflowProcess;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -25,7 +25,7 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = false)
-public class FaTransHeader extends XDPBasePersistModel<Long> {
+public class FaTransHeader extends XDPBasePersistModel<Long> implements WorkflowProcess {
     @Id
     @GenericGenerator(name = "id",strategy = "com.xdp.lib.generator.SnowflakeId")
     @GeneratedValue(generator = "id")
@@ -91,6 +91,14 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
 
     private String application;
 
+    @Column
+    private String refExportEtc;
+    @Column
+    private BigDecimal transactionAmount;
+    private Long processInstanceId;
+    private String state;
+    private String type;
+
     public static FaTransHeader of(Long cid, String uid, CreateFaTransHeader request){
         return FaTransHeader.builder()
 
@@ -124,6 +132,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
                 .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
 
     }
@@ -168,6 +181,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
                 .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
     }
 
@@ -213,6 +231,11 @@ public class FaTransHeader extends XDPBasePersistModel<Long> {
                 .cancelFromId(request.getCancelFromId())
                 .idFrom(request.getIdFrom())
                 .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
                 .build();
     }
 

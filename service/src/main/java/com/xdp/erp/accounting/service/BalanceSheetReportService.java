@@ -54,7 +54,7 @@ public class BalanceSheetReportService {
 
     public Map<String, Object> reportBalanceSheet(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long reportId) {
         //Get all account with cid
-        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid);
+        List<AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid);
         if (ObjectUtils.isEmpty(accountDTOS)) {
             return new HashMap<>();
         }

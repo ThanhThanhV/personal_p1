@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.dto.ArUpdateAccountHistoryDTO;
-import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransHeader;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.domain.Page;
@@ -158,6 +157,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.creditAmount as creditAmount " +
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
+            ", ath.processInstanceId as processInstanceId " +
+            ", ath.processInstanceName as processInstanceName" +
+            ", ath.type as type " +
+            ", ath.locale as locale " +
+            ", ath.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -229,6 +233,11 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             ", ath.creditAmount as creditAmount " +
             ", ath.organizationId as organizationId " +
             ", ath.moduleId as moduleId " +
+            ", ath.processInstanceId as processInstanceId " +
+            ", ath.processInstanceName as processInstanceName" +
+            ", ath.type as type " +
+            ", ath.locale as locale " +
+            ", ath.state as state " +
             ", i.invoiceNumber as invoiceNo " +
             ", i.invoiceFormat as invoiceFormat " +
             ", i.invoiceSign as invoiceSign " +
@@ -400,18 +409,18 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("sobId") Long sobId,
             @Param("status") Integer status);
 
-    @Query(value = "SELECT a.id FROM erp_md_service.account a" +
+    @Query(value = "SELECT a.id FROM md_service.erp_account a" +
             " WHERE a.recon_account_type = 2 AND a.id IN :accountIds", nativeQuery = true)
     List<Long> checkCreateAPByAccountId(@Param("accountIds") List<Long> accountIds);
 
-    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
+    @Query(value = "select  * from md_service.erp_account tt  where tt.company_id=:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 
-    @Query(value = "select  * from  erp_md_service.tax t  where t.company_id =:cid ",nativeQuery = true)
+    @Query(value = "select  * from  md_service.epr_tax t  where t.company_id =:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllTaxByCompanyId(@Param("cid") Long cid);
 
 
-    @Query(value = "select  * from  erp_md_service.customer t  where t.company_id =:cid ",nativeQuery = true)
+    @Query(value = "select  * from  md_service.crm_customer t  where t.company_id =:cid ",nativeQuery = true)
     List<Map<String,Object>> findAllCustomerByCompanyId(@Param("cid") Long cid);
 
     //list in customerIds and fromDate and toDate and transStage
@@ -432,4 +441,14 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                                                              @Param("fromDate") Date fromDate,
                                                              @Param("toDate") Date toDate);
 
+    @Query("select p " +
+            " from ArTransHeader p" +
+            " where p.companyId = :companyId" +
+            " and (p.processInstanceId = :processInstanceId or (:processInstanceId = 0L and p.id = :id) ) " +
+            " and (p.id  = :id or (:id = 0 and p.processInstanceId = :processInstanceId)) ")
+    Optional<ArTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
+                                                                    @Param("id") Long id,
+                                                                    @Param("processInstanceId") Long processInstanceId);
+
+    Optional<ArTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);
 }

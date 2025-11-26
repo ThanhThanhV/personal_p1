@@ -1,22 +1,19 @@
 package com.xdp.erp.accounting.api;
 
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.request.GLGeneralLedgerReq;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
-import com.xdp.erp.accounting.request.oldMd.CreateGlTransHeader;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.service.export.GLTransHeaderService;
 import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.MapUtils;
-import com.xdp.erp.inv.share.dto.PurchaseOrderDTO;
 import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("gl-trans-header")
@@ -825,6 +823,65 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
     ) {
         return service.findAll(cid);
+    }
+
+    @PutMapping("/change-state/{id}/{status}")
+    @ActionMapping(action = Permission.UPDATE)
+    ResponseEntity<?> changeStatus(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "Id of User") @RequestHeader String uid,
+            @Parameter(description = "Path Variable ID") @PathVariable("id") Long id,
+            @Parameter(description = "Path Variable Status") @PathVariable("status") String state
+    ) {
+        try {
+            return ResponseUtils.handlerSuccess(service.changeStatus(cid, uid, id, state));
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PutMapping("/send-request/{id}/{state}")
+    @ActionMapping(action = Permission.VIEW)
+    public ResponseEntity<?> sendRequest(@RequestHeader Long cid,
+                                         @RequestHeader String uid,
+                                         @RequestHeader(value = "Accept-Language",defaultValue = "") String locale,
+                                         @PathVariable("id") Long id,
+                                         @PathVariable("state") Integer state,
+                                         @RequestParam(value = "include",defaultValue = "") Set<String> include,
+                                         @RequestBody GlTransHeaderDTO req) {
+        try {
+            req.setLocale(locale);
+            return ResponseUtils.handlerSuccess(this.service.sendRequest(cid, id, uid, state, req, include));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/finish-request")
+    @ActionMapping(action = Permission.UPDATE)
+    protected ResponseEntity<?> finishRequest(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @RequestParam(value = "state") int state
+            , @RequestBody Map<String, Object> data) {
+        try {
+            service.finishRequest(cid,uid,data,state);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @GetMapping("/byProcessInstance/{id}")
+    @ActionMapping(action = Permission.VIEW)
+    protected ResponseEntity<?> get(@RequestHeader Long cid
+            , @RequestHeader String uid
+            , @PathVariable(value = "id") Long id) {
+        try {
+            Long formId = service.getByProcessInstance(cid, uid, id);
+            return ResponseUtils.handlerSuccess(formId);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
     }
 
 }

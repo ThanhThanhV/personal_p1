@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.repo.AssetTransferRepo;
 //import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
+import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.InvoiceFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
@@ -72,8 +73,10 @@ public class AssetTransferService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
 //        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         obj = repo.save(obj);
-
-        var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
+        DocumentTypeDTO document = null;
+        if (request.getDocumentTypeId() != null) {
+            document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
+        }
         if (document != null) {
             var invoiceFormatLog = new InvoiceFormatLogDTO();
             invoiceFormatLog.setHeaderTransId(obj.getId());

@@ -1,14 +1,12 @@
 package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
-import com.xdp.erp.accounting.dto.oldMd.GlTransHeaderDTO;
-import com.xdp.erp.accounting.model.AssetDeprHeader;
+import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.CoElement;
 import com.xdp.erp.accounting.model.FaTransDetails;
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.AssetDTO;
-import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.lib.utils.MapperUtils;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -64,6 +63,9 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
     @Builder.Default
     private Long segment10 = 0l;
     private Long activityCenterId;
+    private List<GlTransDetailsSegmentDTO> segments;
+
+    private Long controllingAreaId;
 
     public static FaTransDetailsDTO setSegment(FaTransDetails faTransDetails, CoElement coElement){
         return FaTransDetailsDTO.builder()
@@ -94,6 +96,7 @@ public class FaTransDetailsDTO extends XDPBaseDTO {
                 .segment08(coElement.getSegment08())
                 .segment09(coElement.getSegment09())
                 .segment10(coElement.getSegment10())
+                .controllingAreaId(coElement.getControllingAreaId())
 
                 .build();
 

@@ -1,8 +1,11 @@
 package com.xdp.erp.accounting.dto;
 
+import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -33,5 +36,7 @@ public class PrePaymentAlloDTO {
     private Long segment10ObjectId;
 
     private Long activityCenterObjectId;
+    private Long controllingAreaId;
+    private List<CoElementDetailDTO> coElementDetailDTOS;
 
 }

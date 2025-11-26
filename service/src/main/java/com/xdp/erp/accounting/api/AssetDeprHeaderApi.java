@@ -16,6 +16,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 import static com.xdp.erp.md.share.utils.SqlUtil.processSearchString;
 
 
@@ -163,4 +165,26 @@ public class AssetDeprHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+    @PostMapping("get-by-document-numbers")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View AssetDeprHeaders by document numbers"
+            , description = "Get AssetDeprHeaders by documentNumbers"
+            , tags = {"AssetDeprHeader"}
+    )
+
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity getListByDocumentNumbersAndDeprType(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid,
+            @Parameter(description = "deprType") @RequestHeader(required = false) Integer deprType,
+            @RequestBody List<String> documentNumbers) {
+        try {
+            return ResponseUtils.handlerSuccess(service.getListByDocumentNumbersAndDeprType(cid, deprType, documentNumbers));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
 }

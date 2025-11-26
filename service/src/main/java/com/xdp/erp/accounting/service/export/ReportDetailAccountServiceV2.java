@@ -144,7 +144,7 @@ public class ReportDetailAccountServiceV2 {
         );
 
         // Lay thong tin Danh sach Tai khoan
-        List<AccountDTO> accountDTOs = getAccountByCache(cid, sumValueAccountIds, request);
+        List<AccountDTO> accountDTOs = getAccountByCache(cid, sumValueAccountIds, request, uid);
         Map<Long, AccountDTO> accountDTOByMap = CommonUtils.collectToMap(
                 accountDTOs,
                 AccountDTO::getId,
@@ -737,7 +737,7 @@ public class ReportDetailAccountServiceV2 {
         return periodDTOs;
     }
 
-    private List<AccountDTO> getAccountByCache(Long cid, Long sumValueAccountIds, ReportRequest request) {
+    private List<AccountDTO> getAccountByCache(Long cid, Long sumValueAccountIds, ReportRequest request, String  uid) {
         List<AccountDTO> accountDTOs = new ArrayList<>();
         try {
             // String keyCache = "ERP#" + cid + "#Account#" + sumValueAccountIds;
@@ -746,7 +746,7 @@ public class ReportDetailAccountServiceV2 {
                 accountDTOs = this.listAccountCache.get(keyCache);
             }
             if (ObjectUtils.isEmpty(accountDTOs)) {
-                accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+                accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
                 /*accountDTOs = CommonUtils.filterBy(
                         accountDTOs,
                         item -> ObjectUtils.isNotEmpty(request.getAccountIds())

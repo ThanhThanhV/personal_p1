@@ -89,8 +89,8 @@ public class CommonDataUtils {
         );
     }
 
-    public static Map<Long, AccountDTO> getAccountDTOByMap(Long cid) {
-        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid);
+    public static Map<Long, AccountDTO> getAccountDTOByMap(Long cid, String uid) {
+        List<AccountDTO> accountDTOs = erpMdModuleService.getAllAccountByCid(cid, uid);
         return CommonUtils.collectToMap(
                 accountDTOs,
                 AccountDTO::getId,
@@ -130,7 +130,7 @@ public class CommonDataUtils {
     }
 
     public static Map<Long, TermDTO> getTermDTOByMap(Long cid, String uid, String search) {
-        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid, search);
+        List<TermDTO> termDTOs = erpMdModuleService.getTermDTOs(cid, uid);
         return CommonUtils.collectToMap(
                 termDTOs,
                 TermDTO::getId,
