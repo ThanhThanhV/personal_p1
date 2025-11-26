@@ -2343,22 +2343,24 @@ public class GlTransHeaderService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    private boolean isSegmentValueInvalid(List<CoElementDetail> coElementDetail, CoElement coElement, List<Long> segmentValues) {
-        if (coElement == null || coElementDetail == null || coElementDetail.isEmpty()) {
+    private boolean isSegmentValueInvalid(List<CoElementDetail> coElementDetailList,
+                                          CoElement coElement,
+                                          List<Long> segmentValues) {
+
+        if (coElement == null || coElementDetailList == null || coElementDetailList.isEmpty()) {
             return true;
         }
 
-        for (Long segmentValue : segmentValues) {
-            CoElementDetail coElementDetail1 = coElementDetail.stream()
-                    .filter(detail -> detail.getCoElementId().equals(coElement.getId()) && detail.getSegmentValueId().equals(segmentValue))
-                    .findFirst()
-                    .orElse(null);
-            if (coElementDetail1 == null) {
-                return true;
-            }
-        }
-        return false;
+        boolean foundValid = coElementDetailList.stream()
+                .anyMatch(detail ->
+                        Objects.equals(detail.getCoElementId(), coElement.getId()) &&
+                                detail.getSegmentValueId() != null &&
+                                segmentValues.contains(detail.getSegmentValueId())
+                );
+
+        return !foundValid;  // nếu không tìm thấy bất kỳ segment hợp lệ nào → invalid
     }
+
 
     public List<Map<String, Object>> GLGeneralLedger(Long cid, String uid, GLGeneralLedgerReq req) {
         if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
@@ -2445,9 +2447,9 @@ public class GlTransHeaderService {
         Map<Long, String> mapDocTypeName = erpMdModuleService.getAllDocumentType(cid, uid).stream().collect(Collectors.toMap(DocumentTypeDTO::getId, DocumentTypeDTO::getTypeName));
         List<CoElement> listCoElement = coElementRepo.findByCompanyIdAndTransactionItemIdInAndStatus(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE);
         Map<Long, CoElement> mapCoElement = listCoElement.stream().collect(Collectors.toMap(CoElement::getTransactionItemId, o -> o));
+        List<Long> coElementIds = listCoElement.stream().map(CoElement::getId).toList();
 
-
-        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, listReferTransactionItemIdCoElement, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(cid, coElementIds, Constants.ENTITY_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
         Map<Long, List<CoElementDetail>> mapCoElementDetails = coElementDetails.stream().collect(Collectors.groupingBy(CoElementDetail::getCoElementId));
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueName));
         List<Map<String, Object>> listResult = new ArrayList<>();
@@ -2460,8 +2462,14 @@ public class GlTransHeaderService {
                 for (DetailAccountDTO detailAccountDTO : listDetailAccountDTO) {
                     CoElement coElementDebit = mapCoElement.get(detailAccountDTO.getReferenceDebitId());
                     CoElement coElementCredit = mapCoElement.get(detailAccountDTO.getReferenceCreditId());
-                    List<CoElementDetail> coElementDetailDebits = mapCoElementDetails.get(detailAccountDTO.getReferenceDebitId());
-                    List<CoElementDetail> coElementDetailCredits = mapCoElementDetails.get(detailAccountDTO.getReferenceCreditId());
+                    List<CoElementDetail> coElementDetailDebits = null;
+                    if (coElementDebit != null) {
+                        coElementDetailDebits =  mapCoElementDetails.get(coElementDebit.getId());
+                    }
+                    List<CoElementDetail> coElementDetailCredits = null;
+                    if (coElementCredit != null) {
+                        coElementDetailCredits = mapCoElementDetails.get(coElementCredit.getId());
+                    }
                     if (req.getSegmentValues() != null && !req.getSegmentValues().isEmpty()) {
                         if (coElementCredit == null && coElementDebit == null) {
                             continue;
