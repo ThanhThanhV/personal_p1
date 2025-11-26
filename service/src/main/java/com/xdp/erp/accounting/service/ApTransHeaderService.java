@@ -1231,6 +1231,22 @@ public class ApTransHeaderService {
 
     @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
+        if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
+            String referenceDocument = request.getReferenceDocument();
+            ApTransHeader rootApTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+                    cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
+
+            if (rootApTransHeader == null) {
+                log.warn("Root AP transaction not found for referenceDocument: {}", referenceDocument);
+            } else {
+                rootApTransHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                rootApTransHeader.setUpdateBy(uid);
+                request.setRootDocumentNumber(rootApTransHeader.getDocumentNumber());
+                repo.save(rootApTransHeader);
+                log.info("Root AP transaction {} updated to CANCEL status", rootApTransHeader.getId());
+            }
+        }
+
         ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (apTransHeaderDTO.getId() != null) {

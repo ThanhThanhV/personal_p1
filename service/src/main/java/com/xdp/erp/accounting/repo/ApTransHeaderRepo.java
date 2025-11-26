@@ -17,6 +17,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndPrintFormatNumber(Long companyId, String printFormatNumber);
 
+    Optional<ApTransHeader> findByCompanyIdAndStatusAndReferenceDocument(Long cid, Integer status, String referenceDocument);
+
     List<ApTransHeader> findAllByCompanyIdAndStatusAndProcessInstanceId(Long cid, Integer status, Long id);
 
     Optional<ApTransHeader> findByCompanyIdAndId(long cid, Long id);
