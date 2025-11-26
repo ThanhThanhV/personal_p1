@@ -6152,9 +6152,12 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setApproveDate(new Date());
 
         createApTransHeaderDTO.setProcessInstanceName(createApTransHeaderDTO.getDescription());
-        createApTransHeaderDTO.setIsPaymentBlock(false);
-        createApTransHeaderDTO.setIsClearing(false);
-        createApTransHeaderDTO.setCancelStatus(0);
+        createApTransHeaderDTO.setIsPaymentBlock(
+                !Objects.equals(createApTransHeaderDTO.getIsPaymentBlock(), null) && createApTransHeaderDTO.getIsPaymentBlock());
+        createApTransHeaderDTO.setIsClearing(
+                !Objects.equals(createApTransHeaderDTO.getIsClearing(), null) && createApTransHeaderDTO.getIsClearing());
+        createApTransHeaderDTO.setCancelStatus(
+                Objects.equals(createApTransHeaderDTO.getStatus(), null) ? 0 : createApTransHeaderDTO.getStatus());
         createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.vendorInvoice.v());
 
         if (createApTransHeaderDTO.getPaymentMethod() == null) {
@@ -6164,9 +6167,9 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setDocDate(new Date());
 
         createApTransHeaderDTO.getItems().forEach(detail -> {
-            detail.setClearingStatus(1);
-            detail.setBlockStatus(1);
-            detail.setVendorId(createApTransHeaderDTO.getVendorId());
+            detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
+            detail.setBlockStatus(Objects.equals(detail.getBlockStatus(), null) ? 1 : detail.getBlockStatus());
+            detail.setVendorId(Objects.equals(detail.getVendorId(), null) ? createApTransHeaderDTO.getVendorId() : detail.getVendorId());
         });
 
         return createApTransHeaderDTO;

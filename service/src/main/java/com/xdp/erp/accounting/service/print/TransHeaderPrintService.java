@@ -139,22 +139,25 @@ public class TransHeaderPrintService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds);
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonUtils.collectToMap(
+//        List<UnitDTO> unitDTOS = erpMdModuleService.listUnitByIds(cid, uid, currencyIds);
+//        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds);
+        List<UnitDTO> currencyDTOs = erpMdModuleService.listUnitByIds(cid, uid, currencyIds);
+
+        Map<Long, UnitDTO> currencyDTOByMap = CommonUtils.collectToMap(
                 currencyDTOs,
-                CurrencyDTO::getId,
+                UnitDTO::getId,
                 Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCurrencyCode).reversed()
+                Comparator.comparing(UnitDTO::getUnitCode).reversed()
         );
 
-        CurrencyDTO currencyLocalDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyLocalId(), null);
+        UnitDTO currencyLocalDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyLocalId(), null);
         if (ObjectUtils.isNotEmpty(currencyLocalDTO)) {
             printDataDTO.setCurrencyLocalDTO(currencyLocalDTO);
         }
 
-        CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyId(), null);
+        UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyId(), null);
         if (ObjectUtils.isNotEmpty(currencyDTO)) {
-            currencyName = currencyDTO.getCurrencyName();
+            currencyName = currencyDTO.getUnitName();
             printDataDTO.setCurrencyDTO(currencyDTO);
         }
 
