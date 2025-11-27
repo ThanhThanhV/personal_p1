@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
@@ -493,7 +494,7 @@ public class AssetDeprHeaderService {
                 for (AssetDeprDetailDTO item: list) {
                     var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
                     if (unit != null) {
-                        item.setUnitName(unit.getUnitName());
+                        item.setUnitName(unit.getName());
                     }
                     var valueAccount = mapAccounts.stream().filter(o -> o.getId().equals(item.getValueAccount())).findFirst().orElse(null);
                     if (valueAccount != null) {

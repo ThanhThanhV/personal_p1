@@ -4,12 +4,14 @@ import com.esotericsoftware.minlog.Log;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
+import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.response.RestResponsePage;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.dto.BaseResponse;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -297,20 +299,22 @@ public class ErpMdModuleService {
         headers.set("cid", String.valueOf(cid));
         headers.set("key", ErpMDServiceKey);
 
-        Map<String, Object> map = new HashMap<>();
+        HttpEntity<?> requestHttp = new HttpEntity<>(headers);
+        UriComponentsBuilder builder = UriComponentsBuilder
+                .fromUriString(ErpMDServiceURL + "/exchange/currency/get-by-code")
+                .queryParam("code", code);
 
-        HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/get-by-code?code=" + code);
-        var responseType = new ParameterizedTypeReference<BaseResponse<CurrencyDetailDTO>>() {
-        };
-
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
-        var body = response.getBody();
-        var result = body != null ? body.getData() : null;
-        return result;
+        var responseType = new ParameterizedTypeReference<BaseResponse<CurrencyDetailDTO>>() {};
+        ResponseEntity<BaseResponse<CurrencyDetailDTO>> response =
+                restTemplate.exchange(
+                        builder.build(true).toUri(),
+                        HttpMethod.GET,
+                        requestHttp,
+                        responseType
+                );
+        BaseResponse<CurrencyDetailDTO> body = response.getBody();
+        return body != null ? body.getData() : null;
     }
-
 
     public List<AssetGroupDTO> getAllAssetGroup(Long cid, String uid) {
         RestTemplate restTemplate = new RestTemplate();
@@ -1234,24 +1238,26 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public List<CurrencyDTO> getListCurrencyDTOByIds(Long cid, String uid, List<Long> ids) {
+    public List<UnitDTO> getListUnitDTOByIds(Long cid, String uid, List<Long> ids) {
         RestTemplate restTemplate = new RestTemplate();
 
-        final HttpHeaders headers = new HttpHeaders();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
         headers.set("key", ErpMDServiceKey);
 
-        Map<String, Object> map = new HashMap<>();
-        map.put("ids", ids);
-        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+        HttpEntity<List<Long>> requestHttp = new HttpEntity<>(ids, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/ids");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<CurrencyDTO>>>() {
-        };
-        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-        var body = response.getBody();
-        return body.getData();
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/ids");
+        ParameterizedTypeReference<BaseResponse<List<UnitDTO>>> responseType =
+                new ParameterizedTypeReference<>() {};
+
+        ResponseEntity<BaseResponse<List<UnitDTO>>> response =
+                restTemplate.exchange(builder.build().toUri(), HttpMethod.POST, requestHttp, responseType);
+
+        BaseResponse<List<UnitDTO>> body = response.getBody();
+        return body != null ? body.getData() : Collections.emptyList();
     }
 
 
@@ -2476,30 +2482,6 @@ public class ErpMdModuleService {
         }
     }
 
-    public CurrencyDTO findCurrencyDTOById(Long cid, String uid, Long id) {
-        String url = ErpMDServiceURL + "/currency/" + id;
-        try {
-            HttpMethod method = HttpMethod.GET;
-            RestTemplate restTemplate = new RestTemplate();
-            HttpHeaders headers = createHeader(uid, cid);
-
-            var request = new HttpEntity<>(headers);
-            var response = restTemplate.exchange(url, method, request,
-                    new ParameterizedTypeReference<BaseResponse<CurrencyDTO>>() {
-                    });
-
-            BaseResponse<CurrencyDTO> resp = response.getBody();
-            if (ObjectUtils.isEmpty(resp)) {
-                return null;
-            }
-
-            return resp.getData();
-        } catch (Exception e) {
-            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
-            throw new RuntimeException(e.getMessage());
-        }
-    }
-
     public List<ExtendPeriodDTO> getAllPeriod(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
@@ -2637,8 +2619,8 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/list?type=currency");        var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {
-        };
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/list?type=currency");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {};
 
         List<UnitDTO> result = null;
 
@@ -2648,7 +2630,7 @@ public class ErpMdModuleService {
         return result;
     }
 
-    public com.xdp.fm.sdk.dto.other.UnitDTO getUnitById(Long cid, String uid, Long id) {
+    public UnitDTO getUnitById(Long cid, String uid, Long id) {
         RestTemplate restTemplate = new RestTemplate();
 
         final HttpHeaders headers = new HttpHeaders();
@@ -2660,14 +2642,14 @@ public class ErpMdModuleService {
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/" + id);
-        var responseType = new ParameterizedTypeReference<BaseResponse<com.xdp.fm.sdk.dto.other.UnitDTO>>() {
+        var responseType = new ParameterizedTypeReference<BaseResponse<UnitDTO>>() {
         };
 
-        com.xdp.fm.sdk.dto.other.UnitDTO result = null;
+        UnitDTO result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
-        result = body != null ? body.getData() : new com.xdp.fm.sdk.dto.other.UnitDTO();
+        result = body != null ? body.getData() : new UnitDTO();
         return result;
     }
 
@@ -2860,8 +2842,7 @@ public class ErpMdModuleService {
 
 
     //-------------------------------------------------Currency-------------------------------------------------
-
-    public List<CurrencyDTO> getAllCurrencyByCid(Long cid, String uid) {
+    public List<UnitDTO> getAllUnitCurrencyByCid(Long cid, String uid) {
 
         RestTemplate restTemplate = new RestTemplate();
 
@@ -2874,17 +2855,17 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/currency/get-all-by-companyId");
-        var responseType = new ParameterizedTypeReference<BaseResponse<List<CurrencyDTO>>>() {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/unit/list?type=currency");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<UnitDTO>>>() {
         };
 
-        List<CurrencyDTO> result = null;
+        List<UnitDTO> result = null;
 
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
         var body = response.getBody();
         result = body.getData();
 
-        return MapperUtils.map(result, CurrencyDTO.class);
+        return MapperUtils.map(result, UnitDTO.class);
     }
 
     public List<CompanyCodeDTO> getListCompanyCode(Long cid, String uid) {
