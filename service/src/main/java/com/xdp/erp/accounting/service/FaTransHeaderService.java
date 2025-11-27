@@ -1998,7 +1998,7 @@ public class FaTransHeaderService {
     }
 
     public FaTransHeaderDTO createHcm(Long cid, String uid, CreateFaTransHeader request) {
-        validateTransactionRequest(cid, uid, request);
+//        validateTransactionRequest(cid, uid, request);
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
