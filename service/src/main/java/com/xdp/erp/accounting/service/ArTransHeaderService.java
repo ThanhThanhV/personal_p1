@@ -323,7 +323,8 @@ public class ArTransHeaderService {
         CompanyCodeDTO company = erpMdModuleService.getListCompanyCode(cid, uid).stream().findFirst().orElse(new CompanyCodeDTO());
         //get md currency
         List<Long> currencyIds = request.stream().map(ArTransHeaderDTO::getFromCurrencyId).collect(Collectors.toList());
-        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds).stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+        Map<Long, com.xdp.fm.sdk.dto.other.UnitDTO> mapCurrencies = erpMdModuleService.getListUnitDTOByIds(cid, uid, currencyIds)
+                .stream().collect(Collectors.toMap(com.xdp.fm.sdk.dto.other.UnitDTO::getId, Function.identity()));
 
         List<ARDoDetailDTO> arDoDetailDTOs = new ArrayList<>();
         Map<Long, UnitDTO> mapUnits = new HashMap<>();
@@ -388,7 +389,7 @@ public class ArTransHeaderService {
             invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
             invoiceWS.Note = arTransHeaderDTO.getDescription();
             invoiceWS.BillCode = arTransHeaderDTO.getDocumentNumber();
-            invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCurrencyCode();
+            invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCode();
             invoiceWS.ExchangeRate = arTransHeaderDTO.getExchangeRate().doubleValue();
 
             List<InvoiceDetailsWS> invoiceDetailsWSList = new ArrayList<>();
@@ -510,7 +511,8 @@ public class ArTransHeaderService {
         //get md currency
         List<Long> currencyIds = new ArrayList<>();
         currencyIds.add(newRequest.getFromCurrencyId());
-        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds).stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+        Map<Long, com.xdp.fm.sdk.dto.other.UnitDTO> mapCurrencies = erpMdModuleService.getListUnitDTOByIds(cid, uid, currencyIds)
+                .stream().collect(Collectors.toMap(com.xdp.fm.sdk.dto.other.UnitDTO::getId, Function.identity()));
 
         newArTransDetails = newArTransDetails.stream().filter(arTransDetail -> arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) && arTransDetail.getTaxId() != null).toList();
         if (!newArTransDetails.isEmpty()) {
@@ -573,7 +575,7 @@ public class ArTransHeaderService {
         invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
         invoiceWS.Note = newRequest.getDescription();
         invoiceWS.BillCode = newRequest.getDocumentNumber();
-        invoiceWS.CurrencyID = mapCurrencies.get(newRequest.getFromCurrencyId()).getCurrencyCode();
+        invoiceWS.CurrencyID = mapCurrencies.get(newRequest.getFromCurrencyId()).getCode();
         invoiceWS.ExchangeRate = newRequest.getExchangeRate().doubleValue();
         invoiceWS.OriginalInvoiceIdentify = originalInvoiceIdentify;
 

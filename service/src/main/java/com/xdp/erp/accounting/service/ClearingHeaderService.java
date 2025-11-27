@@ -15,8 +15,6 @@ import com.xdp.erp.accounting.request.export.APClearingHeaderRequest;
 import com.xdp.erp.accounting.request.CreateClearingHeaderDTO;
 import com.xdp.erp.accounting.request.export.ARClearingHeaderRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
-import com.xdp.erp.accounting.service.export.ARClearingHeaderService;
-import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.dto.AccountDTO;
@@ -24,11 +22,9 @@ import com.xdp.erp.md.share.dto.DeleteDTO;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.PrintFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -928,11 +924,11 @@ public class ClearingHeaderService {
                         AccountDTO::getId,
                         Function.identity()));
 
-        List<CurrencyDTO> currencyDTOS = erpMdModuleService.getAllCurrencyByCid(cid,uid);
-        Map<Long, CurrencyDTO> currencyDTOByMap = currencyDTOS
+        List<UnitDTO> currencyDTOS = erpMdModuleService.getAllUnitCurrencyByCid(cid,uid);
+        Map<Long, UnitDTO> currencyDTOByMap = currencyDTOS
                 .stream()
                 .collect(Collectors.toMap(
-                        CurrencyDTO::getId,
+                        UnitDTO::getId,
                         Function.identity()));
 
         List<CustomerDTO> customerDTOS = erpMdModuleService.getAllCustomerByCid(cid,uid);
@@ -947,7 +943,7 @@ public class ClearingHeaderService {
         List<Map<String, Object>> resultMapList = result.stream()
                 .map(dto -> {
                     AccountDTO accountDTO = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(dto.getFromCurrencyId(),new CurrencyDTO());
+                    UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(dto.getFromCurrencyId(),new UnitDTO());
                     CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(),new CustomerDTO());
 
                     Map<String, Object> map = new HashMap<>();
@@ -990,7 +986,7 @@ public class ClearingHeaderService {
                     map.put("baseAmount",formatAmount(dto.getBaseAmount()));
                     map.put("localAmount",formatAmount(dto.getLocalAmount()));
                     map.put("description",dto.getDescription());
-                    map.put("fromCurrencyCode",currencyDTO.getCurrencyCode());
+                    map.put("fromCurrencyCode",currencyDTO.getCode());
                     return map;
                 })
                 .collect(Collectors.toList());

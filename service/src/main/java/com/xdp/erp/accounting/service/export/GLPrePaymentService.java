@@ -16,14 +16,13 @@ import com.xdp.erp.accounting.utils.SortUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
-import com.xdp.erp.md.share.dto.CurrencyDTO;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import io.vertx.core.json.JsonObject;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -178,7 +177,7 @@ public class GLPrePaymentService {
         Map<Long, List<PrePaymentHis>> prePaymentHisByMap = getPrePaymentHisByMap(cid, reportRequest.getGlPrePaymentIds());
 
         // Lay du lieu So ke toan Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+        Map<Long, UnitDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -192,7 +191,7 @@ public class GLPrePaymentService {
         List<ExcelRow> excelRows = listEntities
                 .stream()
                 .map(item -> {
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), null);
+                    UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -203,7 +202,7 @@ public class GLPrePaymentService {
                     rowData.put("startDate", ExcelUtils.getDateString(item.getStartDate()));
                     rowData.put("endDate", ExcelUtils.getDateString(item.getEndDate()));
                     rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
-                            ? currencyDTO.getCurrencyCode()
+                            ? currencyDTO.getCode()
                             : StringUtils.EMPTY);
 
                     BigDecimal prepaymentSum = item.getPrepaymentSum().abs();

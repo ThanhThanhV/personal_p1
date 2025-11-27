@@ -23,6 +23,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -842,7 +843,8 @@ public class PrePaymentService {
         List<PrePayment> prePayments = prePaymentRepo.getPreByStartDateAndEndDateAndSobId(cid, fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getEndDate(), request.getSobId());
         List<Long> prePaymentIds = prePayments.stream().map(PrePayment::getId).collect(Collectors.toList());
         Map<Long, Map<Long, BigDecimal>> mapPaymentHis = prePaymentHisRepo.findByPrepaymentIdInAndStatus(prePaymentIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(PrePaymentHis::getPrepaymentId, Collectors.toMap(PrePaymentHis::getPeriodId, PrePaymentHis::getAllowcationAmt)));
-        Map<Long, String> mapUnitName = mdModuleService.getListCurrencyDTOByIds(cid, uid, new ArrayList<>(prePayments.stream().filter(p -> p.getCurrencyId() != null).map(PrePayment::getCurrencyId).collect(Collectors.toSet()))).stream().collect(Collectors.toMap(CurrencyDTO::getId, CurrencyDTO::getCurrencyName));
+        Map<Long, String> mapUnitName = mdModuleService.getListUnitDTOByIds(cid, uid, new ArrayList<>(prePayments.stream().filter(p -> p.getCurrencyId() != null).map(PrePayment::getCurrencyId).collect(Collectors.toSet())))
+                .stream().collect(Collectors.toMap(UnitDTO::getId, UnitDTO::getName));
         AtomicReference<BigDecimal> totalPrepaymentSum = new AtomicReference<>(BigDecimal.ZERO);
         AtomicReference<BigDecimal> totalPreValue = new AtomicReference<>(BigDecimal.ZERO);
         AtomicReference<BigDecimal> totalValueEachMonth = new AtomicReference<>(BigDecimal.ZERO);
