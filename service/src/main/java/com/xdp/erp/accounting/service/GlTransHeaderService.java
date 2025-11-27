@@ -1280,7 +1280,13 @@ public class GlTransHeaderService {
 
     @Transactional
     public GlTransHeaderDTO createGeneralLedgerWithoutValidByFA(Long cid, String uid, CreateGlTransHeader request) {
-
+        Long salePersonId = null;
+        if (!uid.equals("system")) {
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
         //create transaction header
         ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
@@ -1292,7 +1298,7 @@ public class GlTransHeaderService {
         glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
-        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader.setType("GL");
         glTransHeader = repo.save(glTransHeader);
