@@ -1400,6 +1400,7 @@ public class ApTransHeaderService {
                 shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
             } catch (Exception e) {
                 log.error("Error sync create fm {} ", e.getMessage());
+            }
         }
 
 //        Create WF with case submit
