@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -859,6 +860,13 @@ public class FaTransHeaderService {
             transHeaderDTO.setItems(listGlDetails);
 
             glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
+        }
+
+        //        Create WF with case submit
+        if (Objects.equals(result.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
+            String locale = LocaleContextHolder.getLocale().toString();
+            faTransHeaderDTO.setLocale(locale);
+            sendRequest(cid, result.getId(), uid, Constants.TRANSACTION_HEADER_STATUS.waiting.v(), faTransHeaderDTO, null);
         }
 
 

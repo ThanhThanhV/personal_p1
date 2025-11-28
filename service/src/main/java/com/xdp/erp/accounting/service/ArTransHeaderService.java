@@ -1009,12 +1009,16 @@ public class ArTransHeaderService {
             Set<Long> requestIdSet = request.getItems().parallelStream().filter(x -> x.getId() != null).map(x -> x.getId()).collect(Collectors.toSet());
             Set<String> deleteIds = listItem.parallelStream().map(x -> x.getId()).filter(Objects::nonNull).filter(existId -> !requestIdSet.contains(existId)).map(x -> x.toString()).collect(Collectors.toSet());
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+                }
+                shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error sync update fm {} ", e.getMessage());
             }
-            shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
 
         }
 
@@ -1376,12 +1380,16 @@ public class ArTransHeaderService {
 
         if (request.getArDocType() != null && request.getArDocType() == 5 && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error sync create fm {} ", e.getMessage());
             }
-            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
 
         //        Create WF with case submit
