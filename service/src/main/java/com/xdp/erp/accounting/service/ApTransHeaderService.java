@@ -585,60 +585,6 @@ public class ApTransHeaderService {
 
             }
         }
-//        if (!listApTrans.isEmpty()) {
-//            for (ApTransHeader apTransHeader : listApTrans) {
-//
-//                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTransHeader.getId())).findFirst().orElse(new Invoice());
-//
-//                var apDocument = new ApDocumentDTO();
-//
-//                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
-//
-//                var amount = BigDecimal.ZERO;
-//                var amountPrepaid = BigDecimal.ZERO;
-//                var amountTotalPayment = BigDecimal.ZERO;
-//
-//                for (var paymentDetails : listDetails) {
-////                    if (paymentDetails.getDocumentNumberHeader() != null) {
-//                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
-//                            (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
-//                                    && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing() == true)) {
-//                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId() , apTransHeader.getPeriodId());
-//                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
-//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-//                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
-//                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-//                        }
-//                    } else {
-//                        if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v())
-//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-//                        else
-//                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-//                    }
-//                }
-//
-//                apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
-//                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-//                    apDocument.setPrepaidAmount(amountPrepaid);
-//                    apDocument.setTotalPaymentAmount(amountTotalPayment);
-//                }
-////                else {
-////                    if (apDocument.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
-////                        apDocument.setPrepaidAmount(amount);
-////                    } else {
-////                        apDocument.setTotalPaymentAmount(amount);
-////                    }
-////                }
-//
-//                if (!invoice.isNew()) {
-//                    apDocument.setInvoiceId(invoice.getId());
-//                    apDocument.setInvoiceNumber(invoice.getInvoiceNumber());
-//                }
-//
-//                listApDocument.add(apDocument);
-//
-//            }
-//        }
 
         int start = (int) pageable.getOffset();
 

@@ -847,7 +847,11 @@ public class APTransHeaderService {
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("invoiceNumber", item.getInvoiceNumber());
                     rowData.put("description", item.getDescription());
-                    rowData.put("termName", termDTO.getTermName());
+
+                    // FIX lỗi null
+                    rowData.put("termName", ObjectUtils.isNotEmpty(termDTO)
+                            ? termDTO.getTermName()
+                            : StringUtils.EMPTY);
 
                     ExcelUtils.putAmountToRowData(rowData, "totalPaymentAmount", item.getTotalPaymentAmount());
                     ExcelUtils.putAmountToRowData(rowData, "prepaidAmount", item.getPrepaidAmount());

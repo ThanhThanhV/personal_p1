@@ -2472,10 +2472,10 @@ public class ArTransHeaderService {
                             (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) &&
                                     arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing())) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
@@ -2669,10 +2669,10 @@ public class ArTransHeaderService {
                             (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())
                                     && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing())) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
