@@ -1296,7 +1296,7 @@ public class GlTransHeaderService {
             salePersonId = 1L;
         }
         //create transaction header
-        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 

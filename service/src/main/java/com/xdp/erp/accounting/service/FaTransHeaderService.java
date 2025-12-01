@@ -2635,7 +2635,7 @@ public class FaTransHeaderService {
             var glCancel = glTransHeaderRepo.findByCompanyIdAndStatusAndFuncId(cid, Constants.ENTITY_ACTIVE, form.getCancelFromId()).orElse(null);
             transHeaderDTO.setCancelFromId(glCancel != null ? glCancel.getId() : null);
 
-            var gl = glTransHeaderService.createGeneralLedgerByFA(cid, uid, transHeaderDTO);
+            var gl = glTransHeaderService.createGeneralLedgerByFA(cid, form.getCreateBy(), transHeaderDTO);
 
             if (Objects.equals(form.getCancelStatus(), CANCEL)) {
                 //---------------------
