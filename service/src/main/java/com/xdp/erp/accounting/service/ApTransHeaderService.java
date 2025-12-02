@@ -6094,7 +6094,7 @@ public class ApTransHeaderService {
     public CreateApTransHeaderDTO mapRequestSCMToCreateApTransHeaderDTO(Long cid, Map<String, Object> mapper) {
         CreateApTransHeaderDTO createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);
         String uid = createApTransHeaderDTO.getCreateBy() != null ? createApTransHeaderDTO.getCreateBy() : "system";
-
+        System.out.println("UID:" + uid);
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createApTransHeaderDTO.getDocumentTypeId());
 
         createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
