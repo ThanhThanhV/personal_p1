@@ -62,7 +62,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, fromCurrencyIds, transactionStages, fromDate, toDate, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages, fromDate, toDate, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -311,7 +311,7 @@ public class ArTransHeaderApi {
             , Pageable pageable) {
         try {
 
-            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, customerId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, customerId, fromDate, toDate, processSearchString(search.trim()), transStageIds, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -456,7 +456,7 @@ public class ArTransHeaderApi {
             , @RequestParam(value = "customerIds", required = false) String customerIdStr
             , Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(service.searchArCustomer(cid, uid, customerIdStr, search, pageable));
+            return ResponseUtils.handlerSuccess(service.searchArCustomer(cid, uid, customerIdStr, processSearchString(search.trim()), pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -873,7 +873,7 @@ public class ArTransHeaderApi {
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return arService.exportDataCustomers(cid, uid, file, jsonData, search, pageable);
+            return arService.exportDataCustomers(cid, uid, file, jsonData, processSearchString(search.trim()), pageable);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -901,7 +901,7 @@ public class ArTransHeaderApi {
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return arService.exportDataCustomerDetail(cid, uid, file, jsonData, processSearchString(search), pageable);
+            return arService.exportDataCustomerDetail(cid, uid, file, jsonData, processSearchString(search.trim()), pageable);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

@@ -62,7 +62,7 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "vendorId", defaultValue = "0") Long vendorId
             , Pageable pageable) {
         try {
-            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search), transactionTypeIds, fromCurrencyIds, transactionStages, fromDate, toDate, vendorId, pageable);
+            Page<Map<String, Object>> results = service.search(cid, uid, processSearchString(search.trim()), transactionTypeIds, fromCurrencyIds, transactionStages, fromDate, toDate, vendorId, pageable);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
@@ -89,7 +89,7 @@ public class ApTransHeaderApi {
             , Pageable pageable) {
         try {
 
-            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, vendorId, fromDate, toDate, processSearchString(search), transStageIds, pageable));
+            return ResponseUtils.handlerSuccess(service.searchAllDocument(cid, uid, vendorId, fromDate, toDate, processSearchString(search.trim()), transStageIds, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -491,7 +491,7 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "vendorIds", required = false) String vendorIdStr
             , Pageable pageable) {
         try {
-            return ResponseUtils.handlerSuccess(service.searchApVendor(cid, uid, vendorIdStr, search, pageable));
+            return ResponseUtils.handlerSuccess(service.searchApVendor(cid, uid, vendorIdStr, search.trim(), pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -782,7 +782,7 @@ public class ApTransHeaderApi {
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return apService.exportDataVendors(cid, uid, file, jsonData, search, pageable);
+            return apService.exportDataVendors(cid, uid, file, jsonData, processSearchString(search.trim()), pageable);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -810,7 +810,7 @@ public class ApTransHeaderApi {
             @Parameter(description = "Pageable") Pageable pageable
     ) {
         try {
-            return apService.exportDataVendorDetail(cid, uid, file, jsonData, processSearchString(search), pageable);
+            return apService.exportDataVendorDetail(cid, uid, file, jsonData, processSearchString(search.trim()), pageable);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
