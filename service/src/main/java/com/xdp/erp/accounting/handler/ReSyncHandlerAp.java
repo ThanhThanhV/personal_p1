@@ -29,6 +29,7 @@ public class ReSyncHandlerAp extends AbstractHandler<Map<String, Object>> {
 
     @Override
     public Object process(EventRequest<Map<String, Object>> request) {
+        log.error("ReSyncHandler processing data: {} ", request);
         try {
             Map<String, Object> mapper = request.getPayload();
             CreateApTransHeaderDTO createApTransHeaderDTO = apTransHeaderService.mapRequestSCMToCreateApTransHeaderDTO(request.getCompanyId(), mapper);
