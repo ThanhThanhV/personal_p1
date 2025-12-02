@@ -6094,8 +6094,6 @@ public class ApTransHeaderService {
     public CreateApTransHeaderDTO mapRequestSCMToCreateApTransHeaderDTO(Long cid, Map<String, Object> mapper) {
         CreateApTransHeaderDTO createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);
         String uid = createApTransHeaderDTO.getCreateBy() != null ? createApTransHeaderDTO.getCreateBy() : "system";
-        log.info("ReSyncHandler processing data: {} ", uid);
-        log.info("ReSyncHandler processing data: {} ", createApTransHeaderDTO);
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createApTransHeaderDTO.getDocumentTypeId());
 
         createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
