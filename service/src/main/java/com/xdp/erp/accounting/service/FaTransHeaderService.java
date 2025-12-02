@@ -24,6 +24,7 @@ import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
@@ -87,6 +88,9 @@ public class FaTransHeaderService {
     private final TransactionDefinition transactionDefinition;
 
     private final WorkflowService<FaTransHeader> workflowService;
+
+    private static final String transactionTypeCode = "AA01";
+    private static final String accountCredit = "21109000000";
 
 
     public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService) {
@@ -681,9 +685,87 @@ public class FaTransHeaderService {
     private boolean hasValue(Long segment) {
         return segment != null && segment != 0;
     }
+    public FaTransHeaderDTO createList(Long cid, String uid, @NotNull List<CreateFaTransHeader> request) {
+        List<Long> assetIds = request.stream()
+                .map(CreateFaTransHeader::getAssetId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        TransactionTypeDTO transactionTypeDTO = erpMdModuleService.findTransactionTypeByCode(cid, "system", transactionTypeCode);
+        List<AssetDTO> assetDTOs = erpMdModuleService.listAssetByIds(cid, "system", assetIds);
+        List<AssetGroupDTO> assetGroupDTOS = erpMdModuleService.getAllAssetGroup(cid, "system");
+        List<AccountChartDTO> accountChartDTOS = erpMdModuleService.getAccountChartDTOs(cid, "system");
+        AccountDTO accountCreditDTO = erpMdModuleService.findAccountByCode(cid, "system", "21109000000");
+        if (accountCreditDTO == null) {
+            log.warn("Account not found for code: {}", accountCredit);
+            return null;
+        }
+        List<CreateFaTransHeader> createFaTransHeaderList = new ArrayList<>();
+        for (CreateFaTransHeader createFaTransHeader : request) {
+            AssetDTO assetDTO = assetDTOs.stream()
+                    .filter(asset -> Objects.equals(asset.getId(), createFaTransHeader.getAssetId()))
+                    .findFirst()
+                    .orElse(null);
+            if (assetDTO == null) {
+                continue;
+            }
+            Long assetGroupId = assetDTO.getAssetGroupId();
+            AssetGroupDTO assetGroupDTO = assetGroupDTOS.stream()
+                    .filter(group -> Objects.equals(group.getId(), assetGroupId))
+                    .findFirst()
+                    .orElse(null);
+            if (assetGroupDTO == null) {
+                log.warn("Asset Group not found for id: {}", assetGroupId);
+                continue;
+            }
+            AccountChartDTO accountChartDTO = accountChartDTOS.stream()
+                    .filter(ac -> Objects.equals(ac.getId(), assetGroupDTO.getCoaId()))
+                    .findFirst()
+                    .orElse(null);
+            if (accountChartDTO == null) {
+                log.warn("Account Chart not found for id: {}", assetGroupDTO.getCoaId());
+                continue;
+            }
+            createFaTransHeader.setCreateBy(uid);
+            createFaTransHeader.setDescription("ReSync from SCM");
+            createFaTransHeader.setTransactionTypeId(transactionTypeDTO.getId());
+            createFaTransHeader.setDocumentTypeId(transactionTypeDTO.getDocumentTypeId());
+            createFaTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+            createFaTransHeader.setFuncType(Constants.FUNC_TYPE.asset_acquisition.v());
+            createFaTransHeader.setSobId(accountChartDTO.getSobId());
+            createFaTransHeader.setModuleId(Constants.MODULE_ID.FA.v());
+            createFaTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+            FaTransDetailsDTO detailsDTODebit = new FaTransDetailsDTO();
+            detailsDTODebit.setDescription(createFaTransHeader.getDescription());
+            if (createFaTransHeader.getTransactionAmount() == null) {
+                log.warn("Transaction Amount is null for asset id: {}", assetDTO.getId());
+                continue;
+            }
+            detailsDTODebit.setTransactionAmount(createFaTransHeader.getTransactionAmount());
+            detailsDTODebit.setLocalAmount(createFaTransHeader.getTransactionAmount().multiply(createFaTransHeader.getExchangeRate() != null ? createFaTransHeader.getExchangeRate() : BigDecimal.ONE));
+            detailsDTODebit.setAccountId(assetGroupDTO.getValueAccount());
+            detailsDTODebit.setRecordType(1);
+
+            FaTransDetailsDTO detailsDTOCredit = new FaTransDetailsDTO();
+            detailsDTOCredit.setAccountId(accountCreditDTO.getId());
+            detailsDTOCredit.setDescription(createFaTransHeader.getDescription());
+            detailsDTOCredit.setTransactionAmount(detailsDTODebit.getTransactionAmount());
+            detailsDTOCredit.setLocalAmount(detailsDTODebit.getLocalAmount());
+            detailsDTOCredit.setRecordType(2);
+            List<FaTransDetailsDTO> items = new ArrayList<>();
+            items.add(detailsDTODebit);
+            items.add(detailsDTOCredit);
+            createFaTransHeader.setItems(items);
+            createFaTransHeaderList.add(createFaTransHeader);
+        }
+        for (CreateFaTransHeader createFaTransHeader : createFaTransHeaderList) {
+//            create(cid, uid, createFaTransHeader);
+        }
+        return null;
+    }
 
 
-    public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
+        public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);
 
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);

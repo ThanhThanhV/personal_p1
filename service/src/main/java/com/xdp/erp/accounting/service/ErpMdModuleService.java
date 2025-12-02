@@ -683,6 +683,50 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public AccountDTO findAccountByCode(Long cid, String uid, String code) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/find-by-code").queryParam("accountCode", code);
+        var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        return body.getData();
+    }
+
+    public TransactionTypeDTO findTransactionTypeByCode(Long cid, String uid, String code) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/transaction-type/get-by-code/" + code);
+        var responseType = new ParameterizedTypeReference<BaseResponse<TransactionTypeDTO>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        return body.getData();
+    }
+
 
     public List<SalePersonDTO> listBySalePersons(Long cid, String uid) {
         RestTemplate restTemplate = new RestTemplate();
@@ -2236,30 +2280,26 @@ public class ErpMdModuleService {
     }
 
     public List<AccountChartDTO> getAccountChartDTOs(Long cid, String uid) {
-        String url = ErpMDServiceURL + "/erp/account-chart/search";
+        String url = ErpMDServiceURL + "/erp/account-chart/list";
         try {
-            HttpMethod method = HttpMethod.POST;
+            HttpMethod method = HttpMethod.GET;
             RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = createHeader(uid, cid);
 
             Map<String, Object> params = new HashMap<>();
             params.put("page", 0);
             params.put("pageSize", 999);
-
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("search", StringUtils.EMPTY);
-
-            var request = new HttpEntity<>(payload, headers);
+            var request = new HttpEntity<>(headers);
             var response = restTemplate.exchange(url, method, request,
-                    new ParameterizedTypeReference<BaseResponse<RestResponsePage<AccountChartDTO>>>() {
+                    new ParameterizedTypeReference<BaseResponse<List<AccountChartDTO>>>() {
                     }, params);
 
-            BaseResponse<RestResponsePage<AccountChartDTO>> resp = response.getBody();
+            BaseResponse<List<AccountChartDTO>> resp = response.getBody();
             if (ObjectUtils.isEmpty(resp)) {
                 return new ArrayList<>();
             }
 
-            return resp.getData().getContent();
+            return resp.getData();
         } catch (Exception e) {
             log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
             throw new RuntimeException(e.getMessage());
