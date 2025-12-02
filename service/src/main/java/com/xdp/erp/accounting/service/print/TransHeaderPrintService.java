@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
@@ -139,22 +140,23 @@ public class TransHeaderPrintService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds);
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonUtils.collectToMap(
+        List<UnitDTO> currencyDTOs = erpMdModuleService.getListUnitDTOByIds(cid, uid, currencyIds);
+
+        Map<Long, UnitDTO> currencyDTOByMap = CommonUtils.collectToMap(
                 currencyDTOs,
-                CurrencyDTO::getId,
+                UnitDTO::getId,
                 Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCurrencyCode).reversed()
+                Comparator.comparing(UnitDTO::getCode).reversed()
         );
 
-        CurrencyDTO currencyLocalDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyLocalId(), null);
+        UnitDTO currencyLocalDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyLocalId(), null);
         if (ObjectUtils.isNotEmpty(currencyLocalDTO)) {
             printDataDTO.setCurrencyLocalDTO(currencyLocalDTO);
         }
 
-        CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyId(), null);
+        UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(printDataDTO.getCurrencyId(), null);
         if (ObjectUtils.isNotEmpty(currencyDTO)) {
-            currencyName = currencyDTO.getCurrencyName();
+            currencyName = currencyDTO.getName();
             printDataDTO.setCurrencyDTO(currencyDTO);
         }
 

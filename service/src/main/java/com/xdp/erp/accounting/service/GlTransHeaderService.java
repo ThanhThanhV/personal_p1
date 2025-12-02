@@ -918,12 +918,16 @@ public class GlTransHeaderService {
                     .map(x -> x.toString())
                     .collect(Collectors.toSet());
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+                }
+                shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error integrating with FM Service: " + e.getMessage());
             }
-            shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
 
         }
 
@@ -1268,21 +1272,31 @@ public class GlTransHeaderService {
         if (postFm && cid.equals(properties.getCid())
                 && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error integrating with FM Service: " + e.getMessage());
             }
-            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
         return glTransHeader.toDTO();
     }
 
     @Transactional
     public GlTransHeaderDTO createGeneralLedgerWithoutValidByFA(Long cid, String uid, CreateGlTransHeader request) {
-
+        Long salePersonId = null;
+        if (!uid.equals("system")) {
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
         //create transaction header
-        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
 
         GlTransHeader glTransHeader = GlTransHeader.of(cid, uid, request);
 
@@ -1292,7 +1306,7 @@ public class GlTransHeaderService {
         glTransHeader.setCompanyId(cid);
         glTransHeader.setCreateBy(uid);
         glTransHeader.setUpdateBy(uid);
-        glTransHeader.setSalePersonId(salePersonDTO.getId());
+        glTransHeader.setSalePersonId(salePersonId);
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader.setType("GL");
         glTransHeader = repo.save(glTransHeader);

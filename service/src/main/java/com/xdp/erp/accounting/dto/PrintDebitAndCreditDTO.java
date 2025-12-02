@@ -2,7 +2,7 @@ package com.xdp.erp.accounting.dto;
 
 import com.xdp.erp.md.share.base.XDPBaseDTO;
 import com.xdp.erp.md.share.dto.CompanyCodeDTO;
-import com.xdp.erp.md.share.dto.CurrencyDTO;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.SuperBuilder;
@@ -39,8 +39,8 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     Long moduleId;
 
     CompanyCodeDTO companyCodeDTO;
-    CurrencyDTO currencyDTO;
-    CurrencyDTO currencyLocalDTO;
+    UnitDTO currencyDTO;
+    UnitDTO currencyLocalDTO;
     List<OffsettingAccountItemPrintDTO> offsettingAccountItemPrintDTO;
     List<ArTransDetailsDTO> arTransDetailDTOs;
     List<ApTransDetailDTO> apTransDetailDTOs;

@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.dto.AssetAccountingDTO;
 import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.dto.Report.ReportAssetDeprDetailDTO;
 import com.xdp.erp.accounting.model.AssetAccounting;
 import com.xdp.erp.accounting.model.AssetDeprDetail;
@@ -249,7 +250,7 @@ public class AssetAccountingService {
 
                 var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
                 if (unit != null) {
-                    item.setUnitName(unit.getUnitName());
+                    item.setUnitName(unit.getName());
                 }
 
                 var assetAccounting = assetAccountings.stream().filter(o -> o.getAssetId().equals(item.getAssetId())).findFirst().orElse(null);
@@ -392,7 +393,7 @@ public class AssetAccountingService {
 
                 var unit = mapUnits.stream().filter(o -> o.getId().equals(item.getUnitId())).findFirst().orElse(null);
                 if (unit != null) {
-                    item.setUnitName(unit.getUnitName());
+                    item.setUnitName(unit.getName());
                 }
 
                 item.setAssetGroupName(assetGroup != null ? assetGroup.getGroupName() : null);

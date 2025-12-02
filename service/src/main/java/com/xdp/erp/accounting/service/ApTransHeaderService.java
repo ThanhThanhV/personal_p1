@@ -3,6 +3,7 @@ package com.xdp.erp.accounting.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -584,60 +585,6 @@ public class ApTransHeaderService {
 
             }
         }
-//        if (!listApTrans.isEmpty()) {
-//            for (ApTransHeader apTransHeader : listApTrans) {
-//
-//                var invoice = listInvoice.stream().filter(x -> x.getTransHeaderId().equals(apTransHeader.getId())).findFirst().orElse(new Invoice());
-//
-//                var apDocument = new ApDocumentDTO();
-//
-//                var listDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(cid, apTransHeader.getId(), listAccountIds, Constants.ENTITY_ACTIVE);
-//
-//                var amount = BigDecimal.ZERO;
-//                var amountPrepaid = BigDecimal.ZERO;
-//                var amountTotalPayment = BigDecimal.ZERO;
-//
-//                for (var paymentDetails : listDetails) {
-////                    if (paymentDetails.getDocumentNumberHeader() != null) {
-//                    if (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.postWithClearing.v()) ||
-//                            (apTransHeader.getApDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v())
-//                                    && apTransHeader.getIsClearing() != null && apTransHeader.getIsClearing() == true)) {
-//                        var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), apTransHeader.getVendorId() , apTransHeader.getPeriodId());
-//                        if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") == Constants.AP_DOC_TYPE.downPayment.v()) {
-//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-//                        } else if (arTransHeaderRef.isPresent() && arTransHeaderRef.get().get("apDocType") != Constants.AP_DOC_TYPE.downPayment.v()) {
-//                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-//                        }
-//                    } else {
-//                        if (apTransHeader.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v())
-//                            amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-//                        else
-//                            amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
-//                    }
-//                }
-//
-//                apDocument = ApDocumentDTO.toDTOFromApTrans(apTransHeader.toDTO());
-//                if (amountPrepaid != BigDecimal.ZERO || amountTotalPayment != BigDecimal.ZERO) {
-//                    apDocument.setPrepaidAmount(amountPrepaid);
-//                    apDocument.setTotalPaymentAmount(amountTotalPayment);
-//                }
-////                else {
-////                    if (apDocument.getApDocType() == Constants.AP_DOC_TYPE.downPayment.v()) {
-////                        apDocument.setPrepaidAmount(amount);
-////                    } else {
-////                        apDocument.setTotalPaymentAmount(amount);
-////                    }
-////                }
-//
-//                if (!invoice.isNew()) {
-//                    apDocument.setInvoiceId(invoice.getId());
-//                    apDocument.setInvoiceNumber(invoice.getInvoiceNumber());
-//                }
-//
-//                listApDocument.add(apDocument);
-//
-//            }
-//        }
 
         int start = (int) pageable.getOffset();
 
@@ -982,12 +929,16 @@ public class ApTransHeaderService {
                     .map(x -> x.toString())
                     .collect(Collectors.toSet());
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+                }
+                shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error sync update fm {} ", e.getMessage());
             }
-            shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
 
         }
 
@@ -1044,7 +995,9 @@ public class ApTransHeaderService {
         return repo.list(cid, vendorId);
     }
 
-    public CreateApTransHeaderDTO setTransApHeader(Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request, CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period, Long processInstanceId) {
+    public CreateApTransHeaderDTO setTransApHeader(
+            Long cid, String uid, AutoFieldDetailDTO item, ProcessCreateApDTO request,
+            CurrencyDetailDTO currency, VendorDTO vendor, PeriodDTO period, Long processInstanceId) {
         List<ApTransDetailDTO> ListApTransDetailDTO = new ArrayList<>();
         var createApTransHeaderDTO = new CreateApTransHeaderDTO();
         createApTransHeaderDTO.setProcessInstanceName(request.getDescription());
@@ -1231,6 +1184,22 @@ public class ApTransHeaderService {
 
     @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
+        if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
+            String referenceDocument = request.getReferenceDocument();
+            ApTransHeader rootApTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+                    cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
+
+            if (rootApTransHeader == null) {
+                log.warn("Root AP transaction not found for referenceDocument: {}", referenceDocument);
+            } else {
+                rootApTransHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                rootApTransHeader.setUpdateBy(uid);
+                request.setRootDocumentNumber(rootApTransHeader.getDocumentNumber());
+                repo.save(rootApTransHeader);
+                log.info("Root AP transaction {} updated to CANCEL status", rootApTransHeader.getId());
+            }
+        }
+
         ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (apTransHeaderDTO.getId() != null) {
@@ -1422,12 +1391,16 @@ public class ApTransHeaderService {
         System.out.println("check config cid: " + properties.getCid() + " " + cid.equals(properties.getCid()));
         if (result.getApDocType() != null && result.getApDocType() == 5 && cid.equals(properties.getCid()) && request.getPoType() != null && request.getPoType() != 1) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error sync create fm {} ", e.getMessage());
             }
-            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
 
 //        Create WF with case submit
@@ -2607,11 +2580,6 @@ public class ApTransHeaderService {
 
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 
-//                //Auto doi ung
-//                if (listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listApDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
-//                    offsettingAccountService.autoOffsettingDocument(cid, uid, Arrays.asList(glHeaderDTO.getId()));
-//                }
-
                 // check update gl because cancelStatus = 1
                 if (Objects.equals(apTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                     if (!gl.isNew()) {
@@ -2625,28 +2593,6 @@ public class ApTransHeaderService {
 //                erpInvService.poPosting(cid, uid, poPostingDTOS); //temporarily disable, open after deploy erp-inv
 
                 for (var apDetails : listApDetails) {
-
-//                    var itemDTO = ApTransDetailDTO.toGlTransDetailsDTO(apDetails, glHeaderDTO);
-//                    var resultItemDTO = glTransDetailsService.create(cid, uid, itemDTO);
-
-//                    //Save account history
-//                    AccountHistoryDTO dto = new AccountHistoryDTO();
-//
-//                    dto.setAccountId(resultItemDTO.getAccountId());
-//                    dto.setPeriodId(glHeaderDTO.getPeriodId());
-//
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-//                        dto.setDebitAmount(resultItemDTO.getLocalAmount());
-//                        dto.setCreditAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    if (resultItemDTO.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-//                        dto.setCreditAmount(resultItemDTO.getLocalAmount());
-//                        dto.setDebitAmount(BigDecimal.ZERO);
-//                    }
-//
-//                    accountHistoryService.create(cid, uid, dto);
-
                     var accountVendor = listAccountVendor.stream().filter(x -> x.getId().equals(apDetails.getAccountId())).findFirst().orElse(null);
                     //Save account vendor history
                     if (accountVendor != null) {
@@ -6148,7 +6094,6 @@ public class ApTransHeaderService {
     public CreateApTransHeaderDTO mapRequestSCMToCreateApTransHeaderDTO(Long cid, Map<String, Object> mapper) {
         CreateApTransHeaderDTO createApTransHeaderDTO = objectMapper.convertValue(mapper, CreateApTransHeaderDTO.class);
         String uid = createApTransHeaderDTO.getCreateBy() != null ? createApTransHeaderDTO.getCreateBy() : "system";
-
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createApTransHeaderDTO.getDocumentTypeId());
 
         createApTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
@@ -6156,6 +6101,7 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         createApTransHeaderDTO.setModuleId(Constants.MODULE_ID.AP.v());
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        createApTransHeaderDTO.setCreateBy("system");
         if (Objects.equals(createApTransHeaderDTO.getDescription(), null)) {
             createApTransHeaderDTO.setDescription("Create AP from SCM");
         }
@@ -6163,9 +6109,12 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setApproveDate(new Date());
 
         createApTransHeaderDTO.setProcessInstanceName(createApTransHeaderDTO.getDescription());
-        createApTransHeaderDTO.setIsPaymentBlock(false);
-        createApTransHeaderDTO.setIsClearing(false);
-        createApTransHeaderDTO.setCancelStatus(0);
+        createApTransHeaderDTO.setIsPaymentBlock(
+                !Objects.equals(createApTransHeaderDTO.getIsPaymentBlock(), null) && createApTransHeaderDTO.getIsPaymentBlock());
+        createApTransHeaderDTO.setIsClearing(
+                !Objects.equals(createApTransHeaderDTO.getIsClearing(), null) && createApTransHeaderDTO.getIsClearing());
+        createApTransHeaderDTO.setCancelStatus(
+                Objects.equals(createApTransHeaderDTO.getStatus(), null) ? 0 : createApTransHeaderDTO.getStatus());
         createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.vendorInvoice.v());
 
         if (createApTransHeaderDTO.getPaymentMethod() == null) {
@@ -6175,10 +6124,9 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setDocDate(new Date());
 
         createApTransHeaderDTO.getItems().forEach(detail -> {
-            detail.setDescription(createApTransHeaderDTO.getDescription());
-            detail.setClearingStatus(1);
-            detail.setBlockStatus(1);
-            detail.setVendorId(createApTransHeaderDTO.getVendorId());
+            detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
+            detail.setBlockStatus(Objects.equals(detail.getBlockStatus(), null) ? 1 : detail.getBlockStatus());
+            detail.setVendorId(Objects.equals(detail.getVendorId(), null) ? createApTransHeaderDTO.getVendorId() : detail.getVendorId());
         });
 
         return createApTransHeaderDTO;

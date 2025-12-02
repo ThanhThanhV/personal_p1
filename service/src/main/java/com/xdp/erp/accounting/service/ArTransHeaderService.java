@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
 import com.xdp.erp.accounting.request.CreateArTransHeaderDTO;
@@ -323,7 +324,8 @@ public class ArTransHeaderService {
         CompanyCodeDTO company = erpMdModuleService.getListCompanyCode(cid, uid).stream().findFirst().orElse(new CompanyCodeDTO());
         //get md currency
         List<Long> currencyIds = request.stream().map(ArTransHeaderDTO::getFromCurrencyId).collect(Collectors.toList());
-        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds).stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+        Map<Long, UnitDTO> mapCurrencies = erpMdModuleService.getListUnitDTOByIds(cid, uid, currencyIds)
+                .stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
 
         List<ARDoDetailDTO> arDoDetailDTOs = new ArrayList<>();
         Map<Long, UnitDTO> mapUnits = new HashMap<>();
@@ -388,7 +390,7 @@ public class ArTransHeaderService {
             invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
             invoiceWS.Note = arTransHeaderDTO.getDescription();
             invoiceWS.BillCode = arTransHeaderDTO.getDocumentNumber();
-            invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCurrencyCode();
+            invoiceWS.CurrencyID = mapCurrencies.get(arTransHeaderDTO.getFromCurrencyId()).getCode();
             invoiceWS.ExchangeRate = arTransHeaderDTO.getExchangeRate().doubleValue();
 
             List<InvoiceDetailsWS> invoiceDetailsWSList = new ArrayList<>();
@@ -408,7 +410,7 @@ public class ArTransHeaderService {
                     }
                     invoiceDetailsWS.ItemName = arDoDetailDTO.getItemName();
                     invoiceDetailsWS.Qty = arDoDetailDTO.getQuantity().doubleValue();
-                    invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getUnitName();
+                    invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getName();
                     invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue()) / arDoDetailDTO.getQuantity().doubleValue();
                 } else {
                     invoiceDetailsWS.Qty = 0;
@@ -510,7 +512,8 @@ public class ArTransHeaderService {
         //get md currency
         List<Long> currencyIds = new ArrayList<>();
         currencyIds.add(newRequest.getFromCurrencyId());
-        Map<Long, CurrencyDTO> mapCurrencies = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, currencyIds).stream().collect(Collectors.toMap(CurrencyDTO::getId, Function.identity()));
+        Map<Long, UnitDTO> mapCurrencies = erpMdModuleService.getListUnitDTOByIds(cid, uid, currencyIds)
+                .stream().collect(Collectors.toMap(UnitDTO::getId, Function.identity()));
 
         newArTransDetails = newArTransDetails.stream().filter(arTransDetail -> arTransDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) && arTransDetail.getTaxId() != null).toList();
         if (!newArTransDetails.isEmpty()) {
@@ -573,7 +576,7 @@ public class ArTransHeaderService {
         invoiceWS.ReceiverMobile = customer.getContactPhone() == null ? "" : customer.getContactPhone();
         invoiceWS.Note = newRequest.getDescription();
         invoiceWS.BillCode = newRequest.getDocumentNumber();
-        invoiceWS.CurrencyID = mapCurrencies.get(newRequest.getFromCurrencyId()).getCurrencyCode();
+        invoiceWS.CurrencyID = mapCurrencies.get(newRequest.getFromCurrencyId()).getCode();
         invoiceWS.ExchangeRate = newRequest.getExchangeRate().doubleValue();
         invoiceWS.OriginalInvoiceIdentify = originalInvoiceIdentify;
 
@@ -593,7 +596,7 @@ public class ArTransHeaderService {
                 }
                 invoiceDetailsWS.ItemName = arDoDetailDTO.getItemName();
                 invoiceDetailsWS.Qty = arDoDetailDTO.getQuantity().doubleValue();
-                invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getUnitName();
+                invoiceDetailsWS.UnitName = mapUnits.get(arDoDetailDTO.getUnitId()).getName();
                 invoiceDetailsWS.Price = Math.abs(arTransDetail.getBaseAmount().doubleValue()) / arDoDetailDTO.getQuantity().doubleValue();
             } else {
                 invoiceDetailsWS.Qty = 1.0;
@@ -1006,12 +1009,16 @@ public class ArTransHeaderService {
             Set<Long> requestIdSet = request.getItems().parallelStream().filter(x -> x.getId() != null).map(x -> x.getId()).collect(Collectors.toSet());
             Set<String> deleteIds = listItem.parallelStream().map(x -> x.getId()).filter(Objects::nonNull).filter(existId -> !requestIdSet.contains(existId)).map(x -> x.toString()).collect(Collectors.toSet());
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+                }
+                shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error sync update fm {} ", e.getMessage());
             }
-            shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
 
         }
 
@@ -1373,12 +1380,16 @@ public class ArTransHeaderService {
 
         if (request.getArDocType() != null && request.getArDocType() == 5 && cid.equals(properties.getCid())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-            if (valid == null || valid.getCountError() > 0) {
-                throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
+            try {
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            } catch (Exception e) {
+                log.error("Error sync create fm {} ", e.getMessage());
             }
-            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
         }
 
         //        Create WF with case submit
@@ -2461,10 +2472,10 @@ public class ArTransHeaderService {
                             (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v()) &&
                                     arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing())) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }
@@ -2658,10 +2669,10 @@ public class ArTransHeaderService {
                             (arTransHeader.getArDocType().equals(Constants.AR_DOC_TYPE.incomingPayment.v())
                                     && arTransHeader.getIsClearing() != null && arTransHeader.getIsClearing())) {
                         var arTransHeaderRef = repo.findDoctypeFromItem(cid, paymentDetails.getDocumentNumberHeader(), arTransHeader.getCustomerId(), arTransHeader.getPeriodId());
-                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") == Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountPrepaid = amountPrepaid.add(paymentDetails.getLocalAmount());
-                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("apDocType"), null) &&
+                        } else if (arTransHeaderRef.isPresent() && !Objects.equals(arTransHeaderRef.get().get("arDocType"), null) &&
                                 arTransHeaderRef.get().get("arDocType") != Constants.AR_DOC_TYPE.downPayment.v()) {
                             amountTotalPayment = amountTotalPayment.add(paymentDetails.getLocalAmount());
                         }

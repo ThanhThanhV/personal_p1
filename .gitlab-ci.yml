@@ -55,7 +55,7 @@ variables:
   MODULE: application
   #IMAGE TAG
   DEV_TAG: 1.0.0
-  QAS_TAG: 1.0.0
+  QAS_TAG: 1.0.1
   #Build jdk/native
   DEV_BUILD: jdk
   QAS_BUILD: jdk

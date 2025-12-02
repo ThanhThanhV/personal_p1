@@ -16,12 +16,12 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -110,10 +109,10 @@ public class GLTransHeaderService {
         Map<String, Object> companyCodeDTO = erpMdModuleService.getCompanyById(cid, uid);
 
         if(companyCodeDTO != null) {
-            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
-            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
+//            CurrencyDTO currencyDTO = erpMdModuleService.findCurrencyDTOById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));
+            UnitDTO unitDTO = erpMdModuleService.getUnitById(cid, uid, (Long) companyCodeDTO.get("localCurrencyId"));            companyName = (companyCodeDTO.get("companyName") == null) ? "" : (String) companyCodeDTO.get("companyName");
             companyAddress = (companyCodeDTO.get("address") == null) ? "" : (String) companyCodeDTO.get("address");
-            currencyName = currencyDTO.getCurrencyName();
+            currencyName = unitDTO.getName();
 
         }
 
@@ -151,7 +150,7 @@ public class GLTransHeaderService {
         Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Loai tien Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+        Map<Long, UnitDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -167,7 +166,7 @@ public class GLTransHeaderService {
                     TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(transactionTypeId, null);
 
                     Long currencyId = MapUtils.getLong(item, "currencyId", 0L);
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
+                    UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
 
                     Integer cancelStatus = MapUtils.getInteger(item, "cancelStatus", null);
                     Long editFromId = MapUtils.getLong(item, "editFromId", null);
@@ -183,7 +182,7 @@ public class GLTransHeaderService {
                             ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
                             : StringUtils.EMPTY);
                     rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
-                            ? currencyDTO.getCurrencyCode()
+                            ? currencyDTO.getCode()
                             : StringUtils.EMPTY);
 
                     String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
@@ -240,7 +239,7 @@ public class GLTransHeaderService {
         Map<Long, TransactionTypeDTO> transactionTypeDTOByMap = CommonDataUtils.getTransactionTypeDTOByMap(cid, uid);
 
         // Lay du lieu Loai tien Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+        Map<Long, UnitDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -256,7 +255,7 @@ public class GLTransHeaderService {
                     TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(transactionTypeId, null);
 
                     Long currencyId = MapUtils.getLong(item, "currencyId", 0L);
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
+                    UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(currencyId, null);
 
                     Integer cancelStatus = MapUtils.getInteger(item, "cancelStatus", null);
                     Long editFromId = MapUtils.getLong(item, "editFromId", null);
@@ -272,7 +271,7 @@ public class GLTransHeaderService {
                             ? (transactionTypeDTO.getTransactionTypeCode() + " - " + transactionTypeDTO.getTransactionTypeName())
                             : StringUtils.EMPTY);
                     rowData.put("currencyCode", ObjectUtils.isNotEmpty(currencyDTO)
-                            ? currencyDTO.getCurrencyCode()
+                            ? currencyDTO.getCode()
                             : StringUtils.EMPTY);
 
                     String valueTotalLocalAmount = getAmountInRowData(rowData, "totalLocalAmount", true);
@@ -318,7 +317,7 @@ public class GLTransHeaderService {
         }
 
         // Lay du lieu Loai tien Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
+        Map<Long, UnitDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid);
 
         // Lay du lieu Ky hach toan Map theo ID
         Map<Long, PeriodDTO> periodDTOByMap = CommonDataUtils.getPeriodDTOByMap(cid, uid);
@@ -337,7 +336,7 @@ public class GLTransHeaderService {
         List<ExcelRow> excelRows = listDTOs
                 .stream()
                 .map(item -> {
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new CurrencyDTO());
+                    UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getCurrencyId(), new UnitDTO());
                     PeriodDTO periodDTO = periodDTOByMap.getOrDefault(item.getPeriodId(), new PeriodDTO());
                     DocumentTypeDTO documentTypeDTO = documentTypeDTOByMap.getOrDefault(item.getDocumentTypeId(), new DocumentTypeDTO());
                     FiscalYearDTO fiscalYearDTO = fiscalYearDTOByMap.getOrDefault(item.getFiscalYearId(), new FiscalYearDTO());
@@ -350,7 +349,7 @@ public class GLTransHeaderService {
                     rowData.put("postingDate", ExcelUtils.getDateString(item.getPostingDate()));
                     rowData.put("documentTypeName", documentTypeDTO.getTypeName());
                     rowData.put("description", item.getDescription());
-                    rowData.put("currencyName", currencyDTO.getCurrencyCode());
+                    rowData.put("currencyName", currencyDTO.getCode());
                     rowData.put("statusOffsettingName", ExcelUtils.getStatusOffsettingName(item.getStatusOffsetting()));
 
                     ExcelRow excelRow = new ExcelRow();

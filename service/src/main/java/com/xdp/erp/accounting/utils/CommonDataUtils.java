@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.utils;
 
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.md.share.dto.*;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
@@ -29,23 +30,23 @@ public class CommonDataUtils {
         );
     }
 
-    public static Map<Long, CurrencyDTO> getCurrencyDTOByMap(Long cid, String uid) {
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getAllCurrencyByCid(cid, uid);
+    public static Map<Long, UnitDTO> getCurrencyDTOByMap(Long cid, String uid) {
+        List<UnitDTO> currencyDTOs = erpMdModuleService.getAllUnitCurrencyByCid(cid, uid);
         return CommonUtils.collectToMap(
                 currencyDTOs,
-                CurrencyDTO::getId,
+                UnitDTO::getId,
                 Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCreateDate).reversed()
+                Comparator.comparing(UnitDTO::getCreateDate).reversed()
         );
     }
 
-    public static Map<Long, CurrencyDTO> getCurrencyDTOByMap(Long cid, String uid, Set<Long> ids) {
-        List<CurrencyDTO> currencyDTOs = erpMdModuleService.getListCurrencyDTOByIds(cid, uid, List.copyOf(ids));
+    public static Map<Long, UnitDTO> getCurrencyDTOByMap(Long cid, String uid, Set<Long> ids) {
+        List<UnitDTO> currencyDTOs = erpMdModuleService.getListUnitDTOByIds(cid, uid, List.copyOf(ids));
         return CommonUtils.collectToMap(
                 currencyDTOs,
-                CurrencyDTO::getId,
+                UnitDTO::getId,
                 Function.identity(),
-                Comparator.comparing(CurrencyDTO::getCreateDate).reversed()
+                Comparator.comparing(UnitDTO::getCreateDate).reversed()
         );
     }
 

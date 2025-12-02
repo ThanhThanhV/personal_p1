@@ -12,13 +12,12 @@ import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.AccountDTO;
-import com.xdp.erp.md.share.dto.CurrencyDTO;
 import com.xdp.erp.md.share.dto.VendorDTO;
+import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -65,7 +64,7 @@ public class APClearingHeaderService {
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
 
         // Lay du lieu Loai tien te tu currencyIds va Map theo ID
-        Map<Long, CurrencyDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid, currencyIds);
+        Map<Long, UnitDTO> currencyDTOByMap = CommonDataUtils.getCurrencyDTOByMap(cid, uid, currencyIds);
 
         // Custom style align trai
         Map<String, Object> styleAlignLeft = new HashMap<>();
@@ -79,7 +78,7 @@ public class APClearingHeaderService {
                 .map(item -> {
                     AccountDTO accountDTO = accountDTOByMap.getOrDefault(item.getAccountId(), null);
                     VendorDTO vendorDTO = vendorDTOByMap.getOrDefault(item.getVendorId(), null);
-                    CurrencyDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), null);
+                    UnitDTO currencyDTO = currencyDTOByMap.getOrDefault(item.getFromCurrencyId(), null);
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("clearingStatus", ExcelUtils.getClearingStatusName(item.getClearingStatus()));
@@ -96,7 +95,7 @@ public class APClearingHeaderService {
                     rowData.put("dueDate", ExcelUtils.getDateString(item.getDueDate()));
                     rowData.put("description", item.getDescription());
                     rowData.put("currency", ObjectUtils.isNotEmpty(currencyDTO)
-                            ? currencyDTO.getCurrencyCode()
+                            ? currencyDTO.getCode()
                             : StringUtils.EMPTY);
                     rowData.put("debitStatus", item.getClearingStatus() == 0 ? StringUtils.EMPTY : ExcelUtils.getDebitStatusName(item.getDebitStatus()));
 
