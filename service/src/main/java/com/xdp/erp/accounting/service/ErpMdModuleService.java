@@ -703,6 +703,28 @@ public class ErpMdModuleService {
         return body.getData();
     }
 
+    public AccountDTO findByIntermediaryAccount(Long cid, String uid) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account/find-by-intermediaryAccount");
+        var responseType = new ParameterizedTypeReference<BaseResponse<AccountDTO>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        return body.getData();
+    }
+
     public TransactionTypeDTO findTransactionTypeByCode(Long cid, String uid, String code) {
 
         RestTemplate restTemplate = new RestTemplate();

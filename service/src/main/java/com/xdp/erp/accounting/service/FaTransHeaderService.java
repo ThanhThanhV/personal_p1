@@ -370,6 +370,7 @@ public class FaTransHeaderService {
                     }
                 } else {
                     MapperUtils.copyWithoutAudit(itemDTO, existItems);
+                    existItems.setCompanyId(cid);
 
                     if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
                         if (existItems.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
@@ -455,6 +456,7 @@ public class FaTransHeaderService {
 
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setCompanyId(cid);
         obj = repo.save(obj);
 
         return obj.toDTO();
@@ -691,11 +693,12 @@ public class FaTransHeaderService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
-        TransactionTypeDTO transactionTypeDTO = erpMdModuleService.findTransactionTypeByCode(cid, "system", transactionTypeCode);
-        List<AssetDTO> assetDTOs = erpMdModuleService.listAssetByIds(cid, "system", assetIds);
-        List<AssetGroupDTO> assetGroupDTOS = erpMdModuleService.getAllAssetGroup(cid, "system");
-        List<AccountChartDTO> accountChartDTOS = erpMdModuleService.getAccountChartDTOs(cid, "system");
-        AccountDTO accountCreditDTO = erpMdModuleService.findAccountByCode(cid, "system", "21109000000");
+        TransactionTypeDTO transactionTypeDTO = erpMdModuleService.findTransactionTypeByCode(cid, uid, transactionTypeCode);
+        List<AssetDTO> assetDTOs = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
+        List<AssetGroupDTO> assetGroupDTOS = erpMdModuleService.getAllAssetGroup(cid, uid);
+        List<AccountChartDTO> accountChartDTOS = erpMdModuleService.getAccountChartDTOs(cid, uid);
+        AccountDTO accountCreditDTO = erpMdModuleService.findByIntermediaryAccount(cid, uid);
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, transactionTypeDTO.getDocumentTypeId());
         if (accountCreditDTO == null) {
             log.warn("Account not found for code: {}", accountCredit);
             return null;
@@ -730,11 +733,13 @@ public class FaTransHeaderService {
             createFaTransHeader.setDescription("ReSync from SCM");
             createFaTransHeader.setTransactionTypeId(transactionTypeDTO.getId());
             createFaTransHeader.setDocumentTypeId(transactionTypeDTO.getDocumentTypeId());
+            createFaTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
             createFaTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
             createFaTransHeader.setFuncType(Constants.FUNC_TYPE.asset_acquisition.v());
             createFaTransHeader.setSobId(accountChartDTO.getSobId());
             createFaTransHeader.setModuleId(Constants.MODULE_ID.FA.v());
             createFaTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+            createFaTransHeader.setCancelStatus(0);
             FaTransDetailsDTO detailsDTODebit = new FaTransDetailsDTO();
             detailsDTODebit.setDescription(createFaTransHeader.getDescription());
             if (createFaTransHeader.getTransactionAmount() == null) {
@@ -745,6 +750,7 @@ public class FaTransHeaderService {
             detailsDTODebit.setLocalAmount(createFaTransHeader.getTransactionAmount().multiply(createFaTransHeader.getExchangeRate() != null ? createFaTransHeader.getExchangeRate() : BigDecimal.ONE));
             detailsDTODebit.setAccountId(assetGroupDTO.getValueAccount());
             detailsDTODebit.setRecordType(1);
+            detailsDTODebit.setIndexItem(1);
 
             FaTransDetailsDTO detailsDTOCredit = new FaTransDetailsDTO();
             detailsDTOCredit.setAccountId(accountCreditDTO.getId());
@@ -752,6 +758,7 @@ public class FaTransHeaderService {
             detailsDTOCredit.setTransactionAmount(detailsDTODebit.getTransactionAmount());
             detailsDTOCredit.setLocalAmount(detailsDTODebit.getLocalAmount());
             detailsDTOCredit.setRecordType(2);
+            detailsDTOCredit.setIndexItem(2);
             List<FaTransDetailsDTO> items = new ArrayList<>();
             items.add(detailsDTODebit);
             items.add(detailsDTOCredit);
@@ -759,7 +766,7 @@ public class FaTransHeaderService {
             createFaTransHeaderList.add(createFaTransHeader);
         }
         for (CreateFaTransHeader createFaTransHeader : createFaTransHeaderList) {
-//            create(cid, uid, createFaTransHeader);
+            create(cid, uid, createFaTransHeader);
         }
         return null;
     }
