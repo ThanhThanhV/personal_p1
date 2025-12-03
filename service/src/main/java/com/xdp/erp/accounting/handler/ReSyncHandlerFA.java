@@ -35,6 +35,7 @@ public class ReSyncHandlerFA extends AbstractHandler<Map<String, Object>> {
         try {
             Map<String, Object> mapper = request.getPayload();
             List<Map<String, Object>> mapList = (List<Map<String, Object>>) mapper.get("data");
+            String uid = mapper.get("uid") != null ? mapper.get("uid").toString() : "system";
             if (mapList == null || mapList.isEmpty()) {
                 log.warn("No data found in the payload");
                 return null;
@@ -43,7 +44,6 @@ public class ReSyncHandlerFA extends AbstractHandler<Map<String, Object>> {
             for (Map<String, Object> map : mapList) {
                 CreateFaTransHeader createFaTransHeader = objectMapper.convertValue(map, CreateFaTransHeader.class);
                 createFaTransHeader.setCompanyId(request.getCompanyId());
-                String uid = createFaTransHeader.getCreateBy() != null ? createFaTransHeader.getCreateBy() : "system";
                 createFaTransHeader.setCreateBy(uid);
                 createFaTransHeader.setDescription("ReSync from SCM");
                 createFaTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
@@ -57,7 +57,7 @@ public class ReSyncHandlerFA extends AbstractHandler<Map<String, Object>> {
                 log.info("ReSyncHandler processing data: {} ", event);
                 switch (event) {
                     case "CREATE_FA_SCM":
-                        handleVendorReSync(request.getCompanyId(), "system", createFaTransHeaderList);
+                        handleVendorReSync(request.getCompanyId(), uid, createFaTransHeaderList);
                         break;
                 }
             }
