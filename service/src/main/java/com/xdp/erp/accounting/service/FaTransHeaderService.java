@@ -697,7 +697,7 @@ public class FaTransHeaderService {
         List<AssetDTO> assetDTOs = erpMdModuleService.listAssetByIds(cid, uid, assetIds);
         List<AssetGroupDTO> assetGroupDTOS = erpMdModuleService.getAllAssetGroup(cid, uid);
         List<AccountChartDTO> accountChartDTOS = erpMdModuleService.getAccountChartDTOs(cid, uid);
-        AccountDTO accountCreditDTO = erpMdModuleService.findAccountByCode(cid, uid, "21109000000");
+        AccountDTO accountCreditDTO = erpMdModuleService.findByIntermediaryAccount(cid, uid);
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, transactionTypeDTO.getDocumentTypeId());
         if (accountCreditDTO == null) {
             log.warn("Account not found for code: {}", accountCredit);
