@@ -758,7 +758,7 @@ public class FaTransHeaderService {
             detailsDTOCredit.setTransactionAmount(detailsDTODebit.getTransactionAmount());
             detailsDTOCredit.setLocalAmount(detailsDTODebit.getLocalAmount());
             detailsDTOCredit.setRecordType(2);
-            detailsDTODebit.setIndexItem(2);
+            detailsDTOCredit.setIndexItem(2);
             List<FaTransDetailsDTO> items = new ArrayList<>();
             items.add(detailsDTODebit);
             items.add(detailsDTOCredit);
