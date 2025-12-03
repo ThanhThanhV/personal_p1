@@ -10,6 +10,7 @@ import com.xdp.erp.accounting.process.ExcelAccountingProcessor;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.process.ExcelSheet;
+import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.ArTransHeaderFilterReq;
@@ -31,6 +32,7 @@ import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
+import com.xdp.lib.exceptions.ValidationException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.workflow.sdk.service.WorkflowService;
@@ -2043,9 +2045,12 @@ public class ArTransHeaderService {
             }
 
             if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
+                // Check credit limit
+                var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(
+                        cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
 
                 //check period module GL
-
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 if (extendPeriod.size() > 1) {
@@ -2080,7 +2085,6 @@ public class ArTransHeaderService {
                     }
                 }
 
-                var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
                 for (var arToGlItem : listArDetails) {
@@ -5802,6 +5806,11 @@ public class ArTransHeaderService {
 
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
             try {
+                // Check credit limit
+                var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(
+                        cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
+                //check period module GL
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
                 var listAccountVendor = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
@@ -5840,7 +5849,6 @@ public class ArTransHeaderService {
                     }
                 }
 
-                var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
                 for (var arToGlItem : listArDetails) {
@@ -6115,6 +6123,60 @@ public class ArTransHeaderService {
             co.setUpdateBy(uid);
             coElementRepo.save(co);
         }
+    }
+
+    public BigDecimal calculateArHeaderAmount(List<ArTransDetails> details) {
+        return details.stream()
+                .filter(d -> Objects.equals(d.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT))
+                .map(d -> Optional.ofNullable(d.getLocalAmount()).orElse(BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private boolean isIncreasingExposure(Integer docType) {
+        return Objects.equals(docType, Constants.AR_DOC_TYPE.customerInvoice.v())
+                || Objects.equals(docType, Constants.AR_DOC_TYPE.customerInvoiceDo.v());
+    }
+
+    private boolean isDecreasingExposure(Integer docType) {
+        return Objects.equals(docType, Constants.AR_DOC_TYPE.downPayment.v())
+                || Objects.equals(docType, Constants.AR_DOC_TYPE.incomingPayment.v())
+                || Objects.equals(docType, Constants.AR_DOC_TYPE.postWithClearing.v());
+    }
+
+    private void validateCreditLimit(Long cid, String uid, ArTransHeader arTransHeader, List<ArTransDetails> listArDetails) {
+        com.xdp.erp.accounting.dto.CustomerDTO customer = erpMdModuleService.getCustomerByIdFromCrm(
+                cid, uid, arTransHeader.getCustomerId()
+        );
+
+        BigDecimal deltaExposure = calculateArHeaderAmount(listArDetails);
+        BigDecimal currentExposure = Optional.ofNullable(customer.getCreditExposure())
+                .orElse(BigDecimal.ZERO);
+        BigDecimal creditLimit = Optional.ofNullable(customer.getCreditLimit())
+                .orElse(BigDecimal.ZERO);
+
+        BigDecimal futureExposure;
+
+        if (isIncreasingExposure(arTransHeader.getArDocType())) {
+            futureExposure = currentExposure.add(deltaExposure);
+        } else if (isDecreasingExposure(arTransHeader.getArDocType())) {
+            futureExposure = currentExposure.subtract(deltaExposure);
+        } else {
+            futureExposure = currentExposure;
+        }
+
+        if (futureExposure.compareTo(creditLimit) > 0) {
+            // Policy 1: Block transaction
+            if (customer.getCreditLine() == 1) {
+                throw new BusinessException("Công nợ vượt quá hạn mức tín dụng cho phép");
+            }
+
+            if (customer.getCreditLine() == 2) {
+                log.warn("Customer exceeds credit limit but allowed per policy");
+            }
+        }
+
+        customer.setCreditExposure(futureExposure);
+        erpMdModuleService.saveCustomer(cid, uid, customer);
     }
 }
 
