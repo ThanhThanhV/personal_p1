@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.dto.ExtendAccountDTO;
 import com.xdp.erp.accounting.dto.ExtendTransCoaDTO;
 import com.xdp.erp.accounting.dto.CurrencyDetailDTO;
-import com.xdp.erp.accounting.response.RestResponsePage;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.request.CreateAccountForward;
 import com.xdp.erp.md.share.utils.Constants;
@@ -14,7 +13,6 @@ import com.xdp.lib.utils.MapperUtils;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -977,6 +975,42 @@ public class ErpMdModuleService {
         List<CustomerDTO> customerDTOS = new ArrayList<>();
 
         return mapDataForCrmCustomer(result);
+    }
+
+    public com.xdp.erp.accounting.dto.CustomerDTO getCustomerByIdFromCrm(
+            Long cid, String uid, Long id) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+
+        HttpEntity<Void> requestHttp = new HttpEntity<>(headers);
+
+        String url = ErpMDServiceURL + "/crm-customer/" + id;
+
+        ParameterizedTypeReference<BaseResponse<com.xdp.erp.accounting.dto.CustomerDTO>> responseType =
+                new ParameterizedTypeReference<>() {};
+
+        try {
+            ResponseEntity<BaseResponse<com.xdp.erp.accounting.dto.CustomerDTO>> response =
+                    restTemplate.exchange(url, HttpMethod.GET, requestHttp, responseType);
+
+            BaseResponse<com.xdp.erp.accounting.dto.CustomerDTO> body = response.getBody();
+
+            if (body == null || body.getData() == null) {
+                return null;
+            }
+
+            return body.getData();
+
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
     }
 
 
@@ -2515,6 +2549,45 @@ public class ErpMdModuleService {
             }
 
             return resp.getData();
+        } catch (Exception e) {
+            log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    public com.xdp.erp.accounting.dto.CustomerDTO saveCustomer(
+            Long cid, String uid, com.xdp.erp.accounting.dto.CustomerDTO customer) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+
+        HttpEntity<com.xdp.erp.accounting.dto.CustomerDTO> requestHttp =
+                new HttpEntity<>(customer, headers);
+
+        String url = ErpMDServiceURL + "/crm-customer/" + customer.getId();
+
+        ParameterizedTypeReference<BaseResponse<com.xdp.erp.accounting.dto.CustomerDTO>> responseType =
+                new ParameterizedTypeReference<>() {};
+
+        try {
+
+            ResponseEntity<BaseResponse<com.xdp.erp.accounting.dto.CustomerDTO>> response =
+                    restTemplate.exchange(url, HttpMethod.PUT, requestHttp, responseType);
+
+            BaseResponse<com.xdp.erp.accounting.dto.CustomerDTO> body = response.getBody();
+
+            if (body == null || body.getData() == null) {
+                return null;
+            }
+
+            return body.getData();
+
         } catch (Exception e) {
             log.error("---> ERP-MD-Service ---> Call API: [{}], Message Error: [{}]", url, e);
             throw new RuntimeException(e.getMessage());

@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.service.GlTransHeaderService;
 import com.xdp.erp.accounting.utils.CommonUtils;
 import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.lib.exceptions.BusinessException;
