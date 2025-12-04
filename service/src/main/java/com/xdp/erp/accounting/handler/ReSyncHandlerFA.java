@@ -68,6 +68,6 @@ public class ReSyncHandlerFA extends AbstractHandler<Map<String, Object>> {
     }
 
     public void handleVendorReSync(Long companyId, String uid, List<CreateFaTransHeader> createFaTransHeader) {
-        faTransHeaderService.createList(companyId, uid, createFaTransHeader);
+//        faTransHeaderService.createList(companyId, uid, createFaTransHeader);
     }
 }

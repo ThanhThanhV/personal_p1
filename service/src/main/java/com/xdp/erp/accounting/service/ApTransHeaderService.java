@@ -1141,10 +1141,10 @@ public class ApTransHeaderService {
 
     }
 
+    @Transactional
     public void processCreate(Long cid, String uid, Map<String, Object> req) {
         var request = new ProcessCreateApDTO();
-
-        request = MapperUtils.map(req.get("data"), ProcessCreateApDTO.class);
+        request = MapperUtils.map(req.get("dataPayment"), ProcessCreateApDTO.class);
         Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
 
