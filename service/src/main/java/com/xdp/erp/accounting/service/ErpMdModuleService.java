@@ -2073,7 +2073,7 @@ public class ErpMdModuleService {
         Map<String, Object> map = new HashMap<>();
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString("http://localhost:8080" + "/erp/account-criteria/getByListCriteriaId").queryParam("ids", reportCriteriaParam);
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/account-criteria/getByListCriteriaId").queryParam("ids", reportCriteriaParam);
 
         var responseType = new ParameterizedTypeReference<BaseResponse<List<AccountCriteriaDTO>>>() {
         };
