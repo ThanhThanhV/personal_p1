@@ -20,6 +20,7 @@ import com.xdp.erp.accounting.share.dto.GLtransHeaderShareDto;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.md.share.dto.*;
+import com.xdp.erp.md.share.dto.CustomerDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;

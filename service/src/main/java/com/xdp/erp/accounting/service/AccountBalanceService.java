@@ -403,6 +403,9 @@ public class AccountBalanceService {
                     var prVals = amountMap.get(acc.getParentId());
                     var obType = 0;
                     var cbType = 0;
+                    if (prVals == null || vals == null) {
+                        continue;
+                    }
                     prVals.setTransactionDrAmount(prVals.getTransactionDrAmount().add(vals.getTransactionDrAmount()));
                     prVals.setTransactionCrAmount(prVals.getTransactionCrAmount().add(vals.getTransactionCrAmount()));
                     prVals.setOpeningBalance(prVals.getOpeningBalance().add(vals.getOpeningBalance()));
