@@ -1,7 +1,6 @@
 package com.xdp.erp.accounting.repo;
 
 import com.xdp.erp.accounting.model.ApTransDetails;
-import com.xdp.erp.accounting.model.GlTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +14,7 @@ public interface ApTransDetailsRepo extends BaseRepo<ApTransDetails, Long> {
     List<ApTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
     List<ApTransDetails> findByCompanyIdAndAccountIdInAndClearingStatus(long cid, List<Long> accountIds, Integer clearingStatus);
     List<ApTransDetails> findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(long cid, Long accountId, Long apTransHeaderId, Integer clearingStatus);
-    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndStatus(Long cid, Long apTransHeaderId, Integer status);
+    List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(Long cid, Long apTransHeaderId, Integer status);
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdAndAccountIdInAndStatus(Long cid, Long apTransId,
                                                                                         List<Long> accountIds, Integer status);
     List<ApTransDetails> findAllByCompanyIdAndApTransHeaderIdInAndAccountIdInAndStatus(Long cid, List<Long> apTransIds,

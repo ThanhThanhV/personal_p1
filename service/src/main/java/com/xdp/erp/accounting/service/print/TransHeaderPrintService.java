@@ -77,7 +77,7 @@ public class TransHeaderPrintService {
             }
 
             List<ArTransDetails> arTransDetails = arTransDetailsRepo
-                    .findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+                    .findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, id, Constants.ENTITY_ACTIVE);
 
             accountIds = CommonUtils.extractSetValues(arTransDetails, ArTransDetails::getAccountId);
 
@@ -102,7 +102,7 @@ public class TransHeaderPrintService {
             }
 
             List<ApTransDetails> apTransDetails = apTransDetailsRepo
-                    .findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, id, Constants.ENTITY_ACTIVE);
+                    .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, id, Constants.ENTITY_ACTIVE);
 
             accountIds = CommonUtils.extractSetValues(apTransDetails, ApTransDetails::getAccountId);
 
@@ -282,7 +282,7 @@ public class TransHeaderPrintService {
         Long transHeaderId = arTransHeader.getId();
 
         List<ArTransDetails> arTransDetails = arTransDetailsRepo
-                .findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+                .findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<ArTransDetails>> arTransDetailsByMap = arTransDetails
                 .stream()
@@ -376,7 +376,7 @@ public class TransHeaderPrintService {
         Long transHeaderId = apTransHeader.getId();
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo
-                .findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+                .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<ApTransDetails>> apTransDetailsByMap = apTransDetails
                 .stream()
