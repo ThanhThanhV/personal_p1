@@ -2047,7 +2047,7 @@ public class ArTransHeaderService {
                 // Check credit limit
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(
                         cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
+//                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
 
                 //check period module GL
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
@@ -5808,7 +5808,7 @@ public class ArTransHeaderService {
                 // Check credit limit
                 var listArDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(
                         cid, arTransHeader.getId(), Constants.ENTITY_ACTIVE);
-                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
+//                validateCreditLimit(cid, uid, arTransHeader, listArDetails);
                 //check period module GL
                 var extendPeriod = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, arTransHeader.getPeriodId(), Constants.MODULE_ID.GL.v());
 
