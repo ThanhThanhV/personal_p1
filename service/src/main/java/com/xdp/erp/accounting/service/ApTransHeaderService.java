@@ -6114,7 +6114,7 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setIsClearing(
                 !Objects.equals(createApTransHeaderDTO.getIsClearing(), null) && createApTransHeaderDTO.getIsClearing());
         createApTransHeaderDTO.setCancelStatus(
-                Objects.equals(createApTransHeaderDTO.getStatus(), null) ? 0 : createApTransHeaderDTO.getStatus());
+                Objects.equals(createApTransHeaderDTO.getCancelStatus(), null) ? 0 : createApTransHeaderDTO.getCancelStatus());
         createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.vendorInvoice.v());
 
         if (createApTransHeaderDTO.getPaymentMethod() == null) {
