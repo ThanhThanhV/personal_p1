@@ -1144,9 +1144,14 @@ public class ApTransHeaderService {
     @Transactional
     public void processCreate(Long cid, String uid, Map<String, Object> req) {
         var request = new ProcessCreateApDTO();
-        request = MapperUtils.map(req.get("dataPayment"), ProcessCreateApDTO.class);
-        Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
+        var dataPayment = Optional.ofNullable(req)
+                .map(r -> (Map<String,Object>) r.get("data"))
+                .map(d -> (Map<String,Object>) d.get("payable_document"))
+                .map(pd -> pd.get("dataPayment"))
+                .orElseThrow(() -> new BusinessException("Missing dataPayment"));
+        request = MapperUtils.map(dataPayment, ProcessCreateApDTO.class);
 
+        Long processInstanceId = req.get("processInstanceId") == null ? null : Long.parseLong(req.get("processInstanceId").toString());
 
         if (request.getCodeType() == null) {
             throw new BusinessException(errorMessage("Loại quy trình không tồn tại"));
