@@ -386,7 +386,7 @@ public class GlTransHeaderService {
 
         // end create invoiceFormatLog and create printFormatLog
 
-        var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, obj.getId(), Constants.ENTITY_ACTIVE);
+        var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, obj.getId(), Constants.ENTITY_ACTIVE);
         if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
             for (var item : listItem) {
                 var cloneItem = new GlTransDetails();
@@ -1810,7 +1810,7 @@ public class GlTransHeaderService {
                 localAmountEdit = localAmountEdit.add(item.getLocalAmount());
             }
         }
-        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, transactionHeader.getId(), Constants.ENTITY_ACTIVE);
+        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transactionHeader.getId(), Constants.ENTITY_ACTIVE);
         BigDecimal localAmount = BigDecimal.ZERO;
         for (GlTransDetails item : glTransDetails) {
             if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
@@ -1883,7 +1883,7 @@ public class GlTransHeaderService {
                 transactionHeader.setFiscalYearId(period.getFiscalYearId());
                 //update AccountHistory
 
-                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
                 if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {
@@ -1964,7 +1964,7 @@ public class GlTransHeaderService {
         List<GlTransHeader> listTransactionHeader = repo.getForPrepayment(cid, Constants.TRANSACTION_HEADER_STATUS.approved.v(), Constants.ENTITY_ACTIVE);
         List<GlTransPrepaymentDTO> glTransPrepaymentDTOS = MapperUtils.map(listTransactionHeader, GlTransPrepaymentDTO.class);
         for (GlTransPrepaymentDTO glTransPrepaymentDTO : glTransPrepaymentDTOS) {
-            List<GlTransDetails> items = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransPrepaymentDTO.getId(), Constants.ENTITY_ACTIVE);
+            List<GlTransDetails> items = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransPrepaymentDTO.getId(), Constants.ENTITY_ACTIVE);
             glTransPrepaymentDTO.setTotalLocalAmount(items.stream().reduce(BigDecimal.ZERO, (a, b) -> a.add(b.getLocalAmount().abs()), BigDecimal::add));
             glTransPrepaymentDTO.setTotalTransactionAmount(items.stream().reduce(BigDecimal.ZERO, (a, b) -> a.add(b.getTransactionAmount().abs()), BigDecimal::add));
         }
@@ -2219,7 +2219,7 @@ public class GlTransHeaderService {
         }
         GlTransHeader glTransHeader = glTransHeaderOptional.get();
 
-        List<GlTransDetails> details = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+        List<GlTransDetails> details = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<GlTransDetails>> detailsMap = details.stream()
                 .collect(Collectors.partitioningBy(d -> d.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)));
@@ -3500,7 +3500,7 @@ public class GlTransHeaderService {
                 form.setFiscalYearId(period.getFiscalYearId());
                 //update AccountHistory
 
-                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
 
                 //Auto doi ung
                 if (listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listTransactionItem.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {

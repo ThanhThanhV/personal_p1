@@ -117,7 +117,7 @@ public class OffsettingAccountService {
             documentOffsettingDTO.setUpdateDate(offsettingAccountHeader.getCreateDate());
         }
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
-                .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
+                .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, documentOffsettingDTO.getTransHeaderId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> transDetailsDTOS = transDetailsDTOList.stream()
 //                .peek(td -> {
 //                    if (td.getReferenceItemId() == null) {
@@ -147,7 +147,7 @@ public class OffsettingAccountService {
             throw new BusinessException(errorMessage("offsetting_already_existed"));
         }
         List<GlTransDetails> transDetailsDTOList = transDetailsRepo
-                .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
 
         List<Long> creditAccounts = transDetailsDTOList.stream()
                 .filter(glDetail -> glDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT))
@@ -305,7 +305,7 @@ public class OffsettingAccountService {
         List<GlTransHeader> glTransHeaders = transHeaderRepo.getForAutoOffset(cid, List.of(tranId), Constants.ENTITY_ACTIVE);
         for (GlTransHeader glTransHeader : glTransHeaders) {
             List<GlTransDetails> glTransDetails = transDetailsRepo
-                    .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                    .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
             glTransDetails.forEach(td -> { if (td.getReferenceItemId() == null)
                 throw new BusinessException("reference_item_id_not_found");
             });
@@ -370,7 +370,7 @@ public class OffsettingAccountService {
         List<GlTransHeader> glTransHeaders = transHeaderRepo.getForAutoOffset(cid, tranIds, Constants.ENTITY_ACTIVE);
         for (GlTransHeader glTransHeader : glTransHeaders) {
             List<GlTransDetails> glTransDetails = transDetailsRepo
-                    .findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                    .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
             glTransDetails.forEach(td -> { if (td.getReferenceItemId() == null)
                 throw new BusinessException("reference_item_id_not_found");
             });

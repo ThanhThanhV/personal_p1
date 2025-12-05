@@ -14,7 +14,6 @@ import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.repo.GlTransDetailsRepo;
 import com.xdp.erp.accounting.request.CoCostdeprReq;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
-import com.xdp.erp.md.share.dto.CoElementDetailDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -117,7 +116,7 @@ public class GlTransDetailsService {
 
     public List<GlTransDetailsDTO> listByGlTransHeaderId(Long cid, Long transactionHeaderId) {
 
-        List<GlTransDetails> items = repo.findAllByCompanyIdAndGlTransHeaderIdAndStatus(cid, transactionHeaderId, Constants.ENTITY_ACTIVE);
+        List<GlTransDetails> items = repo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transactionHeaderId, Constants.ENTITY_ACTIVE);
 
         var result = new ArrayList<GlTransDetailsDTO>();
 
