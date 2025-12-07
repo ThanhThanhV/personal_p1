@@ -560,7 +560,7 @@ public class PrePaymentService {
 //                || hasValue(item.getSegment4ObjectId()) || hasValue(item.getSegment5ObjectId()) || hasValue(item.getSegment6ObjectId())
 //                || hasValue(item.getSegment7ObjectId()) || hasValue(item.getSegment8ObjectId()) || hasValue(item.getSegment9ObjectId())
 //                || hasValue(item.getSegment10ObjectId());
-        return coElementDetails == null || !coElementDetails.isEmpty();
+        return coElementDetails != null && !coElementDetails.isEmpty();
     }
 
     private List<PrePayment> validateWritePrepaymentRequest(List<PrePayment> prePayments, List<PrePaymentSettingDTO> settingDTOS) {

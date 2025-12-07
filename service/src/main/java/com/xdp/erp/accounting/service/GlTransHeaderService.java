@@ -628,9 +628,12 @@ public class GlTransHeaderService {
         request.setDeleteIntegrationKeys(deleteKeyIds);
 
         List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
-
-        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid, uid);
-
+        SegmentDTO segmentDTO = erpMdModuleService.getSegmentByCode(cid, uid, "CC001");
+        List<GlTransDetailsDTO> items = payload.getItems();
+        if (items == null || items.isEmpty()) {
+            return request;
+        }
+        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
         Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(
@@ -649,8 +652,21 @@ public class GlTransHeaderService {
                     ));
         }
 
-
+        Long activityCenterId = 0L;
         for (GlTransDetailsDTO detailsDTO : payload.getItems()) {
+            List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
+            if (segmentItems == null || segmentItems.isEmpty()) {
+                continue;
+            }
+
+            for (GlTransDetailsSegmentDTO segmentItem : segmentItems) {
+                if (segmentItem.getSegmentId().equals(segmentDTO.getId())) {
+                    if (segmentItem.getSegmentValueId() != null)
+                        activityCenterId = segmentItem.getSegmentValueId();
+                    break;
+                }
+            }
+
 //            if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
             AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
@@ -662,7 +678,7 @@ public class GlTransHeaderService {
             }
             accountCode = accountDTO.getAccountCode();
 
-            String activityCenterCode = mapActivity.get(detailsDTO.getActivityCenterId());
+            String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
                 throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
             }
