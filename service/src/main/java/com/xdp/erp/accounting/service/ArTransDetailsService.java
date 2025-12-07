@@ -11,9 +11,7 @@ import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.GlTransDetailsSegmentDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
-import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.MapperUtils;
-import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,7 +96,7 @@ public class ArTransDetailsService {
 
     public List<ArTransDetailsDTO> listByArTransHeaderId(Long cid, Long arTransHeaderId) {
 
-        List<ArTransDetails> items = repo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
+        List<ArTransDetails> items = repo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
 
         var itemIds = new ArrayList<Long>();
 

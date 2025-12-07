@@ -1,6 +1,5 @@
 package com.xdp.erp.accounting.repo;
 
-import com.xdp.erp.accounting.model.ApTransDetails;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.lib.repo.BaseRepo;
 import org.springframework.data.jpa.repository.Query;
@@ -15,8 +14,8 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
     List<ArTransDetails> findByCompanyIdAndIdIn(long cid, Set<Long> ids);
     List<ArTransDetails> findByCompanyIdAndAccountIdInAndClearingStatus(long cid, List<Long> accountIds, Integer clearingStatus);
     List<ArTransDetails> findByCompanyIdAndAccountIdAndArTransHeaderIdAndClearingStatus(long cid, Long accountId, Long arTransHeaderId, Integer clearingStatus);
-    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatus(Long cid, Long arTransHeaderId, Integer status);
-    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderId(Long cid, Long arTransHeaderId);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(Long cid, Long arTransHeaderId, Integer status);
+    List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdOrderByDescriptionAscRecordTypeAsc(Long cid, Long arTransHeaderId);
     List<ArTransDetails> findAllByCompanyIdAndCustomerIdInAndAccountIdInAndStatus(
             Long cid, HashSet<Long> customerIds, HashSet<Long> accountIds, Integer status);
     List<ArTransDetails> findAllByCompanyIdAndArTransHeaderIdAndAccountIdInAndStatus(Long cid, Long arTransId, List<Long> accountIds, Integer status);

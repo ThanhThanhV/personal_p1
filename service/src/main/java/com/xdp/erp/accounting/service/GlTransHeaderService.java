@@ -2040,7 +2040,7 @@ public class GlTransHeaderService {
         }
         ApTransHeader apTransHeader = apTransHeaderOptional.get();
 
-        List<ApTransDetails> details = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+        List<ApTransDetails> details = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<ApTransDetails>> detailsMap = details.stream()
                 .collect(Collectors.partitioningBy(d -> d.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)));
@@ -2143,7 +2143,7 @@ public class GlTransHeaderService {
         }
         ArTransHeader arTransHeader = arTransHeaderOptional.get();
 
-        List<ArTransDetails> details = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatus(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+        List<ArTransDetails> details = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<ArTransDetails>> detailsMap = details.stream()
                 .collect(Collectors.partitioningBy(d -> d.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)));
