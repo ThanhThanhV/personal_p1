@@ -289,6 +289,28 @@ public class ErpMdModuleService {
         return result;
     }
 
+    public SegmentDTO getSegmentByCode(Long cid, String uid, String codeType) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/segment/get-by-code/" + codeType);
+        var responseType = new ParameterizedTypeReference<BaseResponse<SegmentDTO>>() {
+        };
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        var result = body != null ? body.getData() : null;
+        return result;
+    }
+
     public CurrencyDetailDTO getCurrencyByCode(Long cid, String uid, String code) {
         RestTemplate restTemplate = new RestTemplate();
 

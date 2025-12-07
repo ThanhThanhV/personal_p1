@@ -11,7 +11,10 @@ import java.util.Optional;
 public interface CoElementDetailRepo extends BaseRepo<CoElementDetail, Long> {
 
     Optional<CoElementDetail> findByCompanyIdAndId(long cid, Long id);
+    Optional<List<CoElementDetail>> findByCompanyIdAndSegmentIdAndTransactionItemIdInAndStatus(long cid, Long segmentId, List<Long> id, int status);
 
     Optional<List<CoElementDetail>> findByCompanyIdAndCoElementIdAndType(long cid, Long coElementId, String type);
     Optional<List<CoElementDetail>> findByCompanyIdAndCoElementIdInAndStatusAndType(long cid, List<Long> coElementId, Integer status, String type);
+    Optional<List<CoElementDetail>> findByCompanyIdAndCoElementIdInAndStatus(long cid, List<Long> coElementId, Integer status);
+
 }
