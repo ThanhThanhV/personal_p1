@@ -1190,7 +1190,7 @@ public class ApTransHeaderService {
     @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
         if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
-            String referenceDocument = request.getReferenceDocument();
+            String referenceDocument = request.getRootDocumentNumber();
             ApTransHeader rootApTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
                     cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
 
