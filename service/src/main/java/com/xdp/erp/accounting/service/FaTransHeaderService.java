@@ -1696,7 +1696,7 @@ public class FaTransHeaderService {
     public List<Map<String, Object>> assetTrackingReport(Long cid, String uid, AssetTrackingReportRequest request) {
         validAssetTrackingReport(request);
         Map<String, Object> requestAsset = new HashMap<>();
-        requestAsset.put("groupId", request.getAssetGroupId());
+        requestAsset.put("assetGroup", List.of(request.getAssetGroupId()));
         requestAsset.put("sobId", request.getSobId());
         List<Long> assetIds = new ArrayList<>();
         Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
