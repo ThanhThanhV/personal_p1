@@ -45,6 +45,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -89,12 +90,13 @@ public class FaTransHeaderService {
     private final TransactionDefinition transactionDefinition;
 
     private final WorkflowService<FaTransHeader> workflowService;
+    private final WorkflowConfigRepo workflowConfigRepo;
 
     private static final String transactionTypeCode = "AA01";
     private static final String accountCredit = "21109000000";
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService, WorkflowConfigRepo workflowConfigRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -112,6 +114,7 @@ public class FaTransHeaderService {
         this.faTransHeaderRepo = faTransHeaderRepo;
         this.transactionDefinition = transactionDefinition;
         this.workflowService = workflowService;
+        this.workflowConfigRepo = workflowConfigRepo;
     }
 
 
@@ -2551,7 +2554,9 @@ public class FaTransHeaderService {
     }
 
     private FaTransHeader startProcess(Long cid, String uid, FaTransHeader divingHour, String locale) {
-        String workFlowCode = "wf_fa_trans_header_process";
+        String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(FaTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getType();
         return (FaTransHeader) workflowService.start(divingHour, cid, uid, "fa_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
