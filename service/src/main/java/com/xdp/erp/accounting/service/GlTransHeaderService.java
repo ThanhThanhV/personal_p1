@@ -920,8 +920,6 @@ public class GlTransHeaderService {
         obj.setCompanyId(cid);
         obj = repo.save(obj);
 
-
-        if (cid.equals(properties.getCid())) {
             Set<Long> requestIdSet = request.getItems()
                     .parallelStream()
                     .filter(x -> x.getId() != null)
@@ -946,7 +944,6 @@ public class GlTransHeaderService {
                 log.error("Error integrating with FM Service: " + e.getMessage());
             }
 
-        }
 
         return obj.toDTO();
     }
@@ -1286,7 +1283,7 @@ public class GlTransHeaderService {
             }
         }
 
-        if (postFm && cid.equals(properties.getCid())
+        if (postFm
                 && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
             //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
             try {
