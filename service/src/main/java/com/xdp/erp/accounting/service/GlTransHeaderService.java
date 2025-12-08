@@ -61,6 +61,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -112,6 +113,7 @@ public class GlTransHeaderService {
     private final static String TYPE = "ERP-GL";
     private final WorkflowService<GlTransHeader> workflowService;
     private final CoElementDetailRepo coElementDetailRepo;
+    private final WorkflowConfigRepo workflowConfigRepo;
 
 
 
@@ -3486,7 +3488,9 @@ public class GlTransHeaderService {
     }
 
     private GlTransHeader startProcess(Long cid, String uid, GlTransHeader divingHour, String locale) {
-        String workFlowCode = "wf_gl_trans_header_process";
+        String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(GlTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getType();
         return (GlTransHeader) workflowService.start(divingHour, cid, uid, "gl_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
