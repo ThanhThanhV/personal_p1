@@ -585,4 +585,20 @@ public class FaTransHeaderApi {
         }
     }
 
+
+    @PostMapping("/import")
+    @Operation(summary = "Import data from list", description = "Import data from list of DTOs using optimized code generation")
+    public ResponseEntity<?> importFromList(
+            @Parameter(description = "Id of Company") @RequestHeader(name = "cid", defaultValue = "0") Long cid,
+            @Parameter(description = "Id of User") @RequestHeader(name = "uid", defaultValue = "system") String uid,
+            @Parameter(description = "Payload Batch") @RequestBody List<FaTransHeaderBatch> raws
+    ) {
+        try {
+            Map<String, Object> result = service.importHeaders(cid, uid, raws);
+            return ResponseUtils.handlerSuccess(result);
+        } catch (Exception e) {
+            return ResponseUtils.handlerException(e);
+        }
+    }
+
 }
