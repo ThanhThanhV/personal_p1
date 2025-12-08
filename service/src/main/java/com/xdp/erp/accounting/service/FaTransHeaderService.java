@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.request.FaTransHeaderBatch;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
@@ -15,11 +16,10 @@ import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
-import com.xdp.lib.utils.CompareUtil;
-import com.xdp.lib.utils.MapUtils;
-import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.*;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
@@ -42,6 +42,7 @@ import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -2835,5 +2836,83 @@ public class FaTransHeaderService {
         return repo.findByCompanyIdAndProcessInstanceId(cid, processInstanceId)
                 .map(FaTransHeader::getId)
                 .orElse(null);
+    }
+
+
+        @Transactional
+    public Map<String, Object> importHeaders(Long cid, String uid, List<FaTransHeaderBatch> headers) {
+        Map<String, Object> errors = new ConcurrentHashMap<>();
+        Map<Long, Object> error = valid(cid, uid, headers);
+        if (error != null && !error.isEmpty()) {
+            errors.put("errors", error);
+            return errors;
+        }
+        List<FaTransDetails> itemTransactions = new ArrayList<>();
+        List<FaTransHeader> invHeaders = new ArrayList<>();
+        headers.forEach(header -> {
+            FaTransHeader invHeader = build(cid, uid, header.toDTO());
+            invHeaders.add(invHeader);
+            itemTransactions.addAll(createBatch(cid, uid, invHeader, header.getItems()));
+        });
+            repo.saveAll(invHeaders);
+            faTransDetailsRepo.saveAll(itemTransactions);
+            return null;
+    }
+
+    public Map<Long, Object> valid(Long cid, String uid, List<FaTransHeaderBatch> headers) {
+        Map<Long, Object> error = new ConcurrentHashMap<>();
+        headers.forEach(header -> {
+            FaTransHeaderDTO dto = header.toDTO();
+            Map<String, Object> headerError = validate(cid, uid, dto);
+            if (headerError != null && !headerError.isEmpty()) {
+                error.put(dto.getId(), headerError);
+            }
+            Map<Long, Object> transError = validBatch(cid, uid, header.getItems());
+            if (transError != null && !transError.isEmpty()) {
+                error.putAll(transError);
+            }
+        });
+        return error;
+    }
+
+    @Transactional
+    public Map<Long, Object> validBatch(Long cid, String uid, List<FaTransDetailsDTO> DTOs) {
+        if (ObjectUtils.isEmpty(DTOs)) {
+            throw new BusinessException("import_data_empty");
+        }
+        Map<Long, Object> errors = new ConcurrentHashMap<>();
+        return errors;
+    }
+
+    public Map<String, Object> validate(Long cid, String uid, FaTransHeaderDTO dto) {
+        Map<String, Object> errors = new ConcurrentHashMap<>();
+        if (dto.getAssetId() == null) {
+            errors.put("siteId", MessageContext.getMessage("site_id_required"));
+        }
+        return errors;
+    }
+
+    public FaTransHeader build(Long cid, String uid, FaTransHeaderDTO dto) {
+        return FaTransHeader.of(cid, uid, dto);
+    }
+
+
+    @Transactional
+    public List<FaTransDetails> createBatch(Long cid, String uid, FaTransHeader invHeader, List<FaTransDetailsDTO> DTOs) {
+        try {
+            List<FaTransDetails> itemTransactions = new ArrayList<>();
+            for (FaTransDetailsDTO dto : DTOs) {
+                FaTransDetails itemTransaction = FaTransDetails.of(cid, uid, dto);
+                itemTransaction.setFaTransHeaderId(invHeader.getId());
+                itemTransaction.setCompanyId(cid);
+                itemTransaction.setCreateBy(uid);
+                itemTransaction.setUpdateBy(uid);
+                itemTransaction.setStatus(dto.getStatus() == null ? Constants.ENTITY_ACTIVE : dto.getStatus());
+                itemTransactions.add(itemTransaction);
+            }
+            return itemTransactions;
+        } catch (Exception ex) {
+            throw new BusinessException("create-batch-failed");
+        }
     }
 }

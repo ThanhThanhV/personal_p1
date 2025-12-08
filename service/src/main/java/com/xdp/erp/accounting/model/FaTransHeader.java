@@ -141,6 +141,48 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
 
     }
 
+    public static FaTransHeader of(Long cid, String uid, FaTransHeaderDTO request){
+        return FaTransHeader.builder()
+
+                .periodId(request.getPeriodId())
+                .currencyId(request.getCurrencyId())
+                .exchangeRate(request.getExchangeRate())
+                .transactionStage(request.getTransactionStage())
+                .moduleId(request.getModuleId())
+                .description(request.getDescription())
+                .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
+                .postingType(request.getPostingType())
+                .editFromId(request.getEditFromId())
+                .docDate(request.getDocDate())
+                .postingDate(request.getPostingDate())
+                .sobId(request.getSobId())
+                .transactionTypeId(request.getTransactionTypeId())
+                .funcType(request.getFuncType())
+                .documentTypeId(request.getDocumentTypeId())
+                .assetId(request.getAssetId())
+                .assetGroupId(request.getAssetGroupId())
+                .newAssetGroupId(request.getNewAssetGroupId())
+                .salePersonId(request.getSalePersonId())
+                .approvedBy(request.getApprovedBy())
+                .approvedDate(request.getApprovedDate())
+                .fiscalYearId(request.getFiscalYearId())
+                .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
+                .startDeprDate(request.getStartDeprDate())
+                .positive(request.getPositive() != null ? request.getPositive() : true)
+                .printFormatNumber(request.getPrintFormatNumber())
+                .cancelFromId(request.getCancelFromId())
+                .idFrom(request.getIdFrom())
+                .application(request.getApplication())
+                .refExportEtc(request.getRefExportEtc())
+                .transactionAmount(request.getTransactionAmount())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .build();
+
+    }
+
     public static FaTransHeaderDTO toDTO(FaTransHeader request){
         return FaTransHeaderDTO.builder()
 
