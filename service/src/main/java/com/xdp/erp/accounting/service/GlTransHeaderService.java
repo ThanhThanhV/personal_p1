@@ -1250,7 +1250,7 @@ public class GlTransHeaderService {
         }
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public GlTransHeaderDTO createGeneralLedgerV2(Long cid, String uid, CreateGlTransHeader request) {
 
         //validate trans request

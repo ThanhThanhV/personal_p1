@@ -67,6 +67,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -126,7 +127,10 @@ public class ArTransHeaderService {
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-AR-INV";
     private final FmServiceProperties properties;
+
     private final WorkflowService<ArTransHeader> workflowService;
+    private final WorkflowConfigRepo workflowConfigRepo;
+
     private final CoElementDetailRepo coElementDetailRepo;
 
     /** common validate **/
@@ -207,6 +211,7 @@ public class ArTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setType("AR");
         obj = repo.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
@@ -5806,7 +5811,11 @@ public class ArTransHeaderService {
     }
 
     private ArTransHeader startProcess(Long cid, String uid, ArTransHeader divingHour, String locale) {
-        String workFlowCode = "AR_workflow";
+        String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
+                ArTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
+                cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getDocumentNumber();
         return (ArTransHeader) workflowService.start(divingHour, cid, uid, "ar_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
