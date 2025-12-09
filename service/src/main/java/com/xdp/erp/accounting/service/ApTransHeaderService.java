@@ -25,6 +25,7 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.lib.exceptions.BusinessException;
+import org.springframework.transaction.annotation.Propagation;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapperUtils;
@@ -49,6 +50,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -116,9 +118,11 @@ public class ApTransHeaderService {
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-AP-INV";
     private final FmServiceProperties properties;
-    private final WorkflowService<ApTransHeader> workflowService;
-    private final CoElementDetailRepo coElementDetailRepo;
 
+    private final WorkflowService<ApTransHeader> workflowService;
+    private final WorkflowConfigRepo workflowConfigRepo;
+
+    private final CoElementDetailRepo coElementDetailRepo;
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
@@ -145,6 +149,7 @@ public class ApTransHeaderService {
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
+        obj.setType("AP");
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
@@ -1197,10 +1202,7 @@ public class ApTransHeaderService {
             if (rootApTransHeader == null) {
                 log.warn("Root AP transaction not found for referenceDocument: {}", referenceDocument);
             } else {
-                rootApTransHeader.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                rootApTransHeader.setUpdateBy(uid);
                 request.setRootDocumentNumber(rootApTransHeader.getDocumentNumber());
-                repo.save(rootApTransHeader);
                 log.info("Root AP transaction {} updated to CANCEL status", rootApTransHeader.getId());
             }
         }
@@ -1220,7 +1222,7 @@ public class ApTransHeaderService {
 
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
         Integer cancelStatus = request.getCancelStatus();
         if (cancelStatus != null && cancelStatus == 1) {
@@ -1935,6 +1937,7 @@ public class ApTransHeaderService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setType("FA");
         obj = repoFa.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
@@ -2450,7 +2453,7 @@ public class ApTransHeaderService {
         return faTransHeader.toDTO();
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
         if (!uid.equals("system")) {
@@ -5812,7 +5815,11 @@ public class ApTransHeaderService {
     }
 
     private ApTransHeader startProcess(Long cid, String uid, ApTransHeader divingHour, String locale) {
-        String workFlowCode = "AP_workflow";
+        String entityName = Pattern.compile("(?=\\p{Upper})").splitAsStream(
+                ApTransHeader.class.getSimpleName()).map(String::toLowerCase).collect(Collectors.joining("_"));
+        WorkflowConfig workflowConfig = workflowConfigRepo.findByCompanyIdAndEntityAndEntityTypeAndStatus(
+                cid, entityName, divingHour.getType(), Constants.ENTITY_ACTIVE).orElseThrow(() -> new BusinessException("not-found-config-workflow"));
+        String workFlowCode = workflowConfig.getWorkflowCode();
         String requestCode = divingHour.getDocumentNumber();
         String customerName = divingHour.getDocumentNumber();
         return (ApTransHeader) workflowService.start(divingHour, cid, uid, "ap_trans_header", divingHour.getType(), workFlowCode, requestCode, customerName , locale);
