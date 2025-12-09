@@ -107,7 +107,7 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
-            return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.create(cid, uid, request, true));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -168,7 +168,7 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request));
+            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request, true));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

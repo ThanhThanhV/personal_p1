@@ -425,7 +425,7 @@ public class CarryForwardService {
                         items.add(detailSender);
                     }
                     createGlTransHeader.setItems(items);
-                    glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                    glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader, false);
                 }
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 carryForward.setCarryForwardStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
@@ -552,7 +552,7 @@ public class CarryForwardService {
                             var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
                             createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
                             createGlTransHeader.setItems(items);
-                            glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                            glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader, false);
 //                    });
                         }
 

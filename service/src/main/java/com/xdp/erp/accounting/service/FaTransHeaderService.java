@@ -1635,7 +1635,7 @@ public class FaTransHeaderService {
 
                 transHeaderDTO.setItems(listGlDetails);
 
-                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO);
+                glTransHeaderService.createGeneralLedger(cid, uid, transHeaderDTO, false);
             }
         }
 

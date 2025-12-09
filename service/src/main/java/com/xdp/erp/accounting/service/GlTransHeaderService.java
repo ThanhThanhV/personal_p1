@@ -441,11 +441,11 @@ public class GlTransHeaderService {
         glTransDetailsRepo.save(item);
     }
 
-    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
+    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request, boolean postFM) {
         if (request.getFuncType() == null) {
             request.setFuncType(Constants.FUNC_TYPE.gl.v());
         }
-        var result = createGeneralLedger(cid, uid, request);
+        var result = createGeneralLedger(cid, uid, request, postFM);
         return result;
     }
 
@@ -653,9 +653,8 @@ public class GlTransHeaderService {
                             Function.identity()
                     ));
         }
-
-        Long activityCenterId = 0L;
         for (GlTransDetailsDTO detailsDTO : payload.getItems()) {
+            Long activityCenterId = 0L;
             List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
             if (segmentItems == null || segmentItems.isEmpty()) {
                 continue;
@@ -683,6 +682,104 @@ public class GlTransHeaderService {
             String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
                 throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
+            }
+
+            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
+//            budgetTransaction.setFundCode(payload.getFundCode());
+            Map<String, Object> conversionField = new HashMap<>();
+            conversionField.put("accountCode", accountCode);
+            conversionField.put("activityCenterCode", activityCenterCode);
+            budgetTransaction.setConversionField(conversionField);
+            budgetTransaction.setFundCenterCode(null);
+            TaxDTO taxDTO = taxDTOMap.get(detailsDTO.getTaxId());
+            budgetTransaction.setTaxRate(taxDTO != null ? taxDTO.getRate() : BigDecimal.ZERO);
+            budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
+            budgetTransaction.setAmountBeforeTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
+            budgetTransaction.setAmountAfterTax(BigDecimal.ZERO);
+            budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
+            budgetTransaction.setIntegrationKey(detailsDTO.getId() != null ? detailsDTO.getId().toString() : null);
+            budgetTransactions.add(budgetTransaction);
+        }
+        if (budgetTransactions.isEmpty()) {
+            throw new BusinessException("Không tìm thấy loại tài khoản hoặc trung tâm hoạt động yêu cầu!");
+        }
+        request.setBudgetTransactionDTOs(budgetTransactions);
+
+        return request;
+    }
+
+    IntegratedTransactionRequest toIntegratedTransactionRequestApproved(Long cid, String uid, GlTransHeader payload, List<GlTransDetails> items, Set<String> deleteKeyIds) {
+        IntegratedTransactionRequest request = new IntegratedTransactionRequest();
+        String documentCode = payload.getDocumentNumber();
+        if (Objects.isNull(documentCode)) {
+            documentCode = randomCode(cid, payload.getPostingDate());
+        } else {
+            documentCode = "GL_" + documentCode;
+        }
+        request.setSource(SOURCE);
+        request.setName(documentCode);
+        request.setDocumentCode(documentCode);
+        request.setTransactionType(TYPE);
+        request.setTransactionDate(payload.getPostingDate());
+        request.setResponsibleId(uid);
+        request.setDescription(payload.getDescription());
+        request.setThrow(false);
+        request.setDeleteIntegrationKeys(deleteKeyIds);
+
+        List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
+        SegmentDTO segmentDTO = erpMdModuleService.getSegmentByCode(cid, uid, "CC001");
+        if (items == null || items.isEmpty()) {
+            return request;
+        }
+        List<Long> itemIds = items.stream().map(GlTransDetails::getId).toList();
+        List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds).orElse(new ArrayList<>());
+        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
+        Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, items.stream().map(GlTransDetails::getAccountId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(
+                        AccountDTO::getId,
+                        Function.identity()
+                ));
+
+        Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
+        List<Long> taxtIds = items.stream().map(GlTransDetails::getTaxId).filter(Objects::nonNull).collect(Collectors.toList());
+        if (!taxtIds.isEmpty()) {
+            taxDTOMap = erpMdModuleService.getListTaxByIds(cid, uid, taxtIds, com.xdp.erp.inv.share.utils.Constants.ENTITY_ACTIVE)
+                    .stream()
+                    .collect(Collectors.toMap(
+                            TaxDTO::getId,
+                            Function.identity()
+                    ));
+        }
+
+        Long activityCenterId = 0L;
+        for (GlTransDetails detailsDTO : items) {
+            List<CoElementDetail> segmentItems = coElementDetails.stream().filter(x -> x.getTransactionItemId().equals(detailsDTO.getId())).toList();
+            if (segmentItems.isEmpty()) {
+                continue;
+            }
+
+            for (CoElementDetail segmentItem : segmentItems) {
+                if (segmentItem.getSegmentId().equals(segmentDTO.getId())) {
+                    if (segmentItem.getSegmentValueId() != null)
+                        activityCenterId = segmentItem.getSegmentValueId();
+                    break;
+                }
+            }
+
+            String accountCode = null;
+            AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
+            if (accountDTO == null) continue;
+            if (accountDTO.getAccountType() == null || accountDTO.getAccountType() != 1) continue;
+
+            if (Objects.isNull(accountDTO)) {
+                throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
+            }
+            accountCode = accountDTO.getAccountCode();
+
+            String activityCenterCode = mapIdNameSegment.get(activityCenterId);
+            if (Objects.isNull(activityCenterCode)) {
+                throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + activityCenterId);
             }
 
             BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
@@ -1117,12 +1214,12 @@ public class GlTransHeaderService {
     }
 
     @Transactional
-    public GlTransHeaderDTO createGeneralLedger(Long cid, String uid, CreateGlTransHeader request) {
+    public GlTransHeaderDTO createGeneralLedger(Long cid, String uid, CreateGlTransHeader request, boolean postFm) {
 
         //validate trans request
         validateCreateGlTransRequest(cid, uid, request);
 
-        return createGeneralLedgerWithoutValid(cid, uid, request, true);
+        return createGeneralLedgerWithoutValid(cid, uid, request, postFm);
     }
 
     @Transactional
@@ -1135,7 +1232,7 @@ public class GlTransHeaderService {
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
         request.setDescription("Create GL from SCM");
         request.setExchangeRate(BigDecimal.ONE);
-        GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, true);
+        GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, false);
         ApproveTransactionRequest approveTransactionRequest = new ApproveTransactionRequest();
         if (glTransHeaderDTO.getId() != null) {
             approveTransactionRequest.setTransactionHeaderId(glTransHeaderDTO.getId());
@@ -1148,7 +1245,7 @@ public class GlTransHeaderService {
         }
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public GlTransHeaderDTO createGeneralLedgerV2(Long cid, String uid, CreateGlTransHeader request) {
 
         //validate trans request
@@ -1795,7 +1892,7 @@ public class GlTransHeaderService {
 
         for (CreateGlTransHeader request : requestDTOs) {
 
-            var transactionHeader = create(cid, uid, request);
+            var transactionHeader = create(cid, uid, request, true);
 
             result.add(transactionHeader);
         }
@@ -1812,7 +1909,7 @@ public class GlTransHeaderService {
             throw new BusinessException("cant-edit-from-this-transaction");
         }
 
-        var result = create(cid, uid, request);
+        var result = create(cid, uid, request, false);
 
         return result;
     }
@@ -1931,6 +2028,20 @@ public class GlTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
                 }
+//
+//                //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+//                    try {
+//                        if (cid.equals(properties.getCid()) && transactionHeader.getDocumentNumber() != null) {
+//                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestApproved(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
+//                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+//                            if (valid == null || valid.getCountError() > 0) {
+//                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+//                            }
+//                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+//                        }
+//                    } catch (Exception e) {
+//                        log.error("Error integrating with FM Service: " + e.getMessage());
+//                    }
 
 
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
@@ -3542,7 +3653,19 @@ public class GlTransHeaderService {
                     }
 
                     accountHistoryService.create(cid, uid, dto);
-
+                    //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+//                    try {
+//                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+//                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestApproved(cid, uid, form, listTransactionItem, new HashSet<>());
+//                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+//                            if (valid == null || valid.getCountError() > 0) {
+//                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+//                            }
+//                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+//                        }
+//                    } catch (Exception e) {
+//                        log.error("Error integrating with FM Service: " + e.getMessage());
+//                    }
                     try {
                         if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                             Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());

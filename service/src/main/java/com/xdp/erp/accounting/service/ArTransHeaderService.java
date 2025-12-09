@@ -1451,7 +1451,13 @@ public class ArTransHeaderService {
 
         List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
 
-        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid, uid);
+        SegmentDTO segmentDTO = erpMdModuleService.getSegmentByCode(cid, uid, "CC001");
+        List<ArTransDetailsDTO> items = payload.getItems();
+        if (items == null || items.isEmpty()) {
+            return request;
+        }
+        Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
+//        Map<Long, String> mapActivity = erpCoService.listActivityCenter(cid, uid);
 
         Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, payload.getItems().stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
 
@@ -1471,6 +1477,7 @@ public class ArTransHeaderService {
 
 
         for (ArTransDetailsDTO detailsDTO : payload.getItems()) {
+            Long activityCenterId = 0L;
             if (Objects.isNull(detailsDTO.getActivityCenterId())) continue;
             String accountCode = null;
             AccountDTO accountDTO = mapAccount.get(detailsDTO.getAccountId());
@@ -1478,8 +1485,20 @@ public class ArTransHeaderService {
                 throw new BusinessException("Không tìm thấy thông tin tài khoản accountId: " + detailsDTO.getAccountId());
             }
             accountCode = accountDTO.getAccountCode();
+            List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
+            if (segmentItems == null || segmentItems.isEmpty()) {
+                continue;
+            }
 
-            String activityCenterCode = mapActivity.get(detailsDTO.getActivityCenterId());
+            for (GlTransDetailsSegmentDTO segmentItem : segmentItems) {
+                if (segmentItem.getSegmentId().equals(segmentDTO.getId())) {
+                    if (segmentItem.getSegmentValueId() != null)
+                        activityCenterId = segmentItem.getSegmentValueId();
+                    break;
+                }
+            }
+
+            String activityCenterCode = mapIdNameSegment.get(activityCenterId);
             if (Objects.isNull(activityCenterCode)) {
                 throw new BusinessException("Không tìm thấy trung tâm hoạt động với id: " + detailsDTO.getActivityCenterId());
             }
