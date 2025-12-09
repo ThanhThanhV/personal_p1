@@ -45,7 +45,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -594,7 +593,7 @@ public class GlTransHeaderService {
         GlTransHeader glTransHeader = repo.findByCompanyIdAndId(cid, glTransHeaderId)
                 .orElseThrow(() -> new EntityNotFoundException("GlTransHeader not found with id: " + glTransHeaderId));
         var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeaderId, Constants.ENTITY_ACTIVE);
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestApproved(cid, uid, glTransHeader, listTransactionItem, new HashSet<>());
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, glTransHeader, listTransactionItem, new HashSet<>());
         return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
     }
 
@@ -713,7 +712,7 @@ public class GlTransHeaderService {
         return request;
     }
 
-    IntegratedTransactionRequest toIntegratedTransactionRequestApproved(Long cid, String uid, GlTransHeader payload, List<GlTransDetails> items, Set<String> deleteKeyIds) {
+    IntegratedTransactionRequest toIntegratedTransactionRequestPending(Long cid, String uid, GlTransHeader payload, List<GlTransDetails> items, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
         String documentCode = payload.getDocumentNumber();
         if (Objects.isNull(documentCode)) {
@@ -722,6 +721,7 @@ public class GlTransHeaderService {
             documentCode = "GL_" + documentCode;
         }
         request.setSource(SOURCE);
+        request.setStatus(2);
         request.setName(documentCode);
         request.setDocumentCode(documentCode);
         request.setTransactionType(TYPE);
@@ -763,7 +763,6 @@ public class GlTransHeaderService {
             if (segmentItems.isEmpty()) {
                 continue;
             }
-
             for (CoElementDetail segmentItem : segmentItems) {
                 if (segmentItem.getSegmentId().equals(segmentDTO.getId())) {
                     if (segmentItem.getSegmentValueId() != null)
@@ -2041,7 +2040,7 @@ public class GlTransHeaderService {
                 try {
                     if (cid.equals(properties.getCid()) && transactionHeader.getDocumentNumber() != null) {
                         var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
-                        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestApproved(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
+                        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
                             throw new BusinessException("Lỗi xử lý dữ liệu FM");
@@ -2057,16 +2056,16 @@ public class GlTransHeaderService {
 
             var result = repo.save(transactionHeader);
 
-//            try {
-//                if (cid.equals(properties.getCid()) && result.getDocumentNumber() != null) {
-//                    Integer fmSate = MapStateFM.mapPRState(result.getTransactionStage());
-//                    if (fmSate != null) {
-//                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + result.getDocumentNumber(), fmSate);
-//                    }
-//                }
-//            } catch (Exception e) {
-//                log.error("Error sysn state: {} to fm {} ", result.getTransactionStage(), e.getMessage());
-//            }
+            try {
+                if (cid.equals(properties.getCid()) && result.getDocumentNumber() != null) {
+                    Integer fmSate = MapStateFM.mapPRState(result.getTransactionStage());
+                    if (fmSate != null) {
+                        shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + result.getDocumentNumber(), fmSate);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Error sysn state: {} to fm {} ", result.getTransactionStage(), e.getMessage());
+            }
 
 
             return result.toDTO();

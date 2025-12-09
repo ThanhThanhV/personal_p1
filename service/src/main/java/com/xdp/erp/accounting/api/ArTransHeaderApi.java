@@ -213,6 +213,15 @@ public class ArTransHeaderApi {
         return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
     }
 
+    @PostMapping("/check-fm/{id}")
+    @ActionMapping(action = {Permission.CREATE})
+    public ResponseEntity checkFM(
+            @RequestHeader("uid") String uid,
+            @RequestHeader("cid") Long cid,
+            @PathVariable("id") Long id
+    ) throws Exception {
+        return ResponseUtils.handlerSuccess(service.checkFm(cid, uid, id));
+    }
 
     @PostMapping("/create-single-header")
     @ActionMapping(action = Permission.CREATE)
