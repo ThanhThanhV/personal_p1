@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.model;
 
 
 import com.xdp.erp.accounting.dto.ExtendGlTransHeaderDTO;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import com.xdp.erp.md.share.utils.Constants;
@@ -127,6 +128,48 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long processInstanceId;
     private String state;
     private String type;
+
+    public static CreateGlTransHeader toCreate(GlTransHeader request){
+        return CreateGlTransHeader.builder()
+                .id(request.getId())
+                .status(request.getStatus())
+                .description(request.getDescription())
+                .transactionTypeId(request.getTransactionTypeId())
+                .exchangeRateId(request.getExchangeRateId())
+                .currencyId(request.getCurrencyId())
+                .documentTypeId(request.getDocumentTypeId())
+                .referenceDocument(request.getReferenceDocument())
+                .documentNumber(request.getDocumentNumber())
+                .postingDate(request.getPostingDate())
+                .docDate(request.getDocDate())
+                .transactionStage(request.getTransactionStage())
+                .sobId(request.getSobId())
+                .exchangeRate(request.getExchangeRate())
+                .postingType(request.getPostingType())
+                .funcType(request.getFuncType())
+                .funcId(request.getFuncId())
+                .periodId(request.getPeriodId())
+                .salePersonId(request.getSalePersonId())
+                .approvedDate(request.getApprovedDate())
+                .approvedBy(request.getApprovedBy())
+                .moduleId(request.getModuleId())
+                .fiscalYearId(request.getFiscalYearId())
+                .paymentMethod(request.getPaymentMethod())
+                .printFormatId(request.getPrintFormatId())
+                .printFormatNumber(request.getPrintFormatNumber())
+                .editFromId(request.getEditFromId())
+                .taxId(request.getTaxId())
+                .taxCal(request.getTaxCal())
+                .namePartner(request.getNamePartner())
+                .address(request.getAddress())
+                .processInstanceId(request.getProcessInstanceId())
+                .state(request.getState())
+                .type(request.getType())
+                .cancelStatus(request.getCancelStatus())
+                .cancelFromId(request.getCancelFromId())
+                .companyId(request.getCompanyId())
+                .build();
+    }
 
     public static GlTransHeaderDTO toDTO(GlTransHeader request){
         return GlTransHeaderDTO.builder()

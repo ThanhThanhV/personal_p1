@@ -833,7 +833,7 @@ public class ExRateEvaluateService {
                             }
                         }
                         createGlTransHeader.setItems(items);
-                        var resultGl = glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader);
+                        var resultGl = glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader, false);
                     }
                 }
             }
