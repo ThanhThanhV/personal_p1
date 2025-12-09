@@ -3597,6 +3597,19 @@ public class GlTransHeaderService {
         form = startProcess(cid, uid, form, req.getLocale());
         form.setTransactionStage(state);
         repo.save(form);
+        try {
+            if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            }
+        } catch (Exception e) {
+            log.error("Error integrating with FM Service: " + e.getMessage());
+        }
         return form;
     }
 

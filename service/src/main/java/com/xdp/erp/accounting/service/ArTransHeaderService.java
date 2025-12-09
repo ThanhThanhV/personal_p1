@@ -5884,6 +5884,20 @@ public class ArTransHeaderService {
         form = startProcess(cid, uid, form, locale);
         form.setTransStage(state);
         repo.save(form);
+        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+        try {
+            if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                var listTransactionItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            }
+        } catch (Exception e) {
+            log.error("Error integrating with FM Service: " + e.getMessage());
+        }
         return form;
     }
 
@@ -5900,6 +5914,20 @@ public class ArTransHeaderService {
                     }
                     form = startProcess(cid, uid, form, locale);
                     form.setTransStage(dto.getState());
+                    //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+                    try {
+                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                            var listTransactionItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
+                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                            if (valid == null || valid.getCountError() > 0) {
+                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                            }
+                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                        }
+                    } catch (Exception e) {
+                        log.error("Error integrating with FM Service: " + e.getMessage());
+                    }
                     return form;
                 })
                 .collect(Collectors.toCollection(ArrayList::new));
