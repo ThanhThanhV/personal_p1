@@ -568,11 +568,11 @@ public class AssetDeprHeaderService {
             var assetIds = detail.stream().map(o -> o.getAssetId()).collect(Collectors.toList());
             var assetAccounting = assetAccountingRepo.findByCompanyIdAndAssetIdInAndStatus(cid, assetIds, Constants.ENTITY_ACTIVE);
 
-//            for(var aa : assetAccounting){
-//                if(Objects.equals(aa.getAssetStatus(), Constants.ASSET_STATUS.retired.v())){
-//                    throw new BusinessException(errorMessage("Chứng từ bao gồm tài sản đã được ghi giảm/ thanh lý"));
-//                }
-//            }
+            for(var aa : assetAccounting){
+                if(Objects.equals(aa.getAssetStatus(), Constants.ASSET_STATUS.retired.v())){
+                    throw new BusinessException(errorMessage("Chứng từ bao gồm tài sản đã được ghi giảm/ thanh lý"));
+                }
+            }
 
             var period = erpMdModuleService.getAllPeriodDTO(cid, uid);
 
