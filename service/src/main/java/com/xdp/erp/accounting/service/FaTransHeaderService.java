@@ -2345,6 +2345,7 @@ public class FaTransHeaderService {
             newObj.setStartDeprDate(detail.getStartDate());
             newObj.setRefExportEtc(detail.getReference());
             newObj.setTransactionAmount(detail.getTransactionAmount());
+            newObj.setSobId(request.getSobId());
 //            newObj.setPrintFormatNumber();
 
             newObj = repo.save(newObj);
