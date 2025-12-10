@@ -187,6 +187,16 @@ public class ApTransHeaderApi {
         return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
     }
 
+    @PostMapping("/check-fm/{id}")
+    @ActionMapping(action = {Permission.CREATE})
+    public ResponseEntity checkFM(
+            @RequestHeader("uid") String uid,
+            @RequestHeader("cid") Long cid,
+            @PathVariable("id") Long id
+    ) throws Exception {
+        return ResponseUtils.handlerSuccess(service.checkFm(cid, uid, id));
+    }
+
     @GetMapping("/get-by-process")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List of invoice documents Report"

@@ -45,7 +45,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -441,11 +440,11 @@ public class GlTransHeaderService {
         glTransDetailsRepo.save(item);
     }
 
-    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request, boolean postFM) {
+    public GlTransHeaderDTO create(Long cid, String uid, CreateGlTransHeader request) {
         if (request.getFuncType() == null) {
             request.setFuncType(Constants.FUNC_TYPE.gl.v());
         }
-        var result = createGeneralLedger(cid, uid, request, postFM);
+        var result = createGeneralLedger(cid, uid, request, false);
         return result;
     }
 
@@ -587,12 +586,17 @@ public class GlTransHeaderService {
     }
 
     public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
-        if (!cid.equals(properties.getCid())) {
-            return new BudgetTransactionResponse();
-        }
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, new HashSet<>());
+        return new BudgetTransactionResponse();
+    }
+
+    public BudgetTransactionResponse checkFm(Long cid, String uid, Long glTransHeaderId) {
+        GlTransHeader glTransHeader = repo.findByCompanyIdAndId(cid, glTransHeaderId)
+                .orElseThrow(() -> new EntityNotFoundException("GlTransHeader not found with id: " + glTransHeaderId));
+        var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeaderId, Constants.ENTITY_ACTIVE);
+        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, glTransHeader, listTransactionItem, new HashSet<>());
         return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
     }
+
 
     public String randomCode(Long cid, Date date) {
         date = date != null ? date : new Date();
@@ -653,8 +657,8 @@ public class GlTransHeaderService {
                             Function.identity()
                     ));
         }
+        Long activityCenterId = 0L;
         for (GlTransDetailsDTO detailsDTO : payload.getItems()) {
-            Long activityCenterId = 0L;
             List<GlTransDetailsSegmentDTO> segmentItems = detailsDTO.getSegments();
             if (segmentItems == null || segmentItems.isEmpty()) {
                 continue;
@@ -708,7 +712,7 @@ public class GlTransHeaderService {
         return request;
     }
 
-    IntegratedTransactionRequest toIntegratedTransactionRequestApproved(Long cid, String uid, GlTransHeader payload, List<GlTransDetails> items, Set<String> deleteKeyIds) {
+    IntegratedTransactionRequest toIntegratedTransactionRequestPending(Long cid, String uid, GlTransHeader payload, List<GlTransDetails> items, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
         String documentCode = payload.getDocumentNumber();
         if (Objects.isNull(documentCode)) {
@@ -717,6 +721,7 @@ public class GlTransHeaderService {
             documentCode = "GL_" + documentCode;
         }
         request.setSource(SOURCE);
+        request.setStatus(2);
         request.setName(documentCode);
         request.setDocumentCode(documentCode);
         request.setTransactionType(TYPE);
@@ -752,13 +757,12 @@ public class GlTransHeaderService {
                     ));
         }
 
-        Long activityCenterId = 0L;
         for (GlTransDetails detailsDTO : items) {
+            Long activityCenterId = 0L;
             List<CoElementDetail> segmentItems = coElementDetails.stream().filter(x -> x.getTransactionItemId().equals(detailsDTO.getId())).toList();
             if (segmentItems.isEmpty()) {
                 continue;
             }
-
             for (CoElementDetail segmentItem : segmentItems) {
                 if (segmentItem.getSegmentId().equals(segmentDTO.getId())) {
                     if (segmentItem.getSegmentValueId() != null)
@@ -1031,17 +1035,17 @@ public class GlTransHeaderService {
                     .filter(existId -> !requestIdSet.contains(existId))
                     .map(x -> x.toString())
                     .collect(Collectors.toSet());
-            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            try {
-                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
-                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-                if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
-                }
-                shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
-            } catch (Exception e) {
-                log.error("Error integrating with FM Service: " + e.getMessage());
-            }
+//            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+//            try {
+//                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, deleteIds);
+//                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+//                if (valid == null || valid.getCountError() > 0) {
+//                    throw new BusinessException("Xảy ra lỗi xử lý diệu bên FM");
+//                }
+//                shareTransactionAPI.updateBy(cid, uid, integratedTransactionRequest);
+//            } catch (Exception e) {
+//                log.error("Error integrating with FM Service: " + e.getMessage());
+//            }
 
 
         return obj.toDTO();
@@ -1382,20 +1386,20 @@ public class GlTransHeaderService {
             }
         }
 
-        if (postFm
-                && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
-            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-            try {
-                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-                if (valid == null || valid.getCountError() > 0) {
-                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
-                }
-                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-            } catch (Exception e) {
-                log.error("Error integrating with FM Service: " + e.getMessage());
-            }
-        }
+//        if (postFm
+//                && !request.getFuncType().equals(Constants.FUNC_TYPE.inventory_import.v())) {
+//            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+//            try {
+//                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
+//                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+//                if (valid == null || valid.getCountError() > 0) {
+//                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+//                }
+//                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+//            } catch (Exception e) {
+//                log.error("Error integrating with FM Service: " + e.getMessage());
+//            }
+//        }
         return glTransHeader.toDTO();
     }
 
@@ -1892,7 +1896,7 @@ public class GlTransHeaderService {
 
         for (CreateGlTransHeader request : requestDTOs) {
 
-            var transactionHeader = create(cid, uid, request, true);
+            var transactionHeader = create(cid, uid, request);
 
             result.add(transactionHeader);
         }
@@ -1909,7 +1913,7 @@ public class GlTransHeaderService {
             throw new BusinessException("cant-edit-from-this-transaction");
         }
 
-        var result = create(cid, uid, request, false);
+        var result = create(cid, uid, request);
 
         return result;
     }
@@ -2028,26 +2032,24 @@ public class GlTransHeaderService {
 
                     accountHistoryService.create(cid, uid, dto);
                 }
-//
-//                //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-//                    try {
-//                        if (cid.equals(properties.getCid()) && transactionHeader.getDocumentNumber() != null) {
-//                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestApproved(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
-//                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-//                            if (valid == null || valid.getCountError() > 0) {
-//                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
-//                            }
-//                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-//                        }
-//                    } catch (Exception e) {
-//                        log.error("Error integrating with FM Service: " + e.getMessage());
-//                    }
-
-
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.reject.v());
             } else if (request.getTransactionHeaderStage().equals(Constants.TRANSACTION_HEADER_STATUS.waiting.v())) {
                 transactionHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+                //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+                try {
+                    if (cid.equals(properties.getCid()) && transactionHeader.getDocumentNumber() != null) {
+                        var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, request.getTransactionHeaderId(), Constants.ENTITY_ACTIVE);
+                        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, transactionHeader, listTransactionItem, new HashSet<>());
+                        BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                        if (valid == null || valid.getCountError() > 0) {
+                            throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                        }
+                        shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+                    }
+                } catch (Exception e) {
+                    log.error("Error integrating with FM Service: " + e.getMessage());
+                }
             }
 
             transactionHeader.setUpdateBy(uid);
@@ -3584,15 +3586,29 @@ public class GlTransHeaderService {
         return GlTransHeader.toDTO(repo.save(courseHeader));
     }
 
+    @Transactional
     public GlTransHeader sendRequest(Long cid, Long id, String uid, Integer state, GlTransHeaderDTO req, Set<String> include) {
         GlTransHeader form = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
+        try {
+            if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
+                BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
+                if (valid == null || valid.getCountError() > 0) {
+                    throw new BusinessException("Lỗi xử lý dữ liệu FM");
+                }
+                shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
+            }
+        } catch (Exception e) {
+            log.error("Error integrating with FM Service: " + e.getMessage());
+        }
         if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
             workflowService.cancelRequest(form, cid, uid);
             form.setTransactionStage(state);
             repo.save(form);
             return form;
         }
-        form = startProcess(cid, uid, form, req.getLocale());
+        startProcess(cid, uid, form, req.getLocale());
         form.setTransactionStage(state);
         repo.save(form);
         return form;
@@ -3653,33 +3669,20 @@ public class GlTransHeaderService {
                     }
 
                     accountHistoryService.create(cid, uid, dto);
-                    //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-//                    try {
-//                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
-//                            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestApproved(cid, uid, form, listTransactionItem, new HashSet<>());
-//                            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-//                            if (valid == null || valid.getCountError() > 0) {
-//                                throw new BusinessException("Lỗi xử lý dữ liệu FM");
-//                            }
-//                            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-//                        }
-//                    } catch (Exception e) {
-//                        log.error("Error integrating with FM Service: " + e.getMessage());
-//                    }
-                    try {
-                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
-                            Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
-                            if (fmSate != null) {
-                                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
-                            }
-                        }
-                    } catch (Exception e) {
-                        log.error("Error sysn state: {} to fm {} ", form.getTransactionStage(), e.getMessage());
-                    }
                 }
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
             }
+        }
+        try {
+            if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
+                if (fmSate != null) {
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error sysn state: {} to fm {} ", form.getTransactionStage(), e.getMessage());
         }
         log.info("---> GL.finishRequest() ---> state: {}", state);
         log.info("---> GL.finishRequest() ---> form: {}", form);

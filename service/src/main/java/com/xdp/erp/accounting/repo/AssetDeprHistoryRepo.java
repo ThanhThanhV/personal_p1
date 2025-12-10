@@ -36,15 +36,15 @@ public interface AssetDeprHistoryRepo extends BaseRepo<AssetDeprHistory, Long> {
     List<AssetDeprHistory> findByCompanyIdAndAssetIdAndPeriodIdAndStatus(Long cid, Long id, Long periodId, Integer status);
 
     @Query(value = "SELECT a.period_number as period_number, fy.fiscal_year as fiscal_year " +
-            "FROM erp_md_service.period a " +
-            "LEFT JOIN erp_md_service.fiscal_year fy ON a.fiscal_year_id = fy.id " +
+            "FROM md_service.erp_period a " +
+            "LEFT JOIN md_service.erp_fiscal_year fy ON a.fiscal_year_id = fy.id " +
             "WHERE a.id = :prriodId and a.company_id=:cid and a.status=:status", nativeQuery = true)
     Map<String, Integer> findPeriodNumberByIdAndCompanyIdAndStatus( @Param("prriodId") Long prriodId, @Param("cid")Long cid ,@Param("status") int entityActive);
 
     @Query(value = "SELECT b.period_number as period_number, fy.fiscal_year as fiscal_year " +
             "FROM {h-schema}asset_depr_history a " +
-            "LEFT JOIN erp_md_service.period b ON a.period_id = b.id " +
-            "LEFT JOIN erp_md_service.fiscal_year fy ON b.fiscal_year_id = fy.id " +
+            "LEFT JOIN md_service.erp_period b ON a.period_id = b.id " +
+            "LEFT JOIN md_service.erp_fiscal_year fy ON b.fiscal_year_id = fy.id " +
             "WHERE a.asset_id = :assetId and a.company_id=:cid and a.status=:status", nativeQuery = true)
     List<Map<String, Integer>> findPeriodNumberByAssetIdAndCompanyIdAndStatus( @Param("assetId") Long assetId,@Param("cid")Long cid ,@Param("status") int entityActive);
 

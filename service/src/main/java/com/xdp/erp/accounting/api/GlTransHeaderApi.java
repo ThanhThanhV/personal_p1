@@ -107,7 +107,7 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
-            return ResponseUtils.handlerSuccess(service.create(cid, uid, request, true));
+            return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -154,6 +154,16 @@ public class GlTransHeaderApi {
         return ResponseUtils.handlerSuccess(service.checkIntegration(cid, uid, payload));
     }
 
+    @PostMapping("/check-fm/{id}")
+    @ActionMapping(action = {Permission.CREATE})
+    public ResponseEntity checkFM(
+            @RequestHeader("uid") String uid,
+            @RequestHeader("cid") Long cid,
+            @PathVariable("id") Long id
+    ) throws Exception {
+        return ResponseUtils.handlerSuccess(service.checkFm(cid, uid, id));
+    }
+
 
     @PostMapping("/integrate")
     @ActionMapping(action = Permission.CREATE)
@@ -168,7 +178,7 @@ public class GlTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @RequestBody CreateGlTransHeader request) {
         try {
-            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request, true));
+            return ResponseUtils.handlerSuccess(service.createGeneralLedger(cid, uid, request, false));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
