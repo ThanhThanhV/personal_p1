@@ -6194,7 +6194,7 @@ public class ArTransHeaderService {
             if (arTransHeader.getDocumentNumber() != null && cid.equals(properties.getCid())) {
                 Integer fmSate = MapStateFM.mapPRState(arTransHeader.getTransStage());
                 if (fmSate != null) {
-                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, arTransHeader.getPrintFormatNumber(), fmSate);
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "AR_" + arTransHeader.getPrintFormatNumber(), fmSate);
                 }
             }
         } catch (Exception e) {
