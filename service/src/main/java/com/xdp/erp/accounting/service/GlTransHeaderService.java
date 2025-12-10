@@ -3589,13 +3589,6 @@ public class GlTransHeaderService {
     @Transactional
     public GlTransHeader sendRequest(Long cid, Long id, String uid, Integer state, GlTransHeaderDTO req, Set<String> include) {
         GlTransHeader form = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new EntityNotFoundException(GlTransHeader.class, id));
-        form.setTransactionStage(state);
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
-            repo.save(form);
-            return form;
-        }
-        startProcess(cid, uid, form, req.getLocale());
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
@@ -3609,6 +3602,14 @@ public class GlTransHeaderService {
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            workflowService.cancelRequest(form, cid, uid);
+            form.setTransactionStage(state);
+            repo.save(form);
+            return form;
+        }
+        startProcess(cid, uid, form, req.getLocale());
+        form.setTransactionStage(state);
         repo.save(form);
         return form;
     }
