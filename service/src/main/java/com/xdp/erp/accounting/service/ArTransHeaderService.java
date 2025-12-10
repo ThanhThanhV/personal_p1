@@ -1543,8 +1543,10 @@ public class ArTransHeaderService {
     IntegratedTransactionRequest toIntegratedTransactionRequestPending(Long cid, String uid, ArTransHeader payload, List<ArTransDetails> items, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
         String documentCode = payload.getPrintFormatNumber();
-        if (documentCode != null) {
+        if (Objects.isNull(documentCode)) {
             documentCode = randomCode(cid, payload.getPostingDate());
+        } else {
+            documentCode = "AR_" + documentCode;
         }
         request.setSource(SOURCE);
         request.setStatus(2);

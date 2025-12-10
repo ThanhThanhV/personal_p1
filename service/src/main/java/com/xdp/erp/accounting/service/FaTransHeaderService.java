@@ -2837,6 +2837,7 @@ public class FaTransHeaderService {
         }
         log.info("---> FA.finishRequest() ---> state: {}", state);
         log.info("---> FA.finishRequest() ---> form: {}", form);
+        form.setTransactionStage(state);
         repo.save(form);
     }
 
