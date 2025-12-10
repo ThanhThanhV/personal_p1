@@ -451,13 +451,13 @@ public class OffsettingAccountService {
             if (Objects.equals(isOffset.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 off.setDebitAcct(isOffset.getAccountId());
                 off.setCreditAcct(detail.getAccountId());
-                off.setReferenceCreditId(detail.getReferenceItemId());
-                off.setReferenceDebitId(isOffset.getReferenceItemId());
+                off.setReferenceCreditId(detail.getId());
+                off.setReferenceDebitId(isOffset.getId());
             } else {
                 off.setDebitAcct(detail.getAccountId());
                 off.setCreditAcct(isOffset.getAccountId());
-                off.setReferenceCreditId(isOffset.getReferenceItemId());
-                off.setReferenceDebitId(detail.getReferenceItemId());
+                off.setReferenceCreditId(detail.getId());
+                off.setReferenceDebitId(isOffset.getId());
             }
             offsets.add(off);
         }
