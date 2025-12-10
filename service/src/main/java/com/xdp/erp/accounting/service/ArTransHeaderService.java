@@ -6185,7 +6185,7 @@ public class ArTransHeaderService {
             arTransHeader.setApprovedDate(new Date());
         }
         try {
-            if (arTransHeader.getArDocType() != null && arTransHeader.getArDocType() == 5 && cid.equals(properties.getCid())) {
+            if (arTransHeader.getDocumentNumber() != null && cid.equals(properties.getCid())) {
                 Integer fmSate = MapStateFM.mapPRState(arTransHeader.getTransStage());
                 if (fmSate != null) {
                     shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, arTransHeader.getPrintFormatNumber(), fmSate);

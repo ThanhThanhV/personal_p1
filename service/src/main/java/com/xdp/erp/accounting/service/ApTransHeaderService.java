@@ -6176,7 +6176,7 @@ public class ApTransHeaderService {
         log.info("---> AP.finishRequest() ---> state: {}", state);
         log.info("---> AP.finishRequest() ---> form: {}", apTransHeader);
         try {
-            if (apTransHeader.getApDocType() != null && apTransHeader.getApDocType() == 5 && cid.equals(properties.getCid()) && apTransHeader.getPoType() != null && apTransHeader.getPoType() != 1) {
+            if (cid.equals(properties.getCid()) && apTransHeader.getDocumentNumber() != null) {
                 Integer fmSate = MapStateFM.mapPRState(apTransHeader.getTransStage());
                 if (fmSate != null) {
                     shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);
