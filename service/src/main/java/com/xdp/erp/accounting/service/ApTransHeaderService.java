@@ -404,8 +404,8 @@ public class ApTransHeaderService {
             budgetTransaction.setFundCenterCode(null);
             budgetTransaction.setRefTransactionType(null);
             budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
-            budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
             budgetTransaction.setAmountAfterTax(BigDecimal.ZERO);
+            budgetTransaction.setAmountBeforeTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
             budgetTransaction.setIntegrationKey(detailsDTO.getId() != null ? detailsDTO.getId().toString() : null);
@@ -5835,15 +5835,15 @@ public class ApTransHeaderService {
     public ApTransHeader sendRequest(Long cid, Long id, String uid, Integer state, Set<String> include, String locale) {
         ApTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
-        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-            workflowService.cancelRequest(form, cid, uid);
-            form.setTransStage(state);
-            repo.save(form);
-            return form;
-        }
-        form = startProcess(cid, uid, form, locale);
-        form.setTransStage(state);
-        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+//        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+//            workflowService.cancelRequest(form, cid, uid);
+//            form.setTransStage(state);
+//            repo.save(form);
+//            return form;
+//        }
+//        form = startProcess(cid, uid, form, locale);
+//        form.setTransStage(state);
+//        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                 var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
@@ -5857,7 +5857,7 @@ public class ApTransHeaderService {
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
-        repo.save(form);
+//        repo.save(form);
         return form;
     }
 
@@ -6175,6 +6175,16 @@ public class ApTransHeaderService {
         }
         log.info("---> AP.finishRequest() ---> state: {}", state);
         log.info("---> AP.finishRequest() ---> form: {}", apTransHeader);
+        try {
+            if (apTransHeader.getApDocType() != null && apTransHeader.getApDocType() == 5 && cid.equals(properties.getCid()) && apTransHeader.getPoType() != null && apTransHeader.getPoType() != 1) {
+                Integer fmSate = MapStateFM.mapPRState(apTransHeader.getTransStage());
+                if (fmSate != null) {
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error sysn state: {} to fm {} ", apTransHeader.getTransStage(), e.getMessage());
+        }
         repo.save(apTransHeader);
     }
 

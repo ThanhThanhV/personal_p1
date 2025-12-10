@@ -1607,8 +1607,8 @@ public class ArTransHeaderService {
             budgetTransaction.setFundCenterCode(null);
             budgetTransaction.setRefTransactionType(null);
             budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
-            budgetTransaction.setAmount(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
             budgetTransaction.setAmountAfterTax(BigDecimal.ZERO);
+            budgetTransaction.setAmountBeforeTax(detailsDTO.getLocalAmount() != null ? detailsDTO.getLocalAmount() : BigDecimal.ZERO);
             budgetTransaction.setDescription(null); //can thi bo sung sau
             budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
             budgetTransaction.setIntegrationKey(detailsDTO.getId() != null ? detailsDTO.getId().toString() : null);
@@ -6183,6 +6183,16 @@ public class ArTransHeaderService {
             arTransHeader.setTransStage(state);
             arTransHeader.setApprovedBy(uid);
             arTransHeader.setApprovedDate(new Date());
+        }
+        try {
+            if (arTransHeader.getArDocType() != null && arTransHeader.getArDocType() == 5 && cid.equals(properties.getCid())) {
+                Integer fmSate = MapStateFM.mapPRState(arTransHeader.getTransStage());
+                if (fmSate != null) {
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, arTransHeader.getPrintFormatNumber(), fmSate);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error sysn state: {} to fm {} ", arTransHeader.getTransStage(), e.getMessage());
         }
         log.info("---> AR.finishRequest() ---> state: {}", state);
         log.info("---> AR.finishRequest() ---> form: {}", arTransHeader);

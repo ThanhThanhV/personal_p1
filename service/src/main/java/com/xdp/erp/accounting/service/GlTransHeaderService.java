@@ -3669,20 +3669,20 @@ public class GlTransHeaderService {
                     }
 
                     accountHistoryService.create(cid, uid, dto);
-                    try {
-                        if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
-                            Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
-                            if (fmSate != null) {
-                                shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
-                            }
-                        }
-                    } catch (Exception e) {
-                        log.error("Error sysn state: {} to fm {} ", form.getTransactionStage(), e.getMessage());
-                    }
                 }
             } catch (Exception e) {
                 log.error("Error while creating integrated transaction request: {}", e.getMessage(), e);
             }
+        }
+        try {
+            if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
+                Integer fmSate = MapStateFM.mapPRState(form.getTransactionStage());
+                if (fmSate != null) {
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "GL_" + form.getDocumentNumber(), fmSate);
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error sysn state: {} to fm {} ", form.getTransactionStage(), e.getMessage());
         }
         log.info("---> GL.finishRequest() ---> state: {}", state);
         log.info("---> GL.finishRequest() ---> form: {}", form);
