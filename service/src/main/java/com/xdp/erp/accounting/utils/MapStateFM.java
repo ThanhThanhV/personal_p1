@@ -17,7 +17,7 @@ public class MapStateFM {
             return 2;
 
         } else if (stage == Constants.TRANSACTION_HEADER_STATUS.reject.v()) {
-            return 2;
+            return 3;
         }
         return null;
     }
