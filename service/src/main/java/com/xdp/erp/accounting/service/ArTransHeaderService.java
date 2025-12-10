@@ -1425,11 +1425,15 @@ public class ArTransHeaderService {
     }
 
     public BudgetTransactionResponse checkFm(Long cid, String uid, Long arTransHeaderId) {
-        ArTransHeader arTransHeader = repo.findByCompanyIdAndId(cid, arTransHeaderId)
-                .orElseThrow(() -> new EntityNotFoundException("ARTransHeader not found with id: " + arTransHeaderId));
-        var listTransactionItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, arTransHeader, listTransactionItem, new HashSet<>());
-        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        try {
+            ArTransHeader arTransHeader = repo.findByCompanyIdAndId(cid, arTransHeaderId)
+                    .orElseThrow(() -> new EntityNotFoundException("ARTransHeader not found with id: " + arTransHeaderId));
+            var listTransactionItem = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, arTransHeader, listTransactionItem, new HashSet<>());
+            return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        } catch (Exception e) {
+            return new BudgetTransactionResponse();
+        }
     }
 
     public String randomCode(Long cid, Date date) {

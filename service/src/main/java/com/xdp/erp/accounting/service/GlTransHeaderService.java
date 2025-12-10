@@ -592,9 +592,13 @@ public class GlTransHeaderService {
     public BudgetTransactionResponse checkFm(Long cid, String uid, Long glTransHeaderId) {
         GlTransHeader glTransHeader = repo.findByCompanyIdAndId(cid, glTransHeaderId)
                 .orElseThrow(() -> new EntityNotFoundException("GlTransHeader not found with id: " + glTransHeaderId));
-        var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeaderId, Constants.ENTITY_ACTIVE);
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, glTransHeader, listTransactionItem, new HashSet<>());
-        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        try {
+            var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeaderId, Constants.ENTITY_ACTIVE);
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, glTransHeader, listTransactionItem, new HashSet<>());
+            return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        } catch (Exception e) {
+            return new BudgetTransactionResponse();
+        }
     }
 
 

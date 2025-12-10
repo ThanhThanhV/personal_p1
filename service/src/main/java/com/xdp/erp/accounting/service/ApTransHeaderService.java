@@ -205,11 +205,15 @@ public class ApTransHeaderService {
     }
 
     public BudgetTransactionResponse checkFm(Long cid, String uid, Long apTransHeaderId) {
-        ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, apTransHeaderId)
-                .orElseThrow(() -> new EntityNotFoundException("APTransHeader not found with id: " + apTransHeaderId));
-        var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
-        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
-        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        try {
+            ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, apTransHeaderId)
+                    .orElseThrow(() -> new EntityNotFoundException("APTransHeader not found with id: " + apTransHeaderId));
+            var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
+            return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
+        } catch (Exception ex) {
+            return new BudgetTransactionResponse();
+        }
     }
 
     private ItemGroupDTO findLevel3Parent(ItemGroupDTO currentGroup, Map<Long, ItemGroupDTO> mapGroupDto) {
