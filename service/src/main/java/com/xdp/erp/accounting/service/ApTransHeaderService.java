@@ -5843,7 +5843,6 @@ public class ApTransHeaderService {
         }
         form = startProcess(cid, uid, form, locale);
         form.setTransStage(state);
-        repo.save(form);
         //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
@@ -5858,6 +5857,7 @@ public class ApTransHeaderService {
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
+        repo.save(form);
         return form;
     }
 
