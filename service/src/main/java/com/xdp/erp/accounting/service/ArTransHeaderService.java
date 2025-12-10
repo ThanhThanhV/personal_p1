@@ -2,6 +2,7 @@ package com.xdp.erp.accounting.service;
 
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
@@ -23,7 +24,6 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.accounting.utils.bkav_helper.ehoadon.*;
 import com.xdp.erp.inv.share.dto.ARDoDetailDTO;
-import com.xdp.erp.inv.share.dto.DoHeaderDTO;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.api.ShareTransactionAPI;
@@ -121,6 +121,8 @@ public class ArTransHeaderService {
     private final EInvoiceService eInvoiceService;
 
     private final EInvoiceRepo eInvoiceRepo;
+    private final ObjectMapper objectMapper;
+
 
     private final ShareTransactionAPI shareTransactionAPI;
     private final ErpCoService erpCoService;
@@ -198,15 +200,18 @@ public class ArTransHeaderService {
 
         ArTransHeader obj = ArTransHeader.of(cid, uid, request);
 
-        if (salePersonDTO == null) {
+        if (!uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            obj.setSalePersonId(salePersonDTO.getId());
+            obj.setOrganizationId(salePersonDTO.getOrganizationId());
+        } else {
+            obj.setSalePersonId(1L);
         }
+
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
 
-        obj.setOrganizationId(salePersonDTO.getOrganizationId());
-        obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -1226,14 +1231,14 @@ public class ArTransHeaderService {
 
         validateTransactionRequest(cid, uid, request);
 
-        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
-            throw new BusinessException("company-code-is-inactive");
-        }
+//        var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//        if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
+//            throw new BusinessException("company-code-is-inactive");
+//        }
 
 
         ArTransHeaderDTO arTransHeaderDTO = ArTransHeader.toDTOFromArTransHeader(cid, uid, request);
-        var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, salePersonDTO);
+        var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, null);
         result.setPrintFormatNumber(result.getPrintFormatNumber());
         var invoiceDTO = new InvoiceDTO();
         invoiceDTO.setTransHeaderId(result.getId());
@@ -6329,6 +6334,76 @@ public class ArTransHeaderService {
 
         customer.setCreditExposure(futureExposure);
         erpMdModuleService.saveCustomer(cid, uid, customer);
+    }
+
+    public CreateArTransHeaderDTO mapRequestSCMToCreateArTransHeaderDTO(Long cid, Map<String, Object> mapper) {
+        CreateArTransHeaderDTO createArTransHeaderDTO = objectMapper.convertValue(mapper, CreateArTransHeaderDTO.class);
+        String uid = createArTransHeaderDTO.getCreateBy() != null ? createArTransHeaderDTO.getCreateBy() : "system";
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createArTransHeaderDTO.getDocumentTypeId());
+
+        createArTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+        createArTransHeaderDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        createArTransHeaderDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        createArTransHeaderDTO.setModuleId(Constants.MODULE_ID.AR.v());
+        createArTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        createArTransHeaderDTO.setCreateBy("system");
+
+        if (Objects.equals(createArTransHeaderDTO.getDescription(), null)) {
+            createArTransHeaderDTO.setDescription("Create AR from SCM");
+        }
+        createArTransHeaderDTO.setApprovedBy(uid);
+        createArTransHeaderDTO.setApprovedDate(new Date());
+
+        createArTransHeaderDTO.setProcessInstanceName(createArTransHeaderDTO.getDescription());
+        createArTransHeaderDTO.setIsClearing(
+                !Objects.equals(createArTransHeaderDTO.getIsClearing(), null) && createArTransHeaderDTO.getIsClearing());
+        createArTransHeaderDTO.setCancelStatus(
+                Objects.equals(createArTransHeaderDTO.getCancelStatus(), null) ? 0 : createArTransHeaderDTO.getCancelStatus());
+        createArTransHeaderDTO.setArDocType(Constants.AR_DOC_TYPE.customerInvoice.v());
+
+        if (createArTransHeaderDTO.getPaymentMethod() == null) {
+            createArTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+        }
+
+        createArTransHeaderDTO.setDocDate(new Date());
+
+        createArTransHeaderDTO.getItems().forEach(detail -> {
+            detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
+            detail.setBlockStatus(Objects.equals(detail.getBlockStatus(), null) ? 1 : detail.getBlockStatus());
+            detail.setCustomerId(Objects.equals(detail.getCustomerId(), null) ? createArTransHeaderDTO.getCustomerId() : detail.getCustomerId());
+        });
+
+        return createArTransHeaderDTO;
+    }
+
+    @Transactional
+    public ArTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateArTransHeaderDTO request) {
+        if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
+            String referenceDocument = request.getRootDocumentNumber();
+            ArTransHeader rootArTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+                    cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
+
+            if (rootArTransHeader == null) {
+                log.warn("Root AR transaction not found for referenceDocument: {}", referenceDocument);
+            } else {
+                request.setRootDocumentNumber(rootArTransHeader.getDocumentNumber());
+                log.info("Root AR transaction {} updated to CANCEL status", rootArTransHeader.getId());
+            }
+        }
+
+        ArTransHeaderDTO arTransHeaderDTO = create(cid, uid, request);
+        ApproveRequest approveTransactionRequest = new ApproveRequest();
+        if (arTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setHeaderId(arTransHeaderDTO.getId());
+            approveTransactionRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
+
+        return arTransHeaderDTO;
     }
 }
 
