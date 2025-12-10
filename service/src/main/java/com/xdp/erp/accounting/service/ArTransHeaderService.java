@@ -1543,8 +1543,10 @@ public class ArTransHeaderService {
     IntegratedTransactionRequest toIntegratedTransactionRequestPending(Long cid, String uid, ArTransHeader payload, List<ArTransDetails> items, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
         String documentCode = payload.getPrintFormatNumber();
-        if (documentCode != null) {
+        if (Objects.isNull(documentCode)) {
             documentCode = randomCode(cid, payload.getPostingDate());
+        } else {
+            documentCode = "AR_" + documentCode;
         }
         request.setSource(SOURCE);
         request.setStatus(2);
@@ -6192,7 +6194,7 @@ public class ArTransHeaderService {
             if (arTransHeader.getDocumentNumber() != null && cid.equals(properties.getCid())) {
                 Integer fmSate = MapStateFM.mapPRState(arTransHeader.getTransStage());
                 if (fmSate != null) {
-                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, arTransHeader.getPrintFormatNumber(), fmSate);
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, "AR_" + arTransHeader.getPrintFormatNumber(), fmSate);
                 }
             }
         } catch (Exception e) {

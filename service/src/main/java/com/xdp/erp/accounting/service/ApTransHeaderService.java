@@ -340,8 +340,10 @@ public class ApTransHeaderService {
     IntegratedTransactionRequest toIntegratedTransactionRequestPending(Long cid, String uid, ApTransHeader payload, List<ApTransDetails> items, Set<String> deleteKeyIds) {
         IntegratedTransactionRequest request = new IntegratedTransactionRequest();
         String documentCode = payload.getPrintFormatNumber();
-        if (documentCode != null) {
+        if (Objects.isNull(documentCode)) {
             documentCode = randomCode(cid, payload.getPostingDate());
+        } else {
+            documentCode = "AP_" + documentCode;
         }
         request.setSource(SOURCE);
         request.setStatus(2);
@@ -5839,15 +5841,15 @@ public class ApTransHeaderService {
     public ApTransHeader sendRequest(Long cid, Long id, String uid, Integer state, Set<String> include, String locale) {
         ApTransHeader form = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new EntityNotFoundException(ApTransHeader.class, id));
-//        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-//            workflowService.cancelRequest(form, cid, uid);
-//            form.setTransStage(state);
-//            repo.save(form);
-//            return form;
-//        }
-//        form = startProcess(cid, uid, form, locale);
-//        form.setTransStage(state);
-//        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
+        if (Objects.equals(state, Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
+            workflowService.cancelRequest(form, cid, uid);
+            form.setTransStage(state);
+            repo.save(form);
+            return form;
+        }
+        form = startProcess(cid, uid, form, locale);
+        form.setTransStage(state);
+        //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                 var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
@@ -5861,7 +5863,7 @@ public class ApTransHeaderService {
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
-//        repo.save(form);
+        repo.save(form);
         return form;
     }
 
@@ -6183,7 +6185,7 @@ public class ApTransHeaderService {
             if (cid.equals(properties.getCid()) && apTransHeader.getDocumentNumber() != null) {
                 Integer fmSate = MapStateFM.mapPRState(apTransHeader.getTransStage());
                 if (fmSate != null) {
-                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE, apTransHeader.getPrintFormatNumber(), fmSate);
+                    shareTransactionAPI.changeStatusBy(cid, uid, SOURCE,"AP_" + apTransHeader.getPrintFormatNumber(), fmSate);
                 }
             }
         } catch (Exception e) {
