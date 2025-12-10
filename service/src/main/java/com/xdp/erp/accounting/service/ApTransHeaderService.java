@@ -1265,7 +1265,7 @@ public class ApTransHeaderService {
 
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public ApTransHeaderDTO create(Long cid, String uid, CreateApTransHeaderDTO request) {
         Integer cancelStatus = request.getCancelStatus();
         if (cancelStatus != null && cancelStatus == 1) {
@@ -2496,7 +2496,7 @@ public class ApTransHeaderService {
         return faTransHeader.toDTO();
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public ApTransHeaderDTO changeStage(Long cid, String uid, ApproveRequest request) throws ParseException {
 
         if (!uid.equals("system")) {
