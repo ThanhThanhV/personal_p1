@@ -3596,7 +3596,6 @@ public class GlTransHeaderService {
             return form;
         }
         startProcess(cid, uid, form, req.getLocale());
-        repo.save(form);
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
                 var listTransactionItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
@@ -3610,6 +3609,7 @@ public class GlTransHeaderService {
         } catch (Exception e) {
             log.error("Error integrating with FM Service: " + e.getMessage());
         }
+        repo.save(form);
         return form;
     }
 
