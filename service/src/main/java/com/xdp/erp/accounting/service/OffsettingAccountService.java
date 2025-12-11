@@ -299,10 +299,10 @@ public class OffsettingAccountService {
     }
 
     @Transactional(noRollbackFor = BusinessException.class)
-    public List<ResultAutoOffsetDTO> checkAndCreateOffsettingDocument(Long cid, String uid, Long tranId) {
+    public List<ResultAutoOffsetDTO> checkAndCreateOffsettingDocument(Long cid, String uid, List<Long> tranId) {
         List<ResultAutoOffsetDTO> resultAutoOffsetDTOS = new ArrayList<>();
 
-        List<GlTransHeader> glTransHeaders = transHeaderRepo.getForAutoOffset(cid, List.of(tranId), Constants.ENTITY_ACTIVE);
+        List<GlTransHeader> glTransHeaders = transHeaderRepo.getForAutoOffset(cid, tranId, Constants.ENTITY_ACTIVE);
         for (GlTransHeader glTransHeader : glTransHeaders) {
             List<GlTransDetails> glTransDetails = transDetailsRepo
                     .findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, glTransHeader.getId(), Constants.ENTITY_ACTIVE);
