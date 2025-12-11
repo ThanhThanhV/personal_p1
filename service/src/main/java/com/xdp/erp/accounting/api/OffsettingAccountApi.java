@@ -139,7 +139,7 @@ public class OffsettingAccountApi {
             , schema = @Schema(implementation = String.class))
     protected ResponseEntity testAutoOffsettingDocument(@Parameter(description = "Id of Company") @RequestHeader Long cid,
                                                     @Parameter(description = "Id of User") @RequestHeader String uid,
-                                                    @RequestBody Long transHeaderIds) {
+                                                    @RequestBody List<Long> transHeaderIds) {
         try {
             return ResponseUtils.handlerSuccess(service.checkAndCreateOffsettingDocument(cid, uid, transHeaderIds));
         } catch (Exception ex) {

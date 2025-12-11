@@ -2011,7 +2011,7 @@ public class GlTransHeaderService {
                 } else {
                     //check và tạo bút toán đối ứng
                     try {
-                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, transactionHeader.getId());
+                        offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(transactionHeader.getId()));
                     } catch (Exception e) {
                         log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", transactionHeader.getId(), e.getMessage());
                     }
