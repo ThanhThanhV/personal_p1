@@ -2300,6 +2300,21 @@ public class ArTransHeaderService {
                      **/
                     if (Objects.equals(arTransHeader.getCancelStatus(), Constants.CANCEL_STATUS_OPEN)) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, arDetails.getReferenceItemId());
+                        var arTransHeaderCancels = repo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId());
+                        for (var arTransHeaderCancel : arTransHeaderCancels) {
+                            arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
+                            arTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
+                            arTransHeaderCancel.setUpdateBy(uid);
+                            repo.save(arTransHeaderCancel);
+
+                            var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                            for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
+                                arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
+                                arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
+                                arTransHeaderCancelsOther.setUpdateBy(uid);
+                                arTransDetailsRepo.save(arTransHeaderCancelsOther);
+                            }
+                        }
                         if (arTransDetails.isPresent()) {
                             arTransDetails.get().setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                             arTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -2312,21 +2327,6 @@ public class ArTransHeaderService {
                                     arTransDetailOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                                     arTransDetailOther.setUpdateBy(uid);
                                     arTransDetailsRepo.save(arTransDetailOther);
-                                }
-                            }
-                            var arTransHeaderCancels = repo.findByCompanyIdAndDocumentNumberAndPeriodId(cid, arTransHeader.getRootDocumentNumber(), arTransHeader.getPeriodId());
-                            for (var arTransHeaderCancel : arTransHeaderCancels) {
-                                arTransHeaderCancel.setCancelStatus(Constants.CANCEL_STATUS_CANCEL);
-                                arTransHeaderCancel.setRootDocumentNumber(arTransHeader.getDocumentNumber());
-                                arTransHeaderCancel.setUpdateBy(uid);
-                                repo.save(arTransHeaderCancel);
-
-                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
-                                for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
-                                    arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
-                                    arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
-                                    arTransHeaderCancelsOther.setUpdateBy(uid);
-                                    arTransDetailsRepo.save(arTransHeaderCancelsOther);
                                 }
                             }
 
