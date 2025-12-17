@@ -25,7 +25,7 @@ public interface ArTransDetailsRepo extends BaseRepo<ArTransDetails, Long> {
             , Long arTransId
             , List<Long> accountIds
             , Integer status
-            ,Integer blockStatus
+            , Integer blockStatus
             , Integer clearingStatus
             , Long customerId
             );
