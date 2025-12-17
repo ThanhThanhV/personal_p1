@@ -12,6 +12,7 @@ import java.util.Optional;
 
 public interface PrePaymentAlloRepo extends JpaRepository<PrePaymentAllo, Long> {
 
+    List<PrePaymentAllo> findByCompanyIdAndStatus(Long cid, Integer status);
     @Query(value = "select pa from PrePaymentAllo pa where pa.status = 1 and pa.prepaymentSettingId = :prePaymentSettingId")
     PrePaymentAllo findByPrepaymentSettingId(
             @Param("prePaymentSettingId") Long prePaymentSettingId

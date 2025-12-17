@@ -96,6 +96,70 @@ public class PrePaymentService {
         this.coElementDetailRepo = coElementDetailRepo;
     }
 
+    public void sync(Long cid, String uid) {
+        List<PrePayment> prePayments = prePaymentRepo.findByCompanyIdAndStatus(cid, Constants.STATUS_ACTIVE);
+        List<CoElementDetail> coElementDetailsSave = new ArrayList<>();
+        List<SegmentValueDTO> segmentValueDTOS = mdModuleService.getAllSegmentValue(cid, uid);
+        for (PrePayment prePayment : prePayments) {
+            List<Long> segments = Arrays.asList(
+                    prePayment.getSegment1ObjectId(),
+                    prePayment.getSegment2ObjectId(),
+                    prePayment.getSegment3ObjectId(),
+                    prePayment.getSegment4ObjectId(),
+                    prePayment.getSegment5ObjectId(),
+                    prePayment.getSegment6ObjectId(),
+                    prePayment.getSegment7ObjectId(),
+                    prePayment.getSegment8ObjectId(),
+                    prePayment.getSegment9ObjectId(),
+                    prePayment.getSegment10ObjectId()
+            );
+            for (int i = 0; i < segments.size(); i++) {
+                CoElementDetail detail = new CoElementDetail();
+                Long segmentValue = segments.get(i);
+                detail.setCompanyId(cid);
+                detail.setCreateBy(uid);
+                detail.setCoElementId(prePayment.getId());
+                detail.setSegmentValueId(segmentValue);
+                detail.setSegmentId(i+1L);
+                detail.setType("PRE_PAYMENT");
+                coElementDetailsSave.add(detail);
+            }
+        }
+        coElementDetailRepo.saveAll(coElementDetailsSave);
+    }
+
+    public void syncAloo(Long cid, String uid) {
+        List<PrePaymentAllo> prePayments = prePaymentAlloRepo.findByCompanyIdAndStatus(cid, Constants.STATUS_ACTIVE);
+        List<CoElementDetail> coElementDetailsSave = new ArrayList<>();
+        List<SegmentValueDTO> segmentValueDTOS = mdModuleService.getAllSegmentValue(cid, uid);
+        for (PrePaymentAllo prePayment : prePayments) {
+            List<Long> segments = Arrays.asList(
+                    prePayment.getSegment1ObjectId(),
+                    prePayment.getSegment2ObjectId(),
+                    prePayment.getSegment3ObjectId(),
+                    prePayment.getSegment4ObjectId(),
+                    prePayment.getSegment5ObjectId(),
+                    prePayment.getSegment6ObjectId(),
+                    prePayment.getSegment7ObjectId(),
+                    prePayment.getSegment8ObjectId(),
+                    prePayment.getSegment9ObjectId(),
+                    prePayment.getSegment10ObjectId()
+            );
+            for (int i = 0; i < segments.size(); i++) {
+                Long segmentValue = segments.get(i);
+                CoElementDetail detail = new CoElementDetail();
+                detail.setCompanyId(cid);
+                detail.setCreateBy(uid);
+                detail.setCoElementId(prePayment.getPrepaymentSettingId());
+                detail.setSegmentValueId(segmentValue);
+                detail.setSegmentId(i+1L);
+                detail.setType("PRE_PAYMENT_ALLO");
+                coElementDetailsSave.add(detail);
+            }
+        }
+        coElementDetailRepo.saveAll(coElementDetailsSave);
+    }
+
     @Transactional
     public PrePaymentDTO createPrepayment(Long cid, String uid, PrePaymentRequest request) {
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
