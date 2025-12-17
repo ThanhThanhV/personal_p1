@@ -6449,7 +6449,7 @@ public class ArTransHeaderService {
 
         if (invalidPermission) {
             throw new BusinessException(
-                    errorMessage("no_permission_to_action_payment")
+                    errorMessage("no_permission_to_action_payment" + cid.toString() + uid)
             );
         }
     }
