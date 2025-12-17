@@ -4,6 +4,7 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.erp.accounting.config.FmServiceProperties;
+import com.xdp.erp.accounting.config.MoonStoneProperties;
 import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAr;
 import com.xdp.erp.accounting.model.*;
@@ -129,6 +130,7 @@ public class ArTransHeaderService {
     private final static String SOURCE = "erp-accounting-service-v2";
     private final static String TYPE = "ERP-AR";
     private final FmServiceProperties properties;
+    private final MoonStoneProperties moonStoneProperties;
 
     private final WorkflowService<ArTransHeader> workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
@@ -6420,6 +6422,36 @@ public class ArTransHeaderService {
         }
 
         return arTransHeaderDTO;
+    }
+
+    @Transactional
+    public ArTransHeaderDTO createPublic(Long cid, String uid, CreateArTransHeaderDTO request) {
+        checkPublicPermission(cid, uid);
+        request.setId(null);
+        ArTransHeaderDTO arTransHeaderDTO = create(cid, uid, request);
+        ApproveRequest approveTransactionRequest = new ApproveRequest();
+        if (arTransHeaderDTO.getId() != null) {
+            approveTransactionRequest.setHeaderId(arTransHeaderDTO.getId());
+            approveTransactionRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            try {
+                changeStage(cid, uid, approveTransactionRequest);
+            } catch (ParseException e) {
+                log.error("Error approve transaction header: " + e.getMessage());
+            }
+        }
+        return create(cid, uid, request);
+    }
+
+    private void checkPublicPermission(Long cid, String uid) {
+        boolean invalidPermission =
+                !Objects.equals(cid, moonStoneProperties.getCid())
+                        || !Objects.equals(uid, moonStoneProperties.getUid());
+
+        if (invalidPermission) {
+            throw new BusinessException(
+                    errorMessage("no_permission_to_action_payment" + cid.toString() + uid)
+            );
+        }
     }
 }
 
