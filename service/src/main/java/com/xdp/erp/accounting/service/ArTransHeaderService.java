@@ -3320,13 +3320,17 @@ public class ArTransHeaderService {
                 resultLine.setLevel(level.get());
                 sumRevenueAmount = sumRevenueAmount.add(resultLine.getRevenueNonTax());
                 sumGTGTAmount = sumGTGTAmount.add(resultLine.getGtgtHaveDeducted());
-                result.add(resultLine);
+                if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                    result.add(resultLine);
+                }
             }
 
             if (level.getAndIncrement() == 0) {
                 SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
                 resultLine.setTaxId(taxId);
-                result.add(resultLine);
+                if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                    result.add(resultLine);
+                }
             }
 
 
