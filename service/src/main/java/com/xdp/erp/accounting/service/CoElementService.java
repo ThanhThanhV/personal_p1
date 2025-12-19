@@ -7,6 +7,8 @@ import com.xdp.erp.accounting.repo.CoElementRepo;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.CoElementDTO;
 import com.xdp.erp.md.share.dto.CoElementDetailDTO;
+import com.xdp.erp.md.share.dto.SegmentDTO;
+import com.xdp.erp.md.share.dto.SegmentValueDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static com.xdp.erp.md.share.utils.ErrorUtil.errorMessage;
@@ -24,10 +27,12 @@ public class CoElementService {
 
     private final CoElementRepo repo;
     private final CoElementDetailRepo detailRepo;
+    private final ErpMdModuleService mdModuleService;
 
-    public CoElementService(CoElementRepo repo, CoElementDetailRepo detailRepo) {
+    public CoElementService(CoElementRepo repo, CoElementDetailRepo detailRepo, ErpMdModuleService mdModuleService) {
         this.repo = repo;
         this.detailRepo = detailRepo;
+        this.mdModuleService = mdModuleService;
     }
 
 
@@ -219,5 +224,45 @@ public class CoElementService {
 
     public List<CoElement> findByTransactionItemIds(List<Long> ids) {
         return repo.findCoElementByTransactionItemIdIn(ids);
+    }
+
+    public void sync(Long cid, String uid) {
+        List<CoElementDetail> coElementDetailsSave = new ArrayList<>();
+        List<SegmentValueDTO> segmentValueDTOS = mdModuleService.getAllSegmentValue(cid, uid);
+        List<CoElement> coElementList =  repo.findByCompanyIdAndStatus(cid, Constants.ENTITY_ACTIVE);
+        for (CoElement coElement : coElementList) {
+            List<Long> segments = Arrays.asList(
+                    coElement.getSegment01(),
+                    coElement.getSegment02(),
+                    coElement.getSegment03(),
+                    coElement.getSegment04(),
+                    coElement.getSegment05(),
+                    coElement.getSegment06(),
+                    coElement.getSegment07(),
+                    coElement.getSegment08(),
+                    coElement.getSegment09(),
+                    coElement.getSegment10()
+            );
+            for (int i = 0; i < segments.size(); i++) {
+                Long segmentValue = segments.get(i);
+                if (segmentValue == null) {
+                    continue;
+                }
+                SegmentValueDTO segmentValueDTO = segmentValueDTOS.stream().filter(f ->
+                        f.getId().equals(segmentValue)
+                ).findFirst().orElse(new SegmentValueDTO());
+                CoElementDetail detail = new CoElementDetail();
+                detail.setCompanyId(cid);
+                detail.setCreateBy(uid);
+                detail.setCoElementId(coElement.getId());
+                detail.setTransactionHeaderId(coElement.getTransactionHeaderId());
+                detail.setTransactionItemId(coElement.getTransactionItemId());
+                detail.setSegmentValueId(segmentValue);
+                detail.setSegmentId(segmentValueDTO.getSegmentId());
+                detail.setType("CO_ELEMENT");
+                coElementDetailsSave.add(detail);
+            }
+        }
+        detailRepo.saveAll(coElementDetailsSave);
     }
 }

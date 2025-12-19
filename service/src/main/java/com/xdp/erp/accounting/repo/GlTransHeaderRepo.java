@@ -103,7 +103,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " and (th.cancelStatus in (:cancelStatus)) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (th.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (th.postingDate < :toDate))" +
-            " and (lower(concat(coalesce(th.documentNumber, ''),coalesce(th.printFormatNumber,'') , coalesce(th.description, '')))" +
+            " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +

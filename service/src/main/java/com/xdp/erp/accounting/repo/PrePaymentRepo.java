@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
+
+    List<PrePayment> findByCompanyIdAndStatus(Long cid, Integer status);
     @Query(value = "SELECT p FROM PrePayment p " +
             "WHERE (p.companyId = :cid) and p.status = 1 " +
             "AND (:searchKey = '#' " +

@@ -162,6 +162,25 @@ public class CoElementApi {
         }
     }
 
+    @GetMapping("/sync")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "View CoElement by Transaction Item Id"
+            , description = "View single CoElement, path param is CoElementId"
+            , tags = { "CoElement" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity sync(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid){
+        try {
+            service.sync(cid, uid);
+            return ResponseUtils.handlerSuccess();
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/search-by-transItemIds")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "View CoElement by Transaction Item Id List"
