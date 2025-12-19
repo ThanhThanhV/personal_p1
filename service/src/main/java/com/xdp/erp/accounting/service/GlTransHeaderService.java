@@ -2850,8 +2850,8 @@ public class GlTransHeaderService {
                         mapDetail.put("documentType", mapDocTypeName.get(detailAccountDTO.getDocTypeId()));
                     mapDetail.put("documentNumber", detailAccountDTO.getDocumentNumber());
                     mapDetail.put("generalDescription", detailAccountDTO.getDescription());
-                    String codeDebitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId()).getAccountCode();
-                    String codeCreditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId()).getAccountCode();
+                    String codeDebitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId()) != null ?  mapAccount.get(detailAccountDTO.getDebitAccountId()).getAccountCode() : "";
+                    String codeCreditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId()) != null ? mapAccount.get(detailAccountDTO.getCreditAccountId()).getAccountCode() : "";
                     //tao ban ghi debit
                     Map<String, Object> mapDetailDebit = new LinkedHashMap<>(mapDetail);
                     List<GlTransDetails> glTransDetails = mapReferGlTransDetails.get(detailAccountDTO.getReferenceDebitId());
