@@ -222,6 +222,45 @@ public class GlTransHeaderApi {
         }
     }
 
+    @PostMapping("/validate-import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi TransactionHeader"
+            , description = "Create multi TransactionHeader"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity validateImport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<CreateGlTransHeader> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi TransactionHeader"
+            , description = "Create multi TransactionHeader"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity importGl(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<CreateGlTransHeader> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.importGl(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+
 //    @PostMapping("/check-integration")
 //    @ActionMapping(action = {Permission.CREATE})
 //    public ResponseEntity checkIntegration(

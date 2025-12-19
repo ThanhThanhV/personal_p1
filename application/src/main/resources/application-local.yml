@@ -1,5 +1,5 @@
 dbschema: erp_accounting_service_v2
-applicationName: erp-accounting-service-v2-test3
+applicationName: erp-accounting-service-v2-tt
 DB_HOST: 172.16.101.39
 DB_URL: jdbc:postgresql://172.16.101.39:5432/nspace?stringtype=unspecified
 DB_USERNAME: xdp
@@ -223,6 +223,3 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/hcm/asset
-    moonstone:
-      cid: 139
-      uid: system

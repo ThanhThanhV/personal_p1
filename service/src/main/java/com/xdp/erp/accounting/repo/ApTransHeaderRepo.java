@@ -207,7 +207,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " and (a.vendorId = :vendorId or 0 = :vendorId) " +
             " and ((COALESCE(:fromDate, '#') = '#') or (a.postingDate >= :fromDate))" +
             " and ((COALESCE(:toDate, '#') = '#') or (a.postingDate < :toDate))" +
-            " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.printFormatNumber,''),coalesce(a.description,'') ))" +
+            " and (lower(concat(coalesce(a.documentNumber,''), coalesce(a.printFormatNumber,''),coalesce(a.description,''), coalesce(a.referenceDocument, '') ))" +
             " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')"
     )
     Page<Map<String, Object>> search(
