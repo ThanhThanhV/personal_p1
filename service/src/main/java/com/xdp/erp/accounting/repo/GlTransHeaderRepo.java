@@ -126,6 +126,57 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.postingDate as postingDate  " +
             ", th.documentNumber as documentNumber  " +
             ", th.description as description  " +
+            ", th.currencyId as currencyId  " +
+            ", th.transactionStage as transactionStage  " +
+            ", th.createBy as createBy  " +
+            ", th.createDate as createDate  " +
+            ", th.updateBy as updateBy  " +
+            ", th.modifiedDate as modifiedDate " +
+            ", th.salePersonId as salePersonId " +
+            ", th.editFromId as editFromId " +
+            ", th.sobId as sobId " +
+            ", th.documentTypeId as documentTypeId " +
+            ", th.referenceDocument as referenceDocument " +
+            ", th.docDate as docDate " +
+            ", th.exchangeRate as exchangeRate " +
+            ", th.postingType as postingType " +
+            ", th.approvedBy as approvedBy " +
+            ", th.approvedDate as approvedDate " +
+            ", th.periodId as periodId " +
+            ", th.moduleId as moduleId" +
+            ", th.paymentMethod as paymentMethod" +
+            ", th.funcType as funcType " +
+            ", th.printFormatId as printFormatId " +
+            ", th.printFormatNumber as printFormatNumber " +
+            ", th.taxId as taxId " +
+            ", th.taxCal as taxCal " +
+            ", th.namePartner as namePartner " +
+            ", th.address as address " +
+            ", th.cancelStatus as cancelStatus" +
+            ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
+            ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
+            " from GlTransHeader th " +
+            " join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = :recordType and ti.accountId = :accountId " +
+            " where th.status = 1 " +
+            " and th.companyId = :companyId" +
+            " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
+            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
+            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
+            " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
+            " th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
+    )
+    List<Map<String, Object>> searchByTransDetail(
+            @Param("companyId") Long cid
+            , @Param("recordType") Integer recordType
+            , @Param("accountId") Long accountId
+            , @Param("search") String search
+    );
+
+    @Query(value = " select th.id as id " +
+            ", th.transactionTypeId as transactionTypeId " +
+            ", th.postingDate as postingDate  " +
+            ", th.documentNumber as documentNumber  " +
+            ", th.description as description  " +
             ", th.exchangeRateId as exchangeRateId  " +
             ", th.transactionStage as transactionStage  " +
             ", th.createBy as createBy  " +
