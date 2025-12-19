@@ -16,5 +16,8 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CreateGlTransHeader extends GlTransHeaderDTO {
     private List<GlTransDetailsDTO> items;
+    private List<String> fieldErrors;
+    private List<String> errorMessage;
+    private String no;
 }
 

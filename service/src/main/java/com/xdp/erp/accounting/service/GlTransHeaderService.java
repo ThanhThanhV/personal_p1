@@ -4,6 +4,7 @@ import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.config.FmServiceProperties;
 import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -26,11 +27,13 @@ import com.xdp.fm.sdk.api.ShareTransactionAPI;
 import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
+import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
 import com.xdp.lib.utils.MapUtils;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.MessageContext;
 import com.xdp.workflow.sdk.service.WorkflowService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +49,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -1818,9 +1822,6 @@ public class GlTransHeaderService {
                 }
             }
         }
-//        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
-//            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
-//        }
         if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
@@ -1906,6 +1907,204 @@ public class GlTransHeaderService {
         }
 
         return result;
+    }
+
+    public ImportModelResponse<CreateGlTransHeader> validateImport(Long cid, String uid, List<CreateGlTransHeader> requests) {
+        if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
+        int line = 1;
+        int duplicate = 0;
+        List<CreateGlTransHeader> listValid = new ArrayList<>();
+        List<CreateGlTransHeader> listInValid = new ArrayList<>();
+        List<CreateGlTransHeader> listDuplicate = new ArrayList<>();
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+        Set<Long> ListIds = new HashSet<>();
+        requests.forEach(request ->{
+            if (request.getItems() != null && !request.getItems().isEmpty()) {
+                for (var item : request.getItems()) {
+                    if (item.getAccountId() != null) {
+                        ListIds.add(item.getAccountId());
+                    }
+                }
+            }
+        });
+        List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
+        for (CreateGlTransHeader request : requests) {
+            boolean valid = true;
+            List<String> fieldErrs = new ArrayList<>();
+            List<String> errMessages = new ArrayList<>();
+            if (Objects.isNull(request.getTransactionTypeId())) {
+                valid = false;
+                fieldErrs.add("transactionTypeId");
+                errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getDocumentTypeId())) {
+                valid = false;
+                fieldErrs.add("documentTypeId");
+                errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getCurrencyId())) {
+                valid = false;
+                fieldErrs.add("currencyId");
+                errMessages.add(MessageContext.getMessage("currency_id_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getPostingDate())) {
+                valid = false;
+                fieldErrs.add("postingDate");
+                errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getDocDate())) {
+                valid = false;
+                fieldErrs.add("docDate");
+                errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getSobId())) {
+                valid = false;
+                fieldErrs.add("sobId");
+                errMessages.add(MessageContext.getMessage("sob_id_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getPeriodId())) {
+                valid = false;
+                fieldErrs.add("periodId");
+                errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getDocumentNumber())) {
+                if (Objects.isNull(request.getInvoiceFormatId())) {
+                    valid = false;
+                    fieldErrs.add("invoiceFormatId");
+                    errMessages.add(MessageContext.getMessage("invoice_format_id_is_null", new Object[]{line}));
+                }
+            }
+
+            if (request.getExchangeRate() == null) {
+                valid = false;
+                fieldErrs.add("exchangeRate");
+                errMessages.add(MessageContext.getMessage("exchange_rate_is_null", new Object[]{line}));
+            }
+            //funcTypeId
+            if (Objects.isNull(request.getFuncType())) {
+                valid = false;
+                fieldErrs.add("funcType");
+                errMessages.add(MessageContext.getMessage("func_type_id_is_null", new Object[]{line}));
+            } else {
+                if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
+                    valid = false;
+                    fieldErrs.add("funcType");
+                    errMessages.add(MessageContext.getMessage("func_id_is_not_null", new Object[]{line}));
+                }
+            }
+            //moduleId
+            if (Objects.isNull(request.getModuleId())) {
+                valid = false;
+                fieldErrs.add("moduleId");
+                errMessages.add(MessageContext.getMessage("module_id_is_null", new Object[]{line}));
+            }
+            //postingType
+            if (Objects.isNull(request.getPostingType())) {
+                valid = false;
+                fieldErrs.add("postingType");
+                errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
+            }
+            //DocumentNumberRoot
+            if (Objects.nonNull(request.getDocumentNumberRoot())) {
+                if (Objects.isNull(request.getEditFromId())) {
+                    valid = false;
+                    fieldErrs.add("editFromId");
+                    errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
+                }
+            }
+
+            Set<Long> listAccountIds = new HashSet<Long>();
+            for (var item : request.getItems()) {
+                if (item.getAccountId() != null) {
+                    listAccountIds.add(item.getAccountId());
+                } else {
+                    valid = false;
+                    fieldErrs.add("items");
+                    errMessages.add(MessageContext.getMessage("account_id_is_null", new Object[]{line}));
+                    break;
+                }
+            }
+            List<AccountDTO> accountIds = accountDTOList.stream()
+                    .filter(account -> listAccountIds.contains(account.getId()))
+                    .toList();
+            var exchangeRateIds = new HashSet<Long>();
+            exchangeRateIds.add(request.getExchangeRateId());
+
+
+            for (var accountId : accountIds) {
+                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
+                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
+                }
+
+                if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
+                    continue;
+                } else {
+                    if (accountId.getCurrencyId().equals(request.getCurrencyId())) {
+                        continue;
+                    } else {
+                        valid = false;
+                        fieldErrs.add("items");
+                        errMessages.add(MessageContext.getMessage("currency-account-not-equals-currency-transaction", new Object[]{line}));
+                        break;
+                    }
+                }
+            }
+
+            BigDecimal debit = BigDecimal.ZERO;
+            BigDecimal credit = BigDecimal.ZERO;
+            for (GlTransDetailsDTO glItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (glItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (glItem.getLocalAmount() != null) {
+                        debit = debit.add(glItem.getLocalAmount());
+                    }
+                } else {
+                    if (glItem.getLocalAmount() != null) {
+                        credit = credit.add(glItem.getLocalAmount());
+                    }
+                }
+            }
+
+            if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+                valid = false;
+                fieldErrs.add("items");
+                errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
+                break;
+            }
+
+            request.setFieldErrors(fieldErrs);
+            request.setErrorMessage(errMessages);
+            line++;
+
+            if (valid) {
+                listValid.add(request);
+            } else {
+                listInValid.add(request);
+            }
+        }
+        ImportModelResponse<CreateGlTransHeader> response = new ImportModelResponse<>();
+        response.setListInvalid(listInValid);
+        response.setListValid(listValid);
+        response.setListDuplicate(listDuplicate);
+        response.setCountDuplicate(duplicate);
+        return response;
+    }
+
+    public List<GlTransHeaderDTO> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
+        List<GlTransHeaderDTO> results = new ArrayList<>();
+        for (CreateGlTransHeader request : requests) {
+            GlTransHeaderDTO glTransHeaderDTO = createGeneralLedgerWithoutValid(cid, uid, request, false);
+            results.add(glTransHeaderDTO);
+        }
+        return results;
     }
 
     @Transactional
