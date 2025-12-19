@@ -525,7 +525,7 @@ public class PrePaymentService {
         createGlTransHeader.setTransactionTypeId(prePayment.getTransactionTypeId());
         createGlTransHeader.setDocumentTypeId(prePayment.getDocumentTypeId());
         createGlTransHeader.setExchangeRateId(exchangeRateDTO.getId());
-        createGlTransHeader.setDescription(prePayment.getPrepaymentName());
+        createGlTransHeader.setDescription(prePayment.getDescription());
         createGlTransHeader.setReferenceDocument(prePayment.getPrepaymentCode());
         createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v());
         createGlTransHeader.setExchangeRate(exchangeRateDTO.getExchangeRate());
