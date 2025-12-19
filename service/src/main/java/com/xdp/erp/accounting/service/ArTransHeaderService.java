@@ -3254,17 +3254,21 @@ public class ArTransHeaderService {
                             resultLine.setInvoiceSign(invoice.getInvoiceSign());
                             resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
 
-                            if (invoice.getPartnerIssueId() != null) {
-                                var customer = listCustomer.stream().filter(x -> x.getId().equals(invoice.getPartnerIssueId())).findFirst();
-                                resultLine.setCustomerId(invoice.getPartnerIssueId());
-                                resultLine.setSalesPersonName(customer.get().getCustomerName());
-                                resultLine.setSalesPersonTaxCode(customer.get().getTaxCode());
-                            } else if (arTransHeader.getCustomerId() != null) {
-                                var customer = listCustomer.stream().filter(x -> x.getId().equals(arTransHeader.getCustomerId())).findFirst();
-                                resultLine.setCustomerId(arTransHeader.getCustomerId());
-                                resultLine.setSalesPersonName(customer.get().getCustomerName());
-                                resultLine.setSalesPersonTaxCode(customer.get().getTaxCode());
+                            Long customerId = invoice.getPartnerIssueId() != null
+                                    ? invoice.getPartnerIssueId()
+                                    : arTransHeader.getCustomerId();
+
+                            if (customerId != null) {
+                                var customer = listCustomer.stream()
+                                        .filter(x -> x.getId().equals(customerId))
+                                        .findFirst()
+                                                .orElse(new CustomerDTO());
+
+                                resultLine.setCustomerId(customerId);
+                                resultLine.setSalesPersonName(customer.getCustomerName());
+                                resultLine.setSalesPersonTaxCode(customer.getTaxCode());
                             }
+
                             BigDecimal revenueNonTax = BigDecimal.ZERO;
                             BigDecimal gtgtHaveDeduct = BigDecimal.ZERO;
                             for (var itemDetail : detailsList) {
@@ -3316,13 +3320,17 @@ public class ArTransHeaderService {
                 resultLine.setLevel(level.get());
                 sumRevenueAmount = sumRevenueAmount.add(resultLine.getRevenueNonTax());
                 sumGTGTAmount = sumGTGTAmount.add(resultLine.getGtgtHaveDeducted());
-                result.add(resultLine);
+                if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                    result.add(resultLine);
+                }
             }
 
             if (level.getAndIncrement() == 0) {
                 SalesInvoiceListReportDTO resultLine = new SalesInvoiceListReportDTO();
                 resultLine.setTaxId(taxId);
-                result.add(resultLine);
+                if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                    result.add(resultLine);
+                }
             }
 
 
@@ -3331,7 +3339,9 @@ public class ArTransHeaderService {
             resultLine.setRevenueNonTax(sumRevenueAmount);
             resultLine.setGtgtHaveDeducted(sumGTGTAmount);
             resultLine.setTaxId(taxId);
-            result.add(resultLine);
+            if (!Objects.equals(resultLine.getCustomerId(), null)) {
+                result.add(resultLine);
+            }
         });
 
         return result;
