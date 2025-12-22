@@ -8,6 +8,7 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.FaTransHeaderBatch;
+import com.xdp.erp.accounting.request.importExel.FaTransImport;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -902,35 +903,147 @@ public class FaTransHeaderService {
     }
 
     public List<FaTransHeaderDTO> importFa(Long cid, String uid, List<CreateFaTransHeader> requests) {
-//        List<FaTransHeaderDTO> results = new ArrayList<>();
-//        List<FaTransHeaderDTO> savedHeaders = new ArrayList<>();
-//        List<FaTransHeaderDTO> savedDetails = new ArrayList<>();
-//        Long salePersonId = null;
-//        //create transaction header
-//        if (!uid.equals("system")) {
-//            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-//            salePersonId = salePersonDTO.getId();
-//        } else {
-//            salePersonId = 1L;
-//        }
-//        for (CreateFaTransHeader request : requests) {
-//            request.setSalePersonId(salePersonId);
-//            GlTransImport glByImport = createGLByImport(cid, uid, request, false);
-//            GlTransHeader glTransHeader = glByImport.getGlTransHeader();
-//            if (glTransHeader != null) {
-//                savedHeaders.add(glTransHeader);
-//            }
-//            List<GlTransDetails> glTransDetails = glByImport.getGlTransDetails();
-//            if (glTransDetails != null && !glTransDetails.isEmpty()) {
-//                savedDetails.addAll(glTransDetails);
-//            }
-//        }
-//        List<GlTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
-//        List<GlTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
+        List<FaTransHeaderDTO> results = new ArrayList<>();
+        List<FaTransHeader> savedHeaders = new ArrayList<>();
+        List<FaTransDetails> savedDetails = new ArrayList<>();
+        Long salePersonId = null;
+        //create transaction header
+        if (!uid.equals("system")) {
+            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+            salePersonId = salePersonDTO.getId();
+        } else {
+            salePersonId = 1L;
+        }
+        for (CreateFaTransHeader request : requests) {
+            request.setSalePersonId(salePersonId);
+            FaTransImport glByImport = createFaByImport(cid, uid, request, false);
+            FaTransHeader glTransHeader = glByImport.getFaTransHeader();
+            if (glTransHeader != null) {
+                savedHeaders.add(glTransHeader);
+            }
+            List<FaTransDetails> glTransDetails = glByImport.getFaTransDetails();
+            if (glTransDetails != null && !glTransDetails.isEmpty()) {
+                savedDetails.addAll(glTransDetails);
+            }
+        }
+//        List<FaTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
+//        List<FaTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
 //        return glTransHeaders.stream().map(GlTransHeader ->{
 //            return GlTransHeader.toDTO();
 //        }).collect(Collectors.toList());
         return null;
+    }
+
+    @Transactional
+    public FaTransImport createFaByImport(Long cid, String uid, CreateFaTransHeader request, boolean postFm) {
+        FaTransImport mapResult = new FaTransImport();
+        List<FaTransDetails> listDetails = new ArrayList<>();
+        if (request.getTransactionTypeId() == null) {
+            AutoFieldDetailDTO autoFieldDetailDTO = getAutoFieldDetail(cid, uid, request.getFuncType());
+            request.setTransactionTypeId(autoFieldDetailDTO.getTransactionTypeId());
+        }
+
+        FaTransHeader obj = FaTransHeader.of(cid, uid, request);
+        if (request.getTransactionStage() == null) {
+            request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        }
+        obj.setCompanyId(cid);
+        obj.setId(SnowflakeId.getInstance().nextId());
+        obj.setCreateBy(uid);
+        obj.setUpdateBy(uid);
+        obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
+        obj.setType("FA");
+        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
+
+        var listAccountIdType1 = new ArrayList<Long>();
+        var listAccountIdType2 = new ArrayList<Long>();
+        var listAccountIdType3 = new ArrayList<Long>();
+
+        for (var accountDTO : listAccountByType) {
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
+                listAccountIdType1.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
+                listAccountIdType2.add(accountDTO.getId());
+            }
+
+            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
+                listAccountIdType3.add(accountDTO.getId());
+            }
+
+        }
+
+        BigDecimal debit = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        for (FaTransDetailsDTO faItem : request.getItems()) {
+            //validate credit - debit = 0
+            if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                if (faItem.getTransactionAmount() != null) {
+                    debit = debit.add(faItem.getTransactionAmount());
+                }
+            } else {
+                if (faItem.getTransactionAmount() != null) {
+                    credit = credit.add(faItem.getTransactionAmount());
+                }
+            }
+        }
+        if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
+            throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
+        }
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
+        }
+
+        List<FaTransDetails> listFaDetails = new ArrayList<>();
+
+        for (var item : request.getItems()) {
+            item.setFaTransHeaderId(obj.getId());
+
+            FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
+            if (obj.getAssetId() != null) {
+                transDetail.setAssetId(obj.getAssetId());
+            }
+            /**
+             * create items from new transaction
+             **/
+
+            if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
+
+                if (transDetail.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
+
+                    if (transDetail.getLocalAmount() != null) {
+                        if (transDetail.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
+                            transDetail.setLocalAmount(transDetail.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
+                        }
+                    }
+
+                    if (transDetail.getTransactionAmount() != null) {
+                        transDetail.setTransactionAmount(transDetail.getTransactionAmount().multiply(BigDecimal.valueOf(-1)));
+                    }
+                }
+
+            }
+
+            transDetail.setCompanyId(cid);
+            transDetail.setCreateBy(uid);
+            transDetail.setUpdateBy(uid);
+            transDetail.setStatus(Constants.ENTITY_ACTIVE);
+            transDetail.setId(SnowflakeId.getInstance().nextId());
+        }
+
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+        // create printFormatLog
+        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+        printFormatLogDTO.setHeaderTransId(obj.getId());
+        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        printFormatLogDTO.setPostingDate(request.getPostingDate());
+        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+        obj.setPrintFormatNumber(printFormatLog.getFormat());
+        mapResult.setFaTransHeader(obj);
+        mapResult.setFaTransDetails(listFaDetails);
+        return mapResult;
     }
 
         public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
