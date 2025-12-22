@@ -415,6 +415,7 @@ public class GlTransHeaderService {
             }
         }
         obj.setCancelStatus(CANCELED);
+        obj.setCancelFromId(glth.getId());
         repo.save(obj);
         return glth;
     }
@@ -2195,7 +2196,6 @@ public class GlTransHeaderService {
                 valid = false;
                 fieldErrs.add("items");
                 errMessages.add(MessageContext.getMessage("debit_and_credit_not_equal", new Object[]{line}));
-                break;
             }
 
             request.setFieldErrors(fieldErrs);
