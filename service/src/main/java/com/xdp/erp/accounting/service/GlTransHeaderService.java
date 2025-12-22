@@ -1417,7 +1417,6 @@ public class GlTransHeaderService {
         glTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         glTransHeader.setType("GL");
         glTransHeader.setId(SnowflakeId.getInstance().nextId());
-        glTransHeader = repo.save(glTransHeader);
         request.setDocumentNumber(glTransHeader.getDocumentNumber());
         //funcID
         if (glTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
@@ -1441,8 +1440,6 @@ public class GlTransHeaderService {
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
         }
-        glTransHeader = repo.save(glTransHeader);
-
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
@@ -1741,23 +1738,6 @@ public class GlTransHeaderService {
         glTransDetails.setCreateBy(uid);
         glTransDetails.setUpdateBy(uid);
         glTransDetails.setStatus(Constants.ENTITY_ACTIVE);
-
-        //create account history
-        if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v())) {
-            AccountHistoryDTO accHistoryDTO = new AccountHistoryDTO();
-            accHistoryDTO.setAccountId(glTransDetails.getAccountId());
-            accHistoryDTO.setPeriodId(glTransHeader.getPeriodId());
-            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
-                accHistoryDTO.setDebitAmount(glTransDetails.getLocalAmount());
-                accHistoryDTO.setCreditAmount(BigDecimal.ZERO);
-            }
-            if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-                accHistoryDTO.setCreditAmount(glTransDetails.getLocalAmount());
-                accHistoryDTO.setDebitAmount(BigDecimal.ZERO);
-            }
-            accountHistoryService.create(cid, uid, accHistoryDTO);
-        }
-
         if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
