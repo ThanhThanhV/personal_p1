@@ -126,6 +126,57 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             ", th.postingDate as postingDate  " +
             ", th.documentNumber as documentNumber  " +
             ", th.description as description  " +
+            ", th.currencyId as currencyId  " +
+            ", th.transactionStage as transactionStage  " +
+            ", th.createBy as createBy  " +
+            ", th.createDate as createDate  " +
+            ", th.updateBy as updateBy  " +
+            ", th.modifiedDate as modifiedDate " +
+            ", th.salePersonId as salePersonId " +
+            ", th.editFromId as editFromId " +
+            ", th.sobId as sobId " +
+            ", th.documentTypeId as documentTypeId " +
+            ", th.referenceDocument as referenceDocument " +
+            ", th.docDate as docDate " +
+            ", th.exchangeRate as exchangeRate " +
+            ", th.postingType as postingType " +
+            ", th.approvedBy as approvedBy " +
+            ", th.approvedDate as approvedDate " +
+            ", th.periodId as periodId " +
+            ", th.moduleId as moduleId" +
+            ", th.paymentMethod as paymentMethod" +
+            ", th.funcType as funcType " +
+            ", th.printFormatId as printFormatId " +
+            ", th.printFormatNumber as printFormatNumber " +
+            ", th.taxId as taxId " +
+            ", th.taxCal as taxCal " +
+            ", th.namePartner as namePartner " +
+            ", th.address as address " +
+            ", th.cancelStatus as cancelStatus" +
+            ",  sum(abs(ti.transactionAmount)) as totalTransactionAmount " +
+            ",  sum(abs(ti.localAmount)) as totalLocalAmount " +
+            " from GlTransHeader th " +
+            " join GlTransDetails ti on ti.glTransHeaderId = th.id and ti.status = 1 and ti.recordType = :recordType and ti.accountId = :accountId " +
+            " where th.status = 1 " +
+            " and th.companyId = :companyId" +
+            " and (lower(concat(coalesce(th.documentNumber, ''), coalesce(th.printFormatNumber,''), coalesce(th.description, ''), coalesce(th.referenceDocument, '')))" +
+            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
+            " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
+            " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
+            " th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType "
+    )
+    List<Map<String, Object>> searchByTransDetail(
+            @Param("companyId") Long cid
+            , @Param("recordType") Integer recordType
+            , @Param("accountId") Long accountId
+            , @Param("search") String search
+    );
+
+    @Query(value = " select th.id as id " +
+            ", th.transactionTypeId as transactionTypeId " +
+            ", th.postingDate as postingDate  " +
+            ", th.documentNumber as documentNumber  " +
+            ", th.description as description  " +
             ", th.exchangeRateId as exchangeRateId  " +
             ", th.transactionStage as transactionStage  " +
             ", th.createBy as createBy  " +
@@ -467,4 +518,41 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     Optional<GlTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
                                                                    @Param("id") Long id,
                                                                    @Param("processInstanceId") Long processInstanceId);
+
+    @Query(value = """
+    SELECT * FROM (
+        SELECT ard.id, arh.period_id
+        FROM nspace.erp_accounting_service.ar_trans_header arh 
+        JOIN nspace.erp_accounting_service.ar_trans_details ard 
+            ON arh.id = ard.ar_trans_header_id
+        WHERE arh.trans_stage = :transStage 
+          AND ard.id IN (:detailIds)
+          AND arh.period_id IN (:periodIds)
+
+        UNION ALL
+
+        SELECT apd.id, aph.period_id 
+        FROM nspace.erp_accounting_service.ap_trans_header aph 
+        JOIN nspace.erp_accounting_service.ap_trans_details apd 
+            ON aph.id = apd.ap_trans_header_id 
+        WHERE aph.trans_stage = :transStage
+          AND apd.id IN (:detailIds)
+          AND aph.period_id IN (:periodIds)
+
+        UNION ALL
+
+        SELECT gld.id, glh.period_id 
+        FROM nspace.erp_accounting_service.gl_trans_header glh 
+        JOIN nspace.erp_accounting_service.gl_trans_details gld 
+            ON glh.id = gld.gl_trans_header_id
+        WHERE glh.transaction_stage = :transStage
+          AND gld.id IN (:detailIds)
+          AND glh.period_id IN (:periodIds)
+    ) AS combined
+    """, nativeQuery = true)
+    List<Map<String, Object>> findApprovedTransactionHeader(
+            @Param("transStage") Integer transStage,
+            @Param("detailIds") List<Long> detailIds,
+            @Param("periodIds") List<Long> periodIds
+    );
 }

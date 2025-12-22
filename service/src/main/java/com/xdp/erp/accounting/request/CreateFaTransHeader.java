@@ -21,6 +21,9 @@ public class CreateFaTransHeader extends FaTransHeaderDTO {
 
     private List<FaTransDetailsDTO> items;
     private Boolean positive;
+    private List<String> fieldErrors;
+    private List<String> errorMessage;
+    private String no;
     public static CreateFaTransHeader ofAssetDeprHeader(String uid, AssetDeprHeader request, Long currencyId){
 
         return CreateFaTransHeader.builder()

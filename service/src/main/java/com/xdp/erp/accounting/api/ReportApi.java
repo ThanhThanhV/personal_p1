@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.dto.ReportProfitAnalysisReqDTO;
 import com.xdp.erp.accounting.request.ReportAssetDeprReq;
 
 import com.xdp.erp.accounting.request.export.ReportRequest;
@@ -607,6 +608,24 @@ public class ReportApi {
             return glCashFlowService.exportDataReportCashFlow(cid, uid, file, jsonData);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
+        }
+    }
+
+    @PostMapping("/report-profit-analysis")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Report"
+            , description = "Report"
+            , tags = {"Report"})
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    public ResponseEntity reportProfitAnalysis(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody ReportProfitAnalysisReqDTO payload) {
+        try {
+            return ResponseUtils.handlerSuccess(glCashFlowService.reportProfitAnalysis(cid, uid, payload));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
         }
     }
 
