@@ -8,7 +8,10 @@ import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.FaTransHeaderBatch;
+import com.xdp.erp.accounting.request.importExel.GlTransImport;
+import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
@@ -16,6 +19,7 @@ import com.xdp.erp.accounting.utils.MapStateFM;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
@@ -34,6 +38,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -507,10 +512,6 @@ public class FaTransHeaderService {
     }
 
     private void validateTransactionRequest(Long cid, String uid, CreateFaTransHeader request) {
-        //        Phân bổ không require
-//        if (Objects.isNull(request.getTransactionTypeId())) {
-//            throw new BusinessException(errorMessage("transaction_type_id_is_null"));
-//        }
 
         if (Objects.isNull(request.getAssetId())) {
             if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
@@ -529,20 +530,6 @@ public class FaTransHeaderService {
                     throw new BusinessException(errorMessage("retirement_disposal_another_transaction_asset"));
                 }
             }
-
-//            List<FaTransHeader> exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
-//                    cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.draft.v(), Constants.ENTITY_ACTIVE
-//            );
-//            if (exist.size() > 0) {
-//                throw new BusinessException(errorMessage("approve_another_transaction_asset"));
-//            } else {
-//                exist = repo.findByCompanyIdAndAssetIdAndFuncTypeAndTransactionStageAndStatus(
-//                        cid, request.getAssetId(), request.getFuncType(), Constants.TRANSACTION_HEADER_STATUS.waiting.v(), Constants.ENTITY_ACTIVE
-//                );
-//                if (exist.size() > 0) {
-//                    throw new BusinessException(errorMessage("approve_another_transaction_asset"));
-//                }
-//            }
         }
         if (Objects.isNull(request.getDocumentTypeId())) {
             throw new BusinessException(errorMessage("document_type_id_is_null"));
@@ -572,14 +559,10 @@ public class FaTransHeaderService {
         if (Objects.isNull(request.getModuleId())) {
             throw new BusinessException(errorMessage("module_id_is_null"));
         }
-//        Phân bổ không require
-//        if (Objects.isNull(request.getFuncType())) {
-//            throw new BusinessException(errorMessage("doc_type_is_null"));
-//        }
+
         //postingType
         if (Objects.isNull(request.getPostingType())) {
             //        Phân bổ không require
-//            throw new BusinessException(errorMessage("posting_type_is_null"));
         } else {
             List<ExtendPeriodDTO> periodDTO = erpMdModuleService.getPeriodByIdAndModuleId(cid, uid, request.getPeriodId(), request.getModuleId());
 
@@ -589,23 +572,6 @@ public class FaTransHeaderService {
                 }
             }
         }
-        //validate account
-//        TransCoaDTO transCoaDTO = erpMdModuleService.getTransCoaBySobIdAndTransactionTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-//        if (transCoaDTO == null) {
-//            throw new BusinessException(errorMessage("TransCoa-not-found-with-sobId-and-transTypeId"));
-//        }
-//        if (transCoaDTO.getGetAllAccount() != 1) {
-//            List<AccountDTO> accountDTO = erpMdModuleService.getAccountBySobIdAndTransTypeId(cid, uid, request.getSobId(), request.getTransactionTypeId());
-//            List<Long> accountIds = accountDTO.stream().map(AccountDTO::getId).collect(Collectors.toList());
-//            request.getItems().forEach(t -> {
-//                if (Objects.isNull(t.getAccountId())) {
-//                    throw new BusinessException(errorMessage("account_id_is_null"));
-//                }
-//                if (!accountIds.contains(t.getAccountId())) {
-//                    throw new BusinessException(errorMessage("account_id_is_not_exist_in_sob_and_transaction_type"));
-//                }
-//            });
-//        }
 
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
@@ -775,6 +741,197 @@ public class FaTransHeaderService {
         return null;
     }
 
+    public ImportModelResponse<CreateFaTransHeader> validateImport(Long cid, String uid, List<CreateFaTransHeader> requests) {
+        if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
+        int line = 1;
+        int duplicate = 0;
+        List<CreateFaTransHeader> listValid = new ArrayList<>();
+        List<CreateFaTransHeader> listInValid = new ArrayList<>();
+        List<CreateFaTransHeader> listDuplicate = new ArrayList<>();
+        //getBaseCurrency
+        ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
+        Set<Long> ListIds = new HashSet<>();
+        requests.forEach(request ->{
+            if (request.getItems() != null && !request.getItems().isEmpty()) {
+                for (var item : request.getItems()) {
+                    if (item.getAccountId() != null) {
+                        ListIds.add(item.getAccountId());
+                    }
+                }
+            }
+        });
+        List<AccountDTO> accountDTOList = erpMdModuleService.listAccountByIds(cid, uid, ListIds);
+        for (CreateFaTransHeader request : requests) {
+            boolean valid = true;
+            List<String> fieldErrs = new ArrayList<>();
+            List<String> errMessages = new ArrayList<>();
+            if (Objects.isNull(request.getAssetId())) {
+                if (!Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_depreciation.v()) && !Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.tool_allocation.v())) {
+                    valid = false;
+                    fieldErrs.add("assetId");
+                    errMessages.add(errorMessage("asset_id_is_null"));
+                }
+            } else {
+                List<FaTransHeader> existAssets = repo.findByCompanyIdAndAssetIdAndStatus(cid, request.getAssetId(), Constants.ENTITY_ACTIVE);
+                var existAssetsWaitingApproveOrDraf = existAssets.stream().filter(o -> !Objects.equals(o.getId(), request.getId()) && (Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.waiting.v()) || Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.draft.v()))).collect(Collectors.toList());
+                if (!existAssetsWaitingApproveOrDraf.isEmpty() && request.getId() == null) {
+                    var documents = existAssetsWaitingApproveOrDraf.stream().map(o -> o.getDocumentNumber()).collect(Collectors.toList());
+                    valid = false;
+                    fieldErrs.add("assetId");
+                    errMessages.add(errorMessage("approve_another_transaction_asset", String.join(", ", documents.stream().map(String::valueOf).toArray(String[]::new))));
+                }
+                if (Objects.equals(request.getFuncType(), Constants.FUNC_TYPE.asset_acquisition.v())) {
+                    var exitAssetAcquisition = existAssets.stream().filter(o -> (Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_retirement.v()) || Objects.equals(o.getFuncType(), Constants.FUNC_TYPE.asset_disposal.v())) && Objects.equals(o.getTransactionStage(), Constants.TRANSACTION_HEADER_STATUS.approved.v())).collect(Collectors.toList());
+                    if (!exitAssetAcquisition.isEmpty()) {
+                        valid = false;
+                        fieldErrs.add("assetId");
+                        errMessages.add(errorMessage("retirement_disposal_another_transaction_asset"));
+                    }
+                }
+            }
+            if (Objects.isNull(request.getDocumentTypeId())) {
+                valid = false;
+                fieldErrs.add("documentTypeId");
+                errMessages.add(errorMessage("document_type_id_is_null"));
+            }
+            if (Objects.isNull(request.getCurrencyId())) {
+                valid = false;
+                fieldErrs.add("currencyId");
+                errMessages.add(errorMessage("currency_is_null"));
+            }
+            if (Objects.isNull(request.getPostingDate())) {
+                valid = false;
+                fieldErrs.add("postingDate");
+                errMessages.add(errorMessage("posting_date_is_null"));
+            }
+            if (Objects.isNull(request.getDocDate())) {
+                valid = false;
+                fieldErrs.add("docDate");
+                errMessages.add(errorMessage("doc_date_is_null"));
+            }
+            if (Objects.isNull(request.getSobId())) {
+                valid = false;
+                fieldErrs.add("sobId");
+                errMessages.add(errorMessage("sob_id_is_null"));
+            }
+            if (Objects.isNull(request.getPeriodId())) {
+                valid = false;
+                fieldErrs.add("periodId");
+                errMessages.add(errorMessage("period_id_is_null"));
+            }
+            if (request.getExchangeRate() == null) {
+                valid = false;
+                fieldErrs.add("exchangeRate");
+                errMessages.add(errorMessage("exchange_rate_is_null"));
+            }
+            if (Objects.isNull(request.getCancelStatus())) {
+                valid = false;
+                fieldErrs.add("cancelStatus");
+                errMessages.add(errorMessage("cancel_status_is_null"));
+            }
+            //moduleId
+            if (Objects.isNull(request.getModuleId())) {
+                valid = false;
+                fieldErrs.add("moduleId");
+                errMessages.add(errorMessage("module_id_is_null"));
+            }
+
+            Set<Long> listAccountIds = new HashSet<Long>();
+            for (var item : request.getItems()) {
+                if (item.getAccountId() != null) {
+                    listAccountIds.add(item.getAccountId());
+                } else {
+                    valid = false;
+                    fieldErrs.add("accountId");
+                    errMessages.add(errorMessage("account_id_is_null"));
+                }
+            }
+            List<AccountDTO> accountIds = accountDTOList.stream()
+                    .filter(account -> listAccountIds.contains(account.getId()))
+                    .toList();
+
+            for (var accountId : accountIds) {
+                if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
+                    continue;
+                } else {
+                    if (accountId.getCurrencyId().equals(request.getCurrencyId())) {
+                        continue;
+                    } else {
+                        valid = false;
+                        fieldErrs.add("accountId");
+                        errMessages.add(errorMessage("currency-account-not-equals-currency-transaction"));
+                    }
+                }
+            }
+
+            BigDecimal debit = BigDecimal.ZERO;
+            BigDecimal credit = BigDecimal.ZERO;
+            for (FaTransDetailsDTO faItem : request.getItems()) {
+                //validate credit - debit = 0
+                if (faItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
+                    if (faItem.getTransactionAmount() != null) {
+                        debit = debit.add(faItem.getTransactionAmount());
+                    }
+                } else {
+                    if (faItem.getTransactionAmount() != null) {
+                        credit = credit.add(faItem.getTransactionAmount());
+                    }
+                }
+            }
+            if (debit.abs().subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+                valid = false;
+                fieldErrs.add("debit_credit");
+                errMessages.add(errorMessage("debit_and_credit_not_equal"));
+            }
+            request.setFieldErrors(fieldErrs);
+            request.setErrorMessage(errMessages);
+            line++;
+
+            if (valid) {
+                listValid.add(request);
+            } else {
+                listInValid.add(request);
+            }
+        }
+        ImportModelResponse<CreateFaTransHeader> response = new ImportModelResponse<>();
+        response.setListInvalid(listInValid);
+        response.setListValid(listValid);
+        response.setListDuplicate(listDuplicate);
+        response.setCountDuplicate(duplicate);
+        return response;
+    }
+
+    public List<FaTransHeaderDTO> importFa(Long cid, String uid, List<CreateFaTransHeader> requests) {
+//        List<FaTransHeaderDTO> results = new ArrayList<>();
+//        List<FaTransHeaderDTO> savedHeaders = new ArrayList<>();
+//        List<FaTransHeaderDTO> savedDetails = new ArrayList<>();
+//        Long salePersonId = null;
+//        //create transaction header
+//        if (!uid.equals("system")) {
+//            ExtendSalePersonDTO salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
+//            salePersonId = salePersonDTO.getId();
+//        } else {
+//            salePersonId = 1L;
+//        }
+//        for (CreateFaTransHeader request : requests) {
+//            request.setSalePersonId(salePersonId);
+//            GlTransImport glByImport = createGLByImport(cid, uid, request, false);
+//            GlTransHeader glTransHeader = glByImport.getGlTransHeader();
+//            if (glTransHeader != null) {
+//                savedHeaders.add(glTransHeader);
+//            }
+//            List<GlTransDetails> glTransDetails = glByImport.getGlTransDetails();
+//            if (glTransDetails != null && !glTransDetails.isEmpty()) {
+//                savedDetails.addAll(glTransDetails);
+//            }
+//        }
+//        List<GlTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
+//        List<GlTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
+//        return glTransHeaders.stream().map(GlTransHeader ->{
+//            return GlTransHeader.toDTO();
+//        }).collect(Collectors.toList());
+        return null;
+    }
 
         public FaTransHeaderDTO create(Long cid, String uid, CreateFaTransHeader request) {
         validateTransactionRequest(cid, uid, request);

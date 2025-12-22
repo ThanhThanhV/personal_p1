@@ -414,6 +414,8 @@ public class GlTransHeaderService {
                 moneyIsland(cid, uid, glth, cloneItem, item.getId());
             }
         }
+        obj.setCancelStatus(CANCELED);
+        repo.save(obj);
         return glth;
     }
 
@@ -2154,9 +2156,6 @@ public class GlTransHeaderService {
             List<AccountDTO> accountIds = accountDTOList.stream()
                     .filter(account -> listAccountIds.contains(account.getId()))
                     .toList();
-            var exchangeRateIds = new HashSet<Long>();
-            exchangeRateIds.add(request.getExchangeRateId());
-
 
             for (var accountId : accountIds) {
                 if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {

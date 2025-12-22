@@ -518,4 +518,41 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     Optional<GlTransHeader> findByCompanyIdAndIdOrProcessInstanceId(@Param("companyId") Long companyId,
                                                                    @Param("id") Long id,
                                                                    @Param("processInstanceId") Long processInstanceId);
+
+    @Query(value = """
+    SELECT * FROM (
+        SELECT ard.id, arh.period_id
+        FROM nspace.erp_accounting_service.ar_trans_header arh 
+        JOIN nspace.erp_accounting_service.ar_trans_details ard 
+            ON arh.id = ard.ar_trans_header_id
+        WHERE arh.trans_stage = :transStage 
+          AND ard.id IN (:detailIds)
+          AND arh.period_id IN (:periodIds)
+
+        UNION ALL
+
+        SELECT apd.id, aph.period_id 
+        FROM nspace.erp_accounting_service.ap_trans_header aph 
+        JOIN nspace.erp_accounting_service.ap_trans_details apd 
+            ON aph.id = apd.ap_trans_header_id 
+        WHERE aph.trans_stage = :transStage
+          AND apd.id IN (:detailIds)
+          AND aph.period_id IN (:periodIds)
+
+        UNION ALL
+
+        SELECT gld.id, glh.period_id 
+        FROM nspace.erp_accounting_service.gl_trans_header glh 
+        JOIN nspace.erp_accounting_service.gl_trans_details gld 
+            ON glh.id = gld.gl_trans_header_id
+        WHERE glh.transaction_stage = :transStage
+          AND gld.id IN (:detailIds)
+          AND glh.period_id IN (:periodIds)
+    ) AS combined
+    """, nativeQuery = true)
+    List<Map<String, Object>> findApprovedTransactionHeader(
+            @Param("transStage") Integer transStage,
+            @Param("detailIds") List<Long> detailIds,
+            @Param("periodIds") List<Long> periodIds
+    );
 }
