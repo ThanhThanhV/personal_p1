@@ -20,6 +20,7 @@ import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -41,6 +42,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class TrialBalanceService {
 
     private final AccountHistoryRepo accountHistoryRepo;
@@ -159,6 +161,9 @@ public class TrialBalanceService {
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
         for (AccountDTO accountDTO : listAccount) {
+            if (accountDTO.getId() == 111260101) {
+                log.info("debug");
+            }
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
                     .filter(d -> d.getDebitAccountId().equals(accountDTO.getId()) || d.getCreditAccountId().equals(accountDTO.getId()))
@@ -233,6 +238,9 @@ public class TrialBalanceService {
                 ptdCreditAmount = ptdCreditAmount.add(sumAmount);
             }
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
+                if (detailAccountDTO.getTransHeaderId() == 587928770737152L) {
+                    log.info("debug");
+                }
                 if (detailAccountDTO.getFuncId() != null) {
                     if (arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
                         if (!arTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {

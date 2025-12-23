@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.process.ExcelHeader;
 import com.xdp.erp.accounting.process.ExcelRow;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.AssetTrackingReportRequest;
 import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.FaTransHeaderBatch;
@@ -94,15 +95,16 @@ public class FaTransHeaderService {
     private final AssetDeprHistoryRepo assetDeprHistoryRepo;
     private final FaTransHeaderRepo faTransHeaderRepo;
     private final TransactionDefinition transactionDefinition;
-
     private final WorkflowService<FaTransHeader> workflowService;
     private final WorkflowConfigRepo workflowConfigRepo;
+    private final RunningImportRepo runningImportRepo;
+
 
     private static final String transactionTypeCode = "AA01";
     private static final String accountCredit = "21109000000";
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService, WorkflowConfigRepo workflowConfigRepo) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -121,6 +123,7 @@ public class FaTransHeaderService {
         this.transactionDefinition = transactionDefinition;
         this.workflowService = workflowService;
         this.workflowConfigRepo = workflowConfigRepo;
+        this.runningImportRepo = runningImportRepo;
     }
 
 
@@ -926,12 +929,11 @@ public class FaTransHeaderService {
                 savedDetails.addAll(glTransDetails);
             }
         }
-//        List<FaTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
-//        List<FaTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
-//        return glTransHeaders.stream().map(GlTransHeader ->{
-//            return GlTransHeader.toDTO();
-//        }).collect(Collectors.toList());
-        return null;
+        List<FaTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateFaTrans(cid, uid, savedHeaders);
+        List<FaTransDetails> glTransDetails = runningImportRepo.insertOrUpdateFaTransDetails(cid, uid, savedDetails);
+        return glTransHeaders.stream().map(GlTransHeader ->{
+            return GlTransHeader.toDTO();
+        }).collect(Collectors.toList());
     }
 
     @Transactional
@@ -953,27 +955,6 @@ public class FaTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setType("FA");
-        var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-
-        var listAccountIdType1 = new ArrayList<Long>();
-        var listAccountIdType2 = new ArrayList<Long>();
-        var listAccountIdType3 = new ArrayList<Long>();
-
-        for (var accountDTO : listAccountByType) {
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_REVENUE_COST)) {
-                listAccountIdType1.add(accountDTO.getId());
-            }
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_BALANCE_SHEET)) {
-                listAccountIdType2.add(accountDTO.getId());
-            }
-
-            if (accountDTO.getAccountType().equals(Constants.ACCOUNT_TYPE_EXPENSE_ITEM)) {
-                listAccountIdType3.add(accountDTO.getId());
-            }
-
-        }
 
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
