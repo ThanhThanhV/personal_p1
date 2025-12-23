@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.repo.custom;
 
-import com.xdp.erp.accounting.model.FaTransDetails;
-import com.xdp.erp.accounting.model.FaTransHeader;
-import com.xdp.erp.accounting.model.GlTransDetails;
-import com.xdp.erp.accounting.model.GlTransHeader;
+import com.xdp.erp.accounting.model.*;
 import com.xdp.fm.sdk.utils.Constants;
 import com.xdp.fm.sdk.utils.StringUtils;
 import jakarta.persistence.EntityManager;
@@ -51,7 +48,6 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append(") VALUES ( \n")
                 .append(StringUtils.generateSymbolByQuantity(39, "?"))
                 .append(" )");
-
         return sql.toString();
     }
 
@@ -138,6 +134,74 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 """;
 
         return sql.replace("{db_schema}", getDBSchema());
+    }
+
+    public String insertArTransHeaderSql() {
+        StringBuilder sql = new StringBuilder();
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".ar_trans_header ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, transaction_type_id, document_type_id, from_currency_id, exchange_rate_id, exchange_rate, \n")
+                .append("description, document_number, reference_document, doc_date, posting_date, \n")
+                .append("sob_id, period_id, sale_person_id, \n")
+                .append("posting_type, approved_by, approved_date, \n")
+                .append("module_id, fiscal_year_id, payment_method, print_format_number, print_format_id, \n")
+                .append("tax_id, tax_cal, cancel_status \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(32, "?"))
+                .append(" )");
+        return sql.toString();
+    }
+
+    public String insertArTransDetailSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".ar_trans_details ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, ar_trans_header_id, account_id, record_type, transfer_amount, local_amount, \n")
+                .append("description, reference_item_id, tax_id, is_tax \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(17, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertApTransHeaderSql() {
+        StringBuilder sql = new StringBuilder();
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".ap_trans_header ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, transaction_type_id, document_type_id, from_currency_id, exchange_rate_id, exchange_rate, \n")
+                .append("description, document_number, reference_document, doc_date, posting_date, \n")
+                .append("sob_id, period_id, sale_person_id, \n")
+                .append("posting_type, \n")
+                .append("module_id, fiscal_year_id, payment_method, print_format_number, print_format_id, \n")
+                .append("tax_cal, cancel_status \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(29, "?"))
+                .append(" )");
+        return sql.toString();
+    }
+
+    public String insertApTransDetailSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".ap_trans_details ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, ap_trans_header_id, account_id, record_type, transfer_amount, local_amount, \n")
+                .append("description, reference_item_id, tax_id, is_tax \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(17, "?"))
+                .append(" )");
+
+        return sql.toString();
     }
 
     @Override
@@ -344,4 +408,188 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
         });
         return dtos;
     }
+
+    @Override
+    public List<ArTransHeader> insertArTransHeader(Long cid, String uid, List<ArTransHeader> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertArTransHeaderSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (ArTransHeader dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getTransactionTypeId());
+                preparedStatement.setObject(10, dto.getDocumentTypeId());
+                preparedStatement.setObject(11, dto.getFromCurrencyId());
+                preparedStatement.setObject(12, dto.getExchangeRateId());
+                preparedStatement.setObject(13, dto.getExchangeRate());
+                preparedStatement.setObject(14, dto.getDescription());
+                preparedStatement.setObject(15, dto.getDocumentNumber());
+                preparedStatement.setObject(16, dto.getReferenceDocument());
+                preparedStatement.setObject(17, dto.getDocDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(18, dto.getPostingDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(19, dto.getSobId());
+                preparedStatement.setObject(20, dto.getPeriodId());
+                preparedStatement.setObject(21, dto.getSalePersonId());
+                preparedStatement.setObject(22, dto.getPostingType());
+                preparedStatement.setObject(23, dto.getApprovedBy());
+                preparedStatement.setObject(24, dto.getApprovedDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(25, dto.getModuleId());
+                preparedStatement.setObject(26, dto.getFiscalYearId());
+                preparedStatement.setObject(27, dto.getPaymentMethod());
+                preparedStatement.setObject(28, dto.getPrintFormatNumber());
+                preparedStatement.setObject(29, dto.getPrintFormatId());
+                preparedStatement.setObject(30, dto.getTaxId());
+                preparedStatement.setObject(31, dto.getTaxCal());
+                preparedStatement.setObject(32, dto.getCancelStatus());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<ArTransDetails> insertArTransDetails(Long cid, String uid, List<ArTransDetails> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertArTransDetailSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (ArTransDetails dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getArTransHeaderId());
+                preparedStatement.setObject(10, dto.getAccountId());
+                preparedStatement.setObject(11, dto.getRecordType());
+                preparedStatement.setObject(12, dto.getTransferAmount());
+                preparedStatement.setObject(13, dto.getLocalAmount());
+                preparedStatement.setObject(14, dto.getDescription());
+                preparedStatement.setObject(15, dto.getReferenceItemId());
+                preparedStatement.setObject(16, dto.getTaxId());
+                preparedStatement.setObject(17, dto.getIsTax());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<ApTransHeader> insertApTransHeader(Long cid, String uid, List<ApTransHeader> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertApTransHeaderSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (ApTransHeader dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getTransactionTypeId());
+                preparedStatement.setObject(10, dto.getDocumentTypeId());
+                preparedStatement.setObject(11, dto.getFromCurrencyId());
+                preparedStatement.setObject(12, dto.getExchangeRateId());
+                preparedStatement.setObject(13, dto.getExchangeRate());
+                preparedStatement.setObject(14, dto.getDescription());
+                preparedStatement.setObject(15, dto.getDocumentNumber());
+                preparedStatement.setObject(16, dto.getReferenceDocument());
+                preparedStatement.setObject(17, dto.getDocDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(18, dto.getPostingDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(19, dto.getSobId());
+                preparedStatement.setObject(20, dto.getPeriodId());
+                preparedStatement.setObject(21, dto.getSalePersonId());
+                preparedStatement.setObject(22, dto.getPostingType());
+                preparedStatement.setObject(23, dto.getModuleId());
+                preparedStatement.setObject(24, dto.getFiscalYearId());
+                preparedStatement.setObject(25, dto.getPaymentMethod());
+                preparedStatement.setObject(26, dto.getPrintFormatNumber());
+                preparedStatement.setObject(27, dto.getPrintFormatId());
+                preparedStatement.setObject(28, dto.getTaxCal());
+                preparedStatement.setObject(29, dto.getCancelStatus());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<ApTransDetails> insertApTransDetails(Long cid, String uid, List<ApTransDetails> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertApTransDetailSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (ApTransDetails dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getApTransHeaderId());
+                preparedStatement.setObject(10, dto.getAccountId());
+                preparedStatement.setObject(11, dto.getRecordType());
+                preparedStatement.setObject(12, dto.getTransferAmount());
+                preparedStatement.setObject(13, dto.getLocalAmount());
+                preparedStatement.setObject(14, dto.getDescription());
+                preparedStatement.setObject(15, dto.getReferenceItemId());
+                preparedStatement.setObject(16, dto.getTaxId());
+                preparedStatement.setObject(17, dto.getIsTax());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
 }
