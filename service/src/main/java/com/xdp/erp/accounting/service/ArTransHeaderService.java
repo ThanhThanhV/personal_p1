@@ -6638,11 +6638,10 @@ public class ArTransHeaderService {
         arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         arTransHeader.setType("AR");
         arTransHeader.setId(SnowflakeId.getInstance().nextId());
+        if(request.getBaseLineDate() != null){
+            arTransHeader.setBaseLineDate(request.getBaseLineDate());
+        }
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
-        //        //funcID
-        //        if (arTransHeader.getFuncType().equals(Constants.FUNC_TYPE.gl.v())) {
-        //            arTransHeader.setFuncId(arTransHeader.getId());
-        //        }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
