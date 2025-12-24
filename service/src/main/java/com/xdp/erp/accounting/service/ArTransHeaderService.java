@@ -6650,9 +6650,9 @@ public class ArTransHeaderService {
             if (arTransHeader != null) {
                 savedHeaders.add(arTransHeader);
             }
-            List<ArTransDetails> glTransDetails = arByImport.getArTransDetails();
-            if (glTransDetails != null && !glTransDetails.isEmpty()) {
-                savedDetails.addAll(glTransDetails);
+            List<ArTransDetails> arTransDetails = arByImport.getArTransDetails();
+            if (arTransDetails != null && !arTransDetails.isEmpty()) {
+                savedDetails.addAll(arTransDetails);
             }
         }
         List<ArTransHeader> arTransHeaders = runningImportRepo.insertArTransHeader(cid, uid, savedHeaders);
