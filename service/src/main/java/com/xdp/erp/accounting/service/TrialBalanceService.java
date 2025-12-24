@@ -20,6 +20,7 @@ import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -41,6 +42,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class TrialBalanceService {
 
     private final AccountHistoryRepo accountHistoryRepo;
@@ -158,13 +160,10 @@ public class TrialBalanceService {
 
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
-        Map<Long, Long> mapParentId = erpMdModuleService.getParentAndChildAccountReportForTrialBalance(cid, uid, reportId)
-                .stream()
-                .collect(Collectors.toMap(
-                        o -> MapUtils.getLong(o, "id"),
-                        o -> MapUtils.getLong(o, "parentId"),
-                        (existing, replacement) -> existing // Giữ giá trị đầu tiên, bỏ giá trị trùng lặp
-                ));        for (AccountDTO accountDTO : listAccount) {
+        for (AccountDTO accountDTO : listAccount) {
+            if (accountDTO.getId() == 111260101) {
+                log.info("debug");
+            }
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
                     .stream()
                     .filter(d -> d.getDebitAccountId().equals(accountDTO.getId()) || d.getCreditAccountId().equals(accountDTO.getId()))
@@ -239,6 +238,9 @@ public class TrialBalanceService {
                 ptdCreditAmount = ptdCreditAmount.add(sumAmount);
             }
             for (DetailAccountDTO detailAccountDTO : detailAccountDTOList) {
+                if (detailAccountDTO.getTransHeaderId() == 587928770737152L) {
+                    log.info("debug");
+                }
                 if (detailAccountDTO.getFuncId() != null) {
                     if (arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
                         if (!arTransHeaderMap.get(detailAccountDTO.getFuncId()).getCancelStatus().equals(Constants.CANCEL_STATUS_NORMAL)) {
