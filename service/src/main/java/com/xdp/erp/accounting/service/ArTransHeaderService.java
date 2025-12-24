@@ -6609,7 +6609,7 @@ public class ArTransHeaderService {
         }
         for (CreateArTransHeader request : requests) {
             request.setSalePersonId(salePersonId);
-            ArTransImport arByImport = createArByImport(cid, uid, request, false);
+            ArTransImport arByImport = createArByImport(cid, uid, request);
             ArTransHeader arTransHeader = arByImport.getArTransHeader();
             if (arTransHeader != null) {
                 savedHeaders.add(arTransHeader);
@@ -6627,7 +6627,7 @@ public class ArTransHeaderService {
     }
 
     @Transactional
-    public ArTransImport createArByImport(Long cid, String uid, CreateArTransHeader request, boolean postFm) {
+    public ArTransImport createArByImport(Long cid, String uid, CreateArTransHeader request) {
         ArTransImport mapResult = new ArTransImport();
         List<ArTransDetails> listDetails = new ArrayList<>();
         ArTransHeader arTransHeader = ArTransHeader.of(cid, uid, request);
@@ -6683,8 +6683,29 @@ public class ArTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
+        //insert invoice
+        var resultInvoice = new InvoiceDTO();
+        if(request.getInvoiceFormat() != null
+                || request.getInvoiceNo() != null
+                || request.getPartnerIssueId() != null
+                || request.getInvoiceSign() != null){
+            var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setTransHeaderId(arTransHeader.getId());
+            invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+            invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
+            invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+            invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
+            invoiceDTO.setPostingDate(request.getPostingDate());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
+            resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        }
+        //end invoice
         for (ArTransDetailsDTO item : request.getItems()) {
             item.setArTransHeaderId(arTransHeader.getId());
+            if(resultInvoice != null){
+                item.setInvoiceId(resultInvoice.getId());
+            }
             ArTransDetails arTransDetails = createTransDetailImport(cid, uid, request.getPostingType(), item, arTransHeader);
             item.setId(arTransDetails.getId());
             listDetails.add(arTransDetails);

@@ -18,9 +18,7 @@ public class CreateArTransHeader extends ArTransHeaderDTO {
     private List<String> errorMessage;
     private String no;
 
-    /*
     //add thong tin lien quan invoice
-
     private String invoiceNo;
 
     private String invoiceSign;
@@ -28,6 +26,5 @@ public class CreateArTransHeader extends ArTransHeaderDTO {
     private String invoiceFormat;
 
     private Long partnerIssueId;
-     */
 }
 
