@@ -20,5 +20,11 @@ public class CreateApTransHeader extends ApTransHeaderDTO {
     private List<String> fieldErrors;
     private List<String> errorMessage;
     private String no;
+
+    //add thong tin lien quan invoice
+    private String invoiceNo;
+    private String invoiceSign;
+    private String invoiceFormat;
+    private Long partnerIssueId;
 }
 
