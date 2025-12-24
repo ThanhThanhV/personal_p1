@@ -16,7 +16,7 @@ import java.util.Optional;
 
 @Repository
 public class GlTransHeaderHistoryCustom implements RunningImportRepo {
-    @Value("${dbschema:scm_inv_service}")
+    @Value("${dbschema:erp_accounting_service_v2}")
     private String dbSchema;
 
     public String getDBSchema() {
