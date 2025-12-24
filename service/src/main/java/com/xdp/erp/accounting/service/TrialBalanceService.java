@@ -61,7 +61,9 @@ public class TrialBalanceService {
 
     private final ApTransHeaderRepo apTransHeaderRepo;
 
-    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo) {
+    private final GlTransHeaderRepo glTransHeaderRepo;
+
+    public TrialBalanceService(AccountHistoryRepo accountHistoryRepo, ErpMdModuleService erpMdModuleService, OffsettingItemRepo offsettingDetailRepo, ArTransDetailsRepo arTransDetailsRepo, ApTransDetailsRepo apTransDetailsRepo, GlTransDetailsRepo glTransDetailsRepo, ArTransHeaderRepo arTransHeaderRepo, ApTransHeaderRepo apTransHeaderRepo, GlTransHeaderRepo glTransHeaderRepo) {
         this.accountHistoryRepo = accountHistoryRepo;
         this.erpMdModuleService = erpMdModuleService;
         this.offsettingDetailRepo = offsettingDetailRepo;
@@ -70,6 +72,7 @@ public class TrialBalanceService {
         this.glTransDetailsRepo = glTransDetailsRepo;
         this.arTransHeaderRepo = arTransHeaderRepo;
         this.apTransHeaderRepo = apTransHeaderRepo;
+        this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
     public TrialBalanceDTO reportTrialBalance(Long cid, String uid, Long fiscalYearId, Long fromPeriod, Long toPeriod, Long sobId, Long reportId, String search, Integer level) {
@@ -152,6 +155,9 @@ public class TrialBalanceService {
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
+        var glTransHeaderIds = detailAccountDTOS.stream().map(o -> o.getTransHeaderId()).collect(Collectors.toList());
+        List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
+        detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         BigDecimal totalPtdDebitAmount = BigDecimal.ZERO;
         BigDecimal totalPtdCreditAmount = BigDecimal.ZERO;
 
@@ -161,7 +167,7 @@ public class TrialBalanceService {
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
         for (AccountDTO accountDTO : listAccount) {
-            if (accountDTO.getId() == 111260101) {
+            if (accountDTO.getId() == 2111009901) {
                 log.info("debug");
             }
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS

@@ -5,6 +5,7 @@ import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.service.PrePaymentService;
 import com.xdp.erp.accounting.service.export.GLPrePaymentService;
+import com.xdp.erp.accounting.share.dto.CreateGlTransHeader;
 import com.xdp.erp.accounting.utils.MapUtils;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Date;
+import java.util.List;
 
 @RestController
 @RequestMapping("prepayment")
@@ -45,6 +47,25 @@ public class PrePaymentApi {
             , @RequestBody PrePaymentRequest request){
         try {
             return ResponseUtils.handlerSuccess(service.createPrepayment(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/validate-import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi TransactionHeader"
+            , description = "Create multi TransactionHeader"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity validateImport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<PrePaymentRequest> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

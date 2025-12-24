@@ -120,7 +120,7 @@ public class ReportDetailAccountService {
         List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, referenceIds, Constants.STATUS_ACTIVE);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
-        List<GlTransDetails> glTransDetails = glTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceIds), Constants.STATUS_ACTIVE);
+        List<GlTransDetails> glTransDetails = glTransDetailsRepo.getByAccountIdByAccountIdAndReferenceItemIds(cid, Constants.STATUS_ACTIVE, new ArrayList<>(referenceIds), new ArrayList<>(referenceIds));
         var glTransHeaderIds = glTransDetails.stream().map(o -> o.getGlTransHeaderId()).collect(Collectors.toList());
         List<GlTransHeader> glTransHeaders = glTransHeaderRepo.findByIdInAndCancelStatusInAndStatus(glTransHeaderIds, new ArrayList<Integer>(Arrays.asList(Constants.CANCEL_STATUS_NORMAL, Constants.CANCEL_STATUS_ADJUSTED)), Constants.STATUS_ACTIVE);
         glTransDetails = glTransDetails.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getGlTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());

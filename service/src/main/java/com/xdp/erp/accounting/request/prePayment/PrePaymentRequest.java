@@ -31,5 +31,8 @@ public class PrePaymentRequest {
     private List<PrePaymentSettingRequest> settingsRequest;
     private Integer actionAllo;
     private String description;
+    private List<String> fieldErrors;
+    private List<String> errorMessage;
+    private String no;
 
 }
