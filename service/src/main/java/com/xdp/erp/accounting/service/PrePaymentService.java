@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
 import com.xdp.erp.accounting.dto.PrePaymentDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
 import com.xdp.erp.accounting.dto.PrePaymentSettingDetailDTO;
+import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.model.*;
@@ -24,6 +25,7 @@ import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
+import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -38,6 +40,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -160,7 +163,49 @@ public class PrePaymentService {
         coElementDetailRepo.saveAll(coElementDetailsSave);
     }
 
-    @Transactional
+    public ImportModelResponse<PrePaymentRequest> validateImport(Long cid, String uid, List<PrePaymentRequest> requests) {
+        if (CollectionUtils.isEmpty(requests)) throw new BusinessException(AppConstants.ValidationCode.data_not_found);
+        int line = 1;
+        int duplicate = 0;
+        List<PrePaymentRequest> listValid = new ArrayList<>();
+        List<PrePaymentRequest> listInValid = new ArrayList<>();
+        List<PrePaymentRequest> listDuplicate = new ArrayList<>();
+        for (PrePaymentRequest request : requests) {
+            boolean valid = true;
+            List<String> fieldErrs = new ArrayList<>();
+            List<String> errMessages = new ArrayList<>();
+            if (request.getPrepaymentObject() == null) {
+                valid = false;
+                fieldErrs.add("prepaymentObject");
+                errMessages.add(errorMessage("Prepayment-object-is-required"));
+            }
+            BigDecimal amtPerSetting = BigDecimal.ZERO;
+            BigDecimal sumRequest = request.getPrepaymentObject().getPrepaymentSum();
+            amtPerSetting = request.getSettingsRequest().stream()
+                    .map(PrePaymentSettingRequest::getAmtReceived).reduce(amtPerSetting, BigDecimal::add);
+            if (amtPerSetting.compareTo(sumRequest) > 0) {
+                valid = false;
+                fieldErrs.add("settingsRequest");
+            }
+            request.setFieldErrors(fieldErrs);
+            request.setErrorMessage(errMessages);
+            line++;
+
+            if (valid) {
+                listValid.add(request);
+            } else {
+                listInValid.add(request);
+            }
+        }
+        ImportModelResponse<PrePaymentRequest> response = new ImportModelResponse<>();
+        response.setListInvalid(listInValid);
+        response.setListValid(listValid);
+        response.setListDuplicate(listDuplicate);
+        response.setCountDuplicate(duplicate);
+        return response;
+    }
+
+        @Transactional
     public PrePaymentDTO createPrepayment(Long cid, String uid, PrePaymentRequest request) {
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
             throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
