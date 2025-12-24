@@ -125,7 +125,7 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<ArTrialBalanceDetailReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
             String accountName = ObjectUtils.isNotEmpty(accountDTO)
                     ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
                     : StringUtils.EMPTY;
@@ -140,7 +140,7 @@ public class ARTransHeaderService {
 
             int rowIndex = 1;
             for (ArTrialBalanceDetailReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
+                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -253,7 +253,7 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<ArAccountsReceivablePaymentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, null);
+            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
             String accountName = ObjectUtils.isNotEmpty(accountDTO)
                     ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
                     : StringUtils.EMPTY;
@@ -268,7 +268,7 @@ public class ARTransHeaderService {
 
             int rowIndex = 1;
             for (ArAccountsReceivablePaymentsReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), null);
+                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -380,7 +380,7 @@ public class ARTransHeaderService {
 
         for (Map.Entry<Long, List<SalesInvoiceListReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long taxId = entry.getKey();
-            TaxDTO taxDTO = taxDTOByMap.getOrDefault(taxId, null);
+            TaxDTO taxDTO = taxDTOByMap.getOrDefault(taxId, new TaxDTO());
 
             List<SalesInvoiceListReportDTO> DTOs = entry.getValue();
 
@@ -392,7 +392,7 @@ public class ARTransHeaderService {
 
             int rowIndex = 1;
             for (SalesInvoiceListReportDTO dto : DTOs) {
-                CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), null);
+                CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
 
                 Map<String, Object> rowData = new LinkedHashMap<>();
                 rowData.put("stt", rowIndex++);
@@ -509,7 +509,7 @@ public class ARTransHeaderService {
         int index = 1;
         for (Map.Entry<Long, List<ArAgedTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long customerId = entry.getKey();
-            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(customerId, null);
+            CustomerDTO customerDTO = customerDTOByMap.getOrDefault(customerId, new CustomerDTO());
             String customerName = ObjectUtils.isNotEmpty(customerDTO)
                     ? (customerDTO.getCustomerCode() + " - " + customerDTO.getCustomerName())
                     : StringUtils.EMPTY;
@@ -648,7 +648,7 @@ public class ARTransHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), null);
+                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -732,9 +732,9 @@ public class ARTransHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), null);
-                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(item.getTransactionTypeId(), null);
-                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), null);
+                    CustomerDTO customerDTO = customerDTOMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(item.getTransactionTypeId(), new TransactionTypeDTO());
+                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), new TermDTO());
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
@@ -808,9 +808,9 @@ public class ARTransHeaderService {
         List<Map<String, Object>> listResult = reportDTOs
                 .stream()
                 .map(item -> {
-                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), null);
-                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(item.getTransactionTypeId(), null);
-                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), null);
+                    CustomerDTO customerDTO = customerDTOByMap.getOrDefault(item.getCustomerId(), new CustomerDTO());
+                    TransactionTypeDTO transactionTypeDTO = transactionTypeDTOByMap.getOrDefault(item.getTransactionTypeId(), new TransactionTypeDTO());
+                    TermDTO termDTO = termDTOByMap.getOrDefault(item.getTermId(), new TermDTO());
 
                     Map<String, Object> rowData = new LinkedHashMap<>();
                     rowData.put("stt", rowIndex.getAndIncrement());
