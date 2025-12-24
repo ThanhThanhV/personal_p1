@@ -6482,7 +6482,7 @@ public class ArTransHeaderService {
             if (Objects.isNull(request.getFromCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
-                errMessages.add(MessageContext.getMessage("currency_id_is_null", new Object[]{line}));
+                errMessages.add(MessageContext.getMessage("from_currency_id_is_null", new Object[]{line}));
             }
 
             if (Objects.isNull(request.getPostingDate())) {
@@ -6509,33 +6509,11 @@ public class ArTransHeaderService {
                 errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getDocumentNumber())) {
-                if (Objects.isNull(request.getInvoiceFormatId())) {
-                    valid = false;
-                    fieldErrs.add("invoiceFormatId");
-                    errMessages.add(MessageContext.getMessage("invoice_format_id_is_null", new Object[]{line}));
-                }
-            }
-
             if (request.getExchangeRate() == null) {
                 valid = false;
                 fieldErrs.add("exchangeRate");
                 errMessages.add(MessageContext.getMessage("exchange_rate_is_null", new Object[]{line}));
             }
-            /*
-            //funcTypeId
-            if (Objects.isNull(request.getFuncType())) {
-                valid = false;
-                fieldErrs.add("funcType");
-                errMessages.add(MessageContext.getMessage("func_type_id_is_null", new Object[]{line}));
-            } else {
-                if (!request.getFuncType().equals(Constants.FUNC_TYPE.gl.v()) && Objects.isNull(request.getFuncId())) {
-                    valid = false;
-                    fieldErrs.add("funcType");
-                    errMessages.add(MessageContext.getMessage("func_id_is_not_null", new Object[]{line}));
-                }
-            }
-             */
             //moduleId
             if (Objects.isNull(request.getModuleId())) {
                 valid = false;
@@ -6548,17 +6526,6 @@ public class ArTransHeaderService {
                 fieldErrs.add("postingType");
                 errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
             }
-            //DocumentNumberRoot
-            if (Objects.nonNull(request.getRootDocumentNumber())) {
-                /*
-                if (Objects.isNull(request.getEditFromId())) {
-                    valid = false;
-                    fieldErrs.add("editFromId");
-                    errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
-                }
-                 */
-            }
-
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
                 if (item.getAccountId() != null) {
@@ -6575,9 +6542,6 @@ public class ArTransHeaderService {
                     .toList();
 
             for (var accountId : accountIds) {
-//                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-//                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
-//                }
                 if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                     continue;
                 } else {
