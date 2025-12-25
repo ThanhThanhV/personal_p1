@@ -583,7 +583,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(9, dto.getApTransHeaderId());
                 preparedStatement.setObject(10, dto.getAccountId());
                 preparedStatement.setObject(11, dto.getRecordType());
-                preparedStatement.setObject(12, dto.getTransferAmount());
+                preparedStatement.setObject(12, dto.getBaseAmount());
                 preparedStatement.setObject(13, dto.getLocalAmount());
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getReferenceItemId());
