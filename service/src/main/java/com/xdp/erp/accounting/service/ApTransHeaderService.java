@@ -6135,6 +6135,12 @@ public class ApTransHeaderService {
                 errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
             }
 
+            if (Objects.isNull(request.getVendorId())) {
+                valid = false;
+                fieldErrs.add("vendorId");
+                errMessages.add(MessageContext.getMessage("vendor_id_is_null", new Object[]{line}));
+            }
+
             if (Objects.isNull(request.getFromCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
