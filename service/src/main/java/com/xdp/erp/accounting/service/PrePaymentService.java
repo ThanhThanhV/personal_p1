@@ -3,10 +3,11 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xdp.erp.accounting.dto.PrePaymentAlloDTO;
-import com.xdp.erp.accounting.dto.PrePaymentDTO;
-import com.xdp.erp.accounting.dto.PrePaymentSettingDTO;
-import com.xdp.erp.accounting.dto.PrePaymentSettingDetailDTO;
+import com.xdp.erp.accounting.dto.*;
+import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.request.PrePaymentImport;
+import com.xdp.erp.accounting.request.importExel.FaTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.md.share.dto.GlTransDetailsDTO;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
@@ -28,6 +29,8 @@ import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.fm.sdk.utils.AppConstants;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
+import com.xdp.lib.utils.MessageContext;
+import com.xdp.lib.utils.SnowflakeId;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
@@ -83,10 +86,12 @@ public class PrePaymentService {
 
     private final CoElementDetailRepo coElementDetailRepo;
 
+    private final RunningImportRepo runningImportRepo;
+
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentHisRepo prePaymentHisRepo,
                              PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService,
-                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo, CoElementDetailRepo coElementDetailRepo) {
+                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo, CoElementDetailRepo coElementDetailRepo, RunningImportRepo runningImportRepo) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -97,6 +102,7 @@ public class PrePaymentService {
         this.coElementService = coElementService;
         this.prepaymentSettingHisRepo = prepaymentSettingHisRepo;
         this.coElementDetailRepo = coElementDetailRepo;
+        this.runningImportRepo = runningImportRepo;
     }
 
     public void sync(Long cid, String uid) {
@@ -170,6 +176,14 @@ public class PrePaymentService {
         List<PrePaymentRequest> listValid = new ArrayList<>();
         List<PrePaymentRequest> listInValid = new ArrayList<>();
         List<PrePaymentRequest> listDuplicate = new ArrayList<>();
+        List<String> fkeys = requests.stream()
+                .map(PrePaymentRequest::getPrepaymentCode)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        List<PrePayment> existingPrePayments = prePaymentRepo.findByCompanyIdAndPrepaymentCodeInAndStatus(cid, fkeys, Constants.STATUS_ACTIVE);
+        Map<String, List<PrePayment>> existingMap = existingPrePayments.stream()
+                .collect(Collectors.groupingBy(PrePayment::getPrepaymentCode));
+        Set<String> inputSeenCodes = new HashSet<>();
         for (PrePaymentRequest request : requests) {
             boolean valid = true;
             List<String> fieldErrs = new ArrayList<>();
@@ -178,6 +192,29 @@ public class PrePaymentService {
                 valid = false;
                 fieldErrs.add("prepaymentObject");
                 errMessages.add(errorMessage("Prepayment-object-is-required"));
+            }
+
+            String code = request.getPrepaymentCode();
+            if (code == null) {
+                valid = false;
+                fieldErrs.add("prepaymentCode");
+                errMessages.add(MessageContext.getMessage("prepayment-code-required", new Object[]{line}));
+            } else if (!inputSeenCodes.add(code)) {
+                valid = false;
+                fieldErrs.add("prepaymentCode");
+                errMessages.add(MessageContext.getMessage("prepaymentCode-invalid-exist", new Object[]{line}));
+                errMessages.add("fkey-exist");
+            }
+
+            List<PrePayment> existPrePayments = existingMap.get(code);
+            if (existPrePayments != null && !existPrePayments.isEmpty()) {
+                boolean isConflict = existPrePayments.stream()
+                        .anyMatch(dbRecord -> dbRecord.getId() != null && !dbRecord.getId().equals(request.getId()));
+                if (isConflict) {
+                    valid = false;
+                    fieldErrs.add("prepaymentCode");
+                    errMessages.add(MessageContext.getMessage("prepaymentCode-invalid-exist", new Object[]{line}));
+                }
             }
             BigDecimal amtPerSetting = BigDecimal.ZERO;
             BigDecimal sumRequest = request.getPrepaymentObject().getPrepaymentSum();
@@ -203,6 +240,95 @@ public class PrePaymentService {
         response.setListDuplicate(listDuplicate);
         response.setCountDuplicate(duplicate);
         return response;
+    }
+
+
+    @Transactional
+    public List<PrePaymentRequest> importPre(Long cid, String uid, List<PrePaymentRequest> requests) {
+        List<PrePayment> savePrePayments = new ArrayList<>();
+        List<PrePaymentSetting> savePrePaymentSettings = new ArrayList<>();
+        List<PrePaymentAllo> savePrePaymentAllos = new ArrayList<>();
+        Long salePersonId = null;
+        for (PrePaymentRequest request : requests) {
+            PrePaymentImport prePaymentImport = createPreByImport(cid, uid, request, false);
+            PrePayment prePayment = prePaymentImport.getPrePayment();
+            if (prePayment != null) {
+                savePrePayments.add(prePayment);
+            }
+            List<PrePaymentSetting> prePaymentSettings = prePaymentImport.getPrePaymentSettings();
+            if (prePaymentSettings != null && !prePaymentSettings.isEmpty()) {
+                savePrePaymentSettings.addAll(prePaymentSettings);
+            }
+            List<PrePaymentAllo> prePaymentAllos = prePaymentImport.getPrePaymentAllos();
+            if (prePaymentAllos != null && !prePaymentAllos.isEmpty()) {
+                savePrePaymentAllos.addAll(prePaymentAllos);
+            }
+
+        }
+        List<PrePayment> prePayments = runningImportRepo.insertOrUpdatePrePayment(cid, uid, savePrePayments);
+        List<PrePaymentSetting> prePaymentSettings = runningImportRepo.insertOrUpdatePrePaymentSetting(cid, uid, savePrePaymentSettings);
+        List<PrePaymentAllo> prePaymentAllos = runningImportRepo.insertOrUpdatePrePaymentAllo(cid, uid, savePrePaymentAllos);
+        return requests;
+    }
+
+    public PrePaymentImport createPreByImport(Long cid, String uid, PrePaymentRequest request, boolean postFm) {
+        PrePaymentImport prePaymentImport = new PrePaymentImport();
+        List<PrePaymentSetting> prePaymentSettings = new ArrayList<>();
+        List<PrePaymentAllo> prePaymentAllos = new ArrayList<>();
+        //create prepayment
+        PrePayment prePayment = MapperUtils.map(request.getPrepaymentObject(), PrePayment.class);
+        prePayment.setPrepaymentName(request.getPrepaymentName());
+        prePayment.setPrepaymentCode(request.getPrepaymentCode());
+        prePayment.setPrepaymentType(request.getPrepaymentType());
+        prePayment.setDocumentTypeId(request.getDocumentTypeId());
+        prePayment.setTransactionTypeId(request.getTransactionTypeId());
+        prePayment.setCoaId(request.getCoaId());
+        prePayment.setSobId(request.getSobId());
+        prePayment.setStartDate(request.getStartDate());
+        prePayment.setEndDate(request.getEndDate());
+        prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
+        prePayment.setCurrencyId(request.getCurrencyId());
+        prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
+        prePayment.setNumPeriodAllo(request.getNumPeriods());
+        prePayment.setActionAllo(request.getActionAllo());
+        prePayment.setDescription(request.getDescription());
+        prePayment.setCompanyId(cid);
+        prePayment.setCreateBy(uid);
+        prePayment.setUpdateBy(uid);
+        prePayment.setId(SnowflakeId.getInstance().nextId());
+
+        //create prepayment setting
+        for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
+            PrePaymentSetting prePaymentSetting = new PrePaymentSetting();
+            prePaymentSetting.setPrepaymentId(prePayment.getId());
+            prePaymentSetting.setAmtReceived(settingRequest.getAmtReceived());
+            prePaymentSetting.setRateReceived(settingRequest.getRateReceived());
+            prePaymentSetting.setDaysAllotted(settingRequest.getDaysAllotted());
+            prePaymentSetting.setAcctReceived(settingRequest.getAcctReceived());
+
+            prePaymentSetting.setCompanyId(cid);
+            prePaymentSetting.setCreateBy(uid);
+            prePaymentSetting.setUpdateBy(uid);
+            prePaymentSetting.setId(SnowflakeId.getInstance().nextId());
+            prePaymentSettings.add(prePaymentSetting);
+
+            if (settingRequest.getAllocationRequest() != null) {
+                PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
+                if (prePaymentAllo != null) {
+                    prePaymentAllo.setPrepaymentSettingId(prePaymentSetting.getId());
+                    prePaymentAllo.setCreateBy(uid);
+                    prePaymentAllo.setUpdateBy(uid);
+                    prePaymentAllo.setCompanyId(cid);
+                    prePaymentAlloRepo.save(prePaymentAllo);
+                    prePaymentAllo.setId(SnowflakeId.getInstance().nextId());
+                    prePaymentAllos.add(prePaymentAllo);
+                }
+            }
+        }
+        prePaymentImport.setPrePayment(prePayment);
+        prePaymentImport.setPrePaymentSettings(prePaymentSettings);
+        prePaymentImport.setPrePaymentAllos(prePaymentAllos);
+        return prePaymentImport;
     }
 
         @Transactional

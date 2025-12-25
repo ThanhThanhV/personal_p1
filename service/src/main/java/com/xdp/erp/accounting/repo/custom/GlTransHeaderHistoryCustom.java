@@ -204,6 +204,55 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
         return sql.toString();
     }
 
+    public String insertPrePaymentSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".pre_payment ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, prepayment_code, prepayment_name, prepayment_type, transaction_type_id, document_type_id, \n")
+                .append("start_date, end_date, currency_id, prepayment_sumamt, description, \n")
+                .append("prepayment_method, prepayment_acct, reference_id, record_type, \n")
+                .append("controlling_area_id, activity_center_object_id, coa_id, sob_id, \n")
+                .append("allow_status, num_period, action_allo \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(29, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertPrePaymentSettingSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".pre_payment_setting ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, prepayment_id, rate_received, amt_received, acct_received, days_allotted \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(13, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertPrePaymentAlloSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".pre_payment_allo ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, prepayment_setting_id, activity_center_object_id \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(10, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
     @Override
     public List<GlTransHeader> insertOrUpdateGlTrans(Long cid, String uid, List<GlTransHeader> dtos) {
         Session session = currentSession();
@@ -589,6 +638,124 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(15, dto.getReferenceItemId());
                 preparedStatement.setObject(16, dto.getTaxId());
                 preparedStatement.setObject(17, dto.getIsTax());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<PrePayment> insertOrUpdatePrePayment(Long cid, String uid, List<PrePayment> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertPrePaymentSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (PrePayment dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getPrepaymentCode());
+                preparedStatement.setObject(10, dto.getPrepaymentName());
+                preparedStatement.setObject(11, dto.getPrepaymentType());
+                preparedStatement.setObject(12, dto.getTransactionTypeId());
+                preparedStatement.setObject(13, dto.getDocumentTypeId());
+                preparedStatement.setObject(14, dto.getStartDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(15, dto.getEndDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(16, dto.getCurrencyId());
+                preparedStatement.setObject(17, dto.getPrepaymentSum());
+                preparedStatement.setObject(18, dto.getDescription());
+                preparedStatement.setObject(19, dto.getPrepaymentMethod());
+                preparedStatement.setObject(20, dto.getPrepaymentAcct());
+                preparedStatement.setObject(21, dto.getReferenceId());
+                preparedStatement.setObject(22, dto.getRecordType());
+                preparedStatement.setObject(23, dto.getControllingAreaId());
+                preparedStatement.setObject(24, dto.getActivityCenterObjectId());
+                preparedStatement.setObject(25, dto.getCoaId());
+                preparedStatement.setObject(26, dto.getSobId());
+                preparedStatement.setObject(27, dto.getAllowStatus());
+                preparedStatement.setObject(28, dto.getNumPeriodAllo());
+                preparedStatement.setObject(29, dto.getActionAllo());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<PrePaymentSetting> insertOrUpdatePrePaymentSetting(Long cid, String uid, List<PrePaymentSetting> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertPrePaymentSettingSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (PrePaymentSetting dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getPrepaymentId());
+                preparedStatement.setObject(10, dto.getRateReceived());
+                preparedStatement.setObject(11, dto.getAmtReceived());
+                preparedStatement.setObject(12, dto.getAcctReceived());
+                preparedStatement.setObject(13, dto.getDaysAllotted());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<PrePaymentAllo> insertOrUpdatePrePaymentAllo(Long cid, String uid, List<PrePaymentAllo> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertPrePaymentAlloSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (PrePaymentAllo dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getPrepaymentSettingId());
+                preparedStatement.setObject(10, dto.getActivityCenterObjectId());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();

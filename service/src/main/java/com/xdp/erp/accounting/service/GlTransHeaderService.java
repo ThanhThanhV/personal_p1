@@ -2196,7 +2196,7 @@ public class GlTransHeaderService {
         return response;
     }
 
-    public List<GlTransHeaderDTO> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
+    public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
         List<GlTransHeaderDTO> results = new ArrayList<>();
         List<GlTransHeader> savedHeaders = new ArrayList<>();
         List<GlTransDetails> savedDetails = new ArrayList<>();
@@ -2222,9 +2222,7 @@ public class GlTransHeaderService {
         }
         List<GlTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
         List<GlTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
-        return glTransHeaders.stream().map(GlTransHeader ->{
-            return GlTransHeader.toDTO();
-        }).collect(Collectors.toList());
+        return requests;
     }
 
     @Transactional

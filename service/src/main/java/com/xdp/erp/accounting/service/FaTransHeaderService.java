@@ -905,7 +905,8 @@ public class FaTransHeaderService {
         return response;
     }
 
-    public List<FaTransHeaderDTO> importFa(Long cid, String uid, List<CreateFaTransHeader> requests) {
+    @Transactional
+    public List<CreateFaTransHeader> importFa(Long cid, String uid, List<CreateFaTransHeader> requests) {
         List<FaTransHeaderDTO> results = new ArrayList<>();
         List<FaTransHeader> savedHeaders = new ArrayList<>();
         List<FaTransDetails> savedDetails = new ArrayList<>();
@@ -931,12 +932,9 @@ public class FaTransHeaderService {
         }
         List<FaTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateFaTrans(cid, uid, savedHeaders);
         List<FaTransDetails> glTransDetails = runningImportRepo.insertOrUpdateFaTransDetails(cid, uid, savedDetails);
-        return glTransHeaders.stream().map(GlTransHeader ->{
-            return GlTransHeader.toDTO();
-        }).collect(Collectors.toList());
+        return requests;
     }
 
-    @Transactional
     public FaTransImport createFaByImport(Long cid, String uid, CreateFaTransHeader request, boolean postFm) {
         FaTransImport mapResult = new FaTransImport();
         List<FaTransDetails> listDetails = new ArrayList<>();
