@@ -161,7 +161,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append(getDBSchema())
                 .append(".ar_trans_details ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
-                .append("id, ar_trans_header_id, account_id, record_type, transfer_amount, local_amount, \n")
+                .append("id, ar_trans_header_id, account_id, record_type, base_amount, local_amount, \n")
                 .append("description, reference_item_id, tax_id, is_tax \n")
                 .append(") VALUES ( \n")
                 .append(StringUtils.generateSymbolByQuantity(17, "?"))
@@ -195,7 +195,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append(getDBSchema())
                 .append(".ap_trans_details ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
-                .append("id, ap_trans_header_id, account_id, record_type, transfer_amount, local_amount, \n")
+                .append("id, ap_trans_header_id, account_id, record_type, base_amount, local_amount, \n")
                 .append("description, reference_item_id, tax_id, is_tax \n")
                 .append(") VALUES ( \n")
                 .append(StringUtils.generateSymbolByQuantity(17, "?"))
@@ -490,7 +490,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(9, dto.getArTransHeaderId());
                 preparedStatement.setObject(10, dto.getAccountId());
                 preparedStatement.setObject(11, dto.getRecordType());
-                preparedStatement.setObject(12, dto.getTransferAmount());
+                preparedStatement.setObject(12, dto.getBaseAmount());
                 preparedStatement.setObject(13, dto.getLocalAmount());
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getReferenceItemId());
