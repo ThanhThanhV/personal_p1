@@ -437,7 +437,7 @@ public class FaTransHeaderService {
                     if (item.getId().equals(itemDTO.getId())) {
 
                         MapperUtils.copyWithoutAudit(itemDTO, item);
-
+                        item.setCompanyId(cid);
                         if (item.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                             if (item.getLocalAmount() != null) {
                                 item.setLocalAmount(item.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
