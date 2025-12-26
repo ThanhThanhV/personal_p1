@@ -6135,6 +6135,12 @@ public class ApTransHeaderService {
                 errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
             }
 
+            if (Objects.isNull(request.getVendorId())) {
+                valid = false;
+                fieldErrs.add("vendorId");
+                errMessages.add(MessageContext.getMessage("vendor_id_is_null", new Object[]{line}));
+            }
+
             if (Objects.isNull(request.getFromCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
@@ -6356,7 +6362,8 @@ public class ApTransHeaderService {
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
-            invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
+            invoiceDTO.setTaxCategory(request.getTaxCategory());
             resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
         }
         //end invoice
