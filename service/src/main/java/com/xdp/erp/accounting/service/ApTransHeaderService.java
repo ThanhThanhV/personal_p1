@@ -549,7 +549,7 @@ public class ApTransHeaderService {
 
         var listApDocument = new ArrayList<ApDocumentDTO>();
 
-        String search = req.getSearch() == null ? "#" : processSearchString(req.getSearch());
+        String search = req.getSearch() == null ? "#" : req.getSearch();
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();

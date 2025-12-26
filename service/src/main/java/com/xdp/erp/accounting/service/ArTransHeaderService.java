@@ -2652,7 +2652,7 @@ public class ArTransHeaderService {
 
         var listArDocument = new ArrayList<ArDocumentDTO>();
 
-        String search = req.getSearch() != null ? processSearchString(req.getSearch()) : "#";
+        String search = req.getSearch() != null ? req.getSearch() : "#";
 
 //        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
