@@ -73,11 +73,12 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
             "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
             "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
-            "and (lower(concat(coalesce(ath.documentNumber, ''), ' ', coalesce(ath.printFormatNumber, ''), ' ', coalesce(ath.description, ''))) " +
-            "like lower(concat('%', :search, '%')) " +
-            "or COALESCE(:search, '#') = '#') " +
+            " and (lower(concat(coalesce(ath.documentNumber, ''), coalesce(ath.printFormatNumber,''), coalesce(ath.description, ''), coalesce(ath.referenceDocument, '')))" +
+            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             "and ath.status = 1 " +
-            "order by ath.createDate desc")
+            " group by ath.id, ath.transactionTypeId, ath.postingDate, ath.documentNumber, ath.description, ath.exchangeRateId," +
+            " ath.createBy, ath.createDate, ath.updateBy, ath.modifiedDate, ath.salePersonId"
+    )
     List<ArTransHeader> listByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
             @Param("customerIds") List<Long> customerIds,
