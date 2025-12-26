@@ -15,4 +15,7 @@ public interface RunningImportRepo {
     List<ArTransDetails> insertArTransDetails(Long cid, String uid, List<ArTransDetails> dtos);
     List<ApTransHeader> insertApTransHeader(Long cid, String uid, List<ApTransHeader> dtos);
     List<ApTransDetails> insertApTransDetails(Long cid, String uid, List<ApTransDetails> dtos);
+    List<PrePayment> insertOrUpdatePrePayment(Long cid, String uid, List<PrePayment> dtos);
+    List<PrePaymentSetting> insertOrUpdatePrePaymentSetting(Long cid, String uid, List<PrePaymentSetting> dtos);
+    List<PrePaymentAllo> insertOrUpdatePrePaymentAllo(Long cid, String uid, List<PrePaymentAllo> dtos);
 }

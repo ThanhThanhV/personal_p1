@@ -16,7 +16,7 @@ import java.util.Optional;
 
 @Repository
 public class GlTransHeaderHistoryCustom implements RunningImportRepo {
-    @Value("${dbschema:scm_inv_service}")
+    @Value("${dbschema:erp_accounting_service_v2}")
     private String dbSchema;
 
     public String getDBSchema() {
@@ -147,9 +147,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append("sob_id, period_id, sale_person_id, \n")
                 .append("posting_type, approved_by, approved_date, \n")
                 .append("module_id, fiscal_year_id, payment_method, print_format_number, print_format_id, \n")
-                .append("tax_id, tax_cal, cancel_status \n")
+                .append("tax_id, tax_cal, cancel_status, ar_doc_type, type, trans_stage, customer_id, base_line_date \n")
                 .append(") VALUES ( \n")
-                .append(StringUtils.generateSymbolByQuantity(32, "?"))
+                .append(StringUtils.generateSymbolByQuantity(37, "?"))
                 .append(" )");
         return sql.toString();
     }
@@ -161,7 +161,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append(getDBSchema())
                 .append(".ar_trans_details ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
-                .append("id, ar_trans_header_id, account_id, record_type, transfer_amount, local_amount, \n")
+                .append("id, ar_trans_header_id, account_id, record_type, base_amount, local_amount, \n")
                 .append("description, reference_item_id, tax_id, is_tax \n")
                 .append(") VALUES ( \n")
                 .append(StringUtils.generateSymbolByQuantity(17, "?"))
@@ -181,9 +181,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append("sob_id, period_id, sale_person_id, \n")
                 .append("posting_type, \n")
                 .append("module_id, fiscal_year_id, payment_method, print_format_number, print_format_id, \n")
-                .append("tax_cal, cancel_status \n")
+                .append("tax_cal, cancel_status, ap_doc_type, vendor_id, trans_stage \n")
                 .append(") VALUES ( \n")
-                .append(StringUtils.generateSymbolByQuantity(29, "?"))
+                .append(StringUtils.generateSymbolByQuantity(32, "?"))
                 .append(" )");
         return sql.toString();
     }
@@ -195,10 +195,59 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append(getDBSchema())
                 .append(".ap_trans_details ( \n")
                 .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
-                .append("id, ap_trans_header_id, account_id, record_type, transfer_amount, local_amount, \n")
+                .append("id, ap_trans_header_id, account_id, record_type, base_amount, local_amount, \n")
                 .append("description, reference_item_id, tax_id, is_tax \n")
                 .append(") VALUES ( \n")
                 .append(StringUtils.generateSymbolByQuantity(17, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertPrePaymentSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".pre_payment ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, prepayment_code, prepayment_name, prepayment_type, transaction_type_id, document_type_id, \n")
+                .append("start_date, end_date, currency_id, prepayment_sumamt, description, \n")
+                .append("prepayment_method, prepayment_acct, reference_id, record_type, \n")
+                .append("controlling_area_id, activity_center_object_id, coa_id, sob_id, \n")
+                .append("allow_status, num_period, action_allo \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(29, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertPrePaymentSettingSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".pre_payment_setting ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, prepayment_id, rate_received, amt_received, acct_received, days_allotted \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(13, "?"))
+                .append(" )");
+
+        return sql.toString();
+    }
+
+    public String insertPrePaymentAlloSql() {
+        StringBuilder sql = new StringBuilder();
+
+        sql.append("INSERT INTO ")
+                .append(getDBSchema())
+                .append(".pre_payment_allo ( \n")
+                .append("company_id, create_by, create_date, modified_date, status, update_by, version, \n")
+                .append("id, prepayment_setting_id, activity_center_object_id \n")
+                .append(") VALUES ( \n")
+                .append(StringUtils.generateSymbolByQuantity(10, "?"))
                 .append(" )");
 
         return sql.toString();
@@ -452,6 +501,11 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(30, dto.getTaxId());
                 preparedStatement.setObject(31, dto.getTaxCal());
                 preparedStatement.setObject(32, dto.getCancelStatus());
+                preparedStatement.setObject(33, dto.getArDocType());
+                preparedStatement.setObject(34, dto.getType());
+                preparedStatement.setObject(35, dto.getTransStage());
+                preparedStatement.setObject(36, dto.getCustomerId());
+                preparedStatement.setObject(37, dto.getBaseLineDate(), java.sql.Types.DATE);
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();
@@ -485,7 +539,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(9, dto.getArTransHeaderId());
                 preparedStatement.setObject(10, dto.getAccountId());
                 preparedStatement.setObject(11, dto.getRecordType());
-                preparedStatement.setObject(12, dto.getTransferAmount());
+                preparedStatement.setObject(12, dto.getBaseAmount());
                 preparedStatement.setObject(13, dto.getLocalAmount());
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getReferenceItemId());
@@ -542,6 +596,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(27, dto.getPrintFormatId());
                 preparedStatement.setObject(28, dto.getTaxCal());
                 preparedStatement.setObject(29, dto.getCancelStatus());
+                preparedStatement.setObject(30, dto.getApDocType());
+                preparedStatement.setObject(31, dto.getVendorId());
+                preparedStatement.setObject(32, dto.getTransStage());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();
@@ -575,12 +632,130 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(9, dto.getApTransHeaderId());
                 preparedStatement.setObject(10, dto.getAccountId());
                 preparedStatement.setObject(11, dto.getRecordType());
-                preparedStatement.setObject(12, dto.getTransferAmount());
+                preparedStatement.setObject(12, dto.getBaseAmount());
                 preparedStatement.setObject(13, dto.getLocalAmount());
                 preparedStatement.setObject(14, dto.getDescription());
                 preparedStatement.setObject(15, dto.getReferenceItemId());
                 preparedStatement.setObject(16, dto.getTaxId());
                 preparedStatement.setObject(17, dto.getIsTax());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<PrePayment> insertOrUpdatePrePayment(Long cid, String uid, List<PrePayment> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertPrePaymentSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (PrePayment dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getPrepaymentCode());
+                preparedStatement.setObject(10, dto.getPrepaymentName());
+                preparedStatement.setObject(11, dto.getPrepaymentType());
+                preparedStatement.setObject(12, dto.getTransactionTypeId());
+                preparedStatement.setObject(13, dto.getDocumentTypeId());
+                preparedStatement.setObject(14, dto.getStartDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(15, dto.getEndDate(), java.sql.Types.DATE);
+                preparedStatement.setObject(16, dto.getCurrencyId());
+                preparedStatement.setObject(17, dto.getPrepaymentSum());
+                preparedStatement.setObject(18, dto.getDescription());
+                preparedStatement.setObject(19, dto.getPrepaymentMethod());
+                preparedStatement.setObject(20, dto.getPrepaymentAcct());
+                preparedStatement.setObject(21, dto.getReferenceId());
+                preparedStatement.setObject(22, dto.getRecordType());
+                preparedStatement.setObject(23, dto.getControllingAreaId());
+                preparedStatement.setObject(24, dto.getActivityCenterObjectId());
+                preparedStatement.setObject(25, dto.getCoaId());
+                preparedStatement.setObject(26, dto.getSobId());
+                preparedStatement.setObject(27, dto.getAllowStatus());
+                preparedStatement.setObject(28, dto.getNumPeriodAllo());
+                preparedStatement.setObject(29, dto.getActionAllo());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<PrePaymentSetting> insertOrUpdatePrePaymentSetting(Long cid, String uid, List<PrePaymentSetting> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertPrePaymentSettingSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (PrePaymentSetting dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getPrepaymentId());
+                preparedStatement.setObject(10, dto.getRateReceived());
+                preparedStatement.setObject(11, dto.getAmtReceived());
+                preparedStatement.setObject(12, dto.getAcctReceived());
+                preparedStatement.setObject(13, dto.getDaysAllotted());
+                preparedStatement.addBatch();
+                if (count % batchSize == count || (count + 1) == dtos.size()) {
+                    preparedStatement.executeBatch();
+                    preparedStatement.clearBatch();
+                }
+                count++;
+            }
+        });
+        return dtos;
+    }
+
+    @Override
+    public List<PrePaymentAllo> insertOrUpdatePrePaymentAllo(Long cid, String uid, List<PrePaymentAllo> dtos) {
+        Session session = currentSession();
+        session.doWork(connection -> {
+            PreparedStatement preparedStatementInsert = connection.prepareStatement(insertPrePaymentAlloSql());
+            int count = 0;
+            int batchSize = 3500;
+            for (PrePaymentAllo dto : dtos) {
+                PreparedStatement preparedStatement = preparedStatementInsert;
+                Timestamp createdAt = new Timestamp(System.currentTimeMillis());
+                Timestamp updatedAt = new Timestamp(createdAt.getTime() + 1);
+                preparedStatement.setObject(1, cid);
+                preparedStatement.setObject(2, uid);
+                preparedStatement.setObject(3, createdAt);
+                preparedStatement.setObject(4, updatedAt);
+                preparedStatement.setObject(5, Optional.ofNullable(dto.getStatus()).orElse(Constants.ENTITY_ACTIVE));
+                preparedStatement.setObject(6, uid);
+                preparedStatement.setObject(7, 0);
+                preparedStatement.setObject(8, dto.getId());
+                preparedStatement.setObject(9, dto.getPrepaymentSettingId());
+                preparedStatement.setObject(10, dto.getActivityCenterObjectId());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();

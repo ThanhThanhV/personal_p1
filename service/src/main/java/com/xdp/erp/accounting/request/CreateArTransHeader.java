@@ -6,7 +6,6 @@ import com.xdp.erp.accounting.dto.ArTransHeaderDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 import java.util.List;
 
 @Data
@@ -18,5 +17,14 @@ public class CreateArTransHeader extends ArTransHeaderDTO {
     private List<String> fieldErrors;
     private List<String> errorMessage;
     private String no;
+
+    //add thong tin lien quan invoice
+    private String invoiceNo;
+
+    private String invoiceSign;
+
+    private String invoiceFormat;
+
+    private Long partnerIssueId;
 }
 

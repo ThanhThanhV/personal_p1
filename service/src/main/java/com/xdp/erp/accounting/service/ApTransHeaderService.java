@@ -365,18 +365,14 @@ public class ApTransHeaderService {
         request.setDescription(payload.getDescription());
         request.setThrow(false);
         request.setDeleteIntegrationKeys(deleteKeyIds);
-
         List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
-
         SegmentDTO segmentDTO = erpMdModuleService.getSegmentByCode(cid, uid, "CC001");
         if (items == null || items.isEmpty()) {
             return request;
         }
         List<Long> itemIds = items.stream().map(ApTransDetails::getId).toList();
         List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds).orElse(new ArrayList<>());
-
         Map<Long, String> mapIdNameSegment = erpMdModuleService.getAllSegmentValue(cid, uid).stream().collect(Collectors.toMap(SegmentValueDTO::getId, SegmentValueDTO::getSegmentValueCode));
-
         Map<Long, AccountDTO> mapAccount = erpMdModuleService.listAccountByIds(cid, uid, items.stream().map(a -> a.getAccountId()).collect(Collectors.toSet())).stream().collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
         Map<Long, TaxDTO> taxDTOMap = new HashMap<>();
         List<Long> taxtIds = items.stream().filter(x -> x.getTaxId() != null).map(item -> item.getTaxId()).collect(Collectors.toList());
@@ -559,7 +555,7 @@ public class ApTransHeaderService {
 
         var listApDocument = new ArrayList<ApDocumentDTO>();
 
-        String search = req.getSearch() == null ? "#" : req.getSearch();
+        String search = req.getSearch() == null ? "#" : processSearchString(req.getSearch());
 
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();
