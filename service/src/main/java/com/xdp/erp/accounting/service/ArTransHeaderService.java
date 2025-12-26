@@ -6719,28 +6719,28 @@ public class ArTransHeaderService {
                                                    ArTransDetailsDTO item, ArTransHeader arTransHeader) {
         ArTransDetails arTransDetails = ArTransDetails.of(cid, uid, item);
 
-        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && arTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+        if ((postingType == null || postingType.equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) && arTransHeader.getModuleId().equals(Constants.MODULE_ID.AR.v())) {
             if (arTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                 if (arTransDetails.getLocalAmount() != null && arTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0) {
                     arTransDetails.setLocalAmount(arTransDetails.getLocalAmount().negate());
                 }
-                if (arTransDetails.getTransferAmount() != null && arTransDetails.getTransferAmount().compareTo(BigDecimal.ZERO) > 0) {
-                    arTransDetails.setTransferAmount(arTransDetails.getTransferAmount().negate());
+                if (arTransDetails.getBaseAmount() != null && arTransDetails.getBaseAmount().compareTo(BigDecimal.ZERO) > 0) {
+                    arTransDetails.setBaseAmount(arTransDetails.getBaseAmount().negate());
                 }
             } else if (arTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arTransDetails.getLocalAmount() != null && arTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) < 0) {
                     arTransDetails.setLocalAmount(arTransDetails.getLocalAmount().negate());
                 }
-                if (arTransDetails.getTransferAmount() != null && arTransDetails.getTransferAmount().compareTo(BigDecimal.ZERO) < 0) {
-                    arTransDetails.setTransferAmount(arTransDetails.getTransferAmount().negate());
+                if (arTransDetails.getBaseAmount() != null && arTransDetails.getBaseAmount().compareTo(BigDecimal.ZERO) < 0) {
+                    arTransDetails.setBaseAmount(arTransDetails.getBaseAmount().negate());
                 }
             }
-        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && arTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) { //ghi dao
+        } else if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.invert.v()) && arTransHeader.getModuleId().equals(Constants.MODULE_ID.AR.v())) { //ghi dao
             //RecordType 1 -> 2 || RecordType 2 -> 1
             if (arTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 arTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_CREDIT);
                 arTransDetails.setLocalAmount(arTransDetails.getLocalAmount().negate());
-                arTransDetails.setTransferAmount(arTransDetails.getTransferAmount().negate());
+                arTransDetails.setBaseAmount(arTransDetails.getBaseAmount().negate());
             } else if (arTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                 arTransDetails.setRecordType(Constants.TRANSACTION_RECORD_TYPE_DEBIT);
             }
@@ -6749,8 +6749,8 @@ public class ArTransHeaderService {
             if (arTransDetails.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arTransDetails.getLocalAmount().compareTo(BigDecimal.ZERO) > 0)
                     arTransDetails.setLocalAmount(arTransDetails.getLocalAmount().negate());
-                if (arTransDetails.getTransferAmount().compareTo(BigDecimal.ZERO) > 0)
-                    arTransDetails.setTransferAmount(arTransDetails.getTransferAmount().negate());
+                if (arTransDetails.getBaseAmount().compareTo(BigDecimal.ZERO) > 0)
+                    arTransDetails.setBaseAmount(arTransDetails.getBaseAmount().negate());
             }
         }
         arTransDetails.setId(SnowflakeId.getInstance().nextId());

@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.PrepaidExpenseAllocationReportRequest;
 import com.xdp.erp.accounting.request.prePayment.AllocatePeriodRequest;
 import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
@@ -66,6 +67,25 @@ public class PrePaymentApi {
             , @RequestBody List<PrePaymentRequest> dto) {
         try {
             return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi TransactionHeader"
+            , description = "Create multi TransactionHeader"
+            , tags = {"GlTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity importPre(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<PrePaymentRequest> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.importPre(cid, uid, dto));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

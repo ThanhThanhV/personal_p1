@@ -214,6 +214,9 @@ public class CoElementService {
 
     public CoElementDTO findByTransactionItemId(Long cid, Long id) {
         CoElement coElement = repo.findByCompanyIdAndTransactionItemId(cid, id).orElse(new CoElement());
+        if (coElement.isNew()) {
+            return new CoElementDTO();
+        }
         CoElementDTO coElementDTO = coElement.toDTO();
         List<CoElementDetail> coElementDetails = detailRepo.findByCompanyIdAndCoElementIdAndType(cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
         if (!coElementDetails.isEmpty()) {
