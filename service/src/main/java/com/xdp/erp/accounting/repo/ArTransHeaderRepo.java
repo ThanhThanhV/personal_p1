@@ -76,8 +76,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (lower(concat(coalesce(ath.documentNumber, ''), coalesce(ath.printFormatNumber,''), coalesce(ath.description, ''), coalesce(ath.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             "and ath.status = 1 " +
-            " group by ath.id, ath.transactionTypeId, ath.postingDate, ath.documentNumber, ath.description, ath.exchangeRateId," +
-            " ath.createBy, ath.createDate, ath.updateBy, ath.modifiedDate, ath.salePersonId"
+            "order by ath.createDate desc"
     )
     List<ArTransHeader> listByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
