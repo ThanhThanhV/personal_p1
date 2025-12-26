@@ -22,6 +22,8 @@ public class ArDocumentDTO extends XDPBaseDTO {
 
     private String documentNumber;
 
+    private String referenceDocument;
+
     private String rootDocumentNumber;
 
     private Integer cancelStatus;
@@ -79,6 +81,7 @@ public class ArDocumentDTO extends XDPBaseDTO {
                 .id(request.getId())
                 .transStage(request.getTransStage())
                 .documentNumber(request.getDocumentNumber())
+                .referenceDocument(request.getReferenceDocument())
                 .docDate(request.getDocDate())
                 .documentTypeId(request.getDocumentTypeId())
                 .sobId(request.getSobId())
