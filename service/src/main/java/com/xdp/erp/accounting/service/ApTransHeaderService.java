@@ -6362,7 +6362,8 @@ public class ApTransHeaderService {
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
-            invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
+            invoiceDTO.setTaxCategory(request.getTaxCategory());
             resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
         }
         //end invoice
