@@ -109,7 +109,7 @@ public class GlTransDetails extends XDPBasePersistModel<Long> {
                 .updateBy(glTransDetails.getUpdateBy())
                 .createDate(glTransDetails.getCreateDate())
                 .modifiedDate(glTransDetails.getModifiedDate())
-
+                .companyId(glTransDetails.getCompanyId())
                 .glTransHeaderId(glTransDetails.getGlTransHeaderId())
                 .accountId(glTransDetails.getAccountId())
                 .recordType(glTransDetails.getRecordType())
