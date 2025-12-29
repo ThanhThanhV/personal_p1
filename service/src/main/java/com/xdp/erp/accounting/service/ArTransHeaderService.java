@@ -6507,7 +6507,7 @@ public class ArTransHeaderService {
             if (Objects.isNull(request.getBaseLineDate())) {
                 valid = false;
                 fieldErrs.add("baseLineDate");
-                errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
+                errMessages.add(MessageContext.getMessage("baseline_date_is_null", new Object[]{line}));
             }
 
             if (Objects.isNull(request.getSobId())) {
