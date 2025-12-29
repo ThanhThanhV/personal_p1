@@ -788,14 +788,17 @@ public class ArTransHeaderService {
         BigDecimal debit = BigDecimal.ZERO;
         BigDecimal credit = BigDecimal.ZERO;
         for (ArTransDetailsDTO arItem : request.getItems()) {
+            BigDecimal amount = Optional.ofNullable(arItem.getLocalAmount())
+                    .orElse(BigDecimal.ZERO)
+                    .abs();
             //validate credit - debit = 0
             if (arItem.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                 if (arItem.getLocalAmount() != null) {
-                    debit = debit.add(arItem.getLocalAmount());
+                    debit = debit.add(amount);
                 }
             } else {
                 if (arItem.getLocalAmount() != null) {
-                    credit = credit.add(arItem.getLocalAmount());
+                    credit = credit.add(amount);
                 }
             }
         }
@@ -829,9 +832,7 @@ public class ArTransHeaderService {
                 item.setUpdateBy(uid);
                 arTransDetailsRepo.save(item);
             }
-
             for (var itemDTO : request.getItems()) {
-
                 var existItems = arTransDetailsRepo.findByCompanyIdAndId(cid, itemDTO.getId()).orElse(new ArTransDetails());
                 if (existItems.isNew()) {
                     ArTransDetails item = ArTransDetails.of(cid, uid, itemDTO);
@@ -6497,6 +6498,18 @@ public class ArTransHeaderService {
                 errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
             }
 
+            if (Objects.isNull(request.getDescription())) {
+                valid = false;
+                fieldErrs.add("description");
+                errMessages.add(MessageContext.getMessage("description_is_null", new Object[]{line}));
+            }
+
+            if (Objects.isNull(request.getBaseLineDate())) {
+                valid = false;
+                fieldErrs.add("baseLineDate");
+                errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
+            }
+
             if (Objects.isNull(request.getSobId())) {
                 valid = false;
                 fieldErrs.add("sobId");
@@ -6638,6 +6651,13 @@ public class ArTransHeaderService {
         arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         arTransHeader.setType("AR");
         arTransHeader.setId(SnowflakeId.getInstance().nextId());
+        if(request.getTermId() != null){
+            arTransHeader.setTermId(request.getTermId());
+        }
+        if(request.getInternalUnit() != null){
+            arTransHeader.setInternalTransaction(1);
+            arTransHeader.setInternalUnit(request.getInternalUnit());
+        }
         if(request.getBaseLineDate() != null){
             arTransHeader.setBaseLineDate(request.getBaseLineDate());
         }
