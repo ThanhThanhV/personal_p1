@@ -6379,6 +6379,12 @@ public class ApTransHeaderService {
                 errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
             }
 
+            if (Objects.isNull(request.getVendorId())) {
+                valid = false;
+                fieldErrs.add("vendorId");
+                errMessages.add(MessageContext.getMessage("vendor_id_is_null", new Object[]{line}));
+            }
+
             if (Objects.isNull(request.getSobId())) {
                 valid = false;
                 fieldErrs.add("sobId");
@@ -6422,16 +6428,6 @@ public class ApTransHeaderService {
                 fieldErrs.add("postingType");
                 errMessages.add(MessageContext.getMessage("posting_type_is_null", new Object[]{line}));
             }
-            /*
-            //DocumentNumberRoot
-            if (Objects.nonNull(request.getDocumentNumberRoot())) {
-                if (Objects.isNull(request.getEditFromId())) {
-                    valid = false;
-                    fieldErrs.add("editFromId");
-                    errMessages.add(MessageContext.getMessage("edit_from_id_is_null", new Object[]{line}));
-                }
-            }
-             */
             Set<Long> listAccountIds = new HashSet<Long>();
             for (var item : request.getItems()) {
                 if (item.getAccountId() != null) {
@@ -6448,11 +6444,6 @@ public class ApTransHeaderService {
                     .toList();
 
             for (var accountId : accountIds) {
-                /*
-                if (accountId.getReconAccountType() != null && request.getFuncType() == 0) {
-                    throw new BusinessException(errorMessage("recon-account-is-not-posting"));
-                }
-                */
                 if (accountId.getCurrencyId().equals(baseExchangeRate.getFromCurrency())) {
                     continue;
                 } else {
@@ -6652,15 +6643,6 @@ public class ApTransHeaderService {
         if (apTransHeader.getModuleId().equals(Constants.MODULE_ID.AP.v())) {
             apTransDetails.setReferenceItemId(apTransDetails.getId());
         }
-        /*
-        else {
-            if (item.getReferenceItemId() == null) {
-                throw new BusinessException(errorMessage("edit_from_id_is_null"));
-            } else {
-                apTransDetails.setReferenceItemId(item.getReferenceItemId());
-            }
-        }
-        */
         return apTransDetails;
     }
 }
