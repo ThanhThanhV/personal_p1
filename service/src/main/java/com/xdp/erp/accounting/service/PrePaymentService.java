@@ -1139,7 +1139,12 @@ public class PrePaymentService {
             BigDecimal residualValue = p.getPrepaymentSum().subtract(valueEndMonth);
             map.put("residualValue", residualValue);
             totalResidualValue.set(totalResidualValue.get().add(residualValue));
-            map.put("prepaymentType", p.getPrepaymentType());
+            ConstantsAccounting.PREPAYMENT_TYPE_NAME name =
+                    ConstantsAccounting.PREPAYMENT_TYPE_NAME.fromValue(p.getPrepaymentType());
+            if (name != null) {
+                map.put("prepaymentType", name.getDescription());
+            }
+
             return map;
         }).collect(Collectors.toList());
         Map<String, Object> mapTotal = new LinkedHashMap<>();
