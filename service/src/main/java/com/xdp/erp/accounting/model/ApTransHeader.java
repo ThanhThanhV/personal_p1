@@ -136,7 +136,7 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private BigDecimal paymentAmount;
 
     @Column
-    private Integer paymentMethod;
+    private Long paymentMethod;
 
     @Column
     private Long salePersonIdReceive; // 1 - Tien mat | 2 - Chuyen khoan

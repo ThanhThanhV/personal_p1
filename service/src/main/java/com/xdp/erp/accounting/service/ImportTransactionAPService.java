@@ -371,7 +371,7 @@ public class ImportTransactionAPService {
                         apTransHeaderDTO.setPaymentAmount(parseBigDecimal(value));
                         break;
                     case 25:
-                        apTransHeaderDTO.setPaymentMethod(parseInteger(value));
+                        apTransHeaderDTO.setPaymentMethod(Long.valueOf(value));
                         break;
                     case 26:
                         apTransHeaderDTO.setPeriodId(parseLong(value));
