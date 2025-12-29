@@ -90,7 +90,7 @@ public class ApTransHeaderDTO extends XDPBaseDTO {
 
     private BigDecimal paymentAmount;
 
-    private Integer paymentMethod;
+    private Long paymentMethod;
 
     private Long salePersonIdReceive;
 
