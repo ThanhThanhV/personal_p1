@@ -3749,16 +3749,16 @@ public class ArTransHeaderService {
 
         if (customerIdSlected.compareTo(0L) != 0) {
             listCustomerIdsTemp.add(customerIdSlected);
-        } else if (listAccCusHistoryBefore.size() > 0) {
-            listCustomerIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getCustomerId).collect(Collectors.toList()));
-        } else if (listCustomerIds.size() > 0 && listCustomerIds.get(0) != 0) {
+        } else if (!listAccCusHistoryBefore.isEmpty()) {
+            listCustomerIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getCustomerId).toList());
+        } else if (!listCustomerIds.isEmpty() && listCustomerIds.getFirst() != 0) {
             listCustomerIdsTemp.addAll(listCustomerIds);
         } else {
-            listCustomerIdsTemp.addAll(listCustomer.stream().map(CustomerDTO::getId).collect(Collectors.toList()));
+            listCustomerIdsTemp.addAll(listCustomer.stream().map(CustomerDTO::getId).toList());
         }
 
-        if (listAccCusHistoryBefore.size() > 0) {
-            listAccountIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getAccountId).collect(Collectors.toList()));
+        if (!listAccCusHistoryBefore.isEmpty()) {
+            listAccountIdsTemp.addAll(listAccCusHistoryBefore.stream().map(AccountCustomerHistory::getAccountId).toList());
         } else {
             listAccountIdsTemp.addAll(listAccountIds);
         }
@@ -3788,153 +3788,147 @@ public class ArTransHeaderService {
         Map<String, List<AccountCustomerHistory>> lineFromAccountCustomerOthersMap = accountCustomerHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(cid, listAccountIdsTemp.stream().collect(Collectors.toList()), listBeforeFromPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()), listCustomerIdsTemp.stream().collect(Collectors.toList()), Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(item -> ConstantsAccounting.genKeyAccount(item.getAccountId(), item.getCustomerId())));
 
         for (var accountLine : listAccountIdsTemp) {
-            List<OffSettingItemReportAr> offSettingItemReportArs = listReportGroupAccountId.get(accountLine);
-            var result = new ArrayList<ArTrialBalanceDetailReportDTO>();
+            List<OffSettingItemReportAr> offSettingItemReportArs =
+                    listReportGroupAccountId.get(accountLine);
 
-            ArTrialBalanceDetailReportDTO resultLine = new ArTrialBalanceDetailReportDTO();
+            if (offSettingItemReportArs == null) continue;
 
-            var sumOpenDebitAmount = BigDecimal.ZERO;
-            var sumOpenCreditAmount = BigDecimal.ZERO;
-
-            var sumDebitAmount = BigDecimal.ZERO;
-            var sumCreditAmount = BigDecimal.ZERO;
+            Map<Long, List<OffSettingItemReportAr>> customerTransMap =
+                    offSettingItemReportArs.stream()
+                            .filter(i -> i.getCustomerId() != null)
+                            .collect(Collectors.groupingBy(OffSettingItemReportAr::getCustomerId));
 
             for (var customerLine : listCustomerIdsTemp) {
+
+                List<ArTrialBalanceDetailReportDTO> result = new ArrayList<>();
+
+                BigDecimal openDebit = BigDecimal.ZERO;
+                BigDecimal openCredit = BigDecimal.ZERO;
+
                 var key = ConstantsAccounting.genKeyAccount(accountLine, customerLine);
-                var lineFromAccountCustomerHistory = new AccountCustomerHistory();
+                AccountCustomerHistory history = null;
 
-                var sumAmount = BigDecimal.ZERO;
+                if (lineFromAccountCustomerMap.containsKey(key)) {
+                    history = lineFromAccountCustomerMap.get(key);
+                    if (!history.isNew()) {
+                        openDebit = history.getOpenDebitBalance();
+                        openCredit = history.getOpenCreditBalance();
+                    }
+                } else if (lineFromAccountCustomerOthersMap.containsKey(key)) {
 
-                if (!lineFromAccountCustomerMap.containsKey(key)) {
-                    if (lineFromAccountCustomerOthersMap.containsKey(key)) {
+                    var histories = lineFromAccountCustomerOthersMap.get(key);
+                    if (histories != null && !histories.isEmpty()) {
 
-                        List<AccountCustomerHistory> accountHistories = lineFromAccountCustomerOthersMap.get(key);
+                        histories.sort(Comparator.comparing(
+                                h -> listBeforeFromPeriodMap.get(h.getPeriodId()).getStartDate()
+                        ));
 
-                        if (accountHistories != null && !accountHistories.isEmpty()) {
-                            Comparator<AccountCustomerHistory> comParseAccount = (f1, f2) -> {
-                                PeriodDTO periodDTO1 = listBeforeFromPeriodMap.get(f1.getPeriodId());
-                                PeriodDTO periodDTO2 = listBeforeFromPeriodMap.get(f2.getPeriodId());
-                                return periodDTO1.getStartDate().compareTo(periodDTO2.getStartDate());
-                            };
-
-                            accountHistories.sort(comParseAccount);
-
-                            lineFromAccountCustomerHistory = accountHistories.stream().reduce((first, second) -> second).get();
-
-                            if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
-                                sumAmount = lineFromAccountCustomerHistory.getEndBalance();
+                        history = histories.getLast();
+                        if (!history.isNew()) {
+                            BigDecimal end = history.getEndBalance();
+                            if (end.compareTo(BigDecimal.ZERO) >= 0) {
+                                openDebit = end;
+                            } else {
+                                openCredit = end.abs();
                             }
                         }
                     }
+                }
+
+                ArTrialBalanceDetailReportDTO openLine = new ArTrialBalanceDetailReportDTO();
+                openLine.setAccountId(accountLine);
+                openLine.setCustomerId(customerLine);
+                openLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
+                openLine.setDebitAmount(openDebit);
+                openLine.setCreditAmount(openCredit);
+                result.add(openLine);
+
+                BigDecimal sumDebitAmount = BigDecimal.ZERO;
+                BigDecimal sumCreditAmount = BigDecimal.ZERO;
+
+                List<OffSettingItemReportAr> customerTrans =
+                        customerTransMap.getOrDefault(customerLine, Collections.emptyList());
+
+                for (OffSettingItemReportAr ar : customerTrans) {
+
+                    Long idTransArDebit = glTransDetailsMap.containsKey(ar.getReferenceDebitId())
+                            ? glTransDetailsMap.get(ar.getReferenceDebitId()).getReferenceItemId()
+                            : null;
+                    Long customerDebit = idTransArDebit != null && arTransDetailsMap.containsKey(idTransArDebit)
+                            ? arTransDetailsMap.get(idTransArDebit).getCustomerId()
+                            : null;
+
+                    Long idTransArCredit = glTransDetailsMap.containsKey(ar.getReferenceCreditId())
+                            ? glTransDetailsMap.get(ar.getReferenceCreditId()).getReferenceItemId()
+                            : null;
+                    Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit)
+                            ? arTransDetailsMap.get(idTransArCredit).getCustomerId()
+                            : null;
+
+                    if (!isReportTrialBalance(ar, accountLine, customerDebit, customerCredit)) continue;
+
+                    ArTrialBalanceDetailReportDTO line = new ArTrialBalanceDetailReportDTO();
+                    line.setAccountId(accountLine);
+                    line.setCustomerId(customerLine);
+                    line.setPostingDate(ar.getPostingDate());
+                    line.setDocumentNumber(ar.getPrintFormatNumber());
+                    line.setInvoiceNumber(ar.getInvoiceNumber());
+
+                    GlTransDetails glDesc = glTransDetailsMap.getOrDefault(
+                            ar.getDebitAcct().equals(accountLine)
+                                    ? ar.getReferenceCreditId()
+                                    : ar.getReferenceDebitId(),
+                            new GlTransDetails()
+                    );
+                    line.setDescription(glDesc.getDescription());
+
+                    BigDecimal amount = ar.getLocalAmount();
+
+                    if (ar.getDebitAcct().equals(accountLine)) {
+                        line.setOffsetAccountId(ar.getCreditAcct());
+                        line.setDebitAmount(amount);
+                        sumDebitAmount = sumDebitAmount.add(amount);
+
+                    } else if (ar.getCreditAcct().equals(accountLine)) {
+                        line.setOffsetAccountId(ar.getDebitAcct());
+                        line.setCreditAmount(amount);
+                        sumCreditAmount = sumCreditAmount.add(amount);
+                    }
+
+                    result.add(line);
+                }
+
+                ArTrialBalanceDetailReportDTO ariseLine = new ArTrialBalanceDetailReportDTO();
+                ariseLine.setAccountId(accountLine);
+                ariseLine.setCustomerId(customerLine);
+                ariseLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
+                ariseLine.setDebitAmount(sumDebitAmount);
+                ariseLine.setCreditAmount(sumCreditAmount);
+                result.add(ariseLine);
+
+                BigDecimal endBalance =
+                        openDebit.subtract(openCredit)
+                                .add(sumDebitAmount)
+                                .subtract(sumCreditAmount);
+
+                ArTrialBalanceDetailReportDTO endLine = new ArTrialBalanceDetailReportDTO();
+                endLine.setAccountId(accountLine);
+                endLine.setCustomerId(customerLine);
+                endLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
+
+                if (endBalance.compareTo(BigDecimal.ZERO) >= 0) {
+                    endLine.setDebitAmount(endBalance);
                 } else {
-                    lineFromAccountCustomerHistory = lineFromAccountCustomerMap.get(key);
-                    if (lineFromAccountCustomerHistory != null && !lineFromAccountCustomerHistory.isNew()) {
-                        sumAmount = lineFromAccountCustomerHistory.getOpenDebitBalance().add(lineFromAccountCustomerHistory.getOpenCreditBalance());
-                    }
+                    endLine.setCreditAmount(endBalance.abs());
                 }
 
-                if (sumAmount.compareTo(BigDecimal.ZERO) < 0) {
-                    sumOpenCreditAmount = sumOpenCreditAmount.add(sumAmount);
-                } else {
-                    sumOpenDebitAmount = sumOpenDebitAmount.add(sumAmount);
-                }
-            }
+                result.add(endLine);
 
-            //Set So du dau thang
-            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v());
-            resultLine.setDebitAmount(sumOpenDebitAmount);
-            resultLine.setCreditAmount(sumOpenCreditAmount);
-            resultLine.setAccountId(accountLine);
-            result.add(resultLine);
+                result.forEach(a -> {
+                    if (a.getDocumentNumber() == null) a.setDocumentNumber("");
+                    if (a.getDescription() == null) a.setDescription("");
+                });
 
-            if (offSettingItemReportArs != null) {
-
-                for (OffSettingItemReportAr offSettingItemReportAr : offSettingItemReportArs) {
-
-                    Long idTransArDebit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceDebitId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceDebitId()).getReferenceItemId() : null;
-                    Long customerDebit = idTransArDebit != null && arTransDetailsMap.containsKey(idTransArDebit) ? arTransDetailsMap.get(idTransArDebit).getCustomerId() : null;
-
-                    Long idTransArCredit = glTransDetailsMap.containsKey(offSettingItemReportAr.getReferenceCreditId()) ? glTransDetailsMap.get(offSettingItemReportAr.getReferenceCreditId()).getReferenceItemId() : null;
-                    Long customerCredit = idTransArCredit != null && arTransDetailsMap.containsKey(idTransArCredit) ? arTransDetailsMap.get(idTransArCredit).getCustomerId() : null;
-
-                    if (isReportTrialBalance(offSettingItemReportAr, accountLine, customerDebit, customerCredit)) {
-                        resultLine = new ArTrialBalanceDetailReportDTO();
-                        resultLine.setAccountId(accountLine);
-                        resultLine.setCustomerId(offSettingItemReportAr.getCustomerId());
-                        resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
-                        resultLine.setDocumentNumber(offSettingItemReportAr.getPrintFormatNumber());
-                        resultLine.setInvoiceNumber(offSettingItemReportAr.getInvoiceNumber());
-
-                        Long debitAcct = offSettingItemReportAr.getDebitAcct();
-                        Long creditAcct = offSettingItemReportAr.getCreditAcct();
-                        BigDecimal localAmount = offSettingItemReportAr.getLocalAmount();
-
-                        // Check desc
-                        GlTransDetails glTransDetails = glTransDetailsMap.getOrDefault(debitAcct.equals(accountLine) ? offSettingItemReportAr.getReferenceCreditId() : offSettingItemReportAr.getReferenceDebitId(), new GlTransDetails());
-                        resultLine.setDescription(glTransDetails.getDescription());
-
-                        // Handle amounts and offset accounts
-                        if (!debitAcct.equals(creditAcct)) {
-                            if (creditAcct.equals(accountLine)) {
-                                resultLine.setOffsetAccountId(debitAcct);
-                                sumCreditAmount = sumCreditAmount.add(localAmount);
-                                resultLine.setCreditAmount(localAmount);
-                            } else if (debitAcct.equals(accountLine)) {
-                                resultLine.setOffsetAccountId(creditAcct);
-                                sumDebitAmount = sumDebitAmount.add(localAmount);
-                                resultLine.setDebitAmount(localAmount);
-                            }
-                        } else {
-                            if (customerCredit != null && offSettingItemReportAr.getCreditAcct().equals(accountLine) && customerCredit.equals(offSettingItemReportAr.getCustomerId())) {
-                                resultLine.setOffsetAccountId(offSettingItemReportAr.getDebitAcct());
-
-                                sumCreditAmount = sumCreditAmount.add(offSettingItemReportAr.getLocalAmount());
-                                resultLine.setCreditAmount(offSettingItemReportAr.getLocalAmount());
-                            } else if (customerDebit != null && offSettingItemReportAr.getDebitAcct().equals(accountLine) && customerDebit.equals(offSettingItemReportAr.getCustomerId())) {
-                                resultLine.setOffsetAccountId(offSettingItemReportAr.getCreditAcct());
-
-                                sumDebitAmount = sumDebitAmount.add(offSettingItemReportAr.getLocalAmount());
-                                resultLine.setDebitAmount(offSettingItemReportAr.getLocalAmount());
-                            }
-                        }
-
-                        result.add(resultLine);
-                    }
-                }
-
-
-            }
-
-            //Set Tong so phat sinh
-            resultLine = new ArTrialBalanceDetailReportDTO();
-            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v());
-            resultLine.setDebitAmount(sumDebitAmount);
-            resultLine.setCreditAmount(sumCreditAmount);
-            resultLine.setAccountId(accountLine);
-            result.add(resultLine);
-
-            //Set So du cuoi thang
-            BigDecimal debitAmountLastMonth = sumOpenDebitAmount.add(sumOpenCreditAmount).subtract(sumCreditAmount).add(sumDebitAmount);
-            resultLine = new ArTrialBalanceDetailReportDTO();
-            resultLine.setDescription(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v());
-
-            if (debitAmountLastMonth.compareTo(BigDecimal.ZERO) > 0) {
-                resultLine.setDebitAmount(debitAmountLastMonth);
-            } else resultLine.setCreditAmount(debitAmountLastMonth);
-
-            resultLine.setAccountId(accountLine);
-            result.add(resultLine);
-
-            if (!result.isEmpty()) {
-                result.stream().filter(a -> a.getDescription() == null || (a.getDescription() != null && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()) && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v()) && !a.getDescription().equals(ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v()))).map(a -> {
-                    if (a.getDocumentNumber() == null) {
-                        a.setDocumentNumber("");
-                    }
-                    if (a.getDescription() == null) {
-                        a.setDescription("");
-                    }
-                    return a;
-                }).collect(Collectors.toList());
                 response.addAll(result);
             }
         }
