@@ -94,7 +94,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
 
     private Long salePersonIdReceive;
     
-    private Integer paymentMethod;
+    private Long paymentMethod;
 
     
     private BigDecimal discountAmount;
