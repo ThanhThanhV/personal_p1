@@ -398,6 +398,7 @@ public class GLTransHeaderService {
         renderHeaderExcel.put("amountOwed", new ExcelHeaderDTO("Số tiền nợ", styleWidthAlignRight));
         renderHeaderExcel.put("amountOwned", new ExcelHeaderDTO("Số tiền có", styleWidthAlignRight));
         renderHeaderExcel.put("managementEntity", new ExcelHeaderDTO("Đối tượng quản trị", styleAlignLeft));
+        renderHeaderExcel.put("referenceDocument", new ExcelHeaderDTO("Tham chiếu", styleAlignLeft));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
