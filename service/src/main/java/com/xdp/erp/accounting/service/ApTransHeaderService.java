@@ -1072,15 +1072,10 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setExchangeRate(currency.getExchangeRate());
         createApTransHeaderDTO.setVendorId(vendor.getId());
         if (request.getPaymentMethod() == null) {
-            createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            createApTransHeaderDTO.setPaymentMethod(Long.valueOf(Constants.AR_PAYMENT_METHOD_CASH));
         } else {
-            if (request.getPaymentMethod().equals("banking")) {
-                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_TRANSFER);
-            } else {
-                createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
-            }
+            createApTransHeaderDTO.setPaymentMethod(Long.valueOf(request.getPaymentMethod()));
         }
-
         createApTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         createApTransHeaderDTO.setCreditAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
         createApTransHeaderDTO.setDebitAmount(vendor.getTotalAmount().multiply(currency.getExchangeRate()).abs());
@@ -5748,11 +5743,10 @@ public class ApTransHeaderService {
             createApTransHeaderDTO.getItems().add(apTransDetailDTO);
 
         }
-
         createApTransHeaderDTO.setFromCurrencyId(currencyid);
         createApTransHeaderDTO.setDocDate(request.getDocDate());
         createApTransHeaderDTO.setPostingDate(request.getPostingDate());
-        createApTransHeaderDTO.setPaymentMethod(request.getPaymentMethod());
+        createApTransHeaderDTO.setPaymentMethod(Long.valueOf(request.getPaymentMethod()));
         createApTransHeaderDTO.setDescription(request.getDescription());
         createApTransHeaderDTO.setSobId(sobId);
         createApTransHeaderDTO.setDocumentTypeId(request.getDocumentTypeId());
@@ -5772,9 +5766,7 @@ public class ApTransHeaderService {
         } else if (request.getFuncType() == 9) {
             createApTransHeaderDTO.setApDocType(3);
         }
-
         ApTransHeaderDTO transHeaderDTO = create(cid, uid, createApTransHeaderDTO);
-
         return transHeaderDTO;
     }
 
@@ -6222,11 +6214,9 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setCancelStatus(
                 Objects.equals(createApTransHeaderDTO.getCancelStatus(), null) ? 0 : createApTransHeaderDTO.getCancelStatus());
         createApTransHeaderDTO.setApDocType(Constants.AP_DOC_TYPE.vendorInvoice.v());
-
         if (createApTransHeaderDTO.getPaymentMethod() == null) {
-            createApTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            createApTransHeaderDTO.setPaymentMethod(Long.valueOf(Constants.AR_PAYMENT_METHOD_CASH));
         }
-
         createApTransHeaderDTO.setDocDate(new Date());
 
         createApTransHeaderDTO.getItems().forEach(detail -> {

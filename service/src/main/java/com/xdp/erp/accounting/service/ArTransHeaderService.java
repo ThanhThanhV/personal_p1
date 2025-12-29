@@ -6370,17 +6370,14 @@ public class ArTransHeaderService {
         createArTransHeaderDTO.setArDocType(Constants.AR_DOC_TYPE.customerInvoice.v());
 
         if (createArTransHeaderDTO.getPaymentMethod() == null) {
-            createArTransHeaderDTO.setPaymentMethod(Constants.AR_PAYMENT_METHOD_CASH);
+            createArTransHeaderDTO.setPaymentMethod(Long.valueOf(Constants.AR_PAYMENT_METHOD_CASH));
         }
-
         createArTransHeaderDTO.setDocDate(new Date());
-
         createArTransHeaderDTO.getItems().forEach(detail -> {
             detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
             detail.setBlockStatus(Objects.equals(detail.getBlockStatus(), null) ? 1 : detail.getBlockStatus());
             detail.setCustomerId(Objects.equals(detail.getCustomerId(), null) ? createArTransHeaderDTO.getCustomerId() : detail.getCustomerId());
         });
-
         return createArTransHeaderDTO;
     }
 
