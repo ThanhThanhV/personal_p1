@@ -17,6 +17,40 @@ public  class ConstantsAccounting {
         }
         public Integer v(){return value;}
     }
+
+    public enum PREPAYMENT_TYPE_NAME {
+
+        REVENUE(1, "Doanh thu"),
+        COST(2, "Chi phí"),
+        OTHER(3, "Khác");
+
+        private final Integer value;
+        private final String description;
+
+        PREPAYMENT_TYPE_NAME(Integer value, String description) {
+            this.value = value;
+            this.description = description;
+        }
+
+        public Integer getValue() {
+            return value;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+
+        public static PREPAYMENT_TYPE_NAME fromValue(Integer value) {
+            if (value == null) return null;
+            for (PREPAYMENT_TYPE_NAME type : values()) {
+                if (type.value.equals(value)) {
+                    return type;
+                }
+            }
+            return null;
+        }
+    }
+
     public enum PREPAYMENT_METHOD {
         FULL_MONTH(1), START_DATE(2);
         Integer value;
