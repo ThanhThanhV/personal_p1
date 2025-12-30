@@ -1030,8 +1030,8 @@ public class PrePaymentService {
                     ).orElse(new ArrayList<>());
         }
 
-        List<Long> prePaymentIds = prePaymentAllos.stream()
-                .map(PrePaymentAllo::getId)
+        List<Long> prePaymentIds = prePaymentSettingDTOs.stream()
+                .map(PrePaymentSettingDetailDTO::getId)
                 .toList();
         List<CoElementDetail> coElementDetailList = coElementDetailRepo.findByCompanyIdAndCoElementIdInAndStatusAndType(
                 cid, prePaymentIds, Constants.STATUS_ACTIVE, ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v()).orElse(new ArrayList<>());
