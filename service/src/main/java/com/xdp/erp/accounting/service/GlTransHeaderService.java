@@ -2196,7 +2196,7 @@ public class GlTransHeaderService {
         return response;
     }
 
-    public List<GlTransHeaderDTO> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
+    public List<CreateGlTransHeader> importGl(Long cid, String uid, List<CreateGlTransHeader> requests) {
         List<GlTransHeaderDTO> results = new ArrayList<>();
         List<GlTransHeader> savedHeaders = new ArrayList<>();
         List<GlTransDetails> savedDetails = new ArrayList<>();
@@ -2222,9 +2222,7 @@ public class GlTransHeaderService {
         }
         List<GlTransHeader> glTransHeaders = runningImportRepo.insertOrUpdateGlTrans(cid, uid, savedHeaders);
         List<GlTransDetails> glTransDetails = runningImportRepo.insertOrUpdateGlTransDetails(cid, uid, savedDetails);
-        return glTransHeaders.stream().map(GlTransHeader ->{
-            return GlTransHeader.toDTO();
-        }).collect(Collectors.toList());
+        return requests;
     }
 
     @Transactional
@@ -2963,6 +2961,7 @@ public class GlTransHeaderService {
                     Map<String, Object> mapDetail = new LinkedHashMap<>();
 
                     mapDetail.put("transHeaderId", glTransHeader.getId());
+                    mapDetail.put("referenceDocument", glTransHeader.getReferenceDocument());
                     mapDetail.put("ledgerRecorded", "x");
                     mapDetail.put("accountingDate", detailAccountDTO.getPostingDate());
                     mapDetail.put("documentDate", detailAccountDTO.getDocDate());

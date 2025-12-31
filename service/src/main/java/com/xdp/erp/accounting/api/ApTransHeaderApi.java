@@ -1,10 +1,8 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.ApTransHeaderDTO;
-import com.xdp.erp.accounting.dto.ExportTemplateDefaultCellRequest;
-import com.xdp.erp.accounting.dto.ExportTemplateDropdownRequest;
-import com.xdp.erp.accounting.dto.ExportTemplateRequest;
 import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
+import com.xdp.erp.accounting.request.CreateApTransHeader;
 import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.service.ApTransHeaderService;
@@ -21,24 +19,12 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.ss.util.CellRangeAddress;
-import org.apache.poi.ss.util.CellRangeAddressList;
-import org.apache.poi.xssf.usermodel.XSSFDataValidation;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -986,258 +972,42 @@ public class ApTransHeaderApi {
         }
     }
 
-    @PostMapping("/ap-template")
-    public ResponseEntity<byte[]> exportTemplate(@RequestBody ExportTemplateRequest req) throws UnsupportedEncodingException {
-        byte[] bytes = buildTemplate(req);
-        String fileName = "ap_template.xlsx";
-        String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
-                .replace("+", "%20");
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + encoded + "\"")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(bytes);
-    }
-
-    private byte[] buildTemplate(ExportTemplateRequest req) {
-        try (Workbook wb = new XSSFWorkbook();
-             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-
-            // ===== 0) Params =====
-            String sheetName = (req != null && req.getSheetName() != null && !req.getSheetName().isBlank())
-                    ? req.getSheetName()
-                    : "AP_Tăng giảm công nợ phải trả";
-
-            int startRow1Based = (req != null && req.getStartRow() != null) ? req.getStartRow() : 3; // header 2 dòng
-            int endRow1Based   = (req != null && req.getEndRow() != null) ? req.getEndRow() : 200;
-
-            // vùng nhập liệu 0-based (tối thiểu dòng 3)
-            int firstRow = Math.max(3, startRow1Based) - 1;
-            int lastRow  = Math.max(firstRow, endRow1Based - 1);
-
-            Sheet sheet = wb.createSheet(sheetName);
-
-            // ===== 1) Column widths theo ap_template.xlsx (A..U = 21 cột) =====
-            setColWidth(sheet, 0, 16.5);         // A
-            setColWidth(sheet, 1, 20.796875);    // B
-            setColWidth(sheet, 2, 15.5);         // C
-            setColWidth(sheet, 3, 20.796875);    // D
-            setColWidth(sheet, 4, 13.0);         // E
-            setColWidth(sheet, 5, 15.5);         // F
-            setColWidth(sheet, 6, 26.69921875);  // G
-            setColWidth(sheet, 7, 13.0);         // H
-            setColWidth(sheet, 8, 13.0);         // I
-            setColWidth(sheet, 9, 13.0);         // J
-            setColWidth(sheet,10, 13.0);         // K
-            setColWidth(sheet,11, 13.0);         // L
-            setColWidth(sheet,12, 20.3984375);   // M
-            setColWidth(sheet,13, 19.19921875);  // N
-            setColWidth(sheet,14, 20.5);         // O
-            setColWidth(sheet,15, 20.796875);    // P
-            setColWidth(sheet,16, 16.8984375);   // Q
-            setColWidth(sheet,17, 15.5);         // R
-            setColWidth(sheet,18, 14.3984375);   // S
-            setColWidth(sheet,19, 18.8984375);   // T
-            setColWidth(sheet,20, 14.09765625);  // U
-
-            // ===== 2) Header 2 dòng + merge =====
-            Row r1 = sheet.createRow(0); r1.setHeightInPoints(14.4f);
-            Row r2 = sheet.createRow(1); r2.setHeightInPoints(14.4f);
-
-            CellStyle headerStyle = createHeaderStyle(wb);
-
-            // Row 1 (A..U)
-            String[] row1 = new String[]{
-                    "Loại chứng từ *", "Loại giao dịch *", "Loại tiền *", "Ngày chứng từ *",
-                    "Ngày hạch toán *", "Đơn vị nội bộ ", "Mã nhà cung cấp *", "Điều khoản thanh toán",
-                    "Ngày tính hạn ", "Tham chiếu", "Diễn giải *", "Mẫu số hóa đơn",
-                    "Ký hiệu hóa đơn", "Số hóa đơn", "Bên xuất hóa đơn", "Danh mục thuế VAT",
-                    "Giao dịch ", "", "", "", ""
-            };
-
-            // Row 2 (A..U) - chỉ Q..U có text
-            String[] row2 = new String[]{
-                    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-                    "Nợ/Có *", "Tài khoản *", "Thuế VAT", "Số tiền nguyên tệ *", "Diễn giải *"
-            };
-
-            writeRowWithStyle(r1, row1, headerStyle);
-            writeRowWithStyle(r2, row2, headerStyle);
-
-            // Merge A1:P2 (A..P merge dọc 2 dòng) => col 0..15
-            for (int c = 0; c <= 15; c++) sheet.addMergedRegion(new CellRangeAddress(0, 1, c, c));
-            // Merge Q1:U1 => col 16..20
-            sheet.addMergedRegion(new CellRangeAddress(0, 0, 16, 20));
-
-            // phủ style lên cả vùng header A1:U2
-            applyStyleToRange(sheet, 0, 1, 0, 20, headerStyle);
-
-            // ===== 3) Tạo các row nhập liệu =====
-            for (int r = 2; r <= lastRow; r++) {
-                if (sheet.getRow(r) == null) sheet.createRow(r);
-            }
-
-            // ===== 4) Default text theo cột (từ body) =====
-            if (req != null && req.getDefaults() != null) {
-                for (ExportTemplateDefaultCellRequest d : req.getDefaults()) {
-                    if (d == null) continue;
-                    // TEMPLATE MỚI: 21 cột => 1..21
-                    if (d.getCol() == null || d.getCol() < 1 || d.getCol() > 21) continue;
-                    if (d.getValue() == null) continue;
-
-                    int col0 = d.getCol() - 1;
-                    fillDefaultText(sheet, firstRow, lastRow, col0, d.getValue(), true);
-                }
-            }
-
-            // ===== 5) Dropdowns theo cột (từ body) =====
-            if (req != null && req.getDropdowns() != null) {
-                for (ExportTemplateDropdownRequest d : req.getDropdowns()) {
-                    if (d == null) continue;
-                    // TEMPLATE MỚI: 21 cột => 1..21
-                    if (d.getCol() == null || d.getCol() < 1 || d.getCol() > 21) continue;
-
-                    List<String> values = d.getValues();
-                    if (values == null || values.isEmpty()) continue;
-
-                    int col0 = d.getCol() - 1;
-                    String rangeName = "LIST_COL_" + d.getCol();
-
-                    addDropdownByHiddenList(wb, sheet, values, firstRow, lastRow, col0, col0, rangeName);
-                }
-            }
-
-            wb.write(bos);
-            return bos.toByteArray();
-
-        } catch (Exception e) {
-            throw new RuntimeException("Export failed: " + e.getMessage(), e);
-        }
-    }
-
-    private void setColWidth(Sheet sheet, int colIndex0Based, double excelWidth) {
-        sheet.setColumnWidth(colIndex0Based, (int) Math.round(excelWidth * 256));
-    }
-
-    private CellStyle createHeaderStyle(Workbook wb) {
-        CellStyle style = wb.createCellStyle();
-
-        style.setAlignment(HorizontalAlignment.CENTER);
-        style.setVerticalAlignment(VerticalAlignment.CENTER);
-        style.setWrapText(true);
-
-        style.setBorderTop(BorderStyle.THIN);
-        style.setBorderBottom(BorderStyle.THIN);
-        style.setBorderLeft(BorderStyle.THIN);
-        style.setBorderRight(BorderStyle.THIN);
-
-        return style;
-    }
-
-    private void writeRowWithStyle(Row row, String[] values, CellStyle style) {
-        for (int c = 0; c < values.length; c++) {
-            Cell cell = row.createCell(c);
-            cell.setCellValue(values[c] == null ? "" : values[c]);
-            cell.setCellStyle(style);
-        }
-    }
-
-    private void applyStyleToRange(Sheet sheet, int r1, int r2, int c1, int c2, CellStyle style) {
-        for (int r = r1; r <= r2; r++) {
-            Row row = sheet.getRow(r);
-            if (row == null) row = sheet.createRow(r);
-            for (int c = c1; c <= c2; c++) {
-                Cell cell = row.getCell(c);
-                if (cell == null) cell = row.createCell(c);
-                cell.setCellStyle(style);
-            }
-        }
-    }
-
-    private void fillDefaultText(Sheet sheet, int firstRow, int lastRow, int col0, String value, boolean onlyIfBlank) {
-        for (int r = firstRow; r <= lastRow; r++) {
-            Row row = sheet.getRow(r);
-            if (row == null) row = sheet.createRow(r);
-
-            Cell cell = row.getCell(col0);
-            if (cell == null) cell = row.createCell(col0, CellType.STRING);
-
-            if (!onlyIfBlank) {
-                cell.setCellValue(value);
-                continue;
-            }
-
-            if (cell.getCellType() == CellType.BLANK) {
-                cell.setCellValue(value);
-            } else {
-                String s = cell.toString();
-                if (s == null || s.trim().isEmpty()) cell.setCellValue(value);
-            }
-        }
-    }
-
-    private void addDropdownByHiddenList(
-            Workbook wb, Sheet targetSheet, List<String> values,
-            int firstRow, int lastRow, int firstCol, int lastCol,
-            String rangeName
-    ) {
-        String hiddenSheetNameBase = rangeName + "_HIDDEN";
-        String hiddenSheetName = hiddenSheetNameBase;
-        int i = 1;
-        while (wb.getSheet(hiddenSheetName) != null) {
-            hiddenSheetName = hiddenSheetNameBase + "_" + (i++);
-        }
-
-        Sheet hidden = wb.createSheet(hiddenSheetName);
-        for (int r = 0; r < values.size(); r++) {
-            Row row = hidden.getRow(r);
-            if (row == null) row = hidden.createRow(r);
-            row.createCell(0).setCellValue(values.get(r));
-        }
-
-        String finalRangeName = rangeName;
-        i = 1;
-        while (wb.getName(finalRangeName) != null) {
-            finalRangeName = rangeName + "_" + (i++);
-        }
-
-        Name named = wb.createName();
-        named.setNameName(finalRangeName);
-        named.setRefersToFormula(hiddenSheetName + "!$A$1:$A$" + values.size());
-
-        wb.setSheetHidden(wb.getSheetIndex(hidden), true);
-
-        DataValidationHelper helper = targetSheet.getDataValidationHelper();
-        DataValidationConstraint constraint = helper.createFormulaListConstraint(finalRangeName);
-
-        CellRangeAddressList addr = new CellRangeAddressList(firstRow, lastRow, firstCol, lastCol);
-        DataValidation dv = helper.createValidation(constraint, addr);
-
-        dv.setSuppressDropDownArrow(true);
-        dv.setShowErrorBox(true);
-
-        if (dv instanceof XSSFDataValidation) {
-            ((XSSFDataValidation) dv).setShowErrorBox(true);
-        }
-        targetSheet.addValidationData(dv);
-    }
-
-    @PostMapping(value = "/import-ap"
-            , consumes = {MediaType.APPLICATION_JSON_VALUE,
-            MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_OCTET_STREAM_VALUE},
-            produces = {"application/json"})
+    @PostMapping("/validate-import")
     @ActionMapping(action = Permission.CREATE)
-    @Operation(summary = "Import transaction from excel",
-            description = "Import transaction from excel")
+    @Operation(summary = "Create multi TransactionHeader"
+            , description = "Create multi TransactionHeader"
+            , tags = {"GlTransHeader"}
+    )
     @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
             , schema = @Schema(implementation = String.class))
-    public ResponseEntity importTransactionAP(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid,
-            @Parameter(description = "Id of User") @RequestHeader String uid,
-            @RequestPart(value = "file") MultipartFile file) throws IOException {
-        System.out.println("handle import ap todo");
-        return ResponseUtils.handlerSuccess();
+    protected ResponseEntity validateImport(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<CreateApTransHeader> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.validateImport(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/import")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create multi TransactionHeader"
+            , description = "Create multi TransactionHeader"
+            , tags = {"ApTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity importAp(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody List<CreateApTransHeader> dto) {
+        try {
+            return ResponseUtils.handlerSuccess(service.importAp(cid, uid, dto));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
     }
 
 }

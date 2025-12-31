@@ -20,7 +20,7 @@ public class CreateApTransHeaderAutoDTO extends ApTransHeaderDTO{
 
     private Date docDate;
     private Date postingDate;
-    private Integer paymentMethod;
+    private Long paymentMethod;
     private BigDecimal baseAmount;
     private String description;
     private Long documentTypeId;

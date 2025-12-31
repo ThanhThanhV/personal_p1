@@ -109,7 +109,7 @@ public class ArTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private Long salePersonIdReceive;
     @Column
-    private Integer paymentMethod;
+    private Long paymentMethod;
 
     @Column
     private BigDecimal discountAmount;

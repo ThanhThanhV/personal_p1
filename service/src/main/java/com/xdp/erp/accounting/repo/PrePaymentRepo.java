@@ -12,6 +12,7 @@ import java.util.*;
 public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
 
     List<PrePayment> findByCompanyIdAndStatus(Long cid, Integer status);
+    List<PrePayment> findByCompanyIdAndPrepaymentCodeInAndStatus(Long cid, List<String> code, Integer status);
     @Query(value = "SELECT p FROM PrePayment p " +
             "WHERE (p.companyId = :cid) and p.status = 1 " +
             "AND (:searchKey = '#' " +

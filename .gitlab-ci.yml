@@ -60,5 +60,6 @@ variables:
   DEV_BUILD: jdk
   QAS_BUILD: jdk
   PROD_BUILD: native
+  PROD_APPLICATION: application-prod.yml
   KUBE_NAMESPACE: erp-accounting
   KUBE_DEPLOYMENT: 	erp-accounting-service-v2

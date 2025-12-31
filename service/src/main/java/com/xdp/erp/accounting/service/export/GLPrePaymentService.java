@@ -262,7 +262,7 @@ public class GLPrePaymentService {
 
         renderHeaderExcel.put("code", new ExcelHeaderDTO("Mã CTPB", styleAlignLeft));
         renderHeaderExcel.put("name", new ExcelHeaderDTO("Tên CTPB", styleAlignLeft));
-        renderHeaderExcel.put("unitName", new ExcelHeaderDTO("Loại tiền", styleAlignLeft));
+        renderHeaderExcel.put("prepaymentType", new ExcelHeaderDTO("Loại phân bổ", styleAlignLeft));
         renderHeaderExcel.put("prepaymentSum", new ExcelHeaderDTO("Tổng giá trị PB", styleWidthAlignRight));
         renderHeaderExcel.put("startDate", new ExcelHeaderDTO("Ngày bắt đầu phân bổ", styleAlignLeft));
         renderHeaderExcel.put("endDate", new ExcelHeaderDTO("Ngày Kết thúc phân bổ", styleAlignLeft));
