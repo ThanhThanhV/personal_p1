@@ -77,7 +77,7 @@ public class TransHeaderPrintService {
             }
 
             List<ArTransDetails> arTransDetails = arTransDetailsRepo
-                    .findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, id, Constants.ENTITY_ACTIVE);
+                    .findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, id, Constants.ENTITY_ACTIVE);
 
             accountIds = CommonUtils.extractSetValues(arTransDetails, ArTransDetails::getAccountId);
 
@@ -102,7 +102,7 @@ public class TransHeaderPrintService {
             }
 
             List<ApTransDetails> apTransDetails = apTransDetailsRepo
-                    .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, id, Constants.ENTITY_ACTIVE);
+                    .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, id, Constants.ENTITY_ACTIVE);
 
             accountIds = CommonUtils.extractSetValues(apTransDetails, ApTransDetails::getAccountId);
 
@@ -282,7 +282,7 @@ public class TransHeaderPrintService {
         Long transHeaderId = arTransHeader.getId();
 
         List<ArTransDetails> arTransDetails = arTransDetailsRepo
-                .findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+                .findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<ArTransDetails>> arTransDetailsByMap = arTransDetails
                 .stream()
@@ -376,7 +376,7 @@ public class TransHeaderPrintService {
         Long transHeaderId = apTransHeader.getId();
 
         List<ApTransDetails> apTransDetails = apTransDetailsRepo
-                .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
+                .findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, transHeaderId, Constants.ENTITY_ACTIVE);
 
         Map<Boolean, List<ApTransDetails>> apTransDetailsByMap = apTransDetails
                 .stream()

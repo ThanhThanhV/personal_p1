@@ -88,7 +88,7 @@ public class ApTransDetailsService {
 
 
     public List<ApTransDetailDTO> listByApTransHeaderId(Long cid, Long apTransHeaderId) {
-        List<ApTransDetails> items = repo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+        List<ApTransDetails> items = repo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
 
         var itemIds = new ArrayList<Long>();
 

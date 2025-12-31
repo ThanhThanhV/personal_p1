@@ -96,7 +96,7 @@ public class ArTransDetailsService {
 
     public List<ArTransDetailsDTO> listByArTransHeaderId(Long cid, Long arTransHeaderId) {
 
-        List<ArTransDetails> items = repo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
+        List<ArTransDetails> items = repo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
 
         var itemIds = new ArrayList<Long>();
 

@@ -217,7 +217,7 @@ public class ApTransHeaderService {
         try {
             ApTransHeader apTransHeader = repo.findByCompanyIdAndId(cid, apTransHeaderId)
                     .orElseThrow(() -> new EntityNotFoundException("APTransHeader not found with id: " + apTransHeaderId));
-            var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
+            var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeaderId, Constants.ENTITY_ACTIVE);
             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
             return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
         } catch (Exception ex) {
@@ -1703,7 +1703,7 @@ public class ApTransHeaderService {
         if (apTransHeader.getAssetId() == null) {
             return null;
         }
-        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid,
+        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid,
                 apTransHeader.getId(), Constants.ENTITY_ACTIVE);
         Long purchaseOrderId = listApDetails.stream()
                 .findFirst()
@@ -2580,7 +2580,7 @@ public class ApTransHeaderService {
                     }
                 }
 
-                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid,
+                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
@@ -2707,7 +2707,7 @@ public class ApTransHeaderService {
                             apTransHeaderCancel.setUpdateBy(uid);
                             repo.save(apTransHeaderCancel);
 
-                            var apTransHeaderCancelsOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                            var apTransHeaderCancelsOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
                             for (var apTransHeaderCancelsOther : apTransHeaderCancelsOthers) {
                                 apTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                                 apTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -2720,7 +2720,7 @@ public class ApTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                            var apTransDetailOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransDetails.get().getApTransHeaderId(), Constants.ENTITY_ACTIVE);
+                            var apTransDetailOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransDetails.get().getApTransHeaderId(), Constants.ENTITY_ACTIVE);
                             for (var apTransDetailOther : apTransDetailOthers) {
                                 if (apTransDetailOther.getReferenceItemId() == null) {
                                     apTransDetailOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -2747,7 +2747,7 @@ public class ApTransHeaderService {
                                 arTransHeaderCancel.setUpdateBy(uid);
                                 arTransHeaderRepo.save(arTransHeaderCancel);
 
-                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
                                 for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
                                     arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                                     arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -2795,7 +2795,7 @@ public class ApTransHeaderService {
                 }
 
             } else if (request.getStage().equals(Constants.TRANSACTION_HEADER_STATUS.reject.v())) {
-                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 for (var apDetails : listApDetails) {
                     if (apDetails.getReferenceItemId() != null && (apTransHeader.getCancelStatus() == Constants.CANCEL_STATUS_NORMAL || apTransHeader.getCancelStatus() == null)) {
                         var arTransDetails = arTransDetailsRepo.findByCompanyIdAndId(cid, apDetails.getReferenceItemId());
@@ -2845,7 +2845,7 @@ public class ApTransHeaderService {
                 //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
                 try {
                     if (cid.equals(properties.getCid()) && apTransHeader.getDocumentNumber() != null) {
-                        var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
+                        var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                         IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, apTransHeader, listTransactionItem, new HashSet<>());
                         BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                         if (valid == null || valid.getCountError() > 0) {
@@ -4189,7 +4189,7 @@ public class ApTransHeaderService {
                             ).orElse(new ArTransHeader());
 
                             if (arDocument.isNew() == false) {
-                                var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(
+                                var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                         cid,
                                         arDocument.getId(),
                                         Constants.ENTITY_ACTIVE
@@ -4220,7 +4220,7 @@ public class ApTransHeaderService {
                                 ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
-                                    var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(
+                                    var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                             cid,
                                             apDocumentOther.getId(),
                                             Constants.ENTITY_ACTIVE
@@ -4493,7 +4493,7 @@ public class ApTransHeaderService {
                                 ).orElse(new ArTransHeader());
 
                                 if (arDocument.isNew() == false) {
-                                    var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(
+                                    var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                             cid,
                                             arDocument.getId(),
                                             Constants.ENTITY_ACTIVE
@@ -4524,7 +4524,7 @@ public class ApTransHeaderService {
                                     ).orElse(new ApTransHeader());
 
                                     if (apDocumentOther.isNew() == false) {
-                                        var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(
+                                        var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                                 cid,
                                                 apDocumentOther.getId(),
                                                 Constants.ENTITY_ACTIVE
@@ -5184,7 +5184,7 @@ public class ApTransHeaderService {
                             ).orElse(new ArTransHeader());
 
                             if (arDocument.isNew() == false) {
-                                var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(
+                                var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                         cid,
                                         arDocument.getId(),
                                         Constants.ENTITY_ACTIVE
@@ -5215,7 +5215,7 @@ public class ApTransHeaderService {
                                 ).stream().findFirst().orElse(new ApTransHeader());
 
                                 if (apDocumentOther.isNew() == false) {
-                                    var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(
+                                    var apDetailsOther = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
                                             cid,
                                             apDocumentOther.getId(),
                                             Constants.ENTITY_ACTIVE
@@ -5491,7 +5491,7 @@ public class ApTransHeaderService {
         }
 
 
-        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid,
+        var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid,
                 apTransHeader.getId(), Constants.ENTITY_ACTIVE);
         List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
 
@@ -5725,7 +5725,7 @@ public class ApTransHeaderService {
         //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
         try {
             if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
-                var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
                 IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                 BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                 if (valid == null || valid.getCountError() > 0) {
@@ -5756,7 +5756,7 @@ public class ApTransHeaderService {
                     //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
                     try {
                         if (cid.equals(properties.getCid()) && form.getDocumentNumber() != null) {
-                            var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
+                            var listTransactionItem = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, form.getId(), Constants.ENTITY_ACTIVE);
                             IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequestPending(cid, uid, form, listTransactionItem, new HashSet<>());
                             BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
                             if (valid == null || valid.getCountError() > 0) {
@@ -5840,7 +5840,7 @@ public class ApTransHeaderService {
                     }
                 }
 
-                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid,
+                var listApDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid,
                         apTransHeader.getId(), Constants.ENTITY_ACTIVE);
                 List<GlTransDetailsDTO> listGlDetails = new ArrayList<>();
                 List<PoPostingDTO> poPostingDTOS = new ArrayList<>();
@@ -5956,7 +5956,7 @@ public class ApTransHeaderService {
                             apTransDetails.get().setBlockStatus(Constants.BLOCK_STATUS_OPEN);
                             apTransDetails.get().setUpdateBy(uid);
                             apTransDetailsRepo.save(apTransDetails.get());
-                            var apTransDetailOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransDetails.get().getApTransHeaderId(), Constants.ENTITY_ACTIVE);
+                            var apTransDetailOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransDetails.get().getApTransHeaderId(), Constants.ENTITY_ACTIVE);
                             for (var apTransDetailOther : apTransDetailOthers) {
                                 if (apTransDetailOther.getReferenceItemId() == null) {
                                     apTransDetailOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
@@ -5972,7 +5972,7 @@ public class ApTransHeaderService {
                                 apTransHeaderCancel.setUpdateBy(uid);
                                 repo.save(apTransHeaderCancel);
 
-                                var apTransHeaderCancelsOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, apTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                var apTransHeaderCancelsOthers = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, apTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
                                 for (var apTransHeaderCancelsOther : apTransHeaderCancelsOthers) {
                                     apTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                                     apTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
@@ -5998,7 +5998,7 @@ public class ApTransHeaderService {
                                 arTransHeaderCancel.setUpdateBy(uid);
                                 arTransHeaderRepo.save(arTransHeaderCancel);
 
-                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAscReferenceItemIdAsc(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
+                                var arTransHeaderCancelsOthers = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeaderCancel.getId(), Constants.ENTITY_ACTIVE);
                                 for (var arTransHeaderCancelsOther : arTransHeaderCancelsOthers) {
                                     arTransHeaderCancelsOther.setClearingStatus(Constants.CONTRA_STATUS_CLOSE);
                                     arTransHeaderCancelsOther.setBlockStatus(Constants.BLOCK_STATUS_OPEN);
