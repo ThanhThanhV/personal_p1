@@ -15,6 +15,7 @@ import com.xdp.erp.accounting.request.CreateFaTransHeader;
 import com.xdp.erp.accounting.request.importExel.ApTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.MapStateFM;
@@ -6413,15 +6414,28 @@ public class ApTransHeaderService {
         apTransHeader.setType("AP");
         apTransHeader.setId(SnowflakeId.getInstance().nextId());
         request.setDocumentNumber(apTransHeader.getDocumentNumber());
+        if(request.getBaseLineDate() != null) {
+            apTransHeader.setBaseLineDate(request.getBaseLineDate());
+        }
         if(request.getTermId() != null){
             apTransHeader.setTermId(request.getTermId());
+            // Lay du lieu Dieu khoan thanh toan Map theo ID
+            Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, org.apache.commons.lang3.StringUtils.EMPTY);
+            TermDTO termDTO = termDTOByMap.getOrDefault(request.getTermId(), new TermDTO());
+            if(request.getBaseLineDate() != null){
+                apTransHeader.setBaseLineDate(request.getBaseLineDate());
+                Date baseDate = request.getBaseLineDate();
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(baseDate);
+                cal.add(Calendar.DAY_OF_MONTH, Math.toIntExact(termDTO.getTerm()));
+                Date newDate = cal.getTime();
+                //set duedate
+                apTransHeader.setDueDate(newDate);
+            }
         }
         if(request.getInternalUnit() != null){
             apTransHeader.setInternalTransaction(true);
             apTransHeader.setInternalUnit(request.getInternalUnit());
-        }
-        if(request.getBaseLineDate() != null){
-            apTransHeader.setBaseLineDate(request.getBaseLineDate());
         }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
@@ -6479,6 +6493,7 @@ public class ApTransHeaderService {
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
+            invoiceDTO.setTaxCategory(request.getTaxCategory());
             resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
         }
         //end invoice
