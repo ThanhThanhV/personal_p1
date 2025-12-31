@@ -958,7 +958,7 @@ public class FaTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setType("FA");
-
+        obj.setFuncType(14);
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
@@ -991,6 +991,8 @@ public class FaTransHeaderService {
             item.setFaTransHeaderId(obj.getId());
 
             FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
+            item.setIsAuto(false);
+            item.setIndexItem(item.getIndexItem());
             if (obj.getAssetId() != null) {
                 transDetail.setAssetId(obj.getAssetId());
             }
@@ -1020,6 +1022,7 @@ public class FaTransHeaderService {
             transDetail.setUpdateBy(uid);
             transDetail.setStatus(Constants.ENTITY_ACTIVE);
             transDetail.setId(SnowflakeId.getInstance().nextId());
+            listFaDetails.add(transDetail);
         }
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
