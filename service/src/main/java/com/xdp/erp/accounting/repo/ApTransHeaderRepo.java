@@ -82,9 +82,8 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
                     "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
                     "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate <= :toDate)) " +
-                    "and (lower(concat(coalesce(ap.documentNumber, ''), ' ', coalesce(ap.printFormatNumber, ''), ' ', coalesce(ap.description, ''))) " +
-                    "like lower(concat('%', :search, '%')) " +
-                    "or COALESCE(:search, '#') = '#') " +
+                    " and (lower(concat(coalesce(ap.documentNumber, ''), coalesce(ap.printFormatNumber,''), coalesce(ap.description, ''), coalesce(ap.referenceDocument, '')))" +
+                    " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
                     "and ap.status = 1 " +
                     "order by ap.createDate desc"
     )

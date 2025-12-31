@@ -947,7 +947,7 @@ public class PrePaymentService {
                                     for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOList) {
                                         CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
                                         coElementDetail.setCompanyId(cid);
-                                        coElementDetail.setCoElementId(existedAllo.getId());
+                                        coElementDetail.setCoElementId(savedPrePayment.getId());
                                         coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
                                         saved.add(coElementDetail);
                                     }
@@ -972,7 +972,7 @@ public class PrePaymentService {
                                     if (coElementDetailDTO.getId() == null) {
                                         coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
                                         coElementDetail.setCompanyId(cid);
-                                        coElementDetail.setCoElementId(prePaymentAllo.getId());
+                                        coElementDetail.setCoElementId(savedPrePayment.getId());
                                         coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
                                         saved.add(coElementDetail);
                                     } else {
@@ -1139,6 +1139,12 @@ public class PrePaymentService {
             BigDecimal residualValue = p.getPrepaymentSum().subtract(valueEndMonth);
             map.put("residualValue", residualValue);
             totalResidualValue.set(totalResidualValue.get().add(residualValue));
+            ConstantsAccounting.PREPAYMENT_TYPE_NAME name =
+                    ConstantsAccounting.PREPAYMENT_TYPE_NAME.fromValue(p.getPrepaymentType());
+            if (name != null) {
+                map.put("prepaymentType", name.getDescription());
+            }
+
             return map;
         }).collect(Collectors.toList());
         Map<String, Object> mapTotal = new LinkedHashMap<>();

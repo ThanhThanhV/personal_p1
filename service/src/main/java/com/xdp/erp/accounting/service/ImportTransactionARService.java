@@ -382,7 +382,7 @@ public class ImportTransactionARService {
                         arTransHeaderDTO.setPaymentAmount(parseBigDecimal(value));
                         break;
                     case 32:
-                        arTransHeaderDTO.setPaymentMethod(parseInteger(value));
+                        arTransHeaderDTO.setPaymentMethod(Long.valueOf(value));
                         break;
                     case 33:
                         arTransHeaderDTO.setSalePersonIdReceive(parseLong(value));

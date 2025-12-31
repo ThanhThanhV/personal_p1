@@ -122,7 +122,7 @@ public class ArDocDTO {
                 .transactionTypeId(request.getTransactionTypeId())
                 .fromCurrencyId(request.getFromCurrencyId())
                 .isClearing(request.getIsClearing())
-
+                .referenceDocument(request.getReferenceDocument())
                 .printFormatNumber(request.getPrintFormatNumber())
                 .printFormatId(request.getPrintFormatId())
 
