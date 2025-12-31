@@ -947,7 +947,7 @@ public class PrePaymentService {
                                     for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOList) {
                                         CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
                                         coElementDetail.setCompanyId(cid);
-                                        coElementDetail.setCoElementId(existedAllo.getId());
+                                        coElementDetail.setCoElementId(savedPrePayment.getId());
                                         coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
                                         saved.add(coElementDetail);
                                     }
@@ -972,7 +972,7 @@ public class PrePaymentService {
                                     if (coElementDetailDTO.getId() == null) {
                                         coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
                                         coElementDetail.setCompanyId(cid);
-                                        coElementDetail.setCoElementId(prePaymentAllo.getId());
+                                        coElementDetail.setCoElementId(savedPrePayment.getId());
                                         coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
                                         saved.add(coElementDetail);
                                     } else {
