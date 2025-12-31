@@ -6271,12 +6271,6 @@ public class ApTransHeaderService {
                 errMessages.add(MessageContext.getMessage("description_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getBaseLineDate())) {
-                valid = false;
-                fieldErrs.add("baseLineDate");
-                errMessages.add(MessageContext.getMessage("baseline_date_is_null", new Object[]{line}));
-            }
-
             if (Objects.isNull(request.getPeriodId())) {
                 valid = false;
                 fieldErrs.add("periodId");
@@ -6426,6 +6420,9 @@ public class ApTransHeaderService {
             apTransHeader.setInternalTransaction(true);
             apTransHeader.setInternalUnit(request.getInternalUnit());
         }
+        if(request.getBaseLineDate() != null){
+            apTransHeader.setBaseLineDate(request.getBaseLineDate());
+        }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, apTransHeader.getId(), request.getInvoiceFormatId());
@@ -6467,6 +6464,24 @@ public class ApTransHeaderService {
                 accountsExpense.add(accountDTO.getId());
             }
         }
+        //insert invoice
+        var resultInvoice = new InvoiceDTO();
+        if(request.getInvoiceFormat() != null
+                || request.getInvoiceNo() != null
+                || request.getPartnerIssueId() != null
+                || request.getInvoiceSign() != null){
+            var invoiceDTO = new InvoiceDTO();
+            invoiceDTO.setTransHeaderId(apTransHeader.getId());
+            invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
+            invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
+            invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
+            invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
+            invoiceDTO.setPostingDate(request.getPostingDate());
+            invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
+            resultInvoice = invoiceService.create(cid, uid, invoiceDTO);
+        }
+        //end invoice
         for (ApTransDetailDTO item : request.getItems()) {
             item.setApTransHeaderId(apTransHeader.getId());
             ApTransDetails arTransDetails = createTransDetailImport(cid, uid, request.getPostingType(), item, apTransHeader);

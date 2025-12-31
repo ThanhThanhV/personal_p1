@@ -183,7 +183,7 @@ public class ARTransHeaderService {
         String address = "";
 
         if (resultList != null && !resultList.isEmpty()) {
-            Object[] row = resultList.get(0); // Lấy hàng đầu tiên
+            Object[] row = resultList.getFirst(); // Lấy hàng đầu tiên
             // Kiểm tra row có 2 phần tử
             if (row.length >= 2) {
                 companyName = (String) row[0];

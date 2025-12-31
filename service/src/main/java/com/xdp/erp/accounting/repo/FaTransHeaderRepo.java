@@ -180,32 +180,57 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("companyId") Long cid
     );
 
-    @Query(value = "select ath" +
-            " , athc.documentNumber as cancelFromDocNumber" +
-            " from FaTransHeader ath" +
-            " left join FaTransHeader athc on athc.id = ath.cancelFromId and athc.status = 1" +
-            " where ath.status = 1 " +
-            " and ath.companyId = :companyId" +
-            " and (ath.transactionTypeId in (:transactionTypeIdsToQuery) or 0 in (:transactionTypeIdsToQuery)) " +
-            " and (ath.transactionStage in (:transactionStagesToQuery) or 0 in (:transactionStagesToQuery)) " +
-            " and ((COALESCE(:fromDocDate, '#') = '#') or (ath.docDate >= :fromDocDate))" +
-            " and ((COALESCE(:toDocDate, '#') = '#') or (ath.docDate < :toDocDate))" +
-            " and ((COALESCE(:fromPostingDate, '#') = '#') or (ath.postingDate >= :fromPostingDate))" +
-            " and ((COALESCE(:toPostingDate, '#') = '#') or (ath.postingDate < :toPostingDate))" +
-            " and (lower(concat(coalesce(ath.documentNumber,''),coalesce(ath.printFormatNumber,'') , coalesce(ath.description,'')))" +
-            " like lower(concat('%',:search,'%')) or coalesce(:search, '#') = '#')" +
-            " order by ath.createDate desc"
+    @Query(
+            value = """
+        select
+            ath.*,
+            athc.document_number as cancel_from_doc_number
+        from {h-schema}fa_trans_header ath
+             join md_service.asset a on ath.asset_id = a.id and a.company_id = ath.company_id 
+        join md_service.erp_asset_group ag on a.asset_group_id = ag.id and ag.company_id = ath.company_id and 
+             (ag.asset_type in (:assetTypeIdsToQuery) or 0 in (:assetTypeIdsToQuery)) 
+        left join {h-schema}fa_trans_header athc
+            on athc.id = ath.cancel_from_id
+           and athc.status = 1
+        where ath.status = 1
+          and ath.company_id = :companyId
+          and (ath.transaction_type_id in (:transactionTypeIdsToQuery)
+               or 0 in (:transactionTypeIdsToQuery))
+          and (ath.transaction_stage in (:transactionStagesToQuery)
+               or 0 in (:transactionStagesToQuery))
+          and (cast(:fromDocDate as date) is null
+               or ath.doc_date >= cast(:fromDocDate as date))
+          and (cast(:toDocDate as date) is null
+               or ath.doc_date < cast(:toDocDate as date))
+          and (cast(:fromPostingDate as date) is null
+               or ath.posting_date >= cast(:fromPostingDate as date))
+          and (cast(:toPostingDate as date) is null
+               or ath.posting_date < cast(:toPostingDate as date))
+          and (
+                cast(:search as text) = '#'
+                or lower(
+                    concat(
+                        coalesce(ath.document_number,''),
+                        coalesce(ath.print_format_number,''),
+                        coalesce(ath.description,'')
+                    )
+                ) like lower(concat('%', cast(:search as text), '%'))
+              )
+        order by ath.create_date desc
+        """,
+            nativeQuery = true
     )
     List<FaTransHeader> listByCompanyId(
-            @Param("companyId") Long cid
-            , @Param("search") String search
-            , @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery
-            , @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery
-            , @Param("fromDocDate") Date fromDocDate
-            , @Param("toDocDate") Date toDocDate
-            , @Param("fromPostingDate") Date fromPostingDate
-            , @Param("toPostingDate") Date toPostingDate
-    );
+            @Param("companyId") Long companyId,
+            @Param("search") String search,
+            @Param("transactionTypeIdsToQuery") List<Long> transactionTypeIdsToQuery,
+            @Param("transactionStagesToQuery") List<Integer> transactionStagesToQuery,
+            @Param("fromDocDate") Date fromDocDate,
+            @Param("toDocDate") Date toDocDate,
+            @Param("fromPostingDate") Date fromPostingDate,
+            @Param("toPostingDate") Date toPostingDate,
+            @Param("assetTypeIdsToQuery") List<Integer> assetTypeIdsToQuery
+            );
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);
 

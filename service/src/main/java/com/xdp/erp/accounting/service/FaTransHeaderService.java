@@ -159,12 +159,17 @@ public class FaTransHeaderService {
         return result;
     }
 
-    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, Pageable pageable) {
+    public Page<FaDocumentDTO> searchAllDocument(Long cid, String uid, String search, String transactionTypeIds, String transactionStages, Date fromDocDate, Date toDocDate, Date fromPostingDate, Date toPostingDate, String assetTypes, Pageable pageable) {
 
         var listFaDocument = new ArrayList<FaDocumentDTO>();
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
+        var assetTypeIdsToQuery = new ArrayList<Integer>();
+
+        for (String x : assetTypes.split(",")) {
+            assetTypeIdsToQuery.add(Integer.parseInt(x));
+        }
 
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
@@ -189,7 +194,7 @@ public class FaTransHeaderService {
         }
 
         var listFaTrans = repo.listByCompanyId(
-                cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate);
+                cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, assetTypeIdsToQuery);
 
         if (!listFaTrans.isEmpty()) {
             for (var faTransHeader : listFaTrans) {
@@ -953,7 +958,7 @@ public class FaTransHeaderService {
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setType("FA");
-
+        obj.setFuncType(14);
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
@@ -986,6 +991,8 @@ public class FaTransHeaderService {
             item.setFaTransHeaderId(obj.getId());
 
             FaTransDetails transDetail = FaTransDetails.of(cid, uid, item);
+            item.setIsAuto(false);
+            item.setIndexItem(item.getIndexItem());
             if (obj.getAssetId() != null) {
                 transDetail.setAssetId(obj.getAssetId());
             }
@@ -1015,6 +1022,7 @@ public class FaTransHeaderService {
             transDetail.setUpdateBy(uid);
             transDetail.setStatus(Constants.ENTITY_ACTIVE);
             transDetail.setId(SnowflakeId.getInstance().nextId());
+            listFaDetails.add(transDetail);
         }
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
