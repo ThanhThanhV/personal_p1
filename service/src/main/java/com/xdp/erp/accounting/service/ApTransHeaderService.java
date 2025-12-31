@@ -6271,12 +6271,6 @@ public class ApTransHeaderService {
                 errMessages.add(MessageContext.getMessage("description_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getBaseLineDate())) {
-                valid = false;
-                fieldErrs.add("baseLineDate");
-                errMessages.add(MessageContext.getMessage("baseline_date_is_null", new Object[]{line}));
-            }
-
             if (Objects.isNull(request.getPeriodId())) {
                 valid = false;
                 fieldErrs.add("periodId");
