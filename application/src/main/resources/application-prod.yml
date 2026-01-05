@@ -204,8 +204,8 @@ nspace:
       url: ${ROUTE_CONTEXT}/erp/co-service
     md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/md
+      KEY: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/md
     asset:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
