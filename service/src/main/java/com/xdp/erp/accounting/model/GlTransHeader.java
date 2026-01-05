@@ -100,7 +100,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long fiscalYearId;
 
     @Column
-    private Integer paymentMethod;
+    private Long paymentMethod;
 
     @Column
     private String printFormatNumber;
