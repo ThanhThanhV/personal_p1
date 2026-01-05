@@ -1,7 +1,7 @@
 dbschema: erp_accounting_service_v2
 applicationName: erp-accounting-service-v2-tt
 DB_HOST: 172.16.101.43
-DB_URL: jdbc:postgresql://172.16.101.43:5432/nspace?stringtype=unspecified
+DB_URL: jdbc:postgresql://172.16.101.43:5432/masterise?stringtype=unspecified
 DB_USERNAME: xdp
 DB_PASSWORD: gjEyCJRruMz28kw96OWXy5JBN9pOROXT
 KAFKA_URL: 172.16.101.36:9092
@@ -217,8 +217,8 @@ nspace:
       url: ${ROUTE_CONTEXT}/erp/co-service
     md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/md
+      KEY: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/md
     asset:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
