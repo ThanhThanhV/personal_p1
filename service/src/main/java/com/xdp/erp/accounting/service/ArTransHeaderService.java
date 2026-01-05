@@ -22,6 +22,7 @@ import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.share.dto.ArTransDetailShareDto;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
+import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.erp.accounting.utils.MapStateFM;
@@ -6635,15 +6636,28 @@ public class ArTransHeaderService {
         arTransHeader.setStatus(Constants.ENTITY_ACTIVE);
         arTransHeader.setType("AR");
         arTransHeader.setId(SnowflakeId.getInstance().nextId());
+        if(request.getBaseLineDate() != null) {
+            arTransHeader.setBaseLineDate(request.getBaseLineDate());
+        }
         if(request.getTermId() != null){
             arTransHeader.setTermId(request.getTermId());
+            // Lay du lieu Dieu khoan thanh toan Map theo ID
+            Map<Long, TermDTO> termDTOByMap = CommonDataUtils.getTermDTOByMap(cid, uid, org.apache.commons.lang3.StringUtils.EMPTY);
+            TermDTO termDTO = termDTOByMap.getOrDefault(request.getTermId(), new TermDTO());
+            if(request.getBaseLineDate() != null){
+                arTransHeader.setBaseLineDate(request.getBaseLineDate());
+                Date baseDate = request.getBaseLineDate();
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(baseDate);
+                cal.add(Calendar.DAY_OF_MONTH, Math.toIntExact(termDTO.getTerm()));
+                Date newDate = cal.getTime();
+                //set duedate
+                arTransHeader.setDueDate(newDate);
+            }
         }
         if(request.getInternalUnit() != null){
             arTransHeader.setInternalTransaction(1);
             arTransHeader.setInternalUnit(request.getInternalUnit());
-        }
-        if(request.getBaseLineDate() != null){
-            arTransHeader.setBaseLineDate(request.getBaseLineDate());
         }
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
