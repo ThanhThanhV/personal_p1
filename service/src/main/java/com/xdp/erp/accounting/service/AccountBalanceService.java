@@ -11,6 +11,7 @@ import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.log4j.Log4j2;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +71,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@Slf4j
 public class AccountBalanceService {
 
     private final AccountBalanceRepo repo;
@@ -175,7 +177,9 @@ public class AccountBalanceService {
         Map<Long, List<AccountHistory>> listAccountHistoryPeriodsBeforeMap = listAccountHistoryPeriodsBefore.stream().collect(Collectors.groupingBy(AccountHistory::getAccountId));
         detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         for (var account : listAccount) {
-
+            if (account.getId() == 4287381419127176L) {
+                log.info("Debug");
+            }
             var accountBalanceDTO = new AccountBalanceDTO();
 
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS

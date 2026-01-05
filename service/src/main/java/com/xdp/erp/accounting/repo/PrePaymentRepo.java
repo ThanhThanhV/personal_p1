@@ -13,6 +13,10 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
 
     List<PrePayment> findByCompanyIdAndStatus(Long cid, Integer status);
     List<PrePayment> findByCompanyIdAndPrepaymentCodeInAndStatus(Long cid, List<String> code, Integer status);
+
+    @Query("SELECT o.prepaymentCode FROM PrePayment o WHERE o.prepaymentCode LIKE :prefix% and o.companyId = :companyId ORDER BY o.prepaymentCode DESC LIMIT 1")
+    String findLastCodeByPrefix(@Param("prefix") String prefix,
+                                @Param("companyId") Long companyId);
     @Query(value = "SELECT p FROM PrePayment p " +
             "WHERE (p.companyId = :cid) and p.status = 1 " +
             "AND (:searchKey = '#' " +

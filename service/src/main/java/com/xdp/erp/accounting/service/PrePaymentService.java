@@ -331,8 +331,29 @@ public class PrePaymentService {
         return prePaymentImport;
     }
 
+    @Transactional
+    public String generateNextCode(Long cid) {
+        String prefix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMM"));
+
+        String lastCode = prePaymentRepo.findLastCodeByPrefix(prefix, cid);
+
+        int nextNumber = 1;
+        if (lastCode != null && lastCode.contains("_")) {
+            String numericPart = lastCode.substring(lastCode.lastIndexOf("_") + 1);
+            nextNumber = Integer.parseInt(numericPart) + 1;
+        }
+
+        return String.format("%s_%06d", prefix, nextNumber);
+    }
+
+
         @Transactional
     public PrePaymentDTO createPrepayment(Long cid, String uid, PrePaymentRequest request) {
+        String code = request.getPrepaymentCode();
+        if (code == null) {
+            code = generateNextCode(cid);
+            request.setPrepaymentCode(code);
+        }
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
             throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
         }
