@@ -2,7 +2,7 @@ dbschema: erp_accounting_service_v2
 applicationName: erp_accounting_service_v2
 DB_HOST: 172.16.101.43
 DB_URL: jdbc:postgresql://172.16.101.43:5432/nspace?stringtype=unspecified
-DB_USERNAME: xdp
+DB_USERNAME: a
 DB_PASSWORD: gjEyCJRruMz28kw96OWXy5JBN9pOROXT
 KAFKA_URL: 172.16.101.37:9092
 REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":10000,"connectTimeout":10000,"timeout":3000,"retryAttempts":3,"retryInterval":1500,"password":null,"subscriptionsPerConnection":100,"clientName":hcm-payroll-service,"address":${REDIS_URL},"subscriptionConnectionMinimumIdleSize":1,"subscriptionConnectionPoolSize":50,"connectionMinimumIdleSize":10,"connectionPoolSize":64,"database":2,"dnsMonitoringInterval":5000},"threads":2,"nettyThreads":2}'

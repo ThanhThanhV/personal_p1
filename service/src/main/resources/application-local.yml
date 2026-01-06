@@ -1,23 +1,31 @@
 dbschema: erp_accounting_service_v2
-applicationName: erp_accounting_service_v2
-DB_HOST: 172.16.101.39
-DB_URL: jdbc:postgresql://172.16.101.39:5432/nspace?stringtype=unspecified
-DB_USERNAME: xdp
-DB_PASSWORD: gjEyCJRruMz28kw96OWXy5JBN9pOROXT
+applicationName: erp-accounting-service-v2
+DB_HOST: 192.168.8.136
+DB_URL: jdbc:postgresql://192.168.8.136:5432/sicix?stringtype=unspecified
+DB_USERNAME: admin
+DB_PASSWORD: PMC4a2BhrYWs
 KAFKA_URL: 172.16.101.36:9092
 REDIS_CONFIG: '{"singleServerConfig":{"tcpNoDelay":true,"idleConnectionTimeout":10000,"connectTimeout":10000,"timeout":3000,"retryAttempts":3,"retryInterval":1500,"password":null,"subscriptionsPerConnection":100,"clientName":hcm-payroll-service,"address":${REDIS_URL},"subscriptionConnectionMinimumIdleSize":1,"subscriptionConnectionPoolSize":50,"connectionMinimumIdleSize":10,"connectionPoolSize":64,"database":2,"dnsMonitoringInterval":5000},"threads":2,"nettyThreads":2}'
 REDIS_HOST: 172.16.101.36
 REDIS_PORT: 6379
 REDIS_URL: redis://172.16.101.36:6379
-API_KEY: test
+API_KEY: J9myzEfwkz4LCuaGvQYdzP3xJ4hETyUt
 ANSI_STATUS: never
 #ROUTE_CONTEXT: http://api.gateway.svc.cluster.local:8082/xdp
-ROUTE_CONTEXT: http://dev-api.xdp.vn/xdp
+ROUTE_CONTEXT: https://api.sicix.vn/nspace
 DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssZ
 TZ: Asia/Ho_Chi_Minh
 
+#DB_HOST: 172.16.101.43
+#KAFKA_URL: 172.16.101.37:9092
+#REDIS_HOST: 172.16.101.37
+#REDIS_PORT: 6379
+#REDIS_URL: redis://172.16.101.37:6379
+#API_KEY: qas
+#ROUTE_CONTEXT: http://qas-api.xdp.vn/xdp
+
 server:
-  port: 8091
+  port: 8093
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
@@ -165,6 +173,10 @@ nspace:
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/accounting
     #      url: http://localhost:8093
+    workflow:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/workflow
     hcm:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
@@ -184,16 +196,30 @@ nspace:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/md
+      # url: http://localhost:8092
     inv-service:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv-service
+    #      url: http://localhost:8093
     erp-inv:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
       url: ${ROUTE_CONTEXT}/erp/inv
+    fm-service:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/fm
+      cid: 137
     inv-co:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/erp/inv-co
-    #      url: http://localhost:8093
+      url: ${ROUTE_CONTEXT}/erp/co-service
+    md:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      KEY: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/md
+    asset:
+      headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
+      key: ${API_KEY}
+      url: ${ROUTE_CONTEXT}/hcm/asset
