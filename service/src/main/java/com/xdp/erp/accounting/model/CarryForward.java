@@ -38,7 +38,6 @@ public class CarryForward extends XDPBasePersistModel<Long> {
     @Column
     private String description;
 
-    @Column(length = 10)
     private String carryForwardNumber;
 
     @Column

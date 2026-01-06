@@ -4,6 +4,7 @@ import com.xdp.erp.accounting.dto.AssetDeprDetailDTO;
 import com.xdp.erp.accounting.dto.AssetDeprHeaderDTO;
 import com.xdp.erp.accounting.dto.FaTransDetailsDTO;
 import com.xdp.erp.accounting.dto.FaTransHeaderDTO;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
@@ -52,7 +53,9 @@ public class AssetDeprHeaderService {
     private final FaTransHeaderRepo faTransHeaderRepo;
     private final CreateInvoiceFormatService createInvoiceFormatService;
 
-    public AssetDeprHeaderService(AssetDeprHeaderRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetAccountingRepo assetAccountingRepo, FaTransHeaderService faTransHeaderService, FaTransHeaderRepo faTransHeaderRepo, CreateInvoiceFormatService createInvoiceFormatService) {
+    private final SupportService supportService;
+
+    public AssetDeprHeaderService(AssetDeprHeaderRepo repo, ErpMdModuleService erpMdModuleService, AssetDeprDetailRepo assetDeprDetailRepo, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetAccountingRepo assetAccountingRepo, FaTransHeaderService faTransHeaderService, FaTransHeaderRepo faTransHeaderRepo, CreateInvoiceFormatService createInvoiceFormatService, SupportService supportService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
         this.assetDeprDetailRepo = assetDeprDetailRepo;
@@ -61,6 +64,15 @@ public class AssetDeprHeaderService {
         this.faTransHeaderService = faTransHeaderService;
         this.faTransHeaderRepo = faTransHeaderRepo;
         this.createInvoiceFormatService = createInvoiceFormatService;
+        this.supportService = supportService;
+    }
+
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
     }
 
     public Page<AssetDeprHeaderDTO> search(Long cid, String uid, String search, Long fiscalYearId, Long periodId, Integer deprType, Pageable pageable) {
@@ -186,17 +198,20 @@ public class AssetDeprHeaderService {
             obj.setStatus((request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus()));
 
             obj = repo.save(obj);
-            var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
-            if (document != null) {
-                var invoiceFormatLog = new InvoiceFormatLogDTO();
-                invoiceFormatLog.setHeaderTransId(obj.getId());
-                invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
-                InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
-                if (invoice != null) {
-                    obj.setDocumentNumber(invoice.getNumberRange());
-                    repo.save(obj);
-                }
-            }
+//            var document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
+//            if (document != null) {
+//                var invoiceFormatLog = new InvoiceFormatLogDTO();
+//                invoiceFormatLog.setHeaderTransId(obj.getId());
+//                invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
+//                InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
+//                if (invoice != null) {
+//                    obj.setDocumentNumber(invoice.getNumberRange());
+//                    repo.save(obj);
+//                }
+//            }
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
+            repo.save(obj);
 
             // Dau vao cua Tai san
             List<Long> inputAssetIds = request.getItems()
@@ -657,8 +672,10 @@ public class AssetDeprHeaderService {
         repo.save(obj);
 
         // create invoiceFormatLog and create printFormatLog
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, aah.getId(), invoiceFormatId);
-        aah.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, aah.getId(), invoiceFormatId);
+//        aah.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        String documentNumber = generateCode(cid, uid);
+        aah.setDocumentNumber(documentNumber);
 
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, aah.getDocumentTypeId());
@@ -729,7 +746,7 @@ public class AssetDeprHeaderService {
             faTransHeaderService.cancel(cid, uid, faTransHeader.getId(),
                     postingType , Constants.TRANSACTION_HEADER_STATUS.waiting.v() ,
                     invoiceFormatId , true ,
-                    invoiceFormatLog.getNumberRange()
+                    documentNumber
                     , printFormatLog.getFormat());
         }
 
