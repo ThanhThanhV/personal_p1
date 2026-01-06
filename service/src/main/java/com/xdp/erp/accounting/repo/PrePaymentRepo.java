@@ -24,11 +24,13 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "   OR LOWER(p.prepaymentName) LIKE LOWER(CONCAT('%', :searchKey, '%'))) " +
             "AND (COALESCE(:toDate, null) IS NULL OR p.endDate <= :toDate) " +
             "AND (-1 in (:status) OR p.allowStatus in (:status)) " +
+            "AND (-1 in (:types) OR p.prepaymentType in (:types)) " +
             "   ORDER BY p.createDate DESC ")
     Page<PrePayment> searchPrepayment(@Param("cid") Long cid,
                                       @Param("searchKey") String searchKey,
                                       @Param("toDate") Date toDate,
                                       @Param("status") List<Integer> status,
+                                      @Param("types") List<Integer> types,
                                       Pageable pageable);
 
     @Query(value = "select case when count(p) > 0 then true else false end " +
