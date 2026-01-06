@@ -51,7 +51,6 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     @Column
     private String description;
 
-    @Column(length = 10)
     private String documentNumber;
 
     @Column
