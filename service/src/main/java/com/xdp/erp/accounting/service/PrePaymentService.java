@@ -355,81 +355,80 @@ public class PrePaymentService {
             code = generateCode(cid, uid, request);
             request.setPrepaymentCode(code);
         }
-//        if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
-//            throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
-//        }
-//        List<CoElementDetail> coElementDetails = new ArrayList<>();
-//        validatePrepayment(cid, request);
-//        //create prepayment
-//        PrePayment prePayment = MapperUtils.map(request.getPrepaymentObject(), PrePayment.class);
-//        prePayment.setPrepaymentName(request.getPrepaymentName());
-//        prePayment.setPrepaymentCode(request.getPrepaymentCode());
-//        prePayment.setPrepaymentType(request.getPrepaymentType());
-//        prePayment.setDocumentTypeId(request.getDocumentTypeId());
-//        prePayment.setTransactionTypeId(request.getTransactionTypeId());
-//        prePayment.setCoaId(request.getCoaId());
-//        prePayment.setSobId(request.getSobId());
-//        prePayment.setStartDate(request.getStartDate());
-//        prePayment.setEndDate(request.getEndDate());
-//        prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
-//        prePayment.setCurrencyId(request.getCurrencyId());
-//        prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
-//        prePayment.setNumPeriodAllo(request.getNumPeriods());
-//        prePayment.setActionAllo(request.getActionAllo());
-//        prePayment.setDescription(request.getDescription());
-//        prePayment.setCompanyId(cid);
-//        prePayment.setCreateBy(uid);
-//        prePayment.setUpdateBy(uid);
-//        PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
-//        List<CoElementDetailDTO> coElementDetailDTOS = request.getPrepaymentObject().getCoElementDetailDTOS();
-//        if (coElementDetailDTOS != null) {
-//            for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS) {
-//                CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
-//                coElementDetail.setCompanyId(cid);
-//                coElementDetail.setCoElementId(savedPrePayment.getId());
-//                coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v());
-//                coElementDetails.add(coElementDetail);
-//            }
-//        }
-//
-//        //create prepayment setting
-//        for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
-//            PrePaymentSetting prePaymentSetting = new PrePaymentSetting();
-//            prePaymentSetting.setPrepaymentId(savedPrePayment.getId());
-//            prePaymentSetting.setAmtReceived(settingRequest.getAmtReceived());
-//            prePaymentSetting.setRateReceived(settingRequest.getRateReceived());
-//            prePaymentSetting.setDaysAllotted(settingRequest.getDaysAllotted());
-//            prePaymentSetting.setAcctReceived(settingRequest.getAcctReceived());
-//
-//            prePaymentSetting.setCompanyId(cid);
-//            prePaymentSetting.setCreateBy(uid);
-//            prePaymentSetting.setUpdateBy(uid);
-//            PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
-//
-//            if (settingRequest.getAllocationRequest() != null) {
-//                PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
-//                if (prePaymentAllo != null) {
-//                    prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
-//                    prePaymentAllo.setCreateBy(uid);
-//                    prePaymentAllo.setUpdateBy(uid);
-//                    prePaymentAllo.setCompanyId(cid);
-//                    prePaymentAlloRepo.save(prePaymentAllo);
-//                }
-//                List<CoElementDetailDTO> coElementDetailDTOS1 = settingRequest.getAllocationRequest().getCoElementDetailDTOS();
-//                if (coElementDetailDTOS1 != null) {
-//                    for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS1) {
-//                        CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
-//                        coElementDetail.setCompanyId(cid);
-//                        coElementDetail.setCoElementId(savedSetting.getId());
-//                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
-//                        coElementDetails.add(coElementDetail);
-//                    }
-//                }
-//            }
-//        }
-//        coElementDetailRepo.saveAll(coElementDetails);
-//        return mapper.convertValue(savedPrePayment, PrePaymentDTO.class);
-        return null;
+        if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
+            throw new BusinessException(errorMessage("Prepayment-code-already-exists"));
+        }
+        List<CoElementDetail> coElementDetails = new ArrayList<>();
+        validatePrepayment(cid, request);
+        //create prepayment
+        PrePayment prePayment = MapperUtils.map(request.getPrepaymentObject(), PrePayment.class);
+        prePayment.setPrepaymentName(request.getPrepaymentName());
+        prePayment.setPrepaymentCode(request.getPrepaymentCode());
+        prePayment.setPrepaymentType(request.getPrepaymentType());
+        prePayment.setDocumentTypeId(request.getDocumentTypeId());
+        prePayment.setTransactionTypeId(request.getTransactionTypeId());
+        prePayment.setCoaId(request.getCoaId());
+        prePayment.setSobId(request.getSobId());
+        prePayment.setStartDate(request.getStartDate());
+        prePayment.setEndDate(request.getEndDate());
+        prePayment.setPrepaymentMethod(request.getPrepaymentMethod());
+        prePayment.setCurrencyId(request.getCurrencyId());
+        prePayment.setAllowStatus(ConstantsAccounting.ALLOW_STATUS.OPEN.v());
+        prePayment.setNumPeriodAllo(request.getNumPeriods());
+        prePayment.setActionAllo(request.getActionAllo());
+        prePayment.setDescription(request.getDescription());
+        prePayment.setCompanyId(cid);
+        prePayment.setCreateBy(uid);
+        prePayment.setUpdateBy(uid);
+        PrePayment savedPrePayment = prePaymentRepo.save(prePayment);
+        List<CoElementDetailDTO> coElementDetailDTOS = request.getPrepaymentObject().getCoElementDetailDTOS();
+        if (coElementDetailDTOS != null) {
+            for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS) {
+                CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                coElementDetail.setCompanyId(cid);
+                coElementDetail.setCoElementId(savedPrePayment.getId());
+                coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT.v());
+                coElementDetails.add(coElementDetail);
+            }
+        }
+
+        //create prepayment setting
+        for (PrePaymentSettingRequest settingRequest : request.getSettingsRequest()) {
+            PrePaymentSetting prePaymentSetting = new PrePaymentSetting();
+            prePaymentSetting.setPrepaymentId(savedPrePayment.getId());
+            prePaymentSetting.setAmtReceived(settingRequest.getAmtReceived());
+            prePaymentSetting.setRateReceived(settingRequest.getRateReceived());
+            prePaymentSetting.setDaysAllotted(settingRequest.getDaysAllotted());
+            prePaymentSetting.setAcctReceived(settingRequest.getAcctReceived());
+
+            prePaymentSetting.setCompanyId(cid);
+            prePaymentSetting.setCreateBy(uid);
+            prePaymentSetting.setUpdateBy(uid);
+            PrePaymentSetting savedSetting = prePaymentSettingRepo.save(prePaymentSetting);
+
+            if (settingRequest.getAllocationRequest() != null) {
+                PrePaymentAllo prePaymentAllo = mapper.convertValue(settingRequest.getAllocationRequest(), PrePaymentAllo.class);
+                if (prePaymentAllo != null) {
+                    prePaymentAllo.setPrepaymentSettingId(savedSetting.getId());
+                    prePaymentAllo.setCreateBy(uid);
+                    prePaymentAllo.setUpdateBy(uid);
+                    prePaymentAllo.setCompanyId(cid);
+                    prePaymentAlloRepo.save(prePaymentAllo);
+                }
+                List<CoElementDetailDTO> coElementDetailDTOS1 = settingRequest.getAllocationRequest().getCoElementDetailDTOS();
+                if (coElementDetailDTOS1 != null) {
+                    for (CoElementDetailDTO coElementDetailDTO : coElementDetailDTOS1) {
+                        CoElementDetail coElementDetail = mapper.convertValue(coElementDetailDTO, CoElementDetail.class);
+                        coElementDetail.setCompanyId(cid);
+                        coElementDetail.setCoElementId(savedSetting.getId());
+                        coElementDetail.setType(ConstantsAccounting.CO_ELEMENT_TYPE.PRE_PAYMENT_ALLO.v());
+                        coElementDetails.add(coElementDetail);
+                    }
+                }
+            }
+        }
+        coElementDetailRepo.saveAll(coElementDetails);
+        return mapper.convertValue(savedPrePayment, PrePaymentDTO.class);
     }
 
     private void validatePrepayment(Long cid, PrePaymentRequest request) {

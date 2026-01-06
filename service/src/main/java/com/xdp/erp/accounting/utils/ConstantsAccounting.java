@@ -185,7 +185,8 @@ public  class ConstantsAccounting {
 
     @Getter
     public enum EntityType {
-        pre_payment("pre_payment"), // Phan bo
+        pre_payment("pre_payment"),
+        gl_trans_header("gl_trans_header"),
         item("item"); // Hang hoa
 
         private final String value;
