@@ -142,9 +142,10 @@ public class PrePaymentApi {
             @Parameter(description = "Id of User") @RequestHeader String uid,
             @RequestParam(value = "searchKey", defaultValue = "#") String searchKey,
             @RequestParam(value = "toDate", required = false) Date toDate,
+            @RequestParam(value = "status", defaultValue = "-1") List<Integer> status,
             Pageable pageable){
         try {
-            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate, pageable));
+            return ResponseUtils.handlerSuccess(service.getPrepaymentList(cid, uid, searchKey, toDate, status, pageable));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
