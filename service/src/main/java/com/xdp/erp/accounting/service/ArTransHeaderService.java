@@ -6318,6 +6318,11 @@ public class ArTransHeaderService {
             createArTransHeaderDTO.setPaymentMethod(Long.valueOf(Constants.AR_PAYMENT_METHOD_CASH));
         }
         createArTransHeaderDTO.setDocDate(new Date());
+
+        if (createArTransHeaderDTO.getValid() == null) {
+            createArTransHeaderDTO.setValid(1);
+        }
+
         createArTransHeaderDTO.getItems().forEach(detail -> {
             detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
             detail.setBlockStatus(Objects.equals(detail.getBlockStatus(), null) ? 1 : detail.getBlockStatus());

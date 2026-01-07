@@ -6030,6 +6030,9 @@ public class ApTransHeaderService {
         if (createApTransHeaderDTO.getPaymentMethod() == null) {
             createApTransHeaderDTO.setPaymentMethod(Long.valueOf(Constants.AR_PAYMENT_METHOD_CASH));
         }
+        if (createApTransHeaderDTO.getValid() == null) {
+            createApTransHeaderDTO.setValid(1);
+        }
         createApTransHeaderDTO.setDocDate(new Date());
 
         createApTransHeaderDTO.getItems().forEach(detail -> {
