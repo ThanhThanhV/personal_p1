@@ -100,5 +100,6 @@ public class GlTransHeaderDTO extends XDPBaseDTO {
     private String state;
     private String locale;
     private String type;
+    private Integer valid;
 }
 

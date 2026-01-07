@@ -3,15 +3,19 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.CashBookDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AccountLevelDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.utils.StringUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.log4j.Log4j2;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -107,7 +111,136 @@ public class AccountBalanceService {
         this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
-    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
+    @Transactional(readOnly = true)
+    public List<CashBookDTO> getDataCashBook(
+            Long cid,
+            String uid,
+            Date fromDate,
+            Date toDate,
+            Long sobId,
+            String search,
+            List<Long> accountIds
+    ) {
+
+        List<CashBookDTO> result = new ArrayList<>();
+
+
+        /* =======================
+         * 1. MAP ACCOUNT ID → CODE
+         * ======================= */
+        var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+        if (CollectionUtils.isEmpty(accountIds)) {
+            accountIds = listAccount.stream()
+                    .map(AccountDTO::getId)
+                    .collect(Collectors.toList());
+        }
+        List<Long> finalAccountIds = accountIds;
+        Map<Long, String> accountCodeMap = listAccount.stream()
+                .filter(a -> finalAccountIds.contains(a.getId()))
+                .collect(Collectors.toMap(AccountDTO::getId, AccountDTO::getAccountCode));
+
+        /* =======================
+         * 2. TÍNH SỐ DƯ ĐẦU KỲ (ACCOUNT HISTORY)
+         * ======================= */
+        BigDecimal openingBalance = BigDecimal.ZERO;
+
+        PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        List<AccountHistory> histories =
+                accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
+                        cid,
+                        accountIds,
+                        periodDTO.getId(),
+                        Constants.ENTITY_ACTIVE
+                );
+
+        if (!CollectionUtils.isEmpty(histories)) {
+            // cộng số dư của các TK tiền
+            for (AccountHistory h : histories) {
+                openingBalance = openingBalance.add(h.getEndBalance());
+            }
+        }
+
+        BigDecimal runningBalance = openingBalance;
+
+        /* =======================
+         * 3. DÒNG "SỐ DƯ ĐẦU KỲ"
+         * ======================= */
+        CashBookDTO openingRow = new CashBookDTO();
+        openingRow.setDescription("Số dư đầu kỳ");
+        openingRow.setClosingBalance(openingBalance);
+        result.add(openingRow);
+
+        /* =======================
+         * 4. PHÁT SINH TRONG KỲ
+         * ======================= */
+        List<DetailAccountDTO> details =
+                offsettingItemRepo.findForReportDetailInAccount(
+                        cid,
+                        fromDate,
+                        toDate,
+                        accountIds
+                );
+
+        for (DetailAccountDTO d : details) {
+
+            CashBookDTO row = new CashBookDTO();
+
+            row.setPostingDate(d.getPostingDate());
+            row.setDocDate(d.getDocDate());
+            row.setDescription(d.getDescription());
+
+            boolean isDebitCash = accountIds.contains(d.getDebitAccountId());
+
+            if (isDebitCash) {
+                // ===== PHIẾU THU =====
+                row.setReceiptNumber(d.getDocumentNumber());
+                row.setTransactionDrAmount(d.getLocalAmount());
+                row.setTransactionCrAmount(BigDecimal.ZERO);
+
+                runningBalance = runningBalance.add(d.getLocalAmount());
+
+                row.setAccountCode(accountCodeMap.get(d.getDebitAccountId()));
+                row.setContraAccount(d.getCreditAccountId());
+
+            } else {
+                // ===== PHIẾU CHI =====
+                row.setPaymentNumber(d.getDocumentNumber());
+                row.setTransactionDrAmount(BigDecimal.ZERO);
+                row.setTransactionCrAmount(d.getLocalAmount());
+
+                runningBalance = runningBalance.subtract(d.getLocalAmount());
+
+                row.setAccountCode(accountCodeMap.get(d.getCreditAccountId()));
+                row.setContraAccount(d.getDebitAccountId());
+            }
+
+            row.setClosingBalance(runningBalance);
+
+            /* =======================
+             * 5. SEARCH
+             * ======================= */
+            if (StringUtils.isNotBlank(search)) {
+                String keyword = search.toLowerCase();
+
+                boolean matched =
+                        (row.getDescription() != null && row.getDescription().toLowerCase().contains(keyword))
+                                || (row.getReceiptNumber() != null && row.getReceiptNumber().toLowerCase().contains(keyword))
+                                || (row.getPaymentNumber() != null && row.getPaymentNumber().toLowerCase().contains(keyword));
+
+                if (!matched) {
+                    continue;
+                }
+            }
+
+            result.add(row);
+        }
+
+        return result;
+    }
+
+
+        public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 

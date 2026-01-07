@@ -127,6 +127,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long processInstanceId;
     private String state;
     private String type;
+    private Integer valid;
 
     public static CreateGlTransHeader toCreate(GlTransHeader request){
         return CreateGlTransHeader.builder()
@@ -166,6 +167,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .type(request.getType())
                 .cancelStatus(request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
+                .valid(request.getValid())
                 .companyId(request.getCompanyId())
                 .build();
     }
@@ -209,6 +211,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .address(request.getAddress())
                 .cancelStatus(request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
+                .valid(request.getValid())
                 .build();
     }
 
@@ -248,6 +251,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceId(request.getProcessInstanceId())
                 .state(request.getState())
                 .type(request.getType())
+                .valid(request.getValid())
                 .cancelStatus(request.getCancelStatus() == null ? Constants.CANCEL_STATUS_NORMAL : request.getCancelStatus())
                 .cancelFromId(request.getCancelFromId())
                 .build();
@@ -298,6 +302,7 @@ public class GlTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .processInstanceId(request.getProcessInstanceId())
                 .state(request.getState())
                 .type(request.getType())
+                .valid(request.getValid())
                 .build();
     }
 
