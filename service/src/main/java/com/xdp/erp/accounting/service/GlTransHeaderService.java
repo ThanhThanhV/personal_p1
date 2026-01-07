@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
+import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -117,7 +118,7 @@ public class GlTransHeaderService {
     private final CoElementDetailRepo coElementDetailRepo;
     private final WorkflowConfigRepo workflowConfigRepo;
     private final RunningImportRepo runningImportRepo;
-
+    private SupportService supportService;
 
 
     private final FmServiceProperties properties;
@@ -144,6 +145,14 @@ public class GlTransHeaderService {
 
     }
 
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
+    }
+
     public GlTransHeaderDTO createSingleTransactionHeader(Long cid, String uid, GlTransHeaderDTO request) {
 
 
@@ -168,8 +177,11 @@ public class GlTransHeaderService {
         // call api create invoiceFormatLog
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+//            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
+
         }
         obj.setFuncId(obj.getId());
         if (request.getModuleId().compareTo(Constants.MODULE_ID.AR.v()) != 0 && request.getModuleId().compareTo(Constants.MODULE_ID.AP.v()) != 0) {
@@ -373,8 +385,10 @@ public class GlTransHeaderService {
         var glth = repo.save(cloneGlTransHeader);
 
         // create invoiceFormatLog and create printFormatLog
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
-        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
+//        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        String documentNumber = generateCode(cid, uid);
+        glth.setDocumentNumber(documentNumber);
 
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
@@ -495,9 +509,10 @@ public class GlTransHeaderService {
 
             DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
             //create invoiceFormatLog
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), documentTypeDTO.getInvoiceFormatId());
-            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
-
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), documentTypeDTO.getInvoiceFormatId());
+//            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            glTransHeader.setDocumentNumber(documentNumber);
 
             // create printFormatLog
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
@@ -1342,8 +1357,10 @@ public class GlTransHeaderService {
 
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
-            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+//            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            glTransHeader.setDocumentNumber(documentNumber);
             glTransHeader = repo.save(glTransHeader);
         }
 
@@ -1422,8 +1439,10 @@ public class GlTransHeaderService {
 
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
-            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+//            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            glTransHeader.setDocumentNumber(documentNumber);
         }
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
@@ -1585,8 +1604,10 @@ public class GlTransHeaderService {
         }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
-            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
+//            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            glTransHeader.setDocumentNumber(documentNumber);
             glTransHeader = repo.save(glTransHeader);
         }
         for (GlTransDetailsDTO item : request.getItems()) {
@@ -1806,11 +1827,11 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getPeriodId())) {
             throw new BusinessException(errorMessage("period_id_is_null"));
         }
-        if (Objects.isNull(request.getDocumentNumber())) {
-            if (Objects.isNull(request.getInvoiceFormatId())) {
-                throw new BusinessException(errorMessage("invoice_format_id_is_null"));
-            }
-        }
+//        if (Objects.isNull(request.getDocumentNumber())) {
+//            if (Objects.isNull(request.getInvoiceFormatId())) {
+//                throw new BusinessException(errorMessage("invoice_format_id_is_null"));
+//            }
+//        }
         if (request.getExchangeRate() == null) {
             throw new BusinessException(errorMessage("exchange_rate_is_null"));
         }

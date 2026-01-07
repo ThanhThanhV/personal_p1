@@ -27,10 +27,12 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.erp.md.share.utils.Constants;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.fm.sdk.utils.AppConstants;
+import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.utils.MapperUtils;
 import com.xdp.lib.utils.MessageContext;
 import com.xdp.lib.utils.SnowflakeId;
+import com.xdp.md.sdk.MdServiceShare;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
@@ -88,10 +90,11 @@ public class PrePaymentService {
 
     private final RunningImportRepo runningImportRepo;
 
+    private SupportService supportService;
     public PrePaymentService(ObjectMapper mapper, PrePaymentRepo prePaymentRepo, PrePaymentSettingRepo prePaymentSettingRepo,
                              PrePaymentHisRepo prePaymentHisRepo,
                              PrePaymentAlloRepo prePaymentAlloRepo, ErpMdModuleService mdModuleService,
-                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo, CoElementDetailRepo coElementDetailRepo, RunningImportRepo runningImportRepo) {
+                             GlTransHeaderService glTransHeaderService, CoElementService coElementService, PrepaymentSettingHisRepo prepaymentSettingHisRepo, CoElementDetailRepo coElementDetailRepo, RunningImportRepo runningImportRepo, SupportService supportService) {
         this.mapper = mapper;
         this.prePaymentRepo = prePaymentRepo;
         this.prePaymentSettingRepo = prePaymentSettingRepo;
@@ -103,6 +106,7 @@ public class PrePaymentService {
         this.prepaymentSettingHisRepo = prepaymentSettingHisRepo;
         this.coElementDetailRepo = coElementDetailRepo;
         this.runningImportRepo = runningImportRepo;
+        this.supportService = supportService;
     }
 
     public void sync(Long cid, String uid) {
@@ -272,6 +276,10 @@ public class PrePaymentService {
     }
 
     public PrePaymentImport createPreByImport(Long cid, String uid, PrePaymentRequest request, boolean postFm) {
+        if (request.getPrepaymentCode() == null) {
+            String code = generateCode(cid, uid, request);
+            request.setPrepaymentCode(code);
+        }
         PrePaymentImport prePaymentImport = new PrePaymentImport();
         List<PrePaymentSetting> prePaymentSettings = new ArrayList<>();
         List<PrePaymentAllo> prePaymentAllos = new ArrayList<>();
@@ -331,27 +339,20 @@ public class PrePaymentService {
         return prePaymentImport;
     }
 
-    @Transactional
-    public String generateNextCode(Long cid) {
-        String prefix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMM"));
-
-        String lastCode = prePaymentRepo.findLastCodeByPrefix(prefix, cid);
-
-        int nextNumber = 1;
-        if (lastCode != null && lastCode.contains("_")) {
-            String numericPart = lastCode.substring(lastCode.lastIndexOf("_") + 1);
-            nextNumber = Integer.parseInt(numericPart) + 1;
-        }
-
-        return String.format("%s_%06d", prefix, nextNumber);
+    public String generateCode(Long cid, String uid, PrePaymentRequest dto) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.pre_payment,
+                null
+        );
     }
 
 
-        @Transactional
+    @Transactional
     public PrePaymentDTO createPrepayment(Long cid, String uid, PrePaymentRequest request) {
         String code = request.getPrepaymentCode();
         if (code == null) {
-            code = generateNextCode(cid);
+            code = generateCode(cid, uid, request);
             request.setPrepaymentCode(code);
         }
         if (prePaymentRepo.existsByCode(cid, request.getPrepaymentCode())) {
@@ -444,8 +445,8 @@ public class PrePaymentService {
         }
     }
 
-    public Page<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Date toDate, Pageable pageable) {
-        Page<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate, pageable);
+    public Page<PrePaymentDTO> getPrepaymentList(Long cid, String uid, String searchKey, Date toDate, List<Integer> status, List<Integer> types, Pageable pageable) {
+        Page<PrePayment> prePayments = prePaymentRepo.searchPrepayment(cid, searchKey, toDate, status, types, pageable);
         List<PrePaymentDTO> prepaymentDTOs = new ArrayList<>();
         for (PrePayment prePayment : prePayments) {
             PrePaymentDTO prePaymentDTO = mapper.convertValue(prePayment, PrePaymentDTO.class);

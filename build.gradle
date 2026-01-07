@@ -80,6 +80,7 @@ subprojects {
             dependency "com.xdp:fm-sdk:${fmSdkVersion}"
             dependency "com.xdp:workflow-sdk:${workflowSDKVersion}"
             dependency "com.xdp:storage-share:${storageShareVersion}"
+            dependency "com.xdp:md-sdk:${mdSdkVersion}"
 
         }
     }

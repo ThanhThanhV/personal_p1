@@ -31,10 +31,10 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ErpMdModuleService {
 
-    @Value("${nspace.service.md.url}")
+    @Value("${nspace.service.md.URL}")
     public String ErpMDServiceURL;
     //    public String ErpMDServiceURL = "http://localhost:8092";
-    @Value("${nspace.service.md.key}")
+    @Value("${nspace.service.md.KEY}")
     public String ErpMDServiceKey;
 
 

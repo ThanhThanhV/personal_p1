@@ -15,7 +15,6 @@ ANSI_STATUS: never
 ROUTE_CONTEXT: http://dev-api.xdp.vn/xdp
 DATE_FORMAT: yyyy-MM-dd'T'HH:mm:ssZ
 TZ: Asia/Ho_Chi_Minh
-
 #DB_HOST: 172.16.101.43
 #KAFKA_URL: 172.16.101.37:9092
 #REDIS_HOST: 172.16.101.37
@@ -119,7 +118,7 @@ nspace:
     config: ${REDIS_CONFIG}
     expires: 0
     expireAfter: write
-  application: erp-md-service
+  application: erp-md-service-v2
   service:
     task:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"0"}'
@@ -217,8 +216,8 @@ nspace:
       url: ${ROUTE_CONTEXT}/erp/co-service
     md:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
-      key: ${API_KEY}
-      url: ${ROUTE_CONTEXT}/md
+      KEY: ${API_KEY}
+      URL: ${ROUTE_CONTEXT}/md
     asset:
       headers: '{"key":"${API_KEY}","cid":0,"uid":"system"}'
       key: ${API_KEY}

@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.utils;
 
 import com.xdp.lib.utils.MessageContext;
+import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -179,6 +180,28 @@ public  class ConstantsAccounting {
 
         public String v() {
             return this.value;
+        }
+    }
+
+    @Getter
+    public enum EntityType {
+        pre_payment("pre_payment"),
+        gl_trans_header("gl_trans_header"),
+        item("item"); // Hang hoa
+
+        private final String value;
+
+        EntityType(String value) {
+            this.value = value;
+        }
+
+        public static EntityType fromValue(String value) {
+            for (EntityType entityType : EntityType.values()) {
+                if (entityType.getValue().equalsIgnoreCase(value)) {
+                    return entityType;
+                }
+            }
+            throw new IllegalArgumentException("Không tìm thấy Entity Type cho giá trị: " + value);
         }
     }
 }
