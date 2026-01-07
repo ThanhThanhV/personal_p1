@@ -144,60 +144,7 @@ public class ArTransHeaderService {
     private final WorkflowConfigRepo workflowConfigRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final RunningImportRepo runningImportRepo;
-
-    /** common validate **/
-//    public void valid(Long cid, TransactionDTO request){
-//        Validation.validSelectedValue("postingType", request.getPostingType(), "postingType", true);
-//        Validation.validSelectedValue("transactionTypeId", request.getTransactionTypeId(), "transactionType", true);
-//        Validation.validBasic("totalLocalAmount", request.getTotalLocalAmount(), null, null, true);
-//        Validation.validBasic("totalOriginAmount", request.getTotalOriginalAmount(), null, null, true);
-//        Validation.validSelectedValue("currencyId", request.getCurrencyId(), "currency", true);
-//        Validation.validBasic("invoiceNumber", request.getInvoiceNumber(), 2l, 20l, true);
-//        Validation.validBasic("recordType", request.getRecordType(), 0l, 4l, true);
-//        Validation.validBasic("sequence", request.getSequence(), 1l, null, true);
-//        Validation.validBasic("transactionDate", request.getTransactionDate(), null, null, true);
-//        Validation.validSelectedValue("periodId", request.getPeriodId(), "period", true);
-//        Validation.validSelectedValue("account", request.getAccount(), "account", true);
-//        Validation.validSelectedValue("organizationId", request.getOrganizationId(), "organization", true);
-//
-//
-//        AccountModel account = categoryComponent.getAccountById(cid, request.getAccount());
-//        if(account == null){
-//            Validation.throwEntityNotFound("account", "id", request.getAccount());
-//        }
-//        if(!CompareUtil.compare(account.getOrganizationId(), request.getOrganizationId())){
-//            Validation.throwInValid(ERPException.ResponseCode.MUST_INCLUDE, "account", MessageContext.getMessage("organization"));
-//        }
-//        //valid segment value
-//        if(CompareUtil.compare(account.getAccountType(), Constants.ACCOUNT_TYPE_REVENUE_COST)){
-//            Map<Integer, List<SegmentValueModel>> segmentGroup = categoryComponent.getMapSegmentValueByOrder(cid);
-//            segmentGroup.keySet().stream().forEach(k -> {
-//                String methodName = "getSegment" + Utils.pad(k.toString(), 2);
-//                try {
-//                    Method method = request.getClass().getMethod(methodName);
-//                    Long segmentValueId = (Long) method.invoke(request);
-//                    segmentGroup.get(k).parallelStream().filter(f ->
-//                            CompareUtil.compare(segmentValueId, f.getId())
-//                    ).findFirst().orElseThrow(() -> Validation.inValid(ERPException.ResponseCode.MUST_INCLUDE, "account", MessageContext.getMessage("organization")));
-//                } catch (NoSuchMethodException e) {
-//                    e.printStackTrace();
-//                } catch (InvocationTargetException e) {
-//                    e.printStackTrace();
-//                } catch (IllegalAccessException e) {
-//                    e.printStackTrace();
-//                }
-//            });
-//        }
-//        //valid period & fiscalyear
-//        PeriodModel period = categoryComponent.getPeriodById(cid, request.getPeriodId());
-//        if(period == null){
-//            Validation.throwInValid(ERPException.ResponseCode.MUST_INCLUDE, "periodId", MessageContext.getMessage("period"));
-//        }
-//        List<Closure> closure = closureRepo.getClosed(cid, request.getPeriodId(), request.getTransactionTypeId());
-//        if(closure != null && !closure.isEmpty()){
-//            throw new BusinessException("period-is-closed-with-module");
-//        }
-//    }
+    private SupportService supportService;
 
     /**
      * create Account
@@ -230,8 +177,10 @@ public class ArTransHeaderService {
         obj = repo.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+            //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
         }
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
@@ -1135,8 +1084,10 @@ public class ArTransHeaderService {
         obj = repo.save(obj);
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
-        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
+        //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        String documentNumber = generateCode(cid, uid);
+        obj.setDocumentNumber(documentNumber);
 
         // create printFormatLog
         PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
@@ -6662,8 +6613,10 @@ public class ArTransHeaderService {
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
-            arTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
+            //arTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            arTransHeader.setDocumentNumber(documentNumber);
         }
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
@@ -6786,6 +6739,14 @@ public class ArTransHeaderService {
             }
         }
         return arTransDetails;
+    }
+
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
     }
 }
 

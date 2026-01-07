@@ -132,6 +132,8 @@ public class ApTransHeaderService {
 
     private final RunningImportRepo runningImportRepo;
 
+    private SupportService supportService;
+
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
 //        valid(cid, request);
@@ -165,8 +167,10 @@ public class ApTransHeaderService {
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
+            //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
         }
 
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
@@ -1978,8 +1982,10 @@ public class ApTransHeaderService {
         obj = repoFa.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+            //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
         }
 
         obj = repoFa.save(obj);
@@ -3360,85 +3366,7 @@ public class ApTransHeaderService {
                         result.add(resultLine);
                 } else
                     result.add(resultLine);
-
             }
-
-
-//            if (document != null) {
-//                var duplicateResult = result.stream().filter(x -> x.getDocumentNumber().equals(document.getDocumentNumber()) && x.getAccountId().equals(accountDetails.getAccountId())).findFirst().orElse(null);
-//                if (duplicateResult != null) {
-////                    break;
-//                } else {
-//                    var nonDueAmount = BigDecimal.ZERO;
-//                    var totalDebitAmount = BigDecimal.ZERO;
-//                    var beforeDue1_30Amount = BigDecimal.ZERO;
-//                    var beforeDue31_60Amount = BigDecimal.ZERO;
-//                    var beforeDueOver60Amount = BigDecimal.ZERO;
-//                    var beforeDueTotalAmount = BigDecimal.ZERO;
-//                    var overDue1_30Amount = BigDecimal.ZERO;
-//                    var overDue31_60Amount = BigDecimal.ZERO;
-//                    var overDueOver60Amount = BigDecimal.ZERO;
-//                    var overDueTotalAmount = BigDecimal.ZERO;
-//
-//                    var resultLine = new ApAgedTrialBalanceReportDTO();
-//
-//                    var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, document.getId(), Constants.ENTITY_ACTIVE);
-//
-//                    var documentDetails = apTransDetailsRepo.findByCompanyIdAndAccountIdAndApTransHeaderIdAndClearingStatus(cid, accountDetails.getAccountId(), document.getId(), Constants.CONTRA_STATUS_OPEN);
-//
-//                    for (var documentDetail : documentDetails) {
-//
-//                        //subtract Date
-//                        SimpleDateFormat sdformat = new SimpleDateFormat("yyyy-MM-dd");
-//                        var diffDays = 0;
-//                        if (documentDetail.getDueDate() != null) {
-//                            Date dueDateCompare = sdformat.parse(sdformat.format(documentDetail.getDueDate()));
-//                            Date toDateCompare = sdformat.parse(sdformat.format(toDate));
-//                            var diffTimes = dueDateCompare.getTime() - toDateCompare.getTime();
-//                            diffDays = (int) (diffTimes / (24 * 60 * 60 * 1000));
-//                        }
-//
-//                        if (documentDetail.getDueDate() == null) {
-//                            nonDueAmount = nonDueAmount.add(documentDetail.getLocalAmount());
-//                        } else if (diffDays >= 0 && diffDays <= 30) {
-//                            beforeDue1_30Amount = beforeDue1_30Amount.add(documentDetail.getLocalAmount());
-//                        } else if (diffDays >= 31 && diffDays <= 60) {
-//                            beforeDue31_60Amount = beforeDue31_60Amount.add(documentDetail.getLocalAmount());
-//                        } else if (diffDays >= 61) {
-//                            beforeDueOver60Amount = beforeDueOver60Amount.add(documentDetail.getLocalAmount());
-//                        } else if (diffDays <= -1 && diffDays >= -30) {
-//                            overDue1_30Amount = overDue1_30Amount.add(documentDetail.getLocalAmount());
-//                        } else if (diffDays <= -31 && diffDays >= -60) {
-//                            overDue31_60Amount = overDue31_60Amount.add(documentDetail.getLocalAmount());
-//                        } else if (diffDays <= -61) {
-//                            overDueOver60Amount = overDueOver60Amount.add(documentDetail.getLocalAmount());
-//                        }
-//                    }
-//
-//                    beforeDueTotalAmount = beforeDue1_30Amount.add(beforeDue31_60Amount).add(beforeDueOver60Amount);
-//                    overDueTotalAmount = overDue1_30Amount.add(overDue31_60Amount).add(overDueOver60Amount);
-//                    totalDebitAmount = nonDueAmount.add(beforeDueTotalAmount).add(overDueTotalAmount);
-//
-//                    resultLine.setPostingDate(document.getPostingDate());
-//                    resultLine.setDocumentNumber(document.getDocumentNumber());
-//                    resultLine.setBillingDate(document.getDocDate());
-//                    resultLine.setInvoiceNumber(invoice.get().getInvoiceNumber());
-//                    resultLine.setDescription(document.getDescription());
-//                    resultLine.setVendorId(document.getVendorId());
-//                    resultLine.setAccountId(accountDetails.getAccountId());
-//                    resultLine.setNonDueAmount(nonDueAmount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setTotalDebitAmount(totalDebitAmount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setBeforeDue1_30Amount(beforeDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setBeforeDue31_60Amount(beforeDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setBeforeDueOver60Amount(beforeDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setBeforeDueTotalAmount(beforeDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setOverDue1_30Amount(overDue1_30Amount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setOverDue31_60Amount(overDue31_60Amount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setOverDueOver60Amount(overDueOver60Amount.multiply(BigDecimal.valueOf(-1)));
-//                    resultLine.setOverDueTotalAmount(overDueTotalAmount.multiply(BigDecimal.valueOf(-1)));
-//                    result.add(resultLine);
-//                }
-//            }
         }
 
         result.sort(Comparator.comparing(ApAgedTrialBalanceReportDTO::getVendorId).thenComparing(ApAgedTrialBalanceReportDTO::getBillingDate).thenComparing(ApAgedTrialBalanceReportDTO::getPostingDate).thenComparing(ApAgedTrialBalanceReportDTO::getDocumentNumber));
@@ -6439,8 +6367,10 @@ public class ApTransHeaderService {
         }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, apTransHeader.getId(), request.getInvoiceFormatId());
-            apTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, apTransHeader.getId(), request.getInvoiceFormatId());
+            //apTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            apTransHeader.setDocumentNumber(documentNumber);
         }
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
@@ -6554,5 +6484,13 @@ public class ApTransHeaderService {
             apTransDetails.setReferenceItemId(apTransDetails.getId());
         }
         return apTransDetails;
+    }
+
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
     }
 }
