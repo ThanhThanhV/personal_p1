@@ -3502,6 +3502,7 @@ public class GlTransHeaderService {
                     listDataFieldsTemplate.put("payerAddress", result.getPayerAddress());
                     listDataFieldsTemplate.put("description", result.getDescription());
                     listDataFieldsTemplate.put("printFormatNumber", result.getPrintFormatNumber());
+                    listDataFieldsTemplate.put("documentNumber", result.getDocumentNumber());
                     listDataFieldsTemplate.put("postingDate", result.getPostingDate());
                     listDataFieldsTemplate.put("accountCode", result.getAccountCode());
                     listDataFieldsTemplate.put("bankAccountId", result.getBankAccountId());

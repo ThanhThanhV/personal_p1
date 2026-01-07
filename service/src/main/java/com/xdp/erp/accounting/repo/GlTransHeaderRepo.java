@@ -337,6 +337,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
             "gth.currency_id AS currency_id, " +
             "gth.print_format_number AS print_format_number, " +
+            "gth.document_number AS document_number, " +
             "gth.posting_date AS posting_date, " +
             "CASE " +
             "    WHEN gth.module_id = 2 THEN " +
