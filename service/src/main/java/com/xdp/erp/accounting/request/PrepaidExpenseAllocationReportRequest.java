@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -19,5 +20,5 @@ public class PrepaidExpenseAllocationReportRequest {
     private String type;
 
     private String exportType; // (pdf || excel)
-
+    private List<Integer> prepaymentTypes; // Loại phân bổ
 }
