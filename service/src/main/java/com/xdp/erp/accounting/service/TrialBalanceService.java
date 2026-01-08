@@ -95,7 +95,7 @@ public class TrialBalanceService {
                     .filter(a -> !_parentIds.contains(a.getAccountId()))
                     .collect(Collectors.toList());
 //            var _listAccountLevelChild = _listAccountLevel.stream().filter(o -> o.getLevel() == level + 1).collect(Collectors.toList());
-            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+//            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
 
         if(search != null && !search.isEmpty()) {
@@ -348,86 +348,79 @@ public class TrialBalanceService {
 //        }
         //calculateParentValues(accountTrialBalanceDTOS);
         if (level != null) {
+
             Map<Long, AccountTrialBalanceDTO> amountMap = new HashMap<>();
+
             int maxLevel = listAccountLevel.stream()
                     .mapToInt(AccountLevelDTO::getLevel)
                     .max()
                     .orElse(0);
 
-            // Bước 3: Cộng dồn localAmount cho leaf nodes trước
+            // =========================
+            // BƯỚC 1: Khởi tạo dữ liệu ban đầu cho TẤT CẢ account
+            // Nếu account đã có dữ liệu -> giữ nguyên
+            // Nếu chưa có -> gán ZERO
+            // =========================
             for (AccountLevelDTO acc : listAccountLevel) {
-                if (!parentIds.contains(acc.getAccountId())) {
-                    var vals = accountTrialBalanceDTOS.stream().filter(o -> o.getAccountId().equals(acc.getAccountId())).findFirst().orElse(null);
-                    AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
-                    accountTrial.setAccountId(acc.getAccountId());
-                    accountTrial.setParentId(acc.getParentId());
-                    accountTrial.setLevel(acc.getLevel());
-                    accountTrial.setAccountName(acc.getAccountName());
-                    accountTrial.setAccountCode(acc.getAccountCode());
 
-                    BigDecimal ptdDebitAmount = BigDecimal.ZERO;
-                    BigDecimal ptdCreditAmount = BigDecimal.ZERO;
+                AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
+                accountTrial.setAccountId(acc.getAccountId());
+                accountTrial.setParentId(acc.getParentId());
+                accountTrial.setLevel(acc.getLevel());
+                accountTrial.setAccountName(acc.getAccountName());
+                accountTrial.setAccountCode(acc.getAccountCode());
 
-                    BigDecimal debitAmount = BigDecimal.ZERO;
-                    BigDecimal creditAmount = BigDecimal.ZERO;
+                var vals = accountTrialBalanceDTOS.stream()
+                        .filter(o -> o.getAccountId().equals(acc.getAccountId()))
+                        .findFirst()
+                        .orElse(null);
 
-                    BigDecimal endDebitAmount = BigDecimal.ZERO;
-                    BigDecimal endCreditAmount = BigDecimal.ZERO;
-                    if (vals != null) {
-                        ptdDebitAmount = ptdDebitAmount.add(vals.getPtdDebitAmount());
-                        ptdCreditAmount=  ptdCreditAmount.add(vals.getPtdCreditAmount());
-                        debitAmount = debitAmount.add(vals.getDebitAmount());
-                        creditAmount = creditAmount.add(vals.getCreditAmount());
-                        endDebitAmount = endDebitAmount.add(vals.getEndDebitAmount());
-                        endCreditAmount = endCreditAmount.add(vals.getEndCreditAmount());
-                    }
-                    accountTrial.setPtdDebitAmount(ptdDebitAmount);
-                    accountTrial.setPtdCreditAmount(ptdCreditAmount);
-                    accountTrial.setDebitAmount(debitAmount);
-                    accountTrial.setCreditAmount(creditAmount);
-                    accountTrial.setEndDebitAmount(endDebitAmount);
-                    accountTrial.setEndCreditAmount(endCreditAmount);
-                    amountMap.put(acc.getAccountId(), accountTrial);
+                accountTrial.setPtdDebitAmount(vals != null ? vals.getPtdDebitAmount() : BigDecimal.ZERO);
+                accountTrial.setPtdCreditAmount(vals != null ? vals.getPtdCreditAmount() : BigDecimal.ZERO);
+                accountTrial.setDebitAmount(vals != null ? vals.getDebitAmount() : BigDecimal.ZERO);
+                accountTrial.setCreditAmount(vals != null ? vals.getCreditAmount() : BigDecimal.ZERO);
+                accountTrial.setEndDebitAmount(vals != null ? vals.getEndDebitAmount() : BigDecimal.ZERO);
+                accountTrial.setEndCreditAmount(vals != null ? vals.getEndCreditAmount() : BigDecimal.ZERO);
 
-                } else {
-                    AccountTrialBalanceDTO accountTrial = new AccountTrialBalanceDTO();
-                    accountTrial.setAccountId(acc.getAccountId());
-                    accountTrial.setParentId(acc.getParentId());
-                    accountTrial.setLevel(acc.getLevel());
-                    accountTrial.setAccountName(acc.getAccountName());
-                    accountTrial.setAccountCode(acc.getAccountCode());
-                    accountTrial.setPtdDebitAmount(BigDecimal.ZERO);
-                    accountTrial.setPtdCreditAmount(BigDecimal.ZERO);
-                    accountTrial.setDebitAmount(BigDecimal.ZERO);
-                    accountTrial.setCreditAmount(BigDecimal.ZERO);
-                    accountTrial.setEndDebitAmount(BigDecimal.ZERO);
-                    accountTrial.setEndCreditAmount(BigDecimal.ZERO);
-                    amountMap.put(acc.getAccountId(), accountTrial);
-                }
+                amountMap.put(acc.getAccountId(), accountTrial);
             }
 
-            for (Integer i = maxLevel; i > 1; i--) {
-                var checkLevel = i;
-                var accLevels = listAccountLevel.stream().filter(o -> o.getLevel() == checkLevel).collect(Collectors.toList());
+            // =========================
+            // BƯỚC 2: Cộng dồn từ node con lên node cha (bottom-up)
+            // =========================
+            for (int i = maxLevel; i > 1; i--) {
+                int checkLevel = i;
+
+                var accLevels = listAccountLevel.stream()
+                        .filter(o -> o.getLevel() == checkLevel)
+                        .collect(Collectors.toList());
+
                 for (AccountLevelDTO acc : accLevels) {
-                    var vals = amountMap.get(acc.getAccountId());
-                    var prVals = amountMap.get(acc.getParentId());
 
-                    prVals.setPtdDebitAmount(prVals.getPtdDebitAmount().add(vals.getPtdDebitAmount()));
-                    prVals.setPtdCreditAmount(prVals.getPtdCreditAmount().add(vals.getPtdCreditAmount()));
-                    prVals.setDebitAmount(prVals.getDebitAmount().add(vals.getDebitAmount()));
-                    prVals.setCreditAmount(prVals.getCreditAmount().add(vals.getCreditAmount()));
-                    prVals.setEndDebitAmount(prVals.getEndDebitAmount().add(vals.getEndDebitAmount()));
-                    prVals.setEndCreditAmount(prVals.getEndCreditAmount().add(vals.getEndCreditAmount()));
+                    AccountTrialBalanceDTO child = amountMap.get(acc.getAccountId());
+                    AccountTrialBalanceDTO parent = amountMap.get(acc.getParentId());
 
-                    amountMap.put(prVals.getAccountId(), prVals);
+                    if (parent == null || child == null) {
+                        continue;
+                    }
+
+                    parent.setPtdDebitAmount(parent.getPtdDebitAmount().add(child.getPtdDebitAmount()));
+                    parent.setPtdCreditAmount(parent.getPtdCreditAmount().add(child.getPtdCreditAmount()));
+                    parent.setDebitAmount(parent.getDebitAmount().add(child.getDebitAmount()));
+                    parent.setCreditAmount(parent.getCreditAmount().add(child.getCreditAmount()));
+                    parent.setEndDebitAmount(parent.getEndDebitAmount().add(child.getEndDebitAmount()));
+                    parent.setEndCreditAmount(parent.getEndCreditAmount().add(child.getEndCreditAmount()));
                 }
             }
-            var resLevels = new ArrayList<>(amountMap.values());
 
-            accountTrialBalanceDTOS = resLevels.stream().filter(o -> o.getLevel() <= level).collect(Collectors.toList());
-
+            // =========================
+            // BƯỚC 3: Lọc theo level yêu cầu
+            // =========================
+            accountTrialBalanceDTOS = amountMap.values().stream()
+                    .filter(o -> o.getLevel() <= level)
+                    .collect(Collectors.toList());
         }
+
 
         accountTrialBalanceDTOS.sort(Comparator.comparing(AccountTrialBalanceDTO::getAccountCode));
         trialBalanceDTO.setAccountTrialBalanceDTO(accountTrialBalanceDTOS);

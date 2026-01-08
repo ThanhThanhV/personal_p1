@@ -167,7 +167,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "th.postingDate, th.docDate, th.documentTypeId, th.printFormatNumber, th.description, oai.localAmount," +
             "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, oai.referenceDebitId, th.funcId) " +
             "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
-            "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
+            "on (oai.offsetHeaderId = oah.id and oah.offsetStatus = 1) inner join GlTransHeader th on oah.transHeaderId = th.id " +
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and th.transactionStage = 3 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
