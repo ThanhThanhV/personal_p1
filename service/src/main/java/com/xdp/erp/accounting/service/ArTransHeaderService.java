@@ -2152,7 +2152,11 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    if (arToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(arToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
@@ -5966,7 +5970,11 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    if (arToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(arToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
