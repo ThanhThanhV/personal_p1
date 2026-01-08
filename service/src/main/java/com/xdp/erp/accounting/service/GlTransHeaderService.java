@@ -7,7 +7,6 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
-import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -2848,7 +2847,7 @@ public class GlTransHeaderService {
         if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
         if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
         if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
-        List<Integer> valid = req.getValid();
+        List<Integer> valid = req.getListValid();
         if (valid == null || valid.isEmpty()) {
             valid = new ArrayList<>();
             valid.add(-1);

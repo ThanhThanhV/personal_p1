@@ -28,6 +28,6 @@ public class GLGeneralLedgerReq {
     private List<Long> segmentValues;
 
     private String search = "";
-    private List<Integer> valid;
+    private List<Integer> listValid;
 
 }
