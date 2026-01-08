@@ -40,6 +40,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -1248,6 +1249,17 @@ public class ApTransHeaderService {
             }
         }
 
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+            CreateApTransHeaderDTO clonedRequest = new CreateApTransHeaderDTO();
+            BeanUtils.copyProperties(request, clonedRequest);
+            clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            createAndChangeStage(cid, uid, clonedRequest);
+        }
+        return createAndChangeStage(cid, uid, request);
+    }
+
+    @Transactional
+    public ApTransHeaderDTO createAndChangeStage(Long cid, String uid, CreateApTransHeaderDTO request) {
         ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (apTransHeaderDTO.getId() != null) {
@@ -1260,7 +1272,6 @@ public class ApTransHeaderService {
             }
         }
         return apTransHeaderDTO;
-
     }
 
     @Transactional
