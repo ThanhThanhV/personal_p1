@@ -96,16 +96,14 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     
     private Long paymentMethod;
 
+    private String paymentMethodCode;
     
     private BigDecimal discountAmount;
 
-    
     private BigDecimal paymentAmount;
 
-    
     private Integer arDocType;
 
-    
     private Long houseBankId;
 
     private Long invoiceFormatId;
@@ -113,6 +111,8 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     private Boolean isClearing;
 
     private Long fromCurrencyId;
+
+    private String fromCurrencyCode;
 
     private Long fiscalYearId;
 
@@ -133,6 +133,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
     private String state;
     private String type;
     private String locale;
+    private Integer valid;
 
     public static CreateGlTransHeader toGlTransHeaderDTO(ArTransHeaderDTO request){
 
@@ -162,6 +163,7 @@ public class ArTransHeaderDTO extends XDPBaseDTO {
                 .state(request.getState())
                 .type(request.getType())
                 .locale(request.getLocale())
+                .valid(request.getValid())
                 .build();
     }
 

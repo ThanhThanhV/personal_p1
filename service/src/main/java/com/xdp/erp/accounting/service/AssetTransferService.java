@@ -7,6 +7,7 @@ import com.xdp.erp.accounting.repo.AssetTransferRepo;
 //import com.xdp.erp.md.share.dto.AssetTransferMassChangeDTO;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
 import com.xdp.erp.accounting.request.oldMd.ApproveTransactionRequest;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.md.share.dto.DocumentTypeDTO;
 import com.xdp.erp.md.share.dto.InvoiceFormatLogDTO;
 import com.xdp.erp.md.share.utils.Constants;
@@ -32,9 +33,20 @@ public class AssetTransferService {
 
     private final ErpMdModuleService erpMdModuleService;
 
-    public AssetTransferService(AssetTransferRepo repo, ErpMdModuleService erpMdModuleService) {
+    private final SupportService supportService;
+
+    public AssetTransferService(AssetTransferRepo repo, ErpMdModuleService erpMdModuleService, SupportService supportService) {
         this.repo = repo;
         this.erpMdModuleService = erpMdModuleService;
+        this.supportService = supportService;
+    }
+
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
     }
 
     public Page<Map<String, Object>> search(Long cid, String uid, String search, String assetIds, String assetGroupIds, Date fromTransferDate, Date toTransferDate,  Pageable pageable) {
@@ -71,22 +83,24 @@ public class AssetTransferService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-//        obj.setTransactionHeaderStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
+        String generatedCode = generateCode(cid, uid);
+        obj.setDocumentNumber(generatedCode);
         obj = repo.save(obj);
-        DocumentTypeDTO document = null;
-        if (request.getDocumentTypeId() != null) {
-            document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
-        }
-        if (document != null) {
-            var invoiceFormatLog = new InvoiceFormatLogDTO();
-            invoiceFormatLog.setHeaderTransId(obj.getId());
-            invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
-            InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
-            if (invoice != null) {
-                obj.setDocumentNumber(invoice.getNumberRange());
-                repo.save(obj);
-            }
-        }
+//        DocumentTypeDTO document = null;
+//        if (request.getDocumentTypeId() != null) {
+//            document = erpMdModuleService.getDocumentTypeById(cid, uid, request.getDocumentTypeId());
+//        }
+//        if (document != null) {
+//            var invoiceFormatLog = new InvoiceFormatLogDTO();
+//            invoiceFormatLog.setHeaderTransId(obj.getId());
+//            invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
+//            InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
+//            if (invoice != null) {
+//                obj.setDocumentNumber(invoice.getNumberRange());
+//                repo.save(obj);
+//            }
+//        }
+
 //        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
 //        if (asset != null) {
 //            asset.setAssetUserId(request.getNewAssetUserId());
@@ -142,14 +156,6 @@ public class AssetTransferService {
 
     public AssetTransferDTO findByCompanyIdAndId(Long cid, String uid, Long id) {
         AssetTransfer obj = repo.findByCompanyIdAndId(cid, id).orElse(new AssetTransfer());
-//        var result =
-//        if (obj.getAssetId() != null) {
-//            var asset = erpMdModuleService.getAssetById(cid, uid, obj.getAssetId());
-//            if (asset != null) {
-//                result.setNewAssetUserId(asset.getAssetUserId());
-//            }
-//        }
-
         return obj.toDTO();
     }
 
@@ -210,22 +216,6 @@ public class AssetTransferService {
                 }
             }
         }
-//        var asset = erpMdModuleService.getAssetById(cid, uid, request.getAssetId());
-//        if (asset != null) {
-//            asset.setAssetUserId(request.getNewAssetUserId());
-//            asset.setInchargeUserId(request.getDestEmployeeId());
-//            asset.setOrganizationId(request.getDestOrgId());
-//            erpMdModuleService.putAssetDTOById(cid, uid, asset);
-//        }
-//        AssetTransferMassChangeDTO assetTransferMassChangeDTO = new AssetTransferMassChangeDTO();
-//        assetTransferMassChangeDTO.setOrganizationId(request.getDestOrgId());
-//        assetTransferMassChangeDTO.setBranchId(request.getDestBranchId());
-//        assetTransferMassChangeDTO.setInchargeUserId(request.getDestEmployeeId());
-//        assetTransferMassChangeDTO.setAssetUserId(request.getNewAssetUserId());
-//        assetTransferMassChangeDTO.setUpdateBy(request.getUpdateBy());
-//        erpMdModuleService.massChangeAssetTransfer(cid, uid, assetTransferMassChangeDTO, request.getAssetId());
-
-
         return obj.toDTO();
     }
 }

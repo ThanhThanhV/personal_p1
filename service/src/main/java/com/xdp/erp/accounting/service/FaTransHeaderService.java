@@ -102,9 +102,10 @@ public class FaTransHeaderService {
 
     private static final String transactionTypeCode = "AA01";
     private static final String accountCredit = "21109000000";
+    private final SupportService supportService;
 
 
-    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo) {
+    public FaTransHeaderService(FaTransHeaderRepo repo, FaTransDetailsRepo faTransDetailsRepo, CoElementRepo coElementRepo, GlTransDetailsRepo glTransDetailsRepo, GlTransHeaderRepo glTransHeaderRepo, ErpMdModuleService erpMdModuleService, CreateInvoiceFormatService createInvoiceFormatService, GlTransHeaderService glTransHeaderService, AssetAccountingRepo assetAccountingRepo, AssetDeprHeaderRepo assetDeprHeaderRepo, AccountHistoryService accountHistoryService, ImportTransactionAPService importTransactionAPService, AssetDeprHistoryRepo assetDeprHistoryRepo, AssetDeprDetailRepo assetDeprDetailRepo, FaTransHeaderRepo faTransHeaderRepo, TransactionDefinition transactionDefinition, WorkflowService<FaTransHeader> workflowService, WorkflowConfigRepo workflowConfigRepo, RunningImportRepo runningImportRepo, SupportService supportService) {
         this.repo = repo;
         this.faTransDetailsRepo = faTransDetailsRepo;
         this.coElementRepo = coElementRepo;
@@ -124,6 +125,15 @@ public class FaTransHeaderService {
         this.workflowService = workflowService;
         this.workflowConfigRepo = workflowConfigRepo;
         this.runningImportRepo = runningImportRepo;
+        this.supportService = supportService;
+    }
+
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
     }
 
 
@@ -646,8 +656,10 @@ public class FaTransHeaderService {
         obj = repo.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+//            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String generatedCode = generateCode(cid, uid);
+            obj.setDocumentNumber(generatedCode);
         }
 
         obj = repo.save(obj);
@@ -960,8 +972,10 @@ public class FaTransHeaderService {
         obj.setType("FA");
         obj.setFuncType(14);
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+//            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
         }
 
         BigDecimal debit = BigDecimal.ZERO;
@@ -2126,8 +2140,10 @@ public class FaTransHeaderService {
 
         // create invoiceFormatLog and create printFormatLog
         if (NumberRange == null || NumberRange.isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
-            fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+//            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
+//            fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            fath.setDocumentNumber(documentNumber);
         } else {
             fath.setDocumentNumber(NumberRange);
         }
@@ -2622,12 +2638,13 @@ public class FaTransHeaderService {
             printFormatLogDTO = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             newObj.setPrintFormatNumber(printFormatLogDTO.getFormat());
 
-            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
-            invoiceFormatLogDTO.setHeaderTransId(newObj.getId());
-            invoiceFormatLogDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
-            invoiceFormatLogDTO = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
-            newObj.setDocumentNumber(invoiceFormatLogDTO.getNumberRange());
-
+//            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
+//            invoiceFormatLogDTO.setHeaderTransId(newObj.getId());
+//            invoiceFormatLogDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+//            invoiceFormatLogDTO = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
+//            newObj.setDocumentNumber(invoiceFormatLogDTO.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            newObj.setDocumentNumber(documentNumber);
             newObj = repo.save(newObj);
 
             FaTransDetails faTransDetails = new FaTransDetails();
@@ -2729,17 +2746,19 @@ public class FaTransHeaderService {
 
                 var document = erpMdModuleService.getDocumentTypeById(cid, uid, header.getDocumentTypeId());
 
-                if (document != null) {
-                    var invoiceFormatLog = new InvoiceFormatLogDTO();
-                    invoiceFormatLog.setHeaderTransId(savedHeader.getId());
-                    invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
-                    InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
-                    if (invoice != null) {
-                        newHeader.setDocumentNumber(invoice.getNumberRange());
-                        repo.save(newHeader);
-                    }
-                }
-
+//                if (document != null) {
+//                    var invoiceFormatLog = new InvoiceFormatLogDTO();
+//                    invoiceFormatLog.setHeaderTransId(savedHeader.getId());
+//                    invoiceFormatLog.setInvoiceFormatId(document.getInvoiceFormatId());
+//                    InvoiceFormatLogDTO invoice = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLog);
+//                    if (invoice != null) {
+//                        newHeader.setDocumentNumber(invoice.getNumberRange());
+//                        repo.save(newHeader);
+//                    }
+//                }
+                String documentNumber = generateCode(cid, uid);
+                newHeader.setDocumentNumber(documentNumber);
+                repo.save(newHeader);
                 List<FaTransDetails> details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(
                         cid, header.getId(), Constants.ENTITY_ACTIVE
                 );

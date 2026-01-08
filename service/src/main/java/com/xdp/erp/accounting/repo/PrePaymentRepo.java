@@ -23,10 +23,14 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "   OR LOWER(p.prepaymentCode) LIKE LOWER(CONCAT('%', :searchKey, '%')) " +
             "   OR LOWER(p.prepaymentName) LIKE LOWER(CONCAT('%', :searchKey, '%'))) " +
             "AND (COALESCE(:toDate, null) IS NULL OR p.endDate <= :toDate) " +
+            "AND (-1 in (:status) OR p.allowStatus in (:status)) " +
+            "AND (-1 in (:types) OR p.prepaymentType in (:types)) " +
             "   ORDER BY p.createDate DESC ")
     Page<PrePayment> searchPrepayment(@Param("cid") Long cid,
                                       @Param("searchKey") String searchKey,
                                       @Param("toDate") Date toDate,
+                                      @Param("status") List<Integer> status,
+                                      @Param("types") List<Integer> types,
                                       Pageable pageable);
 
     @Query(value = "select case when count(p) > 0 then true else false end " +
@@ -72,8 +76,9 @@ public interface PrePaymentRepo extends JpaRepository<PrePayment, Long> {
             "and p.allowStatus = 1 " +
             "and p.status = 1 " +
             "and p.sobId = :sobId " +
-            "and p.startDate <= :endDate and p.endDate >= :startDate ")
-    List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Date startDate,@Param("endDate")Date endDate,@Param("sobId")Long sobId);
+            "and p.startDate <= :endDate and p.endDate >= :startDate " +
+            "and (p.prepaymentType in :prepaymentTypes or -1 in :prepaymentTypes) ")
+    List<PrePayment> getPreByStartDateAndEndDateAndSobId(@Param("cid")Long cid,@Param("startDate")Date startDate,@Param("endDate")Date endDate,@Param("sobId")Long sobId,@Param("prepaymentTypes")List<Integer> prepaymentTypes);
 
     @Query("SELECT p FROM PrePayment p WHERE p.companyId = :cid AND p.id IN :ids order by p.prepaymentCode asc ")
     List<PrePayment> findAllByCompanyIdAndIds(

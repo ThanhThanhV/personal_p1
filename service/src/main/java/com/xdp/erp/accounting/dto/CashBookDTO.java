@@ -1,0 +1,33 @@
+package com.xdp.erp.accounting.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.Date;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class CashBookDTO {
+    private Date postingDate;
+    private Date docDate;
+
+    private String receiptNumber;   // Số phiếu thu
+    private String paymentNumber;   // Số phiếu chi
+
+    private String description;
+
+    private String accountCode;         // TK tiền
+    private Long contraAccount;   // TK đối ứng
+
+    private BigDecimal transactionDrAmount;
+    private BigDecimal transactionCrAmount;
+
+    private BigDecimal closingBalance;     // số tồn lũy kế
+    private Boolean isSummary; // dòng "Cộng"
+
+}

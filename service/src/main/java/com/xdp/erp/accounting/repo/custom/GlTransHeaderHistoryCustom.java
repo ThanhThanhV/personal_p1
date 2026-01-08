@@ -44,9 +44,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append("sob_id, period_id, transaction_stage, edit_from_id, sale_person_id, \n")
                 .append("posting_type, func_type, func_id, approved_by, approved_date, \n")
                 .append("module_id, fiscal_year_id, payment_method, print_format_number, print_format_id, \n")
-                .append("tax_id, tax_cal, name_partner, address, cancel_status, cancel_from_id, type \n")
+                .append("tax_id, tax_cal, name_partner, address, cancel_status, cancel_from_id, type, valid \n")
                 .append(") VALUES ( \n")
-                .append(StringUtils.generateSymbolByQuantity(40, "?"))
+                .append(StringUtils.generateSymbolByQuantity(41, "?"))
                 .append(" )");
         return sql.toString();
     }
@@ -305,6 +305,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(38, dto.getCancelStatus());
                 preparedStatement.setObject(39, dto.getCancelFromId());
                 preparedStatement.setObject(40, dto.getType());
+                preparedStatement.setObject(41, dto.getValid());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();

@@ -296,12 +296,20 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             "and g.sobId = :sobId " +
             "and g.postingDate >= :fromDate " +
             "and g.postingDate <= :toDate " +
+            "      and ( -1 in :valid or (0 in :valid and 1 in :valid) " +
+            "         or ( 1 in :valid " +
+            "            and 0 not in :valid " +
+            "            and (g.valid = 1 or g.valid is null)) " +
+            "         or ( 0 in :valid " +
+            "            and 1 not in :valid " +
+            "            and g.valid = 0 ))" +
             "order by g.postingDate asc ")
     List<GlTransHeader> getForGLGeneralLedger(@Param("cid") Long cid,
                                               @Param("listCancelStatus") List<Integer> listCancelStatus,
                                               @Param("sobId") Long sobId,
                                               @Param("fromDate") Date fromDate,
-                                              @Param("toDate") Date toDate);
+                                              @Param("toDate") Date toDate,
+                                              @Param("valid") List<Integer> valid);
 
     @Query(value = "select distinct gth.* " +
             "from {h-schema}gl_trans_header gth " +
@@ -337,6 +345,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
             "gth.currency_id AS currency_id, " +
             "gth.print_format_number AS print_format_number, " +
+            "gth.document_number AS document_number, " +
             "gth.posting_date AS posting_date, " +
             "CASE " +
             "    WHEN gth.module_id = 2 THEN " +

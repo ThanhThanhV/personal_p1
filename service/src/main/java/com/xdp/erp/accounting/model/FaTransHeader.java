@@ -42,7 +42,7 @@ public class FaTransHeader extends XDPBasePersistModel<Long> implements Workflow
     private Long moduleId;
     @Column
     private String description;
-    @Column(length = 10)
+
     private String documentNumber;
     @Column
     private String referenceDocument;

@@ -60,6 +60,26 @@ public class DetailAccountDTO {
     public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
                             Long docTypeId, String documentNumber, String description,
                             BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
+                            Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId, Long offSettingAccountItemId) {
+        this.transHeaderId = transHeaderId;
+        this.postingDate = postingDate;
+        this.docDate = docDate;
+        this.docTypeId = docTypeId;
+        this.documentNumber = documentNumber;
+        this.description = description;
+        this.localAmount = localAmount;
+        this.creditAccountId = creditAccountId;
+        this.debitAccountId = debitAccountId;
+        this.postingType = postingType;
+        this.referenceCreditId = referenceCreditId;
+        this.referenceDebitId = referenceDebitId;
+        this.funcId = funcId;
+        this.offSettingAccountItemId = offSettingAccountItemId;
+    }
+
+    public DetailAccountDTO(Long transHeaderId, Date postingDate, Date docDate,
+                            Long docTypeId, String documentNumber, String description,
+                            BigDecimal localAmount, Long creditAccountId, Long debitAccountId,
                             Integer postingType, Long referenceCreditId, Long referenceDebitId, Long funcId,Boolean apTransVendorEqual,
                             Boolean arTransCustomerEqual,Long offSettingAccountItemId) {
         this.transHeaderId = transHeaderId;

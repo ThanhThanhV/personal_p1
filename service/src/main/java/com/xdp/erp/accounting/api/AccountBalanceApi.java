@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.api;
 
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.CashBookDTO;
 import com.xdp.erp.accounting.service.AccountBalanceService;
 import com.xdp.erp.accounting.service.export.GLAccountBalanceService;
 import com.xdp.erp.accounting.service.export.ReportDetailAccountServiceV2;
@@ -49,6 +50,31 @@ public class AccountBalanceApi {
     ) {
         try {
             List<AccountBalanceDTO> results = service.getDataAccountBalance(cid, uid, fromDate,toDate, sobId, search, level);
+            return ResponseUtils.handlerSuccess(results);
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("/cash-book")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(summary = "Respon data AccountBalance"
+            , description = "Respon data AccountBalance"
+            , tags = { "AccountBalance" }
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity CashBook(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @Parameter(description = "from Date") @RequestParam Date fromDate
+            , @Parameter(description = "to Date") @RequestParam Date toDate
+            , @Parameter(description = "Sob") @RequestParam(required = false) Long sobId
+            , @Parameter(description = "accountIds") @RequestParam(required = false) List<Long> accountIds
+            , @Parameter(description = "search") @RequestParam(required = false, defaultValue = "") String search
+    ) {
+        try {
+            List<CashBookDTO> results = service.getDataCashBook(cid, uid, fromDate,toDate, sobId, search, accountIds);
             return ResponseUtils.handlerSuccess(results);
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

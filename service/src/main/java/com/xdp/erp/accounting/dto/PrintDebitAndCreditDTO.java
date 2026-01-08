@@ -24,6 +24,7 @@ public class PrintDebitAndCreditDTO extends XDPBaseDTO {
     String payerAddress; // Dia chi nguoi nop tien
     String description;
     String printFormatNumber;
+    String documentNumber;
     Date postingDate;
     Date docDate;
     Integer exchangeRate;

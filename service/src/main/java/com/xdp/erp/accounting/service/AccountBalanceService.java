@@ -3,15 +3,19 @@ package com.xdp.erp.accounting.service;
 import com.aspose.cells.PageOrientationType;
 import com.aspose.cells.SaveFormat;
 import com.xdp.erp.accounting.dto.AccountBalanceDTO;
+import com.xdp.erp.accounting.dto.CashBookDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
+import com.xdp.erp.md.share.dto.AccountDTO;
 import com.xdp.erp.md.share.dto.AccountLevelDTO;
 import com.xdp.erp.md.share.dto.PeriodDTO;
 import com.xdp.erp.md.share.utils.Constants;
+import com.xdp.fm.sdk.utils.StringUtils;
 import com.xdp.lib.exceptions.BusinessException;
 import lombok.extern.log4j.Log4j2;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -107,6 +111,197 @@ public class AccountBalanceService {
         this.glTransHeaderRepo = glTransHeaderRepo;
     }
 
+    @Transactional(readOnly = true)
+    public List<CashBookDTO> getDataCashBook(
+            Long cid,
+            String uid,
+            Date fromDate,
+            Date toDate,
+            Long sobId,
+            String search,
+            List<Long> accountIds
+    ) {
+
+        List<CashBookDTO> result = new ArrayList<>();
+
+        /* =====================================================
+         * 1. LẤY DANH SÁCH TÀI KHOẢN TIỀN
+         * ===================================================== */
+        List<AccountDTO> listAccount =
+                erpMdModuleService.listAccountBySobId(cid, uid, sobId);
+
+        if (CollectionUtils.isEmpty(accountIds)) {
+            accountIds = listAccount.stream()
+                    .map(AccountDTO::getId)
+                    .collect(Collectors.toList());
+        }
+
+        List<Long> finalAccountIds = accountIds;
+        Map<Long, String> accountCodeMap = listAccount.stream()
+                .filter(a -> finalAccountIds.contains(a.getId()))
+                .collect(Collectors.toMap(
+                        AccountDTO::getId,
+                        AccountDTO::getAccountCode
+                ));
+
+        /* =====================================================
+         * 2. TÍNH SỐ DƯ ĐẦU KỲ THEO TỪNG ACCOUNT
+         * ===================================================== */
+        Map<Long, BigDecimal> openingBalanceMap = new HashMap<>();
+
+        PeriodDTO periodDTO =
+                erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+
+        List<AccountHistory> histories =
+                accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
+                        cid,
+                        accountIds,
+                        periodDTO.getId(),
+                        Constants.ENTITY_ACTIVE
+                );
+
+        for (AccountHistory h : histories) {
+            openingBalanceMap.put(
+                    h.getAccountId(),
+                    h.getEndBalance() != null ? h.getEndBalance() : BigDecimal.ZERO
+            );
+        }
+
+        /* =====================================================
+         * 3. LẤY PHÁT SINH TRONG KỲ
+         * ===================================================== */
+        List<DetailAccountDTO> details =
+                offsettingItemRepo.findForReportDetailInAccountV2(
+                        cid,
+                        fromDate,
+                        toDate,
+                        accountIds
+                );
+
+        /* =====================================================
+         * 4. GROUP PHÁT SINH THEO ACCOUNT TIỀN
+         * ===================================================== */
+        List<Long> finalAccountIds1 = accountIds;
+        Map<Long, List<DetailAccountDTO>> detailByAccount =
+                details.stream()
+                        .collect(Collectors.groupingBy(d ->
+                                finalAccountIds1.contains(d.getDebitAccountId())
+                                        ? d.getDebitAccountId()
+                                        : d.getCreditAccountId()
+                        ));
+
+        /* =====================================================
+         * 5. SORT ACCOUNT THEO ACCOUNT CODE
+         * ===================================================== */
+        List<Long> sortedAccountIds = detailByAccount.keySet().stream()
+                .sorted(Comparator.comparing(accountCodeMap::get))
+                .collect(Collectors.toList());
+
+        /* =====================================================
+         * 6. XỬ LÝ THEO TỪNG ACCOUNT
+         * ===================================================== */
+        for (Long accountId : sortedAccountIds) {
+
+            String accountCode = accountCodeMap.get(accountId);
+
+            BigDecimal openingBalance =
+                    openingBalanceMap.getOrDefault(accountId, BigDecimal.ZERO);
+
+            BigDecimal runningBalance = openingBalance;
+
+            BigDecimal totalDebit = BigDecimal.ZERO;
+            BigDecimal totalCredit = BigDecimal.ZERO;
+
+            /* =======================
+             * 6.1 SỐ DƯ ĐẦU KỲ
+             * ======================= */
+            CashBookDTO openingRow = new CashBookDTO();
+            openingRow.setDescription("Số dư đầu kỳ");
+            openingRow.setAccountCode(accountCode);
+            openingRow.setClosingBalance(openingBalance);
+            result.add(openingRow);
+
+            /* =======================
+             * 6.2 PHÁT SINH
+             * ======================= */
+            List<DetailAccountDTO> accountDetails =
+                    detailByAccount.get(accountId);
+
+            accountDetails.sort(Comparator
+                    .comparing(DetailAccountDTO::getPostingDate)
+                    .thenComparing(DetailAccountDTO::getDocumentNumber));
+
+            for (DetailAccountDTO d : accountDetails) {
+
+                CashBookDTO row = new CashBookDTO();
+
+                row.setPostingDate(d.getPostingDate());
+                row.setDocDate(d.getDocDate());
+                row.setDescription(d.getDescription());
+                row.setAccountCode(accountCode);
+
+                boolean isDebitCash = accountId.equals(d.getDebitAccountId());
+                BigDecimal amount = d.getLocalAmount();
+
+                if (isDebitCash) {
+                    // ===== THU =====
+                    row.setReceiptNumber(d.getDocumentNumber());
+                    row.setTransactionDrAmount(amount);
+                    row.setTransactionCrAmount(BigDecimal.ZERO);
+
+                    runningBalance = runningBalance.add(amount);
+                    totalDebit = totalDebit.add(amount);
+
+                    row.setContraAccount(d.getCreditAccountId());
+
+                } else {
+                    // ===== CHI =====
+                    row.setPaymentNumber(d.getDocumentNumber());
+                    row.setTransactionDrAmount(BigDecimal.ZERO);
+                    row.setTransactionCrAmount(amount);
+
+                    runningBalance = runningBalance.subtract(amount);
+                    totalCredit = totalCredit.add(amount);
+
+                    row.setContraAccount(d.getDebitAccountId());
+                }
+
+                row.setClosingBalance(runningBalance);
+
+                /* ===== SEARCH ===== */
+                if (StringUtils.isNotBlank(search)) {
+                    String keyword = search.toLowerCase();
+                    boolean matched =
+                            (row.getDescription() != null && row.getDescription().toLowerCase().contains(keyword))
+                                    || (row.getReceiptNumber() != null && row.getReceiptNumber().toLowerCase().contains(keyword))
+                                    || (row.getPaymentNumber() != null && row.getPaymentNumber().toLowerCase().contains(keyword));
+
+                    if (!matched) {
+                        continue;
+                    }
+                }
+
+                result.add(row);
+            }
+
+            /* =======================
+             * 6.3 DÒNG CỘNG
+             * ======================= */
+            CashBookDTO totalRow = new CashBookDTO();
+            totalRow.setDescription("Cộng");
+            totalRow.setAccountCode(accountCode);
+            totalRow.setTransactionDrAmount(totalDebit);
+            totalRow.setTransactionCrAmount(totalCredit);
+            totalRow.setClosingBalance(runningBalance);
+            totalRow.setIsSummary(true);
+
+            result.add(totalRow);
+        }
+
+        return result;
+    }
+
+
     public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
 
         var result = new ArrayList<AccountBalanceDTO>();
@@ -127,7 +322,7 @@ public class AccountBalanceService {
             List<AccountLevelDTO> leafNodes = listAccountLevel.stream()
                     .filter(a -> !_parentIds.contains(a.getAccountId()))
                     .collect(Collectors.toList());
-            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+//            listAccount = listAccount.stream().filter(o -> leafNodes.stream().filter(x -> x.getAccountId().equals(o.getId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
         }
 
         var listAccountIds = new ArrayList<Long>();
@@ -337,110 +532,109 @@ public class AccountBalanceService {
                     .mapToInt(AccountLevelDTO::getLevel)
                     .max()
                     .orElse(0);
-
-            // Bước 3: Cộng dồn localAmount cho leaf nodes trước
             for (AccountLevelDTO acc : listAccountLevel) {
-                if (!parentIds.contains(acc.getAccountId())) {
-                    var vals = result.stream().filter(o -> o.getAccountId().equals(acc.getAccountId())).findFirst().orElse(null);
-                    BigDecimal transactionDrAmount = BigDecimal.ZERO;
-                    BigDecimal transactionCrAmount = BigDecimal.ZERO;
-                    BigDecimal openingBalance = BigDecimal.ZERO;
-                    var obType = 0;
-                    var cbType = 0;
-                    if (vals != null) {
-                        transactionDrAmount = transactionDrAmount.add(vals.getTransactionDrAmount());
-                        transactionCrAmount=  transactionCrAmount.add(vals.getTransactionCrAmount());
-                        openingBalance = openingBalance.add(vals.getOpeningBalance());
-                    }
 
-                    if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                        obType = 1;
-                    } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                        obType = 2;
-                    }
+                var vals = result.stream()
+                        .filter(o -> o.getAccountId().equals(acc.getAccountId()))
+                        .findFirst()
+                        .orElse(null);
 
-                    //du cuoi ky
-                    BigDecimal closingBalance;
-                    closingBalance = openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
+                BigDecimal transactionDrAmount = vals != null ? vals.getTransactionDrAmount() : BigDecimal.ZERO;
+                BigDecimal transactionCrAmount = vals != null ? vals.getTransactionCrAmount() : BigDecimal.ZERO;
+                BigDecimal openingBalance = vals != null ? vals.getOpeningBalance() : BigDecimal.ZERO;
 
-                    //no/co cuoi ky
-                    if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
-                        cbType = 1;
-                    } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
-                        cbType = 2;
-                    }
-
-                    var accountBalanceDTO = new AccountBalanceDTO();
-                    accountBalanceDTO.setAccountId(acc.getAccountId());
-                    accountBalanceDTO.setParentId(acc.getParentId());
-                    accountBalanceDTO.setLevel(acc.getLevel());
-                    accountBalanceDTO.setAccountCode(acc.getAccountCode());
-                    accountBalanceDTO.setAccountName(acc.getAccountName());
-                    accountBalanceDTO.setOpeningBalance(openingBalance);
-                    accountBalanceDTO.setTransactionDrAmount(transactionDrAmount);
-                    accountBalanceDTO.setTransactionCrAmount(transactionCrAmount);
-                    accountBalanceDTO.setClosingBalance(closingBalance);
-                    accountBalanceDTO.setObType(obType);
-                    accountBalanceDTO.setCbType(cbType);
-
-                    amountMap.put(acc.getAccountId(), accountBalanceDTO);
-                } else {
-                    var accountBalanceDTO = new AccountBalanceDTO();
-                    accountBalanceDTO.setAccountId(acc.getAccountId());
-                    accountBalanceDTO.setParentId(acc.getParentId());
-                    accountBalanceDTO.setLevel(acc.getLevel());
-                    accountBalanceDTO.setAccountCode(acc.getAccountCode());
-                    accountBalanceDTO.setAccountName(acc.getAccountName());
-                    accountBalanceDTO.setOpeningBalance(BigDecimal.ZERO);
-                    accountBalanceDTO.setTransactionDrAmount(BigDecimal.ZERO);
-                    accountBalanceDTO.setTransactionCrAmount(BigDecimal.ZERO);
-                    accountBalanceDTO.setClosingBalance(BigDecimal.ZERO);
-                    amountMap.put(acc.getAccountId(), accountBalanceDTO);
+                int obType = 0;
+                if (openingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                    obType = 1;
+                } else if (openingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    obType = 2;
                 }
+
+                BigDecimal closingBalance =
+                        openingBalance.add(transactionDrAmount).subtract(transactionCrAmount);
+
+                int cbType = 0;
+                if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                    cbType = 1;
+                } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
+                    cbType = 2;
+                }
+
+                AccountBalanceDTO accountBalanceDTO = new AccountBalanceDTO();
+                accountBalanceDTO.setAccountId(acc.getAccountId());
+                accountBalanceDTO.setParentId(acc.getParentId());
+                accountBalanceDTO.setLevel(acc.getLevel());
+                accountBalanceDTO.setAccountCode(acc.getAccountCode());
+                accountBalanceDTO.setAccountName(acc.getAccountName());
+                accountBalanceDTO.setOpeningBalance(openingBalance);
+                accountBalanceDTO.setTransactionDrAmount(transactionDrAmount);
+                accountBalanceDTO.setTransactionCrAmount(transactionCrAmount);
+                accountBalanceDTO.setClosingBalance(closingBalance);
+                accountBalanceDTO.setObType(obType);
+                accountBalanceDTO.setCbType(cbType);
+
+                amountMap.put(acc.getAccountId(), accountBalanceDTO);
             }
 
-            for (Integer i = maxLevel; i > 1; i--) {
-                var checkLevel = i;
-                var accLevels = listAccountLevel.stream().filter(o -> o.getLevel() == checkLevel).collect(Collectors.toList());
+            for (int i = maxLevel; i > 1; i--) {
+
+                int checkLevel = i;
+
+                var accLevels = listAccountLevel.stream()
+                        .filter(o -> o.getLevel() == checkLevel)
+                        .collect(Collectors.toList());
+
                 for (AccountLevelDTO acc : accLevels) {
-                    var vals = amountMap.get(acc.getAccountId());
-                    var prVals = amountMap.get(acc.getParentId());
-                    var obType = 0;
-                    var cbType = 0;
-                    if (prVals == null || vals == null) {
+
+                    AccountBalanceDTO child = amountMap.get(acc.getAccountId());
+                    AccountBalanceDTO parent = amountMap.get(acc.getParentId());
+
+                    if (parent == null || child == null) {
                         continue;
                     }
-                    prVals.setTransactionDrAmount(prVals.getTransactionDrAmount().add(vals.getTransactionDrAmount()));
-                    prVals.setTransactionCrAmount(prVals.getTransactionCrAmount().add(vals.getTransactionCrAmount()));
-                    prVals.setOpeningBalance(prVals.getOpeningBalance().add(vals.getOpeningBalance()));
 
-                    if (prVals.getOpeningBalance().compareTo(BigDecimal.ZERO) > 0) {
+                    parent.setOpeningBalance(
+                            parent.getOpeningBalance().add(child.getOpeningBalance())
+                    );
+                    parent.setTransactionDrAmount(
+                            parent.getTransactionDrAmount().add(child.getTransactionDrAmount())
+                    );
+                    parent.setTransactionCrAmount(
+                            parent.getTransactionCrAmount().add(child.getTransactionCrAmount())
+                    );
+
+                    // Tính lại loại dư đầu kỳ
+                    int obType = 0;
+                    if (parent.getOpeningBalance().compareTo(BigDecimal.ZERO) > 0) {
                         obType = 1;
-                    } else if (prVals.getOpeningBalance().compareTo(BigDecimal.ZERO) < 0) {
+                    } else if (parent.getOpeningBalance().compareTo(BigDecimal.ZERO) < 0) {
                         obType = 2;
                     }
 
-                    //du cuoi ky
-                    BigDecimal closingBalance;
-                    closingBalance = prVals.getOpeningBalance().add(prVals.getTransactionDrAmount()).subtract(prVals.getTransactionCrAmount());
+                    BigDecimal closingBalance =
+                            parent.getOpeningBalance()
+                                    .add(parent.getTransactionDrAmount())
+                                    .subtract(parent.getTransactionCrAmount());
 
-                    //no/co cuoi ky
+                    // Tính lại loại dư cuối kỳ
+                    int cbType = 0;
                     if (closingBalance.compareTo(BigDecimal.ZERO) > 0) {
                         cbType = 1;
                     } else if (closingBalance.compareTo(BigDecimal.ZERO) < 0) {
                         cbType = 2;
                     }
 
-                    prVals.setClosingBalance(closingBalance);
-                    prVals.setObType(obType);
-                    prVals.setCbType(cbType);
-                    amountMap.put(prVals.getAccountId(), prVals);
+                    parent.setClosingBalance(closingBalance);
+                    parent.setObType(obType);
+                    parent.setCbType(cbType);
                 }
             }
-            var resLevels = new ArrayList<>(amountMap.values());
 
-            return resLevels.stream().filter(o -> o.getLevel() <= level).collect(Collectors.toList());
+            return amountMap.values().stream()
+                    .filter(o -> o.getLevel() <= level)
+                    .collect(Collectors.toList());
         }
+
 
         return result;
     }

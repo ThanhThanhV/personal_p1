@@ -50,6 +50,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -144,60 +145,7 @@ public class ArTransHeaderService {
     private final WorkflowConfigRepo workflowConfigRepo;
     private final CoElementDetailRepo coElementDetailRepo;
     private final RunningImportRepo runningImportRepo;
-
-    /** common validate **/
-//    public void valid(Long cid, TransactionDTO request){
-//        Validation.validSelectedValue("postingType", request.getPostingType(), "postingType", true);
-//        Validation.validSelectedValue("transactionTypeId", request.getTransactionTypeId(), "transactionType", true);
-//        Validation.validBasic("totalLocalAmount", request.getTotalLocalAmount(), null, null, true);
-//        Validation.validBasic("totalOriginAmount", request.getTotalOriginalAmount(), null, null, true);
-//        Validation.validSelectedValue("currencyId", request.getCurrencyId(), "currency", true);
-//        Validation.validBasic("invoiceNumber", request.getInvoiceNumber(), 2l, 20l, true);
-//        Validation.validBasic("recordType", request.getRecordType(), 0l, 4l, true);
-//        Validation.validBasic("sequence", request.getSequence(), 1l, null, true);
-//        Validation.validBasic("transactionDate", request.getTransactionDate(), null, null, true);
-//        Validation.validSelectedValue("periodId", request.getPeriodId(), "period", true);
-//        Validation.validSelectedValue("account", request.getAccount(), "account", true);
-//        Validation.validSelectedValue("organizationId", request.getOrganizationId(), "organization", true);
-//
-//
-//        AccountModel account = categoryComponent.getAccountById(cid, request.getAccount());
-//        if(account == null){
-//            Validation.throwEntityNotFound("account", "id", request.getAccount());
-//        }
-//        if(!CompareUtil.compare(account.getOrganizationId(), request.getOrganizationId())){
-//            Validation.throwInValid(ERPException.ResponseCode.MUST_INCLUDE, "account", MessageContext.getMessage("organization"));
-//        }
-//        //valid segment value
-//        if(CompareUtil.compare(account.getAccountType(), Constants.ACCOUNT_TYPE_REVENUE_COST)){
-//            Map<Integer, List<SegmentValueModel>> segmentGroup = categoryComponent.getMapSegmentValueByOrder(cid);
-//            segmentGroup.keySet().stream().forEach(k -> {
-//                String methodName = "getSegment" + Utils.pad(k.toString(), 2);
-//                try {
-//                    Method method = request.getClass().getMethod(methodName);
-//                    Long segmentValueId = (Long) method.invoke(request);
-//                    segmentGroup.get(k).parallelStream().filter(f ->
-//                            CompareUtil.compare(segmentValueId, f.getId())
-//                    ).findFirst().orElseThrow(() -> Validation.inValid(ERPException.ResponseCode.MUST_INCLUDE, "account", MessageContext.getMessage("organization")));
-//                } catch (NoSuchMethodException e) {
-//                    e.printStackTrace();
-//                } catch (InvocationTargetException e) {
-//                    e.printStackTrace();
-//                } catch (IllegalAccessException e) {
-//                    e.printStackTrace();
-//                }
-//            });
-//        }
-//        //valid period & fiscalyear
-//        PeriodModel period = categoryComponent.getPeriodById(cid, request.getPeriodId());
-//        if(period == null){
-//            Validation.throwInValid(ERPException.ResponseCode.MUST_INCLUDE, "periodId", MessageContext.getMessage("period"));
-//        }
-//        List<Closure> closure = closureRepo.getClosed(cid, request.getPeriodId(), request.getTransactionTypeId());
-//        if(closure != null && !closure.isEmpty()){
-//            throw new BusinessException("period-is-closed-with-module");
-//        }
-//    }
+    private SupportService supportService;
 
     /**
      * create Account
@@ -230,8 +178,10 @@ public class ArTransHeaderService {
         obj = repo.save(obj);
 
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
-            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
+            //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            obj.setDocumentNumber(documentNumber);
         }
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
@@ -1135,8 +1085,10 @@ public class ArTransHeaderService {
         obj = repo.save(obj);
 
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
-        obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
+        //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
+        String documentNumber = generateCode(cid, uid);
+        obj.setDocumentNumber(documentNumber);
 
         // create printFormatLog
         PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
@@ -1193,6 +1145,10 @@ public class ArTransHeaderService {
             transDetail.setArTransHeaderId(obj.getId());
             if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
                 transDetail.setInvoiceId(resultInvoice.getId());
+
+            if (item.getReferenceItemId() == null) {
+                item.setReferenceItemId(obj.getId());
+            }
             transDetail.setCompanyId(cid);
             transDetail.setCreateBy(uid);
             transDetail = arTransDetailsRepo.save(transDetail);
@@ -1276,7 +1232,9 @@ public class ArTransHeaderService {
             item.setArTransHeaderId(result.getId());
             if (item.getInvoiceId() == null && !request.getArDocType().equals(Constants.AP_DOC_TYPE.outGoingPayment.v()) && !request.getArDocType().equals(Constants.AP_DOC_TYPE.downPayment.v()))
                 item.setInvoiceId(resultInvoice.getId());
-
+            if (item.getReferenceItemId() == null) {
+                item.setReferenceItemId(result.getId());
+            }
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
             /**
@@ -1629,6 +1587,9 @@ public class ArTransHeaderService {
 
         for (var item : request.getItems()) {
             item.setArTransHeaderId(result.getId());
+            if (item.getReferenceItemId() == null) {
+                item.setReferenceItemId(result.getId());
+            }
 
             ArTransDetails transDetail = ArTransDetails.of(cid, uid, item);
 
@@ -1784,7 +1745,11 @@ public class ArTransHeaderService {
 
         for (var arToGlItem : listArDetails) {
             var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-            itemGL.setReferenceItemId(arToGlItem.getId());
+            if (arToGlItem.getReferenceItemId() != null) {
+                itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+            } else {
+                itemGL.setReferenceItemId(arToGlItem.getId());
+            }
             itemGL.setTransactionAmount(itemGL.getTransactionAmount());
             itemGL.setLocalAmount(itemGL.getLocalAmount());
             listGlDetails.add(itemGL);
@@ -2188,7 +2153,11 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    if (arToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(arToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
@@ -6002,7 +5971,11 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    if (arToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(arToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
@@ -6367,6 +6340,11 @@ public class ArTransHeaderService {
             createArTransHeaderDTO.setPaymentMethod(Long.valueOf(Constants.AR_PAYMENT_METHOD_CASH));
         }
         createArTransHeaderDTO.setDocDate(new Date());
+
+        if (createArTransHeaderDTO.getValid() == null) {
+            createArTransHeaderDTO.setValid(1);
+        }
+
         createArTransHeaderDTO.getItems().forEach(detail -> {
             detail.setClearingStatus(Objects.equals(detail.getClearingStatus(), null) ? 1 : detail.getClearingStatus());
             detail.setBlockStatus(Objects.equals(detail.getBlockStatus(), null) ? 1 : detail.getBlockStatus());
@@ -6390,6 +6368,17 @@ public class ArTransHeaderService {
             }
         }
 
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+            CreateArTransHeaderDTO clonedRequest = new CreateArTransHeaderDTO();
+            BeanUtils.copyProperties(request, clonedRequest);
+            clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            createAndChangeStage(cid, uid, clonedRequest);
+        }
+        return createAndChangeStage(cid, uid, request);
+    }
+
+    @Transactional
+    public ArTransHeaderDTO createAndChangeStage(Long cid, String uid, CreateArTransHeaderDTO request) {
         ArTransHeaderDTO arTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (arTransHeaderDTO.getId() != null) {
@@ -6407,20 +6396,9 @@ public class ArTransHeaderService {
 
     @Transactional
     public ArTransHeaderDTO createPublic(Long cid, String uid, CreateArTransHeaderDTO request) {
-        checkPublicPermission(cid, uid);
-        request.setId(null);
-        ArTransHeaderDTO arTransHeaderDTO = create(cid, uid, request);
-        ApproveRequest approveTransactionRequest = new ApproveRequest();
-        if (arTransHeaderDTO.getId() != null) {
-            approveTransactionRequest.setHeaderId(arTransHeaderDTO.getId());
-            approveTransactionRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-            try {
-                changeStage(cid, uid, approveTransactionRequest);
-            } catch (ParseException e) {
-                log.error("Error approve transaction header: " + e.getMessage());
-            }
-        }
-        return create(cid, uid, request);
+//        checkPublicPermission(cid, uid);
+        mapRequestOdooToCreateArTransHeaderDTO(cid, request);
+        return createGeneralWithoutValid(cid, uid, request);
     }
 
     private void checkPublicPermission(Long cid, String uid) {
@@ -6662,8 +6640,10 @@ public class ArTransHeaderService {
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
-            arTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
+            //arTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
+            String documentNumber = generateCode(cid, uid);
+            arTransHeader.setDocumentNumber(documentNumber);
         }
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
@@ -6786,6 +6766,153 @@ public class ArTransHeaderService {
             }
         }
         return arTransDetails;
+    }
+
+    public String generateCode(Long cid, String uid) {
+        return supportService.generateCode(
+                cid, uid,
+                ConstantsAccounting.EntityType.gl_trans_header,
+                null
+        );
+    }
+
+    private CreateArTransHeaderDTO mapRequestOdooToCreateArTransHeaderDTO(Long cid, CreateArTransHeaderDTO dto) {
+        String uid = dto.getCreateBy() != null ? dto.getCreateBy() : "system";
+
+        UnitDTO currency = CommonDataUtils
+                .getCurrencyByCode(cid, uid, dto.getFromCurrencyCode())
+                .orElseThrow(() ->
+                        new IllegalStateException(
+                                "Currency not found: " + dto.getFromCurrencyCode()
+                        )
+                );
+        dto.setFromCurrencyId(currency.getId());
+
+        PeriodDTO period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
+        if (period == null) {
+            throw new IllegalStateException("Accounting period not found for current date");
+        }
+        dto.setPeriodId(period.getId());
+
+        SetOfBookDTO sob = CommonDataUtils.getLatestSetOfBookRequired(cid, uid);
+        dto.setSobId(sob.getId());
+
+        DocumentTypeDTO documentType = Optional.ofNullable(
+                CommonDataUtils.getDocumentTypeByCodeFromMap(cid, uid, ConstantsAccounting.MoonstoneTransactionCode.DOCUMENT_TYPE.v())
+        ).orElseThrow(() ->
+                new IllegalStateException(
+                        "DocumentType not found: "
+                                + ConstantsAccounting.MoonstoneTransactionCode.DOCUMENT_TYPE.v()
+                )
+        );
+        dto.setDocumentTypeId(documentType.getId());
+        dto.setInvoiceFormatId(documentType.getInvoiceFormatId());
+        dto.setPrintFormatId(documentType.getPrintFormatId());
+
+        dto.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
+        dto.setModuleId(Constants.MODULE_ID.AR.v());
+        dto.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
+        dto.setType("AR");
+        dto.setCreateBy("system");
+        dto.setExchangeRate(BigDecimal.ONE);
+
+        if (dto.getDescription() == null) {
+            dto.setDescription("Create AR from Moonstone");
+        }
+
+        dto.setApprovedBy(uid);
+        dto.setApprovedDate(new Date());
+        dto.setProcessInstanceName(dto.getDescription());
+
+        dto.setIsClearing(Boolean.TRUE.equals(dto.getIsClearing()));
+        dto.setCancelStatus(dto.getCancelStatus() == null ? 0 : dto.getCancelStatus());
+
+        dto.setArDocType(Constants.AR_DOC_TYPE.incomingPayment.v());
+        dto.setDocDate(new Date());
+
+        TransactionTypeDTO transactionTypeDTO = erpMdModuleService.findTransactionTypeByCode(
+                cid, uid, ConstantsAccounting.MoonstoneTransactionCode.AR_DEFAULT.v());
+        if (transactionTypeDTO == null) {
+            throw new IllegalStateException(
+                    "TransactionType not found. code=AR_DEFAULT, cid=" + cid
+            );
+        }
+
+        dto.setTransactionTypeId(transactionTypeDTO.getId());
+
+        // ===== Accounting Mapping =====
+        if (Objects.equals(
+                dto.getPaymentMethodCode(), ConstantsAccounting.MoonstonePaymentMethodCode.CASH.v()
+        )) {
+
+            mapAccountingByPaymentMethod(
+                    cid, uid, dto, ConstantsAccounting.MoonstonePaymentMethodCode.CASH,
+                    ConstantsAccounting.MoonstoneAccountCode.CASH_DEBIT,
+                    ConstantsAccounting.MoonstoneAccountCode.CASH_CREDIT
+            );
+
+        } else if (Objects.equals(
+                dto.getPaymentMethodCode(), ConstantsAccounting.MoonstonePaymentMethodCode.TRANSFER.v()
+        )) {
+
+            mapAccountingByPaymentMethod(
+                    cid, uid, dto, ConstantsAccounting.MoonstonePaymentMethodCode.TRANSFER,
+                    ConstantsAccounting.MoonstoneAccountCode.TRANSFER_DEBIT,
+                    ConstantsAccounting.MoonstoneAccountCode.TRANSFER_CREDIT
+            );
+        }
+
+        return dto;
+    }
+
+    private void mapAccountingByPaymentMethod(Long cid, String uid, CreateArTransHeaderDTO dto,
+                                              ConstantsAccounting.MoonstonePaymentMethodCode paymentMethodCode,
+                                              ConstantsAccounting.MoonstoneAccountCode debitAccountCode,
+                                              ConstantsAccounting.MoonstoneAccountCode creditAccountCode
+    ) {
+        PaymentMethodDTO paymentMethod = Optional.ofNullable(
+                CommonDataUtils.getPaymentMethodByCodeFromMap(
+                        cid, uid, paymentMethodCode.v()
+                )
+        ).orElseThrow(() ->
+                new IllegalStateException(
+                        "PaymentMethod not found: " + paymentMethodCode.v()
+                )
+        );
+
+        dto.setPaymentMethod(paymentMethod.getId());
+
+        if (dto.getItems() == null) {
+            return;
+        }
+
+        dto.getItems().forEach(detail -> {
+            ConstantsAccounting.MoonstoneAccountCode accountCode =
+                    Objects.equals(detail.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)
+                            ? debitAccountCode : creditAccountCode;
+
+            AccountDTO accountDTO = Optional.ofNullable(
+                    CommonDataUtils.getAccountByCodeFromMap(
+                            cid, uid, accountCode.v()
+                    )
+            ).orElseThrow(() ->
+                    new IllegalStateException(
+                            "Account not found: " + accountCode.v()
+                    )
+            );
+
+            detail.setAccountId(accountDTO.getId());
+            detail.setClearingStatus(
+                    detail.getClearingStatus() == null ? 1 : detail.getClearingStatus()
+            );
+            detail.setBlockStatus(
+                    detail.getBlockStatus() == null ? 1 : detail.getBlockStatus()
+            );
+            detail.setCustomerId(
+                    detail.getCustomerId() == null
+                            ? dto.getCustomerId() : detail.getCustomerId()
+            );
+        });
     }
 }
 
