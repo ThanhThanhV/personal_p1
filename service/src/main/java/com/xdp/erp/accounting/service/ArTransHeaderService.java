@@ -50,6 +50,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -1744,7 +1745,11 @@ public class ArTransHeaderService {
 
         for (var arToGlItem : listArDetails) {
             var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-            itemGL.setReferenceItemId(arToGlItem.getId());
+            if (arToGlItem.getReferenceItemId() != null) {
+                itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+            } else {
+                itemGL.setReferenceItemId(arToGlItem.getId());
+            }
             itemGL.setTransactionAmount(itemGL.getTransactionAmount());
             itemGL.setLocalAmount(itemGL.getLocalAmount());
             listGlDetails.add(itemGL);
@@ -2148,7 +2153,11 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    if (arToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(arToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
@@ -5962,7 +5971,11 @@ public class ArTransHeaderService {
 
                 for (var arToGlItem : listArDetails) {
                     var itemGL = ArTransDetailsDTO.toGlTransDetailsDTO(arToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(arToGlItem.getId());
+                    if (arToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(arToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(arToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);
@@ -6355,6 +6368,17 @@ public class ArTransHeaderService {
             }
         }
 
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+            CreateArTransHeaderDTO clonedRequest = new CreateArTransHeaderDTO();
+            BeanUtils.copyProperties(request, clonedRequest);
+            clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            createAndChangeStage(cid, uid, clonedRequest);
+        }
+        return createAndChangeStage(cid, uid, request);
+    }
+
+    @Transactional
+    public ArTransHeaderDTO createAndChangeStage(Long cid, String uid, CreateArTransHeaderDTO request) {
         ArTransHeaderDTO arTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (arTransHeaderDTO.getId() != null) {

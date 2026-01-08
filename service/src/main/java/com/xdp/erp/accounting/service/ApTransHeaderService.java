@@ -40,6 +40,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -1248,6 +1249,17 @@ public class ApTransHeaderService {
             }
         }
 
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+            CreateApTransHeaderDTO clonedRequest = new CreateApTransHeaderDTO();
+            BeanUtils.copyProperties(request, clonedRequest);
+            clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            createAndChangeStage(cid, uid, clonedRequest);
+        }
+        return createAndChangeStage(cid, uid, request);
+    }
+
+    @Transactional
+    public ApTransHeaderDTO createAndChangeStage(Long cid, String uid, CreateApTransHeaderDTO request) {
         ApTransHeaderDTO apTransHeaderDTO = create(cid, uid, request);
         ApproveRequest approveTransactionRequest = new ApproveRequest();
         if (apTransHeaderDTO.getId() != null) {
@@ -1260,7 +1272,6 @@ public class ApTransHeaderService {
             }
         }
         return apTransHeaderDTO;
-
     }
 
     @Transactional
@@ -5431,7 +5442,11 @@ public class ApTransHeaderService {
 
         for (var apToGlItem : listApDetails) {
             var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
-            itemGL.setReferenceItemId(apToGlItem.getId());
+            if (apToGlItem.getReferenceItemId() != null) {
+                itemGL.setReferenceItemId(apToGlItem.getReferenceItemId());
+            } else {
+                itemGL.setReferenceItemId(apToGlItem.getId());
+            }
             itemGL.setTransactionAmount(itemGL.getTransactionAmount().abs());
             itemGL.setLocalAmount(itemGL.getLocalAmount().abs());
             listGlDetails.add(itemGL);
@@ -5781,7 +5796,11 @@ public class ApTransHeaderService {
 
                 for (var apToGlItem : listApDetails) {
                     var itemGL = ApTransDetailDTO.toGlTransDetailsDTO(apToGlItem, transHeaderDTO);
-                    itemGL.setReferenceItemId(apToGlItem.getId());
+                    if (apToGlItem.getReferenceItemId() != null) {
+                        itemGL.setReferenceItemId(apToGlItem.getReferenceItemId());
+                    } else {
+                        itemGL.setReferenceItemId(apToGlItem.getId());
+                    }
                     itemGL.setTransactionAmount(itemGL.getTransactionAmount());
                     itemGL.setLocalAmount(itemGL.getLocalAmount());
                     listGlDetails.add(itemGL);

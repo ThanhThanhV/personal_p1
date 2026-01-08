@@ -25,5 +25,7 @@ public class CreateArTransHeaderDTO extends ArTransHeaderDTO {
 
     private Long partnerIssueId;
 
+    private Integer transChangeType;
+
 }
 

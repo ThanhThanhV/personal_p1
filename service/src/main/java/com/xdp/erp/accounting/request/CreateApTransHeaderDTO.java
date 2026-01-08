@@ -30,6 +30,8 @@ public class CreateApTransHeaderDTO extends ApTransHeaderDTO {
 
     private Integer poType;
 
+    private Integer transChangeType;
+
     private List<ApTransDetailDTO> items;
 
 }
