@@ -145,6 +145,25 @@ public class ArTransHeaderApi {
         }
     }
 
+    @PostMapping("public")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Create ArTransHeader with mutil Items"
+            , description = "Create single Transaction"
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity createPublic(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody CreateArTransHeaderDTO request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.createPublic(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
     @PostMapping("/create-by-do")
     @ActionMapping(action = Permission.CREATE)
     @Operation(summary = "Create ArTransHeader with mutil Items"

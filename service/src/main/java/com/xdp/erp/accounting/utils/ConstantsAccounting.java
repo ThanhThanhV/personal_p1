@@ -204,4 +204,51 @@ public  class ConstantsAccounting {
             throw new IllegalArgumentException("Không tìm thấy Entity Type cho giá trị: " + value);
         }
     }
+
+    public enum MoonstoneTransactionCode {
+        DOCUMENT_TYPE("AR_PKT26"),
+        AR_DEFAULT("AR004");
+
+        private final String value;
+
+        MoonstoneTransactionCode(String value) {
+            this.value = value;
+        }
+
+        public String v() {
+            return value;
+        }
+    }
+
+    public enum MoonstonePaymentMethodCode {
+        CASH("TM"),
+        TRANSFER("CK");
+
+        private final String value;
+
+        MoonstonePaymentMethodCode(String value) {
+            this.value = value;
+        }
+
+        public String v() {
+            return value;
+        }
+    }
+
+    public enum MoonstoneAccountCode {
+        CASH_DEBIT("111160102"),
+        CASH_CREDIT("131160101"),
+        TRANSFER_DEBIT("112160102"),
+        TRANSFER_CREDIT("131160101");
+
+        private final String value;
+
+        MoonstoneAccountCode(String value) {
+            this.value = value;
+        }
+
+        public String v() {
+            return value;
+        }
+    }
 }
