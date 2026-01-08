@@ -6374,22 +6374,7 @@ public class ArTransHeaderService {
     public ArTransHeaderDTO createPublic(Long cid, String uid, CreateArTransHeaderDTO request) {
 //        checkPublicPermission(cid, uid);
         mapRequestOdooToCreateArTransHeaderDTO(cid, request);
-        ArTransHeaderDTO arTransHeaderDTO = create(cid, uid, request);
-
-        if (arTransHeaderDTO.getId() == null) {
-            throw new BusinessException("Create AR Transaction Header failed");
-        }
-
-        ApproveRequest approveTransactionRequest = new ApproveRequest();
-        approveTransactionRequest.setHeaderId(arTransHeaderDTO.getId());
-        approveTransactionRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-        try {
-            return changeStage(cid, uid, approveTransactionRequest);
-        } catch (ParseException e) {
-            log.error("Error approve transaction header", e);
-            throw new BusinessException("Approve transaction header failed", e);
-        }
+        return createGeneralWithoutValid(cid, uid, request);
     }
 
     private void checkPublicPermission(Long cid, String uid) {
