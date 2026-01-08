@@ -7,7 +7,6 @@ import com.xdp.erp.accounting.dto.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
 import com.xdp.erp.accounting.request.importExel.GlTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
-import com.xdp.erp.accounting.request.prePayment.PrePaymentRequest;
 import com.xdp.erp.accounting.share.dto.GlTransHeaderDTO;
 import com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO;
 import com.xdp.erp.accounting.model.*;
@@ -2848,6 +2847,11 @@ public class GlTransHeaderService {
         if (req.getFromDate() == null) throw new BusinessException("from-date-is-empty");
         if (req.getToDate() == null) throw new BusinessException("to-date-is-empty");
         if (req.getSobId() == null) throw new BusinessException("sob-id-is-empty");
+        List<Integer> valid = req.getListValid();
+        if (valid == null || valid.isEmpty()) {
+            valid = new ArrayList<>();
+            valid.add(-1);
+        }
 
         // Date fromDate = DateTimeUtils.convertStringToDate(req.getFromDate(), "yyyy/MM/dd");
         // Date toDate = DateTimeUtils.convertStringToDate(req.getToDate(), "yyyy/MM/dd");
@@ -2870,7 +2874,7 @@ public class GlTransHeaderService {
 
 //        if(req.getSegmentValues() == null || req.getSegmentValues().isEmpty()) {
 //
-        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate);
+        listGlTransHeader = repo.getForGLGeneralLedger(cid, listCancelStatus, req.getSobId(), fromDate, toDate, valid);
 //        } else {
 //            List<Map<String, Object>> listString = repo.getForGLGeneralLedgerBySegment(cid, listCancelStatus, req.getSobId(), fromDate,
 //                    toDate, req.getSegmentValues());
@@ -2977,7 +2981,7 @@ public class GlTransHeaderService {
                         }
                     }
                     Map<String, Object> mapDetail = new LinkedHashMap<>();
-
+                    mapDetail.put("valid",glTransHeader.getValid());
                     mapDetail.put("transHeaderId", glTransHeader.getId());
                     mapDetail.put("referenceDocument", glTransHeader.getReferenceDocument());
                     mapDetail.put("ledgerRecorded", "x");

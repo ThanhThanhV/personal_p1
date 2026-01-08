@@ -28,4 +28,6 @@ public class CashBookDTO {
     private BigDecimal transactionCrAmount;
 
     private BigDecimal closingBalance;     // số tồn lũy kế
+    private Boolean isSummary; // dòng "Cộng"
+
 }

@@ -183,6 +183,21 @@ public  class ConstantsAccounting {
         }
     }
 
+    public static enum TRANS_CHANGE_TYPE {
+        REPLACEMENT(1),
+        ADJUSTMENT   (2);
+
+        Integer value;
+
+        private TRANS_CHANGE_TYPE(Integer v) {
+            this.value = v;
+        }
+
+        public Integer v() {
+            return this.value;
+        }
+    }
+
     @Getter
     public enum EntityType {
         pre_payment("pre_payment"),
