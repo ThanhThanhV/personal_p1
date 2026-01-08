@@ -124,27 +124,33 @@ public class AccountBalanceService {
 
         List<CashBookDTO> result = new ArrayList<>();
 
+        /* =====================================================
+         * 1. LẤY DANH SÁCH TÀI KHOẢN TIỀN
+         * ===================================================== */
+        List<AccountDTO> listAccount =
+                erpMdModuleService.listAccountBySobId(cid, uid, sobId);
 
-        /* =======================
-         * 1. MAP ACCOUNT ID → CODE
-         * ======================= */
-        var listAccount = erpMdModuleService.listAccountBySobId(cid, uid, sobId);
         if (CollectionUtils.isEmpty(accountIds)) {
             accountIds = listAccount.stream()
                     .map(AccountDTO::getId)
                     .collect(Collectors.toList());
         }
+
         List<Long> finalAccountIds = accountIds;
         Map<Long, String> accountCodeMap = listAccount.stream()
                 .filter(a -> finalAccountIds.contains(a.getId()))
-                .collect(Collectors.toMap(AccountDTO::getId, AccountDTO::getAccountCode));
+                .collect(Collectors.toMap(
+                        AccountDTO::getId,
+                        AccountDTO::getAccountCode
+                ));
 
-        /* =======================
-         * 2. TÍNH SỐ DƯ ĐẦU KỲ (ACCOUNT HISTORY)
-         * ======================= */
-        BigDecimal openingBalance = BigDecimal.ZERO;
+        /* =====================================================
+         * 2. TÍNH SỐ DƯ ĐẦU KỲ THEO TỪNG ACCOUNT
+         * ===================================================== */
+        Map<Long, BigDecimal> openingBalanceMap = new HashMap<>();
 
-        PeriodDTO periodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
+        PeriodDTO periodDTO =
+                erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
 
         List<AccountHistory> histories =
                 accountHistoryRepo.findByCompanyIdAndAccountIdInAndPeriodIdAndStatus(
@@ -154,93 +160,149 @@ public class AccountBalanceService {
                         Constants.ENTITY_ACTIVE
                 );
 
-        if (!CollectionUtils.isEmpty(histories)) {
-            // cộng số dư của các TK tiền
-            for (AccountHistory h : histories) {
-                openingBalance = openingBalance.add(h.getEndBalance());
-            }
+        for (AccountHistory h : histories) {
+            openingBalanceMap.put(
+                    h.getAccountId(),
+                    h.getEndBalance() != null ? h.getEndBalance() : BigDecimal.ZERO
+            );
         }
 
-        BigDecimal runningBalance = openingBalance;
-
-        /* =======================
-         * 3. DÒNG "SỐ DƯ ĐẦU KỲ"
-         * ======================= */
-        CashBookDTO openingRow = new CashBookDTO();
-        openingRow.setDescription("Số dư đầu kỳ");
-        openingRow.setClosingBalance(openingBalance);
-        result.add(openingRow);
-
-        /* =======================
-         * 4. PHÁT SINH TRONG KỲ
-         * ======================= */
+        /* =====================================================
+         * 3. LẤY PHÁT SINH TRONG KỲ
+         * ===================================================== */
         List<DetailAccountDTO> details =
-                offsettingItemRepo.findForReportDetailInAccount(
+                offsettingItemRepo.findForReportDetailInAccountV2(
                         cid,
                         fromDate,
                         toDate,
                         accountIds
                 );
 
-        for (DetailAccountDTO d : details) {
+        /* =====================================================
+         * 4. GROUP PHÁT SINH THEO ACCOUNT TIỀN
+         * ===================================================== */
+        List<Long> finalAccountIds1 = accountIds;
+        Map<Long, List<DetailAccountDTO>> detailByAccount =
+                details.stream()
+                        .collect(Collectors.groupingBy(d ->
+                                finalAccountIds1.contains(d.getDebitAccountId())
+                                        ? d.getDebitAccountId()
+                                        : d.getCreditAccountId()
+                        ));
 
-            CashBookDTO row = new CashBookDTO();
+        /* =====================================================
+         * 5. SORT ACCOUNT THEO ACCOUNT CODE
+         * ===================================================== */
+        List<Long> sortedAccountIds = detailByAccount.keySet().stream()
+                .sorted(Comparator.comparing(accountCodeMap::get))
+                .collect(Collectors.toList());
 
-            row.setPostingDate(d.getPostingDate());
-            row.setDocDate(d.getDocDate());
-            row.setDescription(d.getDescription());
+        /* =====================================================
+         * 6. XỬ LÝ THEO TỪNG ACCOUNT
+         * ===================================================== */
+        for (Long accountId : sortedAccountIds) {
 
-            boolean isDebitCash = accountIds.contains(d.getDebitAccountId());
+            String accountCode = accountCodeMap.get(accountId);
 
-            if (isDebitCash) {
-                // ===== PHIẾU THU =====
-                row.setReceiptNumber(d.getDocumentNumber());
-                row.setTransactionDrAmount(d.getLocalAmount());
-                row.setTransactionCrAmount(BigDecimal.ZERO);
+            BigDecimal openingBalance =
+                    openingBalanceMap.getOrDefault(accountId, BigDecimal.ZERO);
 
-                runningBalance = runningBalance.add(d.getLocalAmount());
+            BigDecimal runningBalance = openingBalance;
 
-                row.setAccountCode(accountCodeMap.get(d.getDebitAccountId()));
-                row.setContraAccount(d.getCreditAccountId());
-
-            } else {
-                // ===== PHIẾU CHI =====
-                row.setPaymentNumber(d.getDocumentNumber());
-                row.setTransactionDrAmount(BigDecimal.ZERO);
-                row.setTransactionCrAmount(d.getLocalAmount());
-
-                runningBalance = runningBalance.subtract(d.getLocalAmount());
-
-                row.setAccountCode(accountCodeMap.get(d.getCreditAccountId()));
-                row.setContraAccount(d.getDebitAccountId());
-            }
-
-            row.setClosingBalance(runningBalance);
+            BigDecimal totalDebit = BigDecimal.ZERO;
+            BigDecimal totalCredit = BigDecimal.ZERO;
 
             /* =======================
-             * 5. SEARCH
+             * 6.1 SỐ DƯ ĐẦU KỲ
              * ======================= */
-            if (StringUtils.isNotBlank(search)) {
-                String keyword = search.toLowerCase();
+            CashBookDTO openingRow = new CashBookDTO();
+            openingRow.setDescription("Số dư đầu kỳ");
+            openingRow.setAccountCode(accountCode);
+            openingRow.setClosingBalance(openingBalance);
+            result.add(openingRow);
 
-                boolean matched =
-                        (row.getDescription() != null && row.getDescription().toLowerCase().contains(keyword))
-                                || (row.getReceiptNumber() != null && row.getReceiptNumber().toLowerCase().contains(keyword))
-                                || (row.getPaymentNumber() != null && row.getPaymentNumber().toLowerCase().contains(keyword));
+            /* =======================
+             * 6.2 PHÁT SINH
+             * ======================= */
+            List<DetailAccountDTO> accountDetails =
+                    detailByAccount.get(accountId);
 
-                if (!matched) {
-                    continue;
+            accountDetails.sort(Comparator
+                    .comparing(DetailAccountDTO::getPostingDate)
+                    .thenComparing(DetailAccountDTO::getDocumentNumber));
+
+            for (DetailAccountDTO d : accountDetails) {
+
+                CashBookDTO row = new CashBookDTO();
+
+                row.setPostingDate(d.getPostingDate());
+                row.setDocDate(d.getDocDate());
+                row.setDescription(d.getDescription());
+                row.setAccountCode(accountCode);
+
+                boolean isDebitCash = accountId.equals(d.getDebitAccountId());
+                BigDecimal amount = d.getLocalAmount();
+
+                if (isDebitCash) {
+                    // ===== THU =====
+                    row.setReceiptNumber(d.getDocumentNumber());
+                    row.setTransactionDrAmount(amount);
+                    row.setTransactionCrAmount(BigDecimal.ZERO);
+
+                    runningBalance = runningBalance.add(amount);
+                    totalDebit = totalDebit.add(amount);
+
+                    row.setContraAccount(d.getCreditAccountId());
+
+                } else {
+                    // ===== CHI =====
+                    row.setPaymentNumber(d.getDocumentNumber());
+                    row.setTransactionDrAmount(BigDecimal.ZERO);
+                    row.setTransactionCrAmount(amount);
+
+                    runningBalance = runningBalance.subtract(amount);
+                    totalCredit = totalCredit.add(amount);
+
+                    row.setContraAccount(d.getDebitAccountId());
                 }
+
+                row.setClosingBalance(runningBalance);
+
+                /* ===== SEARCH ===== */
+                if (StringUtils.isNotBlank(search)) {
+                    String keyword = search.toLowerCase();
+                    boolean matched =
+                            (row.getDescription() != null && row.getDescription().toLowerCase().contains(keyword))
+                                    || (row.getReceiptNumber() != null && row.getReceiptNumber().toLowerCase().contains(keyword))
+                                    || (row.getPaymentNumber() != null && row.getPaymentNumber().toLowerCase().contains(keyword));
+
+                    if (!matched) {
+                        continue;
+                    }
+                }
+
+                result.add(row);
             }
 
-            result.add(row);
+            /* =======================
+             * 6.3 DÒNG CỘNG
+             * ======================= */
+            CashBookDTO totalRow = new CashBookDTO();
+            totalRow.setDescription("Cộng");
+            totalRow.setAccountCode(accountCode);
+            totalRow.setTransactionDrAmount(totalDebit);
+            totalRow.setTransactionCrAmount(totalCredit);
+            totalRow.setClosingBalance(runningBalance);
+            totalRow.setIsSummary(true);
+
+            result.add(totalRow);
         }
 
         return result;
     }
 
 
-        public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
+    public List<AccountBalanceDTO> getDataAccountBalance(Long cid, String uid, Date fromDate, Date toDate, Long sobId, String search, Integer level) {
 
         var result = new ArrayList<AccountBalanceDTO>();
 
