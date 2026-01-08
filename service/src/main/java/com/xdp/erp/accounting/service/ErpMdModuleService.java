@@ -1843,6 +1843,36 @@ public class ErpMdModuleService {
         return result;
     }
 
+    //-------------------------------------------------PaymentMethod-------------------------------------------------
+    public List<PaymentMethodDTO> getAllPaymentMethod(Long cid, String uid) {
+        RestTemplate restTemplate = new RestTemplate();
+
+        final HttpHeaders headers = new HttpHeaders();
+        headers.set("uid", uid);
+        headers.set("cid", String.valueOf(cid));
+        headers.set("key", ErpMDServiceKey);
+
+        Map<String, Object> map = new HashMap<>();
+
+        HttpEntity requestHttp = new HttpEntity<>(map, headers);
+
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/payment-method/get-all");
+        var responseType = new ParameterizedTypeReference<BaseResponse<List<Map<String, Object>>>>() {
+        };
+
+        List<Map<String, Object>> result = null;
+
+        var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.GET, requestHttp, responseType);
+        var body = response.getBody();
+        result = body.getData();
+        List<PaymentMethodDTO> paymentMethodDTOS = new ArrayList<>();
+        for (var rs : result) {
+            PaymentMethodDTO paymentMethodDTO = MapperUtils.map(rs, PaymentMethodDTO.class);
+            paymentMethodDTOS.add(paymentMethodDTO);
+        }
+        return paymentMethodDTOS;
+    }
+
 
     //-------------------------------------------------DocumentType-------------------------------------------------
     public DocumentTypeDTO getDocumentType(Long cid, String uid, Long documentTypeId) {

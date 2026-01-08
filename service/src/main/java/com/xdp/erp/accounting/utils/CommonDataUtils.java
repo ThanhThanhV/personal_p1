@@ -5,10 +5,7 @@ import com.xdp.erp.md.share.dto.*;
 import com.xdp.fm.sdk.dto.other.UnitDTO;
 import org.springframework.stereotype.Component;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 @Component
@@ -39,6 +36,17 @@ public class CommonDataUtils {
                 Comparator.comparing(UnitDTO::getCreateDate).reversed()
         );
     }
+
+    public static Optional<UnitDTO> getCurrencyByCode(Long cid, String uid, String currencyCode) {
+        List<UnitDTO> currencyDTOs =
+                erpMdModuleService.getAllUnitCurrencyByCid(cid, uid);
+
+        return currencyDTOs.stream()
+                .filter(c -> currencyCode.equals(c.getCode()))
+                .filter(c -> c.getCreateDate() != null)
+                .max(Comparator.comparing(UnitDTO::getCreateDate));
+    }
+
 
     public static Map<Long, UnitDTO> getCurrencyDTOByMap(Long cid, String uid, Set<Long> ids) {
         List<UnitDTO> currencyDTOs = erpMdModuleService.getListUnitDTOByIds(cid, uid, List.copyOf(ids));
@@ -78,6 +86,57 @@ public class CommonDataUtils {
                 Function.identity(),
                 Comparator.comparing(FiscalYearDTO::getCreateDate).reversed()
         );
+    }
+
+    public static Map<String, DocumentTypeDTO> getDocumentTypeDTOByCodeMap(Long cid, String uid) {
+        List<DocumentTypeDTO> documentTypeDTOs =
+                erpMdModuleService.getAllDocumentType(cid, uid);
+
+        return CommonUtils.collectToMap(
+                documentTypeDTOs,
+                DocumentTypeDTO::getTypeCode,
+                Function.identity(),
+                Comparator.comparing(DocumentTypeDTO::getCreateDate).reversed()
+        );
+    }
+
+    public static DocumentTypeDTO getDocumentTypeByCodeFromMap(Long cid, String uid, String documentTypeCode) {
+        return getDocumentTypeDTOByCodeMap(cid, uid).get(documentTypeCode);
+    }
+
+    public static Map<String, PaymentMethodDTO> getPaymentMethodDTOByCodeMap(Long cid, String uid) {
+        List<PaymentMethodDTO> paymentMethodDTOS =
+                erpMdModuleService.getAllPaymentMethod(cid, uid);
+
+        return CommonUtils.collectToMap(
+                paymentMethodDTOS,
+                PaymentMethodDTO::getPaymentCode,
+                Function.identity(),
+                Comparator.comparing(PaymentMethodDTO::getCreateDate).reversed()
+        );
+    }
+
+    public static PaymentMethodDTO getPaymentMethodByCodeFromMap(
+            Long cid, String uid, String paymentMethodCode
+    ) {
+        return getPaymentMethodDTOByCodeMap(cid, uid).get(paymentMethodCode);
+    }
+
+    public static Map<String, AccountDTO> getAccountDTOByCodeMap(Long cid, String uid) {
+        List<AccountDTO> accountDTOS =
+                erpMdModuleService.getAllAccountByCid(cid, uid);
+
+        return CommonUtils.collectToMap(
+                accountDTOS,
+                AccountDTO::getAccountCode,
+                Function.identity(),
+                Comparator.comparing(AccountDTO::getCreateDate).reversed()
+        );
+    }
+
+    public static AccountDTO getAccountByCodeFromMap(Long cid, String uid, String accountCode
+    ) {
+        return getAccountDTOByCodeMap(cid, uid).get(accountCode);
     }
 
     public static Map<Long, FiscalYearDTO> getFiscalYearDTOByMap(Long cid, String uid) {
@@ -158,6 +217,13 @@ public class CommonDataUtils {
                 Function.identity(),
                 Comparator.comparing(TaxDTO::getCreateDate).reversed()
         );
+    }
+
+    public static SetOfBookDTO getLatestSetOfBookRequired(Long cid, String uid) {
+        return erpMdModuleService.getSetOfBookDTOs(cid, uid).stream()
+                .filter(s -> s.getCreateDate() != null)
+                .max(Comparator.comparing(SetOfBookDTO::getCreateDate))
+                .orElseThrow(() -> new IllegalStateException("No SetOfBook found"));
     }
 
 }
