@@ -129,7 +129,11 @@ public class AccountBalanceService {
          * ===================================================== */
         List<AccountDTO> listAccount =
                 erpMdModuleService.listAccountBySobId(cid, uid, sobId);
-
+        Map<Long, String> accountCodeMapLocal = listAccount.stream()
+                .collect(Collectors.toMap(
+                        AccountDTO::getId,
+                        AccountDTO::getAccountCode
+                ));
         if (CollectionUtils.isEmpty(accountIds)) {
             accountIds = listAccount.stream()
                     .map(AccountDTO::getId)
@@ -252,7 +256,7 @@ public class AccountBalanceService {
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
 
-                    row.setContraAccount(accountCodeMap.get(d.getCreditAccountId()));
+                    row.setContraAccount(accountCodeMapLocal.get(d.getCreditAccountId()));
 
                 } else {
                     // ===== CHI =====
@@ -263,7 +267,7 @@ public class AccountBalanceService {
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
 
-                    row.setContraAccount(accountCodeMap.get(d.getDebitAccountId()));
+                    row.setContraAccount(accountCodeMapLocal.get(d.getDebitAccountId()));
                 }
 
                 row.setClosingBalance(runningBalance);
