@@ -252,7 +252,7 @@ public class AccountBalanceService {
                     runningBalance = runningBalance.add(amount);
                     totalDebit = totalDebit.add(amount);
 
-                    row.setContraAccount(d.getCreditAccountId());
+                    row.setContraAccount(accountCodeMap.get(d.getCreditAccountId()));
 
                 } else {
                     // ===== CHI =====
@@ -263,7 +263,7 @@ public class AccountBalanceService {
                     runningBalance = runningBalance.subtract(amount);
                     totalCredit = totalCredit.add(amount);
 
-                    row.setContraAccount(d.getDebitAccountId());
+                    row.setContraAccount(accountCodeMap.get(d.getDebitAccountId()));
                 }
 
                 row.setClosingBalance(runningBalance);
