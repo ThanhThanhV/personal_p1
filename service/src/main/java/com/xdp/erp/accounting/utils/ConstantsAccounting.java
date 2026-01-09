@@ -186,7 +186,8 @@ public  class ConstantsAccounting {
     public static enum TRANS_CHANGE_TYPE {
         NORMAL(0),
         REPLACEMENT(1),
-        ADJUSTMENT(2);
+        ADJUSTMENT_AMOUNT(2),
+        ADJUSTMENT_INF0(3);
 
         Integer value;
 

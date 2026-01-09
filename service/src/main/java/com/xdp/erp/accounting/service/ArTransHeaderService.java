@@ -1204,6 +1204,7 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setInvoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -6329,7 +6330,9 @@ public class ArTransHeaderService {
         createArTransHeaderDTO.setApprovedBy(uid);
         createArTransHeaderDTO.setApprovedDate(new Date());
 
-        createArTransHeaderDTO.setProcessInstanceName(createArTransHeaderDTO.getDescription());
+        createArTransHeaderDTO.setProcessInstanceName(
+                Objects.equals(createArTransHeaderDTO.getProcessInstanceName(), null) ? "Create AR from SCM" : createArTransHeaderDTO.getProcessInstanceName()
+        );
         createArTransHeaderDTO.setIsClearing(
                 !Objects.equals(createArTransHeaderDTO.getIsClearing(), null) && createArTransHeaderDTO.getIsClearing());
         createArTransHeaderDTO.setCancelStatus(
@@ -6355,9 +6358,10 @@ public class ArTransHeaderService {
 
     @Transactional
     public ArTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateArTransHeaderDTO request) {
+        ArTransHeader rootArTransHeader = null;
         if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
             String referenceDocument = request.getRootDocumentNumber();
-            ArTransHeader rootArTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+            rootArTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
                     cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
 
             if (rootArTransHeader == null) {
@@ -6368,12 +6372,16 @@ public class ArTransHeaderService {
             }
         }
 
-        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v()) && rootArTransHeader != null) {
             CreateArTransHeaderDTO clonedRequest = new CreateArTransHeaderDTO();
-            BeanUtils.copyProperties(request, clonedRequest);
+            BeanUtils.copyProperties(rootArTransHeader, clonedRequest);
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            clonedRequest.setDocDate(request.getDocDate());
+            clonedRequest.setPostingDate(request.getPostingDate());
             createAndChangeStage(cid, uid, clonedRequest);
         }
+
+
         return createAndChangeStage(cid, uid, request);
     }
 
@@ -6423,7 +6431,7 @@ public class ArTransHeaderService {
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
         Set<Long> ListIds = new HashSet<>();
-        requests.forEach(request ->{
+        requests.forEach(request -> {
             if (request.getItems() != null && !request.getItems().isEmpty()) {
                 for (var item : request.getItems()) {
                     if (item.getAccountId() != null) {
@@ -6817,12 +6825,14 @@ public class ArTransHeaderService {
         dto.setExchangeRate(BigDecimal.ONE);
 
         if (dto.getDescription() == null) {
-            dto.setDescription("Create AR from Moonstone");
+            dto.setDescription("Create AR from ODOO");
         }
 
         dto.setApprovedBy(uid);
         dto.setApprovedDate(new Date());
-        dto.setProcessInstanceName(dto.getDescription());
+        dto.setProcessInstanceName(
+                Objects.equals(dto.getProcessInstanceName(), null) ? "Create AR from ODOO" : dto.getProcessInstanceName()
+        );
 
         dto.setIsClearing(Boolean.TRUE.equals(dto.getIsClearing()));
         dto.setCancelStatus(dto.getCancelStatus() == null ? 0 : dto.getCancelStatus());
