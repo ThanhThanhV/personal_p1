@@ -1204,6 +1204,7 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setInvoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -6329,7 +6330,9 @@ public class ArTransHeaderService {
         createArTransHeaderDTO.setApprovedBy(uid);
         createArTransHeaderDTO.setApprovedDate(new Date());
 
-        createArTransHeaderDTO.setProcessInstanceName(createArTransHeaderDTO.getDescription());
+        createArTransHeaderDTO.setProcessInstanceName(
+                Objects.equals(createArTransHeaderDTO.getProcessInstanceName(), null) ? "Create AR from SCM" : createArTransHeaderDTO.getProcessInstanceName()
+        );
         createArTransHeaderDTO.setIsClearing(
                 !Objects.equals(createArTransHeaderDTO.getIsClearing(), null) && createArTransHeaderDTO.getIsClearing());
         createArTransHeaderDTO.setCancelStatus(
@@ -6377,6 +6380,8 @@ public class ArTransHeaderService {
             clonedRequest.setPostingDate(request.getPostingDate());
             createAndChangeStage(cid, uid, clonedRequest);
         }
+
+
         return createAndChangeStage(cid, uid, request);
     }
 
@@ -6820,12 +6825,14 @@ public class ArTransHeaderService {
         dto.setExchangeRate(BigDecimal.ONE);
 
         if (dto.getDescription() == null) {
-            dto.setDescription("Create AR from Moonstone");
+            dto.setDescription("Create AR from ODOO");
         }
 
         dto.setApprovedBy(uid);
         dto.setApprovedDate(new Date());
-        dto.setProcessInstanceName(dto.getDescription());
+        dto.setProcessInstanceName(
+                Objects.equals(dto.getProcessInstanceName(), null) ? "Create AR from ODOO" : dto.getProcessInstanceName()
+        );
 
         dto.setIsClearing(Boolean.TRUE.equals(dto.getIsClearing()));
         dto.setCancelStatus(dto.getCancelStatus() == null ? 0 : dto.getCancelStatus());
