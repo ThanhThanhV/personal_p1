@@ -6355,9 +6355,10 @@ public class ArTransHeaderService {
 
     @Transactional
     public ArTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateArTransHeaderDTO request) {
+        ArTransHeader rootArTransHeader = null;
         if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
             String referenceDocument = request.getRootDocumentNumber();
-            ArTransHeader rootArTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+            rootArTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
                     cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
 
             if (rootArTransHeader == null) {
@@ -6368,10 +6369,12 @@ public class ArTransHeaderService {
             }
         }
 
-        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v()) && rootArTransHeader != null) {
             CreateArTransHeaderDTO clonedRequest = new CreateArTransHeaderDTO();
-            BeanUtils.copyProperties(request, clonedRequest);
+            BeanUtils.copyProperties(rootArTransHeader, clonedRequest);
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            clonedRequest.setDocDate(request.getDocDate());
+            clonedRequest.setPostingDate(request.getPostingDate());
             createAndChangeStage(cid, uid, clonedRequest);
         }
         return createAndChangeStage(cid, uid, request);
@@ -6423,7 +6426,7 @@ public class ArTransHeaderService {
         //getBaseCurrency
         ExchangeRateDTO baseExchangeRate = erpMdModuleService.getBaseExchangeRate(cid, uid);
         Set<Long> ListIds = new HashSet<>();
-        requests.forEach(request ->{
+        requests.forEach(request -> {
             if (request.getItems() != null && !request.getItems().isEmpty()) {
                 for (var item : request.getItems()) {
                     if (item.getAccountId() != null) {
