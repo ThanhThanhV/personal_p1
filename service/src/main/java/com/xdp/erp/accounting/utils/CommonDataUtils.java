@@ -221,7 +221,7 @@ public class CommonDataUtils {
 
     public static SetOfBookDTO getLatestSetOfBookRequired(Long cid, String uid) {
         return erpMdModuleService.getSetOfBookDTOs(cid, uid).stream()
-                .filter(s -> s.getCreateDate() != null)
+                .filter(s -> Objects.equals(s.getSobCode(), "VAS"))
                 .max(Comparator.comparing(SetOfBookDTO::getCreateDate))
                 .orElseThrow(() -> new IllegalStateException("No SetOfBook found"));
     }
