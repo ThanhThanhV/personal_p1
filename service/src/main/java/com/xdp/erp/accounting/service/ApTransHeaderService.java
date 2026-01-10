@@ -557,18 +557,13 @@ public class ApTransHeaderService {
     }
 
     public Page<ApDocumentDTO> filterDocument(Long cid, String uid, ApTransHeaderFilterReq req, Pageable pageable) {
-
         var listApDocument = new ArrayList<ApDocumentDTO>();
-
         String search = req.getSearch() == null ? "#" : req.getSearch();
-
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
         var listAccountIds = new ArrayList<Long>();
-
         for (AccountDTO account : listAccount) {
             listAccountIds.add(account.getId());
         }
-
         var listApTrans = repo.listByCompanyIdAndVendorIds(cid,
                 (req.getVendorIds() == null || req.getVendorIds().isEmpty()) ? null : req.getVendorIds(),
                 req.getFromDate(), req.getToDate(),
@@ -580,9 +575,7 @@ public class ApTransHeaderService {
         for (ApTransHeader apTransHeader : listApTrans) {
             listApTransIds.add(apTransHeader.getId());
         }
-
         var listInvoice = invoiceRepo.findByCompanyIdAndTransHeaderIdInAndStatus(cid, listApTransIds, Constants.ENTITY_ACTIVE);
-
         List<ApTransDetails> listDetails = new ArrayList<>();
         Map<Long, List<ApTransDetails>> mapDetails = new HashMap<>();
         if (!listApTrans.isEmpty()) {

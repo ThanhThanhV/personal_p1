@@ -56,7 +56,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "like lower(concat('%', :search, '%')) " +
             "or COALESCE(:search, '#') = '#') " +
             "and ath.status = 1 " +
-            "order by ath.createDate desc")
+            "order by ath.postingDate desc")
     List<ArTransHeader> listByCompanyIdAndCustomerId(
             @Param("companyId") Long cid,
             @Param("customerId") Long customerId,
@@ -76,7 +76,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             " and (lower(concat(coalesce(ath.documentNumber, ''), coalesce(ath.printFormatNumber,''), coalesce(ath.description, ''), coalesce(ath.referenceDocument, '')))" +
             " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
             "and ath.status = 1 " +
-            "order by ath.createDate desc"
+            "order by ath.postingDate desc"
     )
     List<ArTransHeader> listByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
@@ -98,7 +98,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "like lower(concat('%', :search, '%')) " +
             "or COALESCE(:search, '#') = '#') " +
             "and ath.status = 1 " +
-            "order by ath.createDate desc")
+            "order by ath.postingDate desc")
     Page<ArTransHeader> getPageByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
             @Param("customerIds") List<Long> customerIds,

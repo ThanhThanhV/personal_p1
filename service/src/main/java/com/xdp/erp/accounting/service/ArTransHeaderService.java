@@ -2521,15 +2521,12 @@ public class ArTransHeaderService {
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
         }
-
-//        var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
+        //var listAccount = erpMdModuleService.listByAccountCode(cid, uid, "131"); //đầu tài khoản
         var listAccount = erpMdModuleService.listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.customer.v());
         var listAccountIds = new ArrayList<Long>();
-
         for (AccountDTO account : listAccount) {
             listAccountIds.add(account.getId());
         }
-
         var listArTrans = repo.listByCompanyIdAndCustomerId(cid, customerId, fromDate, toDate, search, listTransStageIds);
 
         var listArTransIds = new ArrayList<Long>();
