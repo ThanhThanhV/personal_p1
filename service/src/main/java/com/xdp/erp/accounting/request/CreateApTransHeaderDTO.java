@@ -24,6 +24,8 @@ public class CreateApTransHeaderDTO extends ApTransHeaderDTO {
 
     private String invoiceFormat;
 
+    private String invoiceAdjustmentUrl;
+
     private Long partnerIssueId;
 
     private Integer taxCategory;

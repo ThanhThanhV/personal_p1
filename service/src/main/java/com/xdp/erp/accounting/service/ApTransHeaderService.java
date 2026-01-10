@@ -1236,9 +1236,10 @@ public class ApTransHeaderService {
 
     @Transactional
     public ApTransHeaderDTO createGeneralWithoutValid(Long cid, String uid, CreateApTransHeaderDTO request) {
+        ApTransHeader rootApTransHeader = null;
         if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
             String referenceDocument = request.getRootDocumentNumber();
-            ApTransHeader rootApTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+            rootApTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
                     cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
 
             if (rootApTransHeader == null) {
@@ -1249,12 +1250,17 @@ public class ApTransHeaderService {
             }
         }
 
-        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v())) {
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v()) && rootApTransHeader != null) {
             CreateApTransHeaderDTO clonedRequest = new CreateApTransHeaderDTO();
-            BeanUtils.copyProperties(request, clonedRequest);
+            BeanUtils.copyProperties(rootApTransHeader, clonedRequest);
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
+            clonedRequest.setDocDate(request.getDocDate());
+            clonedRequest.setPostingDate(request.getPostingDate());
             createAndChangeStage(cid, uid, clonedRequest);
         }
+
+
+
         return createAndChangeStage(cid, uid, request);
     }
 
@@ -6043,7 +6049,9 @@ public class ApTransHeaderService {
         createApTransHeaderDTO.setApproveBy(uid);
         createApTransHeaderDTO.setApproveDate(new Date());
 
-        createApTransHeaderDTO.setProcessInstanceName(createApTransHeaderDTO.getDescription());
+        createApTransHeaderDTO.setProcessInstanceName(
+                Objects.equals(createApTransHeaderDTO.getProcessInstanceName(), null) ? "Create AP from SCM" : createApTransHeaderDTO.getProcessInstanceName()
+        );
         createApTransHeaderDTO.setIsPaymentBlock(
                 !Objects.equals(createApTransHeaderDTO.getIsPaymentBlock(), null) && createApTransHeaderDTO.getIsPaymentBlock());
         createApTransHeaderDTO.setIsClearing(

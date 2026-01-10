@@ -22,7 +22,7 @@ public class CashBookDTO {
     private String description;
 
     private String accountCode;         // TK tiền
-    private Long contraAccount;   // TK đối ứng
+    private String contraAccount;   // TK đối ứng
 
     private BigDecimal transactionDrAmount;
     private BigDecimal transactionCrAmount;
