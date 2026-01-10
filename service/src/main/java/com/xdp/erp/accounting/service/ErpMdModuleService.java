@@ -1800,7 +1800,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/hcm_employee/get-by-uid");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/hcm_employee/get-by-uid");
         var responseType = new ParameterizedTypeReference<BaseResponse<ExtendSalePersonDTO>>() {
         };
 
