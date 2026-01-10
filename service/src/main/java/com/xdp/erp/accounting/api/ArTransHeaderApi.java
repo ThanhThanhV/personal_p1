@@ -547,7 +547,7 @@ public class ArTransHeaderApi {
     protected ResponseEntity trialBalanceDetail(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
             , @RequestParam(value = "customerId", required = false, defaultValue = "0") Long customerId
             , @RequestParam(value = "fromDate", required = false) Date fromDate
