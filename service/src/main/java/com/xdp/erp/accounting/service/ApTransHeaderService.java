@@ -3676,8 +3676,29 @@ public class ApTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        for (String customer : vendorIds.split(",")) {
-            listVendorIds.add(Long.parseLong(customer));
+        var listVendor = erpMdModuleService.getAllVendorByCid(cid, uid);
+
+        try {
+            if (vendorIds != null && !vendorIds.isBlank()) {
+                listVendorIds.addAll(
+                        Arrays.stream(vendorIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listVendorIds.clear();
+        }
+
+        /* fallback */
+        if (listVendorIds.isEmpty() && listVendor != null && !listVendor.isEmpty()) {
+            listVendorIds.addAll(
+                    listVendor.stream()
+                            .map(VendorDTO::getId)
+                            .toList()
+            );
         }
 
         var listAccount = erpMdModuleService
@@ -3747,8 +3768,6 @@ public class ApTransHeaderService {
         }
 
         var listAccVenHistoryBefore = accountVendorHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listVendorIds);
-
-        var listVendor = erpMdModuleService.listVendor(cid, uid);
 
         if (vendorIdSelected.compareTo(0L) != 0) {
             listVendorIdsTemp.add(vendorIdSelected);
