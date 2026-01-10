@@ -85,8 +85,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     " and (lower(concat(coalesce(ap.documentNumber, ''), coalesce(ap.printFormatNumber,''), coalesce(ap.description, ''), coalesce(ap.referenceDocument, '')))" +
                     " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
                     "and ap.status = 1 " +
-                    " group by ap.id, ap.transactionTypeId, ap.postingDate, ap.documentNumber, ap.description, ap.exchangeRateId," +
-                    " ap.createBy, ap.createDate, ap.updateBy, ap.modifiedDate, ap.salePersonId"
+                    "order by ap.createDate desc"
     )
     List<ApTransHeader> listByCompanyIdAndVendorIds(
             @Param("companyId") Long cid,
