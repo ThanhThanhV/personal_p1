@@ -3667,8 +3667,29 @@ public class ArTransHeaderService {
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
 
-        for (String customer : customerIds.split(",")) {
-            listCustomerIds.add(Long.parseLong(customer));
+        var listCustomer = erpMdModuleService.getAllCustomerByCid(cid, uid);
+
+        try {
+            if (customerIds != null && !customerIds.isBlank()) {
+                listCustomerIds.addAll(
+                        Arrays.stream(customerIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listCustomerIds.clear();
+        }
+
+        /* fallback */
+        if (listCustomerIds.isEmpty() && listCustomer != null && !listCustomer.isEmpty()) {
+            listCustomerIds.addAll(
+                    listCustomer.stream()
+                            .map(CustomerDTO::getId)
+                            .toList()
+            );
         }
 
         var listAccount = erpMdModuleService
@@ -3737,8 +3758,6 @@ public class ArTransHeaderService {
         }
 
         var listAccCusHistoryBefore = accountCustomerHistoryRepo.listTrialBalance(cid, listPeriodIds, listAccountIds, listCustomerIds);
-
-        var listCustomer = erpMdModuleService.listCustomer(cid, uid);
 
         if (customerIdSlected.compareTo(0L) != 0) {
             listCustomerIdsTemp.add(customerIdSlected);
