@@ -563,7 +563,7 @@ public class ApTransHeaderApi {
     protected ResponseEntity trialBalanceDetail(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "accountIds") @RequestParam String accountIds
+            , @Parameter(description = "accountIds") @RequestParam(value = "accountIds", defaultValue = "") String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
             , @RequestParam(value = "vendorId", required = false, defaultValue = "0") Long vendorId
             , @RequestParam(value = "fromDate", required = false) Date fromDate

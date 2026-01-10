@@ -3687,8 +3687,30 @@ public class ApTransHeaderService {
             listVendorIds.add(Long.parseLong(customer));
         }
 
-        for (String account : accountIds.split(",")) {
-            listAccountIds.add(Long.parseLong(account));
+        var listAccount = erpMdModuleService
+                .listByReconAccountType(cid, uid, Constants.RECON_ACCOUNT_TYPE.vendor.v());
+
+        try {
+            if (accountIds != null && !accountIds.isBlank()) {
+                listAccountIds.addAll(
+                        Arrays.stream(accountIds.split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .map(Long::parseLong)
+                                .toList()
+                );
+            }
+        } catch (Exception e) {
+            listAccountIds.clear();
+        }
+
+        /* fallback */
+        if (listAccountIds.isEmpty()) {
+            listAccountIds.addAll(
+                    listAccount.stream()
+                            .map(AccountDTO::getId)
+                            .toList()
+            );
         }
 
         var fromPeriodDTO = erpMdModuleService.getPeriodByDate(cid, uid, fromDate);
