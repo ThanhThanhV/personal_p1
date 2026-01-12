@@ -30,6 +30,8 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
+import com.xdp.kafka.dto.EventRequest;
+import com.xdp.kafka.service.EventPublish;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.*;
@@ -40,6 +42,8 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -121,6 +125,8 @@ public class GlTransHeaderService {
 
 
     private final FmServiceProperties properties;
+    @Autowired
+    EventPublish eventPublish;
 
     /**
      * create Account
@@ -1271,6 +1277,24 @@ public class GlTransHeaderService {
             } catch (ParseException e) {
                 log.error("Error approve transaction header: " + e.getMessage());
             }
+        }
+
+        try {
+            Map<String, Object> data = new HashMap<>();
+            data.put("invHeaderCode", glTransHeaderDTO.getReferenceDocument()); // Ma Kho
+            data.put("erpGLCode", glTransHeaderDTO.getDocumentNumber()); //  Ma cua GL
+
+            eventPublish.publish(
+                    "scm-inv-service-sync-gl", // scm-inv-service-sync-gl
+                    cid,
+                    EventRequest.builder()
+                            .companyId(cid)
+                            .event("ERP_GL") // ERP_GL
+                            .payload(data)
+                            .build()
+            );
+        } catch (Exception e) {
+            log.error("---> Sync to Inventory error ---> event: {}", "ERP_GL", e);
         }
     }
 
