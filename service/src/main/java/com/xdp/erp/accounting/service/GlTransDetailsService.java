@@ -115,15 +115,10 @@ public class GlTransDetailsService {
     }
 
     public List<GlTransDetailsDTO> listByGlTransHeaderId(Long cid, Long transactionHeaderId) {
-
         List<GlTransDetails> items = repo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, transactionHeaderId, Constants.ENTITY_ACTIVE);
-
         var result = new ArrayList<GlTransDetailsDTO>();
-
         for (var item : items) {
-
             var dto = new GlTransDetailsDTO();
-
             var co = coElementRepo.findByCompanyIdAndTransactionItemId(cid, item.getId()).orElse(new CoElement());
             List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(cid, co.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
             List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
@@ -132,10 +127,8 @@ public class GlTransDetailsService {
             } else {
                 dto = item.toDTO();
             }
-
             result.add(dto);
         }
-
         return result;
     }
 
