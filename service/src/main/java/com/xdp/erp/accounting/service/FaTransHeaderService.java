@@ -550,9 +550,9 @@ public class FaTransHeaderService {
                 }
             }
         }
-        if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
-        }
+//        if (Objects.isNull(request.getDocumentTypeId())) {
+//            throw new BusinessException(errorMessage("document_type_id_is_null"));
+//        }
         if (Objects.isNull(request.getCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
         }
@@ -689,7 +689,7 @@ public class FaTransHeaderService {
         List<AssetGroupDTO> assetGroupDTOS = erpMdModuleService.getAllAssetGroup(cid, uid);
         List<AccountChartDTO> accountChartDTOS = erpMdModuleService.getAccountChartDTOs(cid, uid);
         AccountDTO accountCreditDTO = erpMdModuleService.findByIntermediaryAccount(cid, uid);
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, transactionTypeDTO.getDocumentTypeId());
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, transactionTypeDTO.getDocumentTypeId());
         if (accountCreditDTO == null) {
             log.warn("Account not found for code: {}", accountCredit);
             return null;
@@ -724,7 +724,7 @@ public class FaTransHeaderService {
             createFaTransHeader.setDescription("ReSync from SCM");
             createFaTransHeader.setTransactionTypeId(transactionTypeDTO.getId());
             createFaTransHeader.setDocumentTypeId(transactionTypeDTO.getDocumentTypeId());
-            createFaTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+//            createFaTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
             createFaTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
             createFaTransHeader.setFuncType(Constants.FUNC_TYPE.asset_acquisition.v());
             createFaTransHeader.setSobId(accountChartDTO.getSobId());
@@ -810,11 +810,11 @@ public class FaTransHeaderService {
                     }
                 }
             }
-            if (Objects.isNull(request.getDocumentTypeId())) {
-                valid = false;
-                fieldErrs.add("documentTypeId");
-                errMessages.add(errorMessage("document_type_id_is_null"));
-            }
+//            if (Objects.isNull(request.getDocumentTypeId())) {
+//                valid = false;
+//                fieldErrs.add("documentTypeId");
+//                errMessages.add(errorMessage("document_type_id_is_null"));
+//            }
             if (Objects.isNull(request.getCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
@@ -1039,11 +1039,11 @@ public class FaTransHeaderService {
             listFaDetails.add(transDetail);
         }
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
         PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
         printFormatLogDTO.setHeaderTransId(obj.getId());
-        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         printFormatLogDTO.setPostingDate(request.getPostingDate());
         var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
         obj.setPrintFormatNumber(printFormatLog.getFormat());
@@ -1193,21 +1193,21 @@ public class FaTransHeaderService {
             }
         }
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-        printFormatLogDTO.setHeaderTransId(result.getId());
-        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        printFormatLogDTO.setPostingDate(request.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        // create printFormatLog
+//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//        printFormatLogDTO.setHeaderTransId(result.getId());
+//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        printFormatLogDTO.setPostingDate(request.getPostingDate());
+//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
 
         Optional<FaTransHeader> optionalFaTransHeader = repo.findById(result.getId());
-        if (optionalFaTransHeader.isPresent()) {
-            optionalFaTransHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
-        }
+//        if (optionalFaTransHeader.isPresent()) {
+//            optionalFaTransHeader.get().setPrintFormatNumber(printFormatLog.getFormat());
+//        }
 
         repo.save(optionalFaTransHeader.get());
-        result.setPrintFormatNumber(printFormatLog.getFormat());
+//        result.setPrintFormatNumber(printFormatLog.getFormat());
 
 
         if (request.getTransactionStage() == Constants.TRANSACTION_HEADER_STATUS.approved.v()) {
@@ -2151,18 +2151,18 @@ public class FaTransHeaderService {
 //        fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
 
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, fath.getDocumentTypeId());
-        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-        printFormatLogDTO.setHeaderTransId(fath.getId());
-        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        printFormatLogDTO.setPostingDate(fath.getPostingDate());
-
-        if (Format == null || Format.isEmpty()) {
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            fath.setPrintFormatNumber(printFormatLog.getFormat());
-        } else {
-            fath.setPrintFormatNumber(Format);
-        }
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, fath.getDocumentTypeId());
+//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//        printFormatLogDTO.setHeaderTransId(fath.getId());
+//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        printFormatLogDTO.setPostingDate(fath.getPostingDate());
+//
+//        if (Format == null || Format.isEmpty()) {
+//            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//            fath.setPrintFormatNumber(printFormatLog.getFormat());
+//        } else {
+//            fath.setPrintFormatNumber(Format);
+//        }
 //        fath.setFuncId(fath.getId());
 
         repo.save(fath);
@@ -2598,7 +2598,7 @@ public class FaTransHeaderService {
             throw new BusinessException("Không tìm thấy kỳ hạch toán!");
         }
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
 
         List<FaTransDetails> faTransDetailList = new ArrayList<>();
         List<FaTransHeaderDTO> faTransHeaderDTOS = new ArrayList<>();
@@ -2634,9 +2634,9 @@ public class FaTransHeaderService {
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
             printFormatLogDTO.setHeaderTransId(newObj.getId());
             printFormatLogDTO.setPostingDate(newObj.getPostingDate());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            newObj.setPrintFormatNumber(printFormatLogDTO.getFormat());
+//            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//            printFormatLogDTO = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//            newObj.setPrintFormatNumber(printFormatLogDTO.getFormat());
 
 //            InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
 //            invoiceFormatLogDTO.setHeaderTransId(newObj.getId());
@@ -2731,20 +2731,20 @@ public class FaTransHeaderService {
                         .map(List::getFirst)
                         .map(AutoFieldDetailDTO::getTransactionTypeId)
                         .orElse(null);
-                Long documentTypeId = Optional.ofNullable(autoFieldDTOS)
-                        .filter(list -> !list.isEmpty())
-                        .map(List::getFirst)
-                        .map(AutoFieldDTO::getItems)
-                        .map(List::getFirst)
-                        .map(AutoFieldDetailDTO::getDocumentTypeId)
-                        .orElse(null);
+//                Long documentTypeId = Optional.ofNullable(autoFieldDTOS)
+//                        .filter(list -> !list.isEmpty())
+//                        .map(List::getFirst)
+//                        .map(AutoFieldDTO::getItems)
+//                        .map(List::getFirst)
+//                        .map(AutoFieldDetailDTO::getDocumentTypeId)
+//                        .orElse(null);
 
                 newHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
                 newHeader.setTransactionTypeId(transactionTypeId);
-                newHeader.setDocumentTypeId(documentTypeId);
+//                newHeader.setDocumentTypeId(documentTypeId);
                 FaTransHeader savedHeader = repo.save(newHeader);
 
-                var document = erpMdModuleService.getDocumentTypeById(cid, uid, header.getDocumentTypeId());
+//                var document = erpMdModuleService.getDocumentTypeById(cid, uid, header.getDocumentTypeId());
 
 //                if (document != null) {
 //                    var invoiceFormatLog = new InvoiceFormatLogDTO();

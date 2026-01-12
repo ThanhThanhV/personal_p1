@@ -731,8 +731,8 @@ public class PrePaymentService {
         createGlTransHeader.setPeriodId(periodId);
         createGlTransHeader.setSobId(prePayment.getSobId());
         createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-        DocumentTypeDTO documentTypeDTO = mdModuleService.getDocumentTypeById(cid, uid, prePayment.getDocumentTypeId());
-        createGlTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+//        DocumentTypeDTO documentTypeDTO = mdModuleService.getDocumentTypeById(cid, uid, prePayment.getDocumentTypeId());
+//        createGlTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.allocation_of_prepayment.v());
         createGlTransHeader.setFuncId(prePayment.getId());
         createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());

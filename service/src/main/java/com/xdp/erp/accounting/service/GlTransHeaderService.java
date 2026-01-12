@@ -390,14 +390,14 @@ public class GlTransHeaderService {
         glth.setDocumentNumber(documentNumber);
 
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
-        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-        printFormatLogDTO.setHeaderTransId(glth.getId());
-        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        printFormatLogDTO.setPostingDate(glth.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-
-        glth.setPrintFormatNumber(printFormatLog.getFormat());
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
+//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//        printFormatLogDTO.setHeaderTransId(glth.getId());
+//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        printFormatLogDTO.setPostingDate(glth.getPostingDate());
+//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//
+//        glth.setPrintFormatNumber(printFormatLog.getFormat());
         glth.setFuncId(glth.getId());
 
         repo.save(glth);
@@ -506,7 +506,7 @@ public class GlTransHeaderService {
             // Save header
             glTransHeader = repo.save(glTransHeader);
 
-            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//            DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
             //create invoiceFormatLog
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), documentTypeDTO.getInvoiceFormatId());
 //            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
@@ -516,7 +516,7 @@ public class GlTransHeaderService {
             // create printFormatLog
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
             printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
             printFormatLogDTO.setPostingDate(request.getPostingDate());
 
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
@@ -1253,9 +1253,9 @@ public class GlTransHeaderService {
 
     @Transactional
     public void createGlTransSCM(Long cid, String uid, CreateGlTransHeader request) {
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
-        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        request.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+//        request.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         request.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         request.setModuleId(Constants.MODULE_ID.INV.v());
         request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
@@ -1363,17 +1363,17 @@ public class GlTransHeaderService {
             glTransHeader = repo.save(glTransHeader);
         }
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
-
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
-        }
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        // create printFormatLog
+//        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+//            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+//            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//            printFormatLogDTO.setPostingDate(request.getPostingDate());
+//
+//            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+//        }
 
         //coElement
         List<Integer> accountType = new ArrayList<>();
@@ -1453,17 +1453,17 @@ public class GlTransHeaderService {
             glTransHeader.setDocumentNumber(documentNumber);
         }
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
-
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
-        }
+//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+//        // create printFormatLog
+//        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
+//            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//            printFormatLogDTO.setHeaderTransId(glTransHeader.getId());
+//            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+//            printFormatLogDTO.setPostingDate(request.getPostingDate());
+//
+//            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//            glTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
+//        }
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
@@ -1817,9 +1817,9 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
-        if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
-        }
+//        if (Objects.isNull(request.getDocumentTypeId())) {
+//            throw new BusinessException(errorMessage("document_type_id_is_null"));
+//        }
         if (Objects.isNull(request.getCurrencyId())) {
             throw new BusinessException(errorMessage("currency_id_is_null"));
         }
@@ -1959,9 +1959,9 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
-        if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
-        }
+//        if (Objects.isNull(request.getDocumentTypeId())) {
+//            throw new BusinessException(errorMessage("document_type_id_is_null"));
+//        }
         if (Objects.isNull(request.getCurrencyId())) {
             throw new BusinessException(errorMessage("currency_id_is_null"));
         }
@@ -2067,11 +2067,11 @@ public class GlTransHeaderService {
                 errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getDocumentTypeId())) {
-                valid = false;
-                fieldErrs.add("documentTypeId");
-                errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
-            }
+//            if (Objects.isNull(request.getDocumentTypeId())) {
+//                valid = false;
+//                fieldErrs.add("documentTypeId");
+//                errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
+//            }
 
             if (Objects.isNull(request.getCurrencyId())) {
                 valid = false;
