@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.service;
 
+import com.xdp.erp.accounting.dto.ApTransDetailDTO;
 import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.accounting.model.ArTransDetails;
 import com.xdp.erp.accounting.model.CoElement;
@@ -95,30 +96,26 @@ public class ArTransDetailsService {
     }
 
     public List<ArTransDetailsDTO> listByArTransHeaderId(Long cid, Long arTransHeaderId) {
-
         List<ArTransDetails> items = repo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(cid, arTransHeaderId, Constants.ENTITY_ACTIVE);
-
         var itemIds = new ArrayList<Long>();
-
         for (var item : items){
             itemIds.add(item.getId());
         }
-
         var listCoElements = coElementRepo.findByCompanyIdAndTransactionItemIdIn(cid, itemIds);
-
         var result = new ArrayList<ArTransDetailsDTO>();
-
+        var dto = new ArTransDetailsDTO();
         for (var item : items) {
-
             var coElement = listCoElements.stream().filter(x -> x.getTransactionItemId().equals(item.getId())).findFirst().orElse(new CoElement());
             List<CoElementDetail> coElementDetails = coElementDetailRepo.findByCompanyIdAndCoElementIdAndType(
                     cid, coElement.getId(), ConstantsAccounting.CO_ELEMENT_TYPE.CO_ELEMENT.v()).orElse(new ArrayList<>());
             List<GlTransDetailsSegmentDTO> coElementDetailDTOS = coElementDetails.stream().map(CoElementDetail::toDTOTrans).toList();
-            var resultDetails = ArTransDetailsDTO.setSegment(item, coElement, coElementDetailDTOS);
-
-            result.add(resultDetails);
+            if (!coElement.isNew()) {
+                dto = ArTransDetailsDTO.setSegment(item, coElement, coElementDetailDTOS);
+            } else {
+                dto = item.toDTO();
+            }
+            result.add(dto);
         }
-
         return result;
     }
 
