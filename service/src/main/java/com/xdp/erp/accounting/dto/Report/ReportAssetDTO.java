@@ -37,6 +37,7 @@ public class ReportAssetDTO {
     private BigDecimal quantity = BigDecimal.ZERO;
     private Date startDeprDate;
     private Integer deprMethod;
+    private Boolean deprSituation;
 
     public static List<ReportAssetDTO> parseResultReportAssetDTO(List<Map<String, Object>> list) {
         List<ReportAssetDTO> result = new ArrayList<>();
@@ -57,6 +58,7 @@ public class ReportAssetDTO {
                 item.setRemainAmount(obj.get("remainAmount") != null ? new BigDecimal(String.valueOf(obj.get("remainAmount"))) : BigDecimal.ZERO);
                 item.setQuantity(obj.get("quantity") != null ? new BigDecimal(String.valueOf(obj.get("quantity"))) : BigDecimal.ZERO);
                 item.setDeprMethod(obj.get("deprMethod") != null ? Integer.valueOf(String.valueOf(obj.get("deprMethod"))) : null);
+                item.setDeprSituation(obj.get("deprSituation") != null ? Boolean.valueOf(String.valueOf(obj.get("deprSituation"))) : null);
                 try {
                     item.setStartDeprDate(obj.get("startDeprDate") != null ? df.parse(String.valueOf(obj.get("startDeprDate"))) : null);
                 } catch (Exception ex) {

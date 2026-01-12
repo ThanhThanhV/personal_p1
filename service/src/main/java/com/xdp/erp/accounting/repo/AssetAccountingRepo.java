@@ -28,6 +28,7 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             " a.id as id," +
             " a.asset_code as assetCode," +
             " a.asset_name as assetName," +
+            " a.depr_situation as deprSituation," +
             " ag.group_name as groupName," +
             " og.name as organizationName," +
             " asa.current_value as currentValue," +
