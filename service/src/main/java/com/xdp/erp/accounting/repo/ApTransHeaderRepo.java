@@ -63,7 +63,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "like lower(concat('%', :search, '%')) " +
                     "or COALESCE(:search, '#') = '#') " +
                     "and ap.status = 1 " +
-                    "order by ap.createDate desc"
+                    "order by ap.postingDate desc"
     )
     List<ApTransHeader> listByCompanyIdAndVendorId(
             @Param("companyId") Long cid,
@@ -86,7 +86,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     " and (lower(concat(coalesce(ap.documentNumber, ''), coalesce(ap.printFormatNumber,''), coalesce(ap.description, ''), coalesce(ap.referenceDocument, '')))" +
                     " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
                     "and ap.status = 1 " +
-                    "order by ap.createDate desc"
+                    "order by ap.postingDate desc"
     )
     List<ApTransHeader> listByCompanyIdAndVendorIds(
             @Param("companyId") Long cid,
@@ -110,7 +110,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "like lower(concat('%', :search, '%')) " +
                     "or COALESCE(:search, '#') = '#') " +
                     "and ap.status = 1 " +
-                    "order by ap.createDate desc"
+                    "order by ap.postingDate desc"
     )
     Page<ApTransHeader> getPageByCompanyIdAndVendorIds(
             @Param("companyId") Long cid,
