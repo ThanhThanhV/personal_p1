@@ -1411,6 +1411,15 @@ public class GlTransHeaderService {
                 createCoElement(cid, uid, item, accountsRevenueCost, accountsExpense);
             }
         }
+
+        if (glTransHeader.getTransactionStage().equals(Constants.TRANSACTION_HEADER_STATUS.approved.v()) && glTransHeader.getId() != null) {
+            try {
+                offsettingAccountService.checkAndCreateOffsettingDocument(cid, uid, List.of(glTransHeader.getId()));
+            } catch (Exception e) {
+                log.error("Error auto offsetting document for glTransHeaderId: {} , error: {}", glTransHeader.getId(), e.getMessage());
+            }
+        }
+
         return glTransHeader.toDTO();
     }
 
@@ -1697,7 +1706,7 @@ public class GlTransHeaderService {
             accountHistoryService.create(cid, uid, accHistoryDTO);
         }
 
-        if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v())) {
+        if (glTransHeader.getModuleId().equals(Constants.MODULE_ID.GL.v()) && glTransDetails.getReferenceItemId() == null) {
             glTransDetails.setReferenceItemId(glTransDetails.getId());
         } else {
             if (item.getReferenceItemId() == null) {
