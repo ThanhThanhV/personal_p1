@@ -232,10 +232,11 @@ public class ReportApi {
                                                 @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
                                                 @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
                                                 @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
-                                                Pageable pageable
+                                                Pageable pageable,
+                                                @RequestParam(value = "deprSituation", defaultValue = "") String deprSituation
     ) {
         try {
-            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, pageable));
+            return ResponseUtils.handlerSuccess(reportAssetDeprService.getReportAsset(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, pageable, deprSituation));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -256,9 +257,10 @@ public class ReportApi {
                                                      @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
                                                      @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
                                                      @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
-                                                     @RequestPart(value = "file", required = false) MultipartFile file) {
+                                                     @RequestPart(value = "file", required = false) MultipartFile file,
+                                                     @RequestParam(value = "deprSituation", defaultValue = "") String deprSituation) {
         try {
-            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "pdf");
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "pdf", deprSituation);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -279,9 +281,10 @@ public class ReportApi {
                                                           @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
                                                           @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
                                                           @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
-                                                          @RequestPart(value = "file", required = false) MultipartFile file) {
+                                                          @RequestPart(value = "file", required = false) MultipartFile file,
+                                                          @RequestParam(value = "deprSituation", defaultValue = "") String deprSituation) {
         try {
-            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel");
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel", deprSituation);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
@@ -302,9 +305,10 @@ public class ReportApi {
                                                            @RequestParam(value = "groupIds", defaultValue = "") String groupIds,
                                                            @RequestParam(value = "assetStatus", defaultValue = "") String assetStatus,
                                                            @RequestParam(value = "assetTypes", defaultValue = "") String assetTypes,
-                                                           @RequestPart(value = "file", required = false) MultipartFile file) {
+                                                           @RequestPart(value = "file", required = false) MultipartFile file,
+                                                           @RequestParam(value = "deprSituation", defaultValue = "") String deprSituation) {
         try {
-            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel");
+            return reportAssetDeprService.exportDataReportAssetDepr(cid, uid, search, branchIds, organizationIds, groupIds, assetStatus, assetTypes, file, "excel", deprSituation);
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }

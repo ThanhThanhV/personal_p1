@@ -47,6 +47,7 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             "  and ( a.asset_type in (:assetTypes) or 0 in (:assetTypes) ) " +
             "  and ( a.status = 1 )" +
             "  and (ag.id in (:groupIds) or 0 in (:groupIds)) " +
+            " and (:deprSituation = a.depr_situation or :deprSituation is null) " +
             "  and (og.id in (:orgIds) or 0 in (:orgIds)) " +
             "  and (asa.asset_status in (:assetStatus) or 0 in (:assetStatus) )" +
             " and (lower(concat( coalesce(a.asset_name,''), coalesce(a.asset_code,''))) " +
@@ -60,7 +61,8 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             @Param("orgIds") List<Long> orgIds,
             @Param("assetStatus") List<Integer> assetStatus,
             @Param("assetTypes") List<Integer> assetTypes,
-            Pageable pageable);
+            Pageable pageable,
+            @Param("deprSituation") Boolean deprSituation);
 
     @Query(value = "select a " +
             "from AssetAccounting a " +

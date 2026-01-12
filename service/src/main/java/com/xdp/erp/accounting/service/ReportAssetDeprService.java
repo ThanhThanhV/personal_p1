@@ -84,13 +84,25 @@ public class ReportAssetDeprService {
         this.erpMdModuleService = erpMdModuleService;
     }
 
-    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds, String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable) {
+    public Page<ReportAssetDTO> getReportAsset(Long cid, String uid, String search, String strbranchIds, String strorganizationIds, String strgroupIds, String strassetStatus, String strassetTypes, Pageable pageable, String deprSituation) {
 
         List<Long> branchIds = new ArrayList<>();
         List<Long> organizationIds = new ArrayList<>();
         List<Long> groupIds = new ArrayList<>();
         List<Integer> assetStatus = new ArrayList<>();
         List<Integer> assetTypes = new ArrayList<>();
+        Boolean deprSituationBool;
+        if (!deprSituation.isEmpty()) {
+            if (deprSituation.equals("true")) {
+                deprSituationBool = true;
+            } else {
+                deprSituationBool = false;
+            }
+        } else {
+            deprSituationBool = null;
+        }
+
+
         if (!strbranchIds.equals("")) {
             for (String x : strbranchIds.split(",")) {
                 branchIds.add(Long.parseLong(x));
@@ -143,7 +155,7 @@ public class ReportAssetDeprService {
         if (branchIds.size() == 0 && selectOrgIds.size() == 0) {
             selectOrgIds.add(0L);
         }
-        var dataAsset = assetAccountingRepo.getDataAsset(cid, StringUtils.lowerCase(search), groupIds, selectOrgIds, assetStatus, assetTypes, pageable);
+        var dataAsset = assetAccountingRepo.getDataAsset(cid, StringUtils.lowerCase(search), groupIds, selectOrgIds, assetStatus, assetTypes, pageable, deprSituationBool);
         var result = ReportAssetDTO.parseResultReportAssetDTO(dataAsset.getContent());
         List<Long> ids = result.stream().map(o -> o.getId()).collect(Collectors.toList());
         var details = assetDeprDetailRepo.findByCompanyIdAndAssetIdInAndStatus(cid, ids, Constants.ENTITY_ACTIVE);
@@ -160,10 +172,10 @@ public class ReportAssetDeprService {
     }
 
     public ResponseEntity<?> exportDataReportAssetDepr(Long cid, String uid, String search, String strbranchIds, String strorganizationIds,
-                                                       String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file, String type) throws Exception {
+                                                       String strgroupIds, String strassetStatus, String strassetTypes, MultipartFile file, String type, String deprSituation) throws Exception {
         Pageable pageable = Pageable.unpaged();
 
-        List<ReportAssetDTO> reportAssetDTOS = getReportAsset(cid, uid, search, strbranchIds, strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable).getContent();
+        List<ReportAssetDTO> reportAssetDTOS = getReportAsset(cid, uid, search, strbranchIds, strorganizationIds, strgroupIds, strassetStatus, strassetTypes, pageable, deprSituation).getContent();
 
         List<ExcelHeader> excelHeaders;
 
