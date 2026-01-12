@@ -2127,13 +2127,13 @@ public class GlTransHeaderService {
                 errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getDocumentNumber())) {
-                if (Objects.isNull(request.getInvoiceFormatId())) {
-                    valid = false;
-                    fieldErrs.add("invoiceFormatId");
-                    errMessages.add(MessageContext.getMessage("invoice_format_id_is_null", new Object[]{line}));
-                }
-            }
+//            if (Objects.isNull(request.getDocumentNumber())) {
+//                if (Objects.isNull(request.getInvoiceFormatId())) {
+//                    valid = false;
+//                    fieldErrs.add("invoiceFormatId");
+//                    errMessages.add(MessageContext.getMessage("invoice_format_id_is_null", new Object[]{line}));
+//                }
+//            }
 
             if (request.getExchangeRate() == null) {
                 valid = false;
