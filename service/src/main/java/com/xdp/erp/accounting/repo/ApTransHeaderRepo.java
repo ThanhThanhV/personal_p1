@@ -80,6 +80,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
                     "where (ap.companyId = :companyId) " +
                     "and (ap.vendorId in :vendorIds or (COALESCE(:vendorIds, '1') = '1') ) " +
                     "and (ap.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+                    "and (ap.cancelStatus in :cancelStatus or (COALESCE(:cancelStatus, '1') = '1') ) " +
                     "and ((COALESCE(:fromDate, '#') = '#') or (ap.postingDate >= :fromDate)) " +
                     "and ((COALESCE(:toDate, '#') = '#') or (ap.postingDate <= :toDate)) " +
                     " and (lower(concat(coalesce(ap.documentNumber, ''), coalesce(ap.printFormatNumber,''), coalesce(ap.description, ''), coalesce(ap.referenceDocument, '')))" +
@@ -93,6 +94,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("transStage") List<Integer> transStage,
+            @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("search") String search
     );
 

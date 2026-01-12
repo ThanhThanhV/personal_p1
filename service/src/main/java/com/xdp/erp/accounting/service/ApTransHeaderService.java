@@ -572,8 +572,9 @@ public class ApTransHeaderService {
         var listApTrans = repo.listByCompanyIdAndVendorIds(cid,
                 (req.getVendorIds() == null || req.getVendorIds().isEmpty()) ? null : req.getVendorIds(),
                 req.getFromDate(), req.getToDate(),
-                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds()
-                , search);
+                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds(),
+                (req.getCancelStatuses() == null || req.getCancelStatuses().isEmpty()) ? null : req.getCancelStatuses(),
+                search);
 
         var listApTransIds = new ArrayList<Long>();
 

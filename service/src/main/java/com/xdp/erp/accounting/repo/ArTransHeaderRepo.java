@@ -71,6 +71,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             "where ath.companyId = :companyId " +
             "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
             "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+            "and (ath.cancelStatus in :cancelStatus or (COALESCE(:cancelStatus, '1') = '1') ) " +
             "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
             "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
             " and (lower(concat(coalesce(ath.documentNumber, ''), coalesce(ath.printFormatNumber,''), coalesce(ath.description, ''), coalesce(ath.referenceDocument, '')))" +
@@ -84,6 +85,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
             @Param("transStage") List<Integer> transStage,
+            @Param("cancelStatus") List<Integer> cancelStatus,
             @Param("search") String search
     );
 

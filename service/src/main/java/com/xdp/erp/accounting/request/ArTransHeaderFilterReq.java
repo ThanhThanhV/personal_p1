@@ -22,6 +22,7 @@ public class ArTransHeaderFilterReq extends ArTransHeaderDTO {
     private Date fromDate;
     private Date toDate;
     private String search;
+    private List<Integer> cancelStatuses;
 
     Set<Long> arTranHeaderIds;
 
