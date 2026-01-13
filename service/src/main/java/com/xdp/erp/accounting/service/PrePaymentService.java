@@ -1103,7 +1103,11 @@ public class PrePaymentService {
         });
         List<String> listMonths = getMonthsBetweenDates(fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getStartDate());
         List<PrePayment> prePayments = prePaymentRepo.getPreByStartDateAndEndDateAndSobId(cid, fromDatePeriodDTO.getStartDate(), toDatePeriodDTO.getEndDate(), request.getSobId(), prepaymentTypes);
+        if (prePayments.isEmpty()) return new ArrayList<>();
         List<Long> prePaymentIds = prePayments.stream().map(PrePayment::getId).collect(Collectors.toList());
+        List<PrePaymentSetting> prePaymentSettingDTOList = prePaymentSettingRepo
+                .findAllByPrePaymentIdIn(prePaymentIds, cid);
+
         Map<Long, Map<Long, BigDecimal>> mapPaymentHis = prePaymentHisRepo.findByPrepaymentIdInAndStatus(prePaymentIds, Constants.ENTITY_ACTIVE).stream().collect(Collectors.groupingBy(PrePaymentHis::getPrepaymentId, Collectors.toMap(PrePaymentHis::getPeriodId, PrePaymentHis::getAllowcationAmt)));
         Map<Long, String> mapUnitName = mdModuleService.getListUnitDTOByIds(cid, uid, new ArrayList<>(prePayments.stream().filter(p -> p.getCurrencyId() != null).map(PrePayment::getCurrencyId).collect(Collectors.toSet())))
                 .stream().collect(Collectors.toMap(UnitDTO::getId, UnitDTO::getName));
@@ -1129,6 +1133,19 @@ public class PrePaymentService {
             map.put("startDate", p.getStartDate());
             map.put("endDate", p.getEndDate());
             map.put("numPeriod", p.getNumPeriodAllo());
+            map.put("prepaymentAcc", p.getPrepaymentAcct());
+            List<PrePaymentSetting> prePaymentSettings = prePaymentSettingDTOList.stream()
+                    .filter(s -> s.getPrepaymentId().equals(p.getId()))
+                    .toList();
+            if (!prePaymentSettings.isEmpty()){
+                List<Long> acctReceivedIds = prePaymentSettings.stream()
+                        .map(PrePaymentSetting::getAcctReceived)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList();
+                map.put("acctReceivedIds", acctReceivedIds);
+            }
+
             Map<Long, BigDecimal> paymentHis = mapPaymentHis.get(p.getId());
             if (paymentHis == null) paymentHis = new HashMap<>();
             AtomicReference<BigDecimal> preValue = new AtomicReference<>(BigDecimal.ZERO);
