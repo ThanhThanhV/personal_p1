@@ -6255,49 +6255,41 @@ public class ApTransHeaderService {
                 fieldErrs.add("transactionTypeId");
                 errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getFromCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
                 errMessages.add(MessageContext.getMessage("currency_id_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getPostingDate())) {
                 valid = false;
                 fieldErrs.add("postingDate");
                 errMessages.add(MessageContext.getMessage("posting_date_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getDocDate())) {
                 valid = false;
                 fieldErrs.add("docDate");
                 errMessages.add(MessageContext.getMessage("doc_date_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getVendorId())) {
                 valid = false;
                 fieldErrs.add("vendorId");
                 errMessages.add(MessageContext.getMessage("vendor_id_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getSobId())) {
                 valid = false;
                 fieldErrs.add("sobId");
                 errMessages.add(MessageContext.getMessage("sob_id_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getDescription())) {
                 valid = false;
                 fieldErrs.add("description");
                 errMessages.add(MessageContext.getMessage("description_is_null", new Object[]{line}));
             }
-
             if (Objects.isNull(request.getPeriodId())) {
                 valid = false;
                 fieldErrs.add("periodId");
                 errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
             }
-
             if (request.getExchangeRate() == null) {
                 valid = false;
                 fieldErrs.add("exchangeRate");
@@ -6344,7 +6336,6 @@ public class ApTransHeaderService {
                     }
                 }
             }
-
             BigDecimal debit = BigDecimal.ZERO;
             BigDecimal credit = BigDecimal.ZERO;
             for (ApTransDetailDTO glItem : request.getItems()) {
@@ -6367,7 +6358,6 @@ public class ApTransHeaderService {
             request.setFieldErrors(fieldErrs);
             request.setErrorMessage(errMessages);
             line++;
-
             if (valid) {
                 listValid.add(request);
             } else {
