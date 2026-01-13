@@ -18,11 +18,9 @@ public class CreateInvoiceFormatService {
     }
 
     public InvoiceFormatLogDTO create(Long cid, String uid, Long objId, Long invoiceFormatId) {
-
         InvoiceFormatLogDTO invoiceFormatLogDTO = new InvoiceFormatLogDTO();
         invoiceFormatLogDTO.setHeaderTransId(objId);
         invoiceFormatLogDTO.setInvoiceFormatId(invoiceFormatId);
-
         return erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
     }
 

@@ -1503,9 +1503,6 @@ public class ApTransHeaderService {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
-        if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
-        }
         if (Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
         }
