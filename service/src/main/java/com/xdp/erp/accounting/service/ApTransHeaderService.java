@@ -569,12 +569,23 @@ public class ApTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listApTrans = repo.listByCompanyIdAndVendorIds(cid,
-                (req.getVendorIds() == null || req.getVendorIds().isEmpty()) ? null : req.getVendorIds(),
-                req.getFromDate(), req.getToDate(),
-                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds(),
-                (req.getCancelStatuses() == null || req.getCancelStatuses().isEmpty()) ? null : req.getCancelStatuses(),
-                search);
+        var cancelStatuses = req.getCancelStatuses();
+        boolean cancelStatusEmpty = cancelStatuses == null || cancelStatuses.isEmpty();
+
+        var listApTrans = repo.listByCompanyIdAndVendorIds(
+                cid,
+                (req.getVendorIds() == null || req.getVendorIds().isEmpty())
+                        ? null
+                        : req.getVendorIds(),
+                req.getFromDate(),
+                req.getToDate(),
+                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty())
+                        ? null
+                        : req.getTransactionStageIds(),
+                cancelStatuses,
+                cancelStatusEmpty,
+                search
+        );
 
         var listApTransIds = new ArrayList<Long>();
 
@@ -945,6 +956,7 @@ public class ApTransHeaderService {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setUrl(request.getUrl());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setTaxCategory(request.getTaxCategory());
             invoice.setUpdateBy(uid);
@@ -953,6 +965,7 @@ public class ApTransHeaderService {
             invoice.setInvoiceFormat(request.getInvoiceFormat());
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setUrl(request.getUrl());
             invoice.setTransHeaderId(request.getId());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setTaxCategory(request.getTaxCategory());
@@ -1260,6 +1273,14 @@ public class ApTransHeaderService {
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.ADJUSTMENT_INF0.v()) && rootApTransHeader != null) {
+            var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, rootApTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                    .orElse(new Invoice());
+
+            invoice.setInvoiceAdjustmentUrl(request.getUrl());
+            invoiceRepo.save(invoice);
+            return rootApTransHeader.toDTO();
+        }
 
 
         return createAndChangeStage(cid, uid, request);
@@ -1311,6 +1332,7 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setUrl(request.getUrl());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setTaxCategory(request.getTaxCategory());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
@@ -5329,6 +5351,7 @@ public class ApTransHeaderService {
         invoiceDTO.setInvoiceFormat(request.getInvoiceFormat());
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setUrl(request.getUrl());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
@@ -6523,6 +6546,7 @@ public class ApTransHeaderService {
             invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
             invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setUrl(request.getUrl());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
