@@ -137,13 +137,10 @@ public class ApTransHeaderService {
 
     public ApTransHeaderDTO createSingleApTransHeader(Long cid, String uid, ApTransHeaderDTO request,
                                                       ExtendSalePersonDTO salePersonDTO) {
-//        valid(cid, request);
         if (salePersonDTO == null && !uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
         }
-
         ApTransHeader obj = ApTransHeader.of(cid, uid, request);
-
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
@@ -156,7 +153,6 @@ public class ApTransHeaderService {
                 obj.setSalePersonId(salePersonDTO.getId());
             }
         }
-
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
@@ -168,12 +164,9 @@ public class ApTransHeaderService {
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
-            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
-            //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid);
             obj.setDocumentNumber(documentNumber);
         }
-
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
             throw new BusinessException("Period not found with id " + request.getPeriodId());
@@ -182,9 +175,8 @@ public class ApTransHeaderService {
         if (fiscalYearId == null) {
             throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
         }
-
         obj.setFiscalYearId(fiscalYearId);
-
+        /*
         // create printFormatLog
         if (!ObjectUtils.isEmpty(request.getPrintFormatNumber()) && !Objects.isNull(request.getId())) {
             obj.setPrintFormatNumber(request.getPrintFormatNumber());
@@ -193,14 +185,11 @@ public class ApTransHeaderService {
             printFormatLogDTO.setHeaderTransId(obj.getId());
             printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
             printFormatLogDTO.setPostingDate(request.getPostingDate());
-
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             obj.setPrintFormatNumber(printFormatLog.getFormat());
         }
-
+        */
         obj = repo.save(obj);
-
-
         return obj.toDTO();
     }
 
@@ -1310,19 +1299,15 @@ public class ApTransHeaderService {
             request.setProcessInstanceId(null);
             // request.setRootDocumentNumber(null);
         }
-
         List<Long> accountIds = request.getItems().stream()
                 .map(ApTransDetailDTO::getAccountId)
                 .collect(Collectors.toList());
         List<Long> longList = repo.checkCreateAPByAccountId(accountIds);
-
         if (longList == null || longList.isEmpty()) {
             throw new BusinessException(errorMessage("a-transaction-must-include-at-least-one-supplier-account-object"));
         }
-
         validateTransactionRequest(cid, uid, request);
         validateTaxApTransDetailsFromPo(cid, uid, request);
-
         ApTransHeaderDTO apTransHeaderDTO = ApTransHeader.toDTOFromApTransHeader(cid, uid, request);
         var result = createSingleApTransHeader(cid, uid, apTransHeaderDTO, null);
         request.setDocumentNumber(result.getDocumentNumber());
@@ -1338,11 +1323,8 @@ public class ApTransHeaderService {
         invoiceDTO.setTaxType(Constants.TAX_TYPE.input.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AP.v());
-
         var invoice = invoiceService.create(cid, uid, invoiceDTO);
-
         var listAccountByType = erpMdModuleService.listAccountIds(cid, uid, "1,2,3"); //type of account
-
         var listAccountIdType1 = new ArrayList<Long>();
         var listAccountIdType2 = new ArrayList<Long>();
         var listAccountIdType3 = new ArrayList<Long>();
@@ -6284,12 +6266,6 @@ public class ApTransHeaderService {
                 errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getDocumentTypeId())) {
-                valid = false;
-                fieldErrs.add("documentTypeId");
-                errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
-            }
-
             if (Objects.isNull(request.getFromCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
@@ -6493,11 +6469,10 @@ public class ApTransHeaderService {
         }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, apTransHeader.getId(), request.getInvoiceFormatId());
-            //apTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid);
             apTransHeader.setDocumentNumber(documentNumber);
         }
+        /*
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
         if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
@@ -6508,6 +6483,7 @@ public class ApTransHeaderService {
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             apTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
         }
+        */
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);

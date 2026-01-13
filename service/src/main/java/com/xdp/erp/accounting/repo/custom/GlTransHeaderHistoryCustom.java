@@ -481,7 +481,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(7, 0);
                 preparedStatement.setObject(8, dto.getId());
                 preparedStatement.setObject(9, dto.getTransactionTypeId());
-                preparedStatement.setObject(10, dto.getDocumentTypeId());
+                preparedStatement.setObject(10, 0L);
                 preparedStatement.setObject(11, dto.getFromCurrencyId());
                 preparedStatement.setObject(12, dto.getExchangeRateId());
                 preparedStatement.setObject(13, dto.getExchangeRate());
@@ -499,7 +499,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(25, dto.getModuleId());
                 preparedStatement.setObject(26, dto.getFiscalYearId());
                 preparedStatement.setObject(27, dto.getPaymentMethod());
-                preparedStatement.setObject(28, dto.getPrintFormatNumber());
+                preparedStatement.setObject(28, "");
                 preparedStatement.setObject(29, dto.getPrintFormatId());
                 preparedStatement.setObject(30, dto.getTaxId());
                 preparedStatement.setObject(31, dto.getTaxCal());
@@ -583,7 +583,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(7, 0);
                 preparedStatement.setObject(8, dto.getId());
                 preparedStatement.setObject(9, dto.getTransactionTypeId());
-                preparedStatement.setObject(10, dto.getDocumentTypeId());
+                preparedStatement.setObject(10, 0L);
                 preparedStatement.setObject(11, dto.getFromCurrencyId());
                 preparedStatement.setObject(12, dto.getExchangeRateId());
                 preparedStatement.setObject(13, dto.getExchangeRate());
@@ -599,7 +599,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(23, dto.getModuleId());
                 preparedStatement.setObject(24, dto.getFiscalYearId());
                 preparedStatement.setObject(25, dto.getPaymentMethod());
-                preparedStatement.setObject(26, dto.getPrintFormatNumber());
+                preparedStatement.setObject(26, "");
                 preparedStatement.setObject(27, dto.getPrintFormatId());
                 preparedStatement.setObject(28, dto.getTaxCal());
                 preparedStatement.setObject(29, dto.getCancelStatus());

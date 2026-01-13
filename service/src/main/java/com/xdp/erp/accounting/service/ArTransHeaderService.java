@@ -155,9 +155,7 @@ public class ArTransHeaderService {
      **/
 
     public ArTransHeaderDTO createSingleArTransHeader(Long cid, String uid, ArTransHeaderDTO request, SalePersonDTO salePersonDTO) {
-
         ArTransHeader obj = ArTransHeader.of(cid, uid, request);
-
         if (!uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
             obj.setSalePersonId(salePersonDTO.getId());
@@ -165,27 +163,23 @@ public class ArTransHeaderService {
         } else {
             obj.setSalePersonId(1L);
         }
-
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setType("AR");
         obj = repo.save(obj);
-
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid);
             obj.setDocumentNumber(documentNumber);
         }
-
+        /*
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-
         // create printFormatLog
         if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
@@ -198,7 +192,7 @@ public class ArTransHeaderService {
         } else {
             obj.setPrintFormatNumber(request.getPrintFormatNumber());
         }
-
+        */
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
             throw new BusinessException("Period not found with id " + request.getPeriodId());
@@ -208,9 +202,7 @@ public class ArTransHeaderService {
             throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
         }
         obj.setFiscalYearId(fiscalYearId);
-
         obj = repo.save(obj);
-
         return obj.toDTO();
     }
 
@@ -219,33 +211,26 @@ public class ArTransHeaderService {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
-
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
-
         for (String x : fromCurrencyIds.split(",")) {
             fromCurrencyIdsToQuery.add(Long.parseLong(x));
         }
-
         for (String x : transactionStages.split(",")) {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
-
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
             c.setTime(toDate);
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
         }
-
         var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
-
         return result;
     }
 
     private boolean hasSegment(ArTransDetailsDTO item) {
-//        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03()) || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06()) || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09()) || hasValue(item.getSegment10());
         return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
@@ -273,11 +258,9 @@ public class ArTransHeaderService {
     }
 
     public EInvoiceDTO[] createEInvoice(Long cid, String uid, List<ArTransHeaderDTO> request) {
-
         List<EInvoiceDTO> eInvoicesReq = new ArrayList<>();
         List<ArTransDetails> arTransDetails = new ArrayList<>();
         List<Long> arTranHeaderIds = request.stream().map(ArTransHeaderDTO::getId).collect(Collectors.toList());
-
         if (arTranHeaderIds.isEmpty()) {
             throw new BusinessException("invalid-ar-trans-header-ids");
         }
@@ -1069,8 +1052,6 @@ public class ArTransHeaderService {
         ArTransHeaderDTO arTransHeaderDTO = MapperUtils.copy(request, new ArTransHeaderDTO());
         arTransHeaderDTO.setCreateBy(uid);
         arTransHeaderDTO.setCompanyId(cid);
-//        var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, salePersonDTO);
-//        result.setPrintFormatNumber(result.getPrintFormatNumber());
         ArTransHeader obj = MapperUtils.copy(request, new ArTransHeader());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -1176,17 +1157,6 @@ public class ArTransHeaderService {
             }
             coElementRepo.saveAll(coElements);
         }
-
-//        if (request.getArDocType() != null && request.getArDocType() == 5 && cid.equals(properties.getCid())) {
-//            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-//            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-//            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-//            if (valid == null || valid.getCountError() > 0) {
-//                throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
-//            }
-//            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-//        }
-
         return MapperUtils.map(obj, ArTransHeaderShareDto.class);
     }
 
@@ -6542,12 +6512,6 @@ public class ArTransHeaderService {
                 errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
             }
 
-            if (Objects.isNull(request.getDocumentTypeId())) {
-                valid = false;
-                fieldErrs.add("documentTypeId");
-                errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
-            }
-
             if (Objects.isNull(request.getFromCurrencyId())) {
                 valid = false;
                 fieldErrs.add("currencyId");
@@ -6739,21 +6703,10 @@ public class ArTransHeaderService {
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
-            //arTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid);
             arTransHeader.setDocumentNumber(documentNumber);
         }
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(arTransHeader.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            arTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
-        }
         //coElement
         List<Integer> accountType = new ArrayList<>();
         accountType.add(Constants.ACCOUNT_TYPE_REVENUE_COST);
@@ -6908,7 +6861,6 @@ public class ArTransHeaderService {
         dto.setDocumentTypeId(documentType.getId());
         dto.setInvoiceFormatId(documentType.getInvoiceFormatId());
         dto.setPrintFormatId(documentType.getPrintFormatId());
-
         dto.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         dto.setModuleId(Constants.MODULE_ID.AR.v());
         dto.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
