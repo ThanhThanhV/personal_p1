@@ -159,8 +159,6 @@ public class ApTransHeaderService {
         obj.setType("AP");
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
-
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
@@ -1701,16 +1699,11 @@ public class ApTransHeaderService {
     }
 
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
-
         var result = new ArrayList<ApTransHeaderDTO>();
-
         for (CreateApTransHeaderDTO request : requestDTOs) {
-
             var apTransHeaderDTO = create(cid, uid, request);
-
             result.add(apTransHeaderDTO);
         }
-
         return result;
     }
 
