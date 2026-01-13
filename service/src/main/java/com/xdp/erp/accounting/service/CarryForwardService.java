@@ -372,8 +372,8 @@ public class CarryForwardService {
                     createGlTransHeader.setCurrencyId(baseExchangeRate.getFromCurrency());
                     createGlTransHeader.setFiscalYearId(carryForward.getFiscalYearId());
 
-                    var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
-                    createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
+//                    var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
+//                    createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
 
                     // create transaction item
                     List<GlTransDetailsDTO> items = new ArrayList<>();
@@ -549,8 +549,8 @@ public class CarryForwardService {
                             createGlTransHeader.setModuleId(Constants.MODULE_ID.GL.v()); // module GL
                             createGlTransHeader.setCurrencyId(baseExchangeRate.getFromCurrency());
                             createGlTransHeader.setFiscalYearId(carryForward.getFiscalYearId());
-                            var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
-                            createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
+//                            var documentType = erpMdModuleService.getDocumentTypeById(cid, uid, createGlTransHeader.getDocumentTypeId());
+//                            createGlTransHeader.setInvoiceFormatId(documentType.getInvoiceFormatId());
                             createGlTransHeader.setItems(items);
                             glTransHeaderService.createGeneralLedger(cid, uid, createGlTransHeader, false);
 //                    });

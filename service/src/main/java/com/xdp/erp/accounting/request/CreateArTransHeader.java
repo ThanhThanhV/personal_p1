@@ -25,6 +25,8 @@ public class CreateArTransHeader extends ArTransHeaderDTO {
 
     private String invoiceFormat;
 
+    private String url;
+
     private Long partnerIssueId;
 }
 

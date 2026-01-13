@@ -26,6 +26,7 @@ public class InvoiceDTO extends XDPBaseDTO {
     private Integer taxType;
     private Date postingDate;
     private Long srcApp;
+    private String url;
     private String invoiceAdjustmentUrl;
 
 }

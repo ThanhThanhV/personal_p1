@@ -132,6 +132,8 @@ public class ArTransHeaderShareDto extends XDPBaseDTO {
 
     private String invoiceNumber;
 
+    private String url;
+
     private Long partnerIssueId;
 
     private Boolean createInvoice;

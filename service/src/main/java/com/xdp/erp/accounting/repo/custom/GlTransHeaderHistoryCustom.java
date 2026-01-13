@@ -147,9 +147,9 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 .append("sob_id, period_id, sale_person_id, \n")
                 .append("posting_type, approved_by, approved_date, \n")
                 .append("module_id, fiscal_year_id, payment_method, print_format_number, print_format_id, \n")
-                .append("tax_id, tax_cal, cancel_status, ar_doc_type, type, trans_stage, customer_id, base_line_date, term_id, internal_unit, internal_transaction, due_date, type \n")
+                .append("tax_id, tax_cal, cancel_status, ar_doc_type, type, trans_stage, customer_id, base_line_date, term_id, internal_unit, internal_transaction, due_date \n")
                 .append(") VALUES ( \n")
-                .append(StringUtils.generateSymbolByQuantity(42, "?"))
+                .append(StringUtils.generateSymbolByQuantity(41, "?"))
                 .append(" )");
         return sql.toString();
     }
@@ -481,7 +481,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(7, 0);
                 preparedStatement.setObject(8, dto.getId());
                 preparedStatement.setObject(9, dto.getTransactionTypeId());
-                preparedStatement.setObject(10, dto.getDocumentTypeId());
+                preparedStatement.setObject(10, 0L);
                 preparedStatement.setObject(11, dto.getFromCurrencyId());
                 preparedStatement.setObject(12, dto.getExchangeRateId());
                 preparedStatement.setObject(13, dto.getExchangeRate());
@@ -499,7 +499,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(25, dto.getModuleId());
                 preparedStatement.setObject(26, dto.getFiscalYearId());
                 preparedStatement.setObject(27, dto.getPaymentMethod());
-                preparedStatement.setObject(28, dto.getPrintFormatNumber());
+                preparedStatement.setObject(28, "");
                 preparedStatement.setObject(29, dto.getPrintFormatId());
                 preparedStatement.setObject(30, dto.getTaxId());
                 preparedStatement.setObject(31, dto.getTaxCal());
@@ -513,7 +513,6 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(39, dto.getInternalUnit());
                 preparedStatement.setObject(40, dto.getInternalTransaction());
                 preparedStatement.setObject(41, dto.getDueDate(), java.sql.Types.DATE);
-                preparedStatement.setObject(42, dto.getType());
                 preparedStatement.addBatch();
                 if (count % batchSize == count || (count + 1) == dtos.size()) {
                     preparedStatement.executeBatch();
@@ -584,7 +583,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(7, 0);
                 preparedStatement.setObject(8, dto.getId());
                 preparedStatement.setObject(9, dto.getTransactionTypeId());
-                preparedStatement.setObject(10, dto.getDocumentTypeId());
+                preparedStatement.setObject(10, 0L);
                 preparedStatement.setObject(11, dto.getFromCurrencyId());
                 preparedStatement.setObject(12, dto.getExchangeRateId());
                 preparedStatement.setObject(13, dto.getExchangeRate());
@@ -600,7 +599,7 @@ public class GlTransHeaderHistoryCustom implements RunningImportRepo {
                 preparedStatement.setObject(23, dto.getModuleId());
                 preparedStatement.setObject(24, dto.getFiscalYearId());
                 preparedStatement.setObject(25, dto.getPaymentMethod());
-                preparedStatement.setObject(26, dto.getPrintFormatNumber());
+                preparedStatement.setObject(26, "");
                 preparedStatement.setObject(27, dto.getPrintFormatId());
                 preparedStatement.setObject(28, dto.getTaxCal());
                 preparedStatement.setObject(29, dto.getCancelStatus());

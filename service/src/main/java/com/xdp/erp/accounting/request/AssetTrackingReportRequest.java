@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.util.Date;
+import java.util.List;
 
 @Data
 @SuperBuilder
@@ -17,5 +18,6 @@ public class AssetTrackingReportRequest {
     private Date datePicker;// ngày lập
     private Long sobId;// id sổ kế ton
     private Long companyId; // Đơn vị hạch toán
+    private List<Integer> funcType;// loại dieu chinh
 
 }

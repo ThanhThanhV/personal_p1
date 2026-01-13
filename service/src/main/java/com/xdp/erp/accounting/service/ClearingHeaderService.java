@@ -103,103 +103,71 @@ public class ClearingHeaderService {
      **/
 
     public CreateClearingHeaderDTO create(Long cid, String uid, CreateClearingHeaderDTO request) {
-//        valid(cid, request);
-
         var result = new CreateClearingHeaderDTO();
-
         var salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
-
         ClearingHeader obj = ClearingHeader.of(request);
-
         if (request.getTransactionStage() == null) {
             request.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
         if (salePersonDTO.getCompanyCodeStatus().equals(Constants.ENTITY_INACTIVE)) {
             throw new BusinessException("company-code-is-inactive");
         }
-
         obj.setSalePersonId(salePersonDTO.getId());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
-
+        /*
         var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
         obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-
         if(documentTypeDTO.getPrintFormatId() != null) {
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
             printFormatLogDTO.setHeaderTransId(obj.getId());
             printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
             printFormatLogDTO.setPostingDate(request.getPostingDate());
-
-
             var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
             obj.setPrintFormatNumber(printFormatLog.getFormat());
         }
-
+        */
         obj = repo.save(obj);
-
         result = obj.toCreateClearingHeaderDTO();
-
         var resultItemDTO = new ArrayList<ClearingDetailsDTO>();
-
         List<ClearingDetails> clearingDetails = new ArrayList<>();
-
         List<CoElement> coElements = new ArrayList<>();
-
-
         for (var itemDTO : request.getItems()) {
-
             itemDTO.setClearingHeaderId(obj.getId());
-
             var details = ClearingDetails.of(cid, uid, itemDTO);
-
             /**
              * create items from new transaction
              **/
-
             if (request.getPostingType() == null || request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.common.v())) {
-
                 if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
-
                     if (details.getLocalAmount() != null) {
                         if (details.getLocalAmount().compareTo(BigDecimal.ZERO) != 0) {
                             details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                         }
                     }
-
                     if (details.getBaseAmount() != null){
                         details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                     }
                 }
-
             }
-
             /**
              * create items from old transaction
              **/
-
             else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.invert.v())) { //ghi dao
-
                 details.setRecordType(details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT) ? Constants.TRANSACTION_RECORD_TYPE_DEBIT : Constants.TRANSACTION_RECORD_TYPE_CREDIT);
-
                 if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)) {
                     details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                 }
-
             } else if (request.getPostingType().equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) { // ghi am
-
                 if (details.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
                     details.setLocalAmount(details.getLocalAmount().multiply(BigDecimal.valueOf(-1)));
                     details.setBaseAmount(details.getBaseAmount().multiply(BigDecimal.valueOf(-1)));
                 }
-
             }
             details.setCompanyId(cid);
             details.setCreateBy(uid);
@@ -215,8 +183,6 @@ public class ClearingHeaderService {
                     }
                 }
             }
-
-
             CoElement coElement = new CoElement();
             coElement.setTransactionHeaderId(null);
             coElement.setTransactionItemId(null);
@@ -227,22 +193,18 @@ public class ClearingHeaderService {
             coElement.setDescription(details.getDescription());
             coElement.setTransactionHeaderId(obj.getId());
             coElement.setTransactionItemId(itemDTO.getId());
-
             List<GlTransDetailsSegmentDTO> segments = itemDTO.getSegments();
             if (segments != null && !segments.isEmpty()) {
                 for (GlTransDetailsSegmentDTO segment : segments) {
                     glTransHeaderService.createCoElementDetail(cid, uid, segment, coElement);
                 }
             }
-
             clearingDetails.add(details);
             coElements.add(coElement);
         }
-
         clearingDetails= clearingDetailsRepo.saveAll(clearingDetails);
         coElementRepo.saveAll(coElements);
         result.setItems(MapperUtils.map(clearingDetails,ClearingDetailsDTO.class));
-
         return result;
     }
 

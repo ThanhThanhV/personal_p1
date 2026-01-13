@@ -1800,7 +1800,7 @@ public class ErpMdModuleService {
 
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
 
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/sale-person/get-by-uid");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/hcm_employee/get-by-uid");
         var responseType = new ParameterizedTypeReference<BaseResponse<ExtendSalePersonDTO>>() {
         };
 
@@ -2014,34 +2014,21 @@ public class ErpMdModuleService {
 
     //-------------------------------------------------InvoiceFormat-------------------------------------------------
     public InvoiceFormatLogDTO createInvoiceFormatLog(Long cid, String uid, InvoiceFormatLogDTO dto) {
-
         RestTemplate restTemplate = new RestTemplate();
-
         final HttpHeaders headers = new HttpHeaders();
         headers.set("uid", uid);
         headers.set("cid", String.valueOf(cid));
         headers.set("key", ErpMDServiceKey);
-
         Map<String, Object> map = new HashMap<>();
-
         map.put("headerTransId", dto.getHeaderTransId());
         map.put("invoiceFormatId", dto.getInvoiceFormatId());
-
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-
         UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/invoice-format-log");
-
-        var responseType = new ParameterizedTypeReference<BaseResponse<InvoiceFormatLogDTO>>() {
-        };
-
+        var responseType = new ParameterizedTypeReference<BaseResponse<InvoiceFormatLogDTO>>() {};
         InvoiceFormatLogDTO result = null;
-
         var response = restTemplate.exchange(builder.buildAndExpand().toUri(), HttpMethod.POST, requestHttp, responseType);
-
         var body = response.getBody();
-
         result = body.getData();
-
         return result;
 
     }

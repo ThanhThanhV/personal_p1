@@ -155,9 +155,7 @@ public class ArTransHeaderService {
      **/
 
     public ArTransHeaderDTO createSingleArTransHeader(Long cid, String uid, ArTransHeaderDTO request, SalePersonDTO salePersonDTO) {
-
         ArTransHeader obj = ArTransHeader.of(cid, uid, request);
-
         if (!uid.equals("system")) {
             salePersonDTO = erpMdModuleService.getSalePersonByUid(cid, uid);
             obj.setSalePersonId(salePersonDTO.getId());
@@ -165,27 +163,23 @@ public class ArTransHeaderService {
         } else {
             obj.setSalePersonId(1L);
         }
-
         if (request.getTransStage() == null) {
             request.setTransStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         }
-
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj.setType("AR");
         obj = repo.save(obj);
-
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid);
             obj.setDocumentNumber(documentNumber);
         }
-
+        /*
         DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-
         // create printFormatLog
         if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
             PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
@@ -198,7 +192,7 @@ public class ArTransHeaderService {
         } else {
             obj.setPrintFormatNumber(request.getPrintFormatNumber());
         }
-
+        */
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
         if (periodDTO == null) {
             throw new BusinessException("Period not found with id " + request.getPeriodId());
@@ -208,9 +202,7 @@ public class ArTransHeaderService {
             throw new BusinessException("Fiscal year not found for period " + request.getPeriodId());
         }
         obj.setFiscalYearId(fiscalYearId);
-
         obj = repo.save(obj);
-
         return obj.toDTO();
     }
 
@@ -219,33 +211,26 @@ public class ArTransHeaderService {
         var transactionTypeIdsToQuery = new ArrayList<Long>();
         var fromCurrencyIdsToQuery = new ArrayList<Long>();
         var transactionStagesToQuery = new ArrayList<Integer>();
-
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
-
         for (String x : fromCurrencyIds.split(",")) {
             fromCurrencyIdsToQuery.add(Long.parseLong(x));
         }
-
         for (String x : transactionStages.split(",")) {
             transactionStagesToQuery.add(Integer.parseInt(x));
         }
-
         if (toDate != null) {
             Calendar c = Calendar.getInstance();
             c.setTime(toDate);
             c.add(Calendar.DATE, 1);
             toDate = c.getTime();
         }
-
         var result = repo.search(cid, StringUtils.lowerCase(search), transactionTypeIdsToQuery, fromCurrencyIdsToQuery, transactionStagesToQuery, fromDate, toDate, pageable);
-
         return result;
     }
 
     private boolean hasSegment(ArTransDetailsDTO item) {
-//        return hasValue(item.getSegment01()) || hasValue(item.getSegment02()) || hasValue(item.getSegment03()) || hasValue(item.getSegment04()) || hasValue(item.getSegment05()) || hasValue(item.getSegment06()) || hasValue(item.getSegment07()) || hasValue(item.getSegment08()) || hasValue(item.getSegment09()) || hasValue(item.getSegment10());
         return item.getSegments() != null && !item.getSegments().isEmpty();
     }
 
@@ -273,11 +258,9 @@ public class ArTransHeaderService {
     }
 
     public EInvoiceDTO[] createEInvoice(Long cid, String uid, List<ArTransHeaderDTO> request) {
-
         List<EInvoiceDTO> eInvoicesReq = new ArrayList<>();
         List<ArTransDetails> arTransDetails = new ArrayList<>();
         List<Long> arTranHeaderIds = request.stream().map(ArTransHeaderDTO::getId).collect(Collectors.toList());
-
         if (arTranHeaderIds.isEmpty()) {
             throw new BusinessException("invalid-ar-trans-header-ids");
         }
@@ -958,6 +941,7 @@ public class ArTransHeaderService {
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setUrl((request.getUrl()));
             invoice.setUpdateBy(uid);
             invoiceRepo.save(invoice);
         } else {
@@ -965,6 +949,7 @@ public class ArTransHeaderService {
             invoice.setInvoiceNumber(request.getInvoiceNo());
             invoice.setPartnerIssueId(request.getPartnerIssueId());
             invoice.setInvoiceSign(request.getInvoiceSign());
+            invoice.setUrl((request.getUrl()));
             invoice.setTransHeaderId(request.getId());
             invoice.setCompanyId(cid);
             invoice.setCreateBy(uid);
@@ -1067,8 +1052,6 @@ public class ArTransHeaderService {
         ArTransHeaderDTO arTransHeaderDTO = MapperUtils.copy(request, new ArTransHeaderDTO());
         arTransHeaderDTO.setCreateBy(uid);
         arTransHeaderDTO.setCompanyId(cid);
-//        var result = createSingleArTransHeader(cid, uid, arTransHeaderDTO, salePersonDTO);
-//        result.setPrintFormatNumber(result.getPrintFormatNumber());
         ArTransHeader obj = MapperUtils.copy(request, new ArTransHeader());
         obj.setCompanyId(cid);
         obj.setCreateBy(uid);
@@ -1084,20 +1067,23 @@ public class ArTransHeaderService {
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
 
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
+
         //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
         //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
         String documentNumber = generateCode(cid, uid);
         obj.setDocumentNumber(documentNumber);
 
+        /*
+        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
         PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
         printFormatLogDTO.setHeaderTransId(obj.getId());
         printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         printFormatLogDTO.setPostingDate(request.getPostingDate());
-
         var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
         obj.setPrintFormatNumber(printFormatLog.getFormat());
+         */
+
         obj.setTransStage(1);
 
         obj = repo.save(obj);
@@ -1111,6 +1097,7 @@ public class ArTransHeaderService {
             invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
             invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setUrl(request.getUrl());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -1173,17 +1160,6 @@ public class ArTransHeaderService {
             }
             coElementRepo.saveAll(coElements);
         }
-
-//        if (request.getArDocType() != null && request.getArDocType() == 5 && cid.equals(properties.getCid())) {
-//            //tích hợp với FM Service để check ngân sách và các điều kiện kiểm soát
-//            IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, request, new HashSet<>());
-//            BudgetTransactionResponse valid = checkValidIntegration(cid, uid, integratedTransactionRequest);
-//            if (valid == null || valid.getCountError() > 0) {
-//                throw new BusinessException("Lỗi xử lý dữ liệu từ FM");
-//            }
-//            shareTransactionAPI.create(cid, uid, integratedTransactionRequest);
-//        }
-
         return MapperUtils.map(obj, ArTransHeaderShareDto.class);
     }
 
@@ -1204,7 +1180,7 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
-        invoiceDTO.setInvoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl());
+        invoiceDTO.setUrl(request.getUrl());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -1579,6 +1555,7 @@ public class ArTransHeaderService {
         invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
         invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
         invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+        invoiceDTO.setUrl(request.getUrl());
         invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
         invoiceDTO.setPostingDate(request.getPostingDate());
         invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -1773,9 +1750,6 @@ public class ArTransHeaderService {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
-        if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
-        }
         if (Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
         }
@@ -1907,9 +1881,6 @@ public class ArTransHeaderService {
     private void validateTransactionRequestV2(Long cid, String uid, ArTransHeaderShareDto request) {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
-        }
-        if (Objects.isNull(request.getDocumentTypeId())) {
-            throw new BusinessException(errorMessage("document_type_id_is_null"));
         }
         if (Objects.isNull(request.getFromCurrencyId())) {
             throw new BusinessException(errorMessage("currency_is_null"));
@@ -2609,7 +2580,23 @@ public class ArTransHeaderService {
             listAccountIds.add(account.getId());
         }
 
-        var listArTrans = repo.listByCompanyIdAndCustomerIds(cid, (req.getCustomerIds() == null || req.getCustomerIds().isEmpty()) ? null : req.getCustomerIds(), req.getFromDate(), req.getToDate(), (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty()) ? null : req.getTransactionStageIds(), search);
+        var cancelStatuses = req.getCancelStatuses();
+        boolean cancelStatusEmpty = cancelStatuses == null || cancelStatuses.isEmpty();
+
+        var listArTrans = repo.listByCompanyIdAndCustomerIds(
+                cid,
+                (req.getCustomerIds() == null || req.getCustomerIds().isEmpty())
+                        ? null
+                        : req.getCustomerIds(),
+                req.getFromDate(),
+                req.getToDate(),
+                (req.getTransactionStageIds() == null || req.getTransactionStageIds().isEmpty())
+                        ? null
+                        : req.getTransactionStageIds(),
+                cancelStatuses,
+                cancelStatusEmpty,
+                search
+        );
 
         var listArTransIds = new ArrayList<Long>();
 
@@ -6375,10 +6362,9 @@ public class ArTransHeaderService {
     public CreateArTransHeaderDTO mapRequestSCMToCreateArTransHeaderDTO(Long cid, Map<String, Object> mapper) {
         CreateArTransHeaderDTO createArTransHeaderDTO = objectMapper.convertValue(mapper, CreateArTransHeaderDTO.class);
         String uid = createArTransHeaderDTO.getCreateBy() != null ? createArTransHeaderDTO.getCreateBy() : "system";
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createArTransHeaderDTO.getDocumentTypeId());
-
-        createArTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
-        createArTransHeaderDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
+        //DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, createArTransHeaderDTO.getDocumentTypeId());
+        //createArTransHeaderDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+        //createArTransHeaderDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
         createArTransHeaderDTO.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         createArTransHeaderDTO.setModuleId(Constants.MODULE_ID.AR.v());
         createArTransHeaderDTO.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
@@ -6441,6 +6427,14 @@ public class ArTransHeaderService {
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
+        if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.ADJUSTMENT_INF0.v()) && rootArTransHeader != null) {
+            var invoice = invoiceRepo.findByCompanyIdAndTransHeaderIdAndStatus(cid, rootArTransHeader.getId(), Constants.ENTITY_ACTIVE)
+                    .orElse(new Invoice());
+
+            invoice.setInvoiceAdjustmentUrl(request.getUrl());
+            invoiceRepo.save(invoice);
+            return rootArTransHeader.toDTO();
+        }
 
         return createAndChangeStage(cid, uid, request);
     }
@@ -6509,12 +6503,6 @@ public class ArTransHeaderService {
                 valid = false;
                 fieldErrs.add("transactionTypeId");
                 errMessages.add(MessageContext.getMessage("transaction_type_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getDocumentTypeId())) {
-                valid = false;
-                fieldErrs.add("documentTypeId");
-                errMessages.add(MessageContext.getMessage("document_type_id_is_null", new Object[]{line}));
             }
 
             if (Objects.isNull(request.getFromCurrencyId())) {
@@ -6708,20 +6696,8 @@ public class ArTransHeaderService {
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, arTransHeader.getId(), request.getInvoiceFormatId());
-            //arTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
             String documentNumber = generateCode(cid, uid);
             arTransHeader.setDocumentNumber(documentNumber);
-        }
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
-        // create printFormatLog
-        if (documentTypeDTO.getPrintFormatId() != null && request.getPrintFormatNumber() == null) {
-            PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-            printFormatLogDTO.setHeaderTransId(arTransHeader.getId());
-            printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-            printFormatLogDTO.setPostingDate(request.getPostingDate());
-            var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-            arTransHeader.setPrintFormatNumber(printFormatLog.getFormat());
         }
         //coElement
         List<Integer> accountType = new ArrayList<>();
@@ -6761,6 +6737,7 @@ public class ArTransHeaderService {
             invoiceDTO.setInvoiceNumber(request.getInvoiceNo());
             invoiceDTO.setPartnerIssueId(request.getPartnerIssueId());
             invoiceDTO.setInvoiceSign(request.getInvoiceSign());
+            invoiceDTO.setUrl(request.getUrl());
             invoiceDTO.setTaxType(Constants.TAX_TYPE.output.v());
             invoiceDTO.setPostingDate(request.getPostingDate());
             invoiceDTO.setSrcApp(Constants.MODULE_ID.AR.v());
@@ -6868,15 +6845,11 @@ public class ArTransHeaderService {
         DocumentTypeDTO documentType = Optional.ofNullable(
                 CommonDataUtils.getDocumentTypeByCodeFromMap(cid, uid, ConstantsAccounting.MoonstoneTransactionCode.DOCUMENT_TYPE.v())
         ).orElseThrow(() ->
-                new IllegalStateException(
-                        "DocumentType not found: "
-                                + ConstantsAccounting.MoonstoneTransactionCode.DOCUMENT_TYPE.v()
-                )
+                new IllegalStateException("DocumentType not found: " + ConstantsAccounting.MoonstoneTransactionCode.DOCUMENT_TYPE.v())
         );
         dto.setDocumentTypeId(documentType.getId());
         dto.setInvoiceFormatId(documentType.getInvoiceFormatId());
         dto.setPrintFormatId(documentType.getPrintFormatId());
-
         dto.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
         dto.setModuleId(Constants.MODULE_ID.AR.v());
         dto.setTransStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
@@ -6924,7 +6897,6 @@ public class ArTransHeaderService {
         } else if (Objects.equals(
                 dto.getPaymentMethodCode(), ConstantsAccounting.MoonstonePaymentMethodCode.TRANSFER.v()
         )) {
-
             mapAccountingByPaymentMethod(
                     cid, uid, dto, ConstantsAccounting.MoonstonePaymentMethodCode.TRANSFER,
                     ConstantsAccounting.MoonstoneAccountCode.TRANSFER_DEBIT,
@@ -6961,27 +6933,11 @@ public class ArTransHeaderService {
                     Objects.equals(detail.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)
                             ? debitAccountCode : creditAccountCode;
 
-            AccountDTO accountDTO = Optional.ofNullable(
-                    CommonDataUtils.getAccountByCodeFromMap(
-                            cid, uid, accountCode.v()
-                    )
-            ).orElseThrow(() ->
-                    new IllegalStateException(
-                            "Account not found: " + accountCode.v()
-                    )
-            );
-
+            AccountDTO accountDTO = Optional.ofNullable(CommonDataUtils.getAccountByCodeFromMap(cid, uid, accountCode.v())).orElseThrow(() -> new IllegalStateException("Account not found: " + accountCode.v()));
             detail.setAccountId(accountDTO.getId());
-            detail.setClearingStatus(
-                    detail.getClearingStatus() == null ? 1 : detail.getClearingStatus()
-            );
-            detail.setBlockStatus(
-                    detail.getBlockStatus() == null ? 1 : detail.getBlockStatus()
-            );
-            detail.setCustomerId(
-                    detail.getCustomerId() == null
-                            ? dto.getCustomerId() : detail.getCustomerId()
-            );
+            detail.setClearingStatus(detail.getClearingStatus() == null ? 1 : detail.getClearingStatus());
+            detail.setBlockStatus(detail.getBlockStatus() == null ? 1 : detail.getBlockStatus());
+            detail.setCustomerId(detail.getCustomerId() == null ? dto.getCustomerId() : detail.getCustomerId());
         });
     }
 }

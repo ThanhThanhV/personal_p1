@@ -187,7 +187,7 @@ public class PrePaymentService {
         List<PrePayment> existingPrePayments = prePaymentRepo.findByCompanyIdAndPrepaymentCodeInAndStatus(cid, fkeys, Constants.STATUS_ACTIVE);
         Map<String, List<PrePayment>> existingMap = existingPrePayments.stream()
                 .collect(Collectors.groupingBy(PrePayment::getPrepaymentCode));
-        Set<String> inputSeenCodes = new HashSet<>();
+//        Set<String> inputSeenCodes = new HashSet<>();
         for (PrePaymentRequest request : requests) {
             boolean valid = true;
             List<String> fieldErrs = new ArrayList<>();
@@ -198,28 +198,28 @@ public class PrePaymentService {
                 errMessages.add(errorMessage("Prepayment-object-is-required"));
             }
 
-            String code = request.getPrepaymentCode();
-            if (code == null) {
-                valid = false;
-                fieldErrs.add("prepaymentCode");
-                errMessages.add(MessageContext.getMessage("prepayment-code-required", new Object[]{line}));
-            } else if (!inputSeenCodes.add(code)) {
-                valid = false;
-                fieldErrs.add("prepaymentCode");
-                errMessages.add(MessageContext.getMessage("prepaymentCode-invalid-exist", new Object[]{line}));
-                errMessages.add("fkey-exist");
-            }
-
-            List<PrePayment> existPrePayments = existingMap.get(code);
-            if (existPrePayments != null && !existPrePayments.isEmpty()) {
-                boolean isConflict = existPrePayments.stream()
-                        .anyMatch(dbRecord -> dbRecord.getId() != null && !dbRecord.getId().equals(request.getId()));
-                if (isConflict) {
-                    valid = false;
-                    fieldErrs.add("prepaymentCode");
-                    errMessages.add(MessageContext.getMessage("prepaymentCode-invalid-exist", new Object[]{line}));
-                }
-            }
+//            String code = request.getPrepaymentCode();
+//            if (code == null) {
+//                valid = false;
+//                fieldErrs.add("prepaymentCode");
+//                errMessages.add(MessageContext.getMessage("prepayment-code-required", new Object[]{line}));
+//            } else if (!inputSeenCodes.add(code)) {
+//                valid = false;
+//                fieldErrs.add("prepaymentCode");
+//                errMessages.add(MessageContext.getMessage("prepaymentCode-invalid-exist", new Object[]{line}));
+//                errMessages.add("fkey-exist");
+//            }
+//
+//            List<PrePayment> existPrePayments = existingMap.get(code);
+//            if (existPrePayments != null && !existPrePayments.isEmpty()) {
+//                boolean isConflict = existPrePayments.stream()
+//                        .anyMatch(dbRecord -> dbRecord.getId() != null && !dbRecord.getId().equals(request.getId()));
+//                if (isConflict) {
+//                    valid = false;
+//                    fieldErrs.add("prepaymentCode");
+//                    errMessages.add(MessageContext.getMessage("prepaymentCode-invalid-exist", new Object[]{line}));
+//                }
+//            }
             BigDecimal amtPerSetting = BigDecimal.ZERO;
             BigDecimal sumRequest = request.getPrepaymentObject().getPrepaymentSum();
             amtPerSetting = request.getSettingsRequest().stream()
@@ -731,8 +731,8 @@ public class PrePaymentService {
         createGlTransHeader.setPeriodId(periodId);
         createGlTransHeader.setSobId(prePayment.getSobId());
         createGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.waiting.v());
-        DocumentTypeDTO documentTypeDTO = mdModuleService.getDocumentTypeById(cid, uid, prePayment.getDocumentTypeId());
-        createGlTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
+//        DocumentTypeDTO documentTypeDTO = mdModuleService.getDocumentTypeById(cid, uid, prePayment.getDocumentTypeId());
+//        createGlTransHeader.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
         createGlTransHeader.setFuncType(Constants.FUNC_TYPE.allocation_of_prepayment.v());
         createGlTransHeader.setFuncId(prePayment.getId());
         createGlTransHeader.setPostingType(Constants.TRANSACTION_POSTING_TYPE.common.v());
