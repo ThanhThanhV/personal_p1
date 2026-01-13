@@ -1795,7 +1795,7 @@ public class ErpMdModuleService {
         headers.set("key", ErpMDServiceKey);
         Map<String, Object> map = new HashMap<>();
         HttpEntity requestHttp = new HttpEntity<>(map, headers);
-        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/erp/sale-person/get-by-uid");
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(ErpMDServiceURL + "/hcm_employee/get-by-uid");
         var responseType = new ParameterizedTypeReference<BaseResponse<ExtendSalePersonDTO>>() {
         };
         ExtendSalePersonDTO result = null;
