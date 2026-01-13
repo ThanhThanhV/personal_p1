@@ -27,7 +27,7 @@ public class CreateArTransHeaderDTO extends ArTransHeaderDTO {
 
     private Integer transChangeType;
 
-    private String invoiceAdjustmentUrl;
+    private String url;
 
 }
 

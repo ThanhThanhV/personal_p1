@@ -24,6 +24,7 @@ public class CreateApTransHeader extends ApTransHeaderDTO {
     //add thong tin lien quan invoice
     private String invoiceNo;
     private String invoiceSign;
+    private String url;
     private String invoiceFormat;
     private Long partnerIssueId;
 }

@@ -49,6 +49,8 @@ public class Invoice extends XDPBasePersistModel<Long> {
     @Column
     private Long srcApp;
     @Column
+    private String url;
+    @Column
     private String invoiceAdjustmentUrl;
 
 
@@ -66,8 +68,8 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .taxType(request.getTaxType())
                 .postingDate(request.getPostingDate())
                 .srcApp(request.getSrcApp())
+                .url(request.getUrl())
                 .invoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl())
-
 
                 .build();
 
@@ -90,6 +92,7 @@ public class Invoice extends XDPBasePersistModel<Long> {
                 .partnerIssueId(request.getPartnerIssueId())
                 .taxCategory(request.getTaxCategory())
                 .type(request.getType())
+                .url(request.getUrl())
                 .invoiceAdjustmentUrl(request.getInvoiceAdjustmentUrl())
 
                 .build();
