@@ -66,18 +66,24 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("transStage") List<Integer> transStage
     );
 
-    @Query(value = "select ath " +
-            "from ArTransHeader ath " +
-            "where ath.companyId = :companyId " +
-            "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
-            "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
-            "and (ath.cancelStatus in :cancelStatus or (COALESCE(:cancelStatus, '1') = '1') ) " +
-            "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
-            "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
-            " and (lower(concat(coalesce(ath.documentNumber, ''), coalesce(ath.printFormatNumber,''), coalesce(ath.description, ''), coalesce(ath.referenceDocument, '')))" +
-            " like lower(concat('%',:search,'%')) or (coalesce(:search, '#') = '#') )" +
-            "and ath.status = 1 " +
-            "order by ath.postingDate desc"
+    @Query(
+            value = "select ath " +
+                    "from ArTransHeader ath " +
+                    "where ath.companyId = :companyId " +
+                    "and (ath.customerId in :customerIds or (COALESCE(:customerIds, '1') = '1') ) " +
+                    "and (ath.transStage in :transStage or (COALESCE(:transStage, '1') = '1') ) " +
+                    "and (:cancelStatusEmpty = true or ath.cancelStatus in :cancelStatus) " +
+                    "and ((COALESCE(:fromDate, '#') = '#') or (ath.postingDate >= :fromDate)) " +
+                    "and ((COALESCE(:toDate, '#') = '#') or (ath.postingDate < :toDate)) " +
+                    "and ( lower(concat( " +
+                    "       coalesce(ath.documentNumber, ''), " +
+                    "       coalesce(ath.printFormatNumber,''), " +
+                    "       coalesce(ath.description, ''), " +
+                    "       coalesce(ath.referenceDocument, '') " +
+                    "     )) like lower(concat('%',:search,'%')) " +
+                    "     or (coalesce(:search, '#') = '#') ) " +
+                    "and ath.status = 1 " +
+                    "order by ath.postingDate desc"
     )
     List<ArTransHeader> listByCompanyIdAndCustomerIds(
             @Param("companyId") Long cid,
@@ -86,6 +92,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
             @Param("toDate") Date toDate,
             @Param("transStage") List<Integer> transStage,
             @Param("cancelStatus") List<Integer> cancelStatus,
+            @Param("cancelStatusEmpty") boolean cancelStatusEmpty,
             @Param("search") String search
     );
 
