@@ -1071,7 +1071,9 @@ public class APTransHeaderService {
                         dataStartRow,
                         0   // STT thường là cột A = 0
                 );
-                forceLeftAlignGroupRowsByText(finalWorkbook, "Hàng hoá, dịch vụ", 8, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "1. Hàng hoá, dịch vụ dùng riêng cho SXKD chịu thuế GTGT và sử dụng cho các hoạt động cung cấp hàng hoá, dịch vụ không kê khai, nộp thuế GTGT đủ điều kiện khấu trừ thuế", 8, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "2. Hàng hoá, dịch vụ dùng chung cho SXKD chịu thuế và không chịu thuế đủ điều kiện khấu trừ thuế", 8, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "3. Hàng hóa, dịch vụ dùng cho dự án đầu tư đủ điều kiện được khấu trừ thuế", 8, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_4)){
                 int dataStartRow = 9;
