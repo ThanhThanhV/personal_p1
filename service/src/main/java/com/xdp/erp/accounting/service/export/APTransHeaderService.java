@@ -1043,9 +1043,7 @@ public class APTransHeaderService {
             default:
                 throw new BusinessException("Not Found Report");
         }
-
         List<ExcelSheet> excelSheets = List.of(excelSheet);
-
         // Goi ham xu ly export
         ExcelAccountingProcessor processor = new ExcelAccountingProcessor();
         ByteArrayOutputStream tempDataOutputStream = new ByteArrayOutputStream();
