@@ -141,7 +141,7 @@ public class APTransHeaderService {
 
             Map<String, Object> vendorRow = new LinkedHashMap<>();
             vendorRow.put("documentNumber", vendorDisplay);
-            vendorRow.put("mergeColumn", 8);
+            vendorRow.put("mergeColumn", 6);
             vendorRow.put("align", Map.of(
                     Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
             ));
@@ -170,7 +170,6 @@ public class APTransHeaderService {
                 row.put("stt", "");
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
-                row.put("invoiceNumber", "");
                 mapDescription(row, dto.getDescription());
                 row.put("offsetAccountCode", "");
                 row.put("offsetAccountName", "");
@@ -197,7 +196,6 @@ public class APTransHeaderService {
                 row.put("stt", rowIndex++);
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
-                row.put("invoiceNumber", dto.getInvoiceNumber());
                 row.put("explain", dto.getDescription());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
@@ -217,7 +215,7 @@ public class APTransHeaderService {
                 "documentNumber",
                 "Tổng cộng"
         );
-        totalRow.put("mergeColumn", 5);
+        totalRow.put("mergeColumn", 4);
 
         ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", totalEndDebit);
         ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", totalEndCredit);
@@ -1059,7 +1057,7 @@ public class APTransHeaderService {
             );
             if(typeReport.equals(TYPE_REPORT_1)){
                 int dataStartRow = 9;
-                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 8, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 6, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_3)){
                 int dataStartRow = 7;
@@ -1352,10 +1350,8 @@ public class APTransHeaderService {
                 ),
                 styleAlignLeft
         ));
-
-        renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Số hiệu TK đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
 
         renderHeaderExcel.put("amount", new ExcelHeaderDTO(
                 "Số tiền",
@@ -1381,8 +1377,6 @@ public class APTransHeaderService {
                 ),
                 styleAlignRightNumber
         ));
-
-        renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
 
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
