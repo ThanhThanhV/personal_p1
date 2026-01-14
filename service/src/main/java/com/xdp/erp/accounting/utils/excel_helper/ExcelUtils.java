@@ -115,6 +115,10 @@ public class ExcelUtils {
         rowData.put(key, ObjectUtils.isNotEmpty(amount) ? CommonUtils.formatAmount(amount) : StringUtils.EMPTY);
     }
 
+    public static void putAmountToRowDataV2(Map<String, Object> rowData, String key, BigDecimal amount) {
+        rowData.put(key, ObjectUtils.isNotEmpty(amount) ? amount : BigDecimal.ZERO);
+    }
+
     public static String formatDate(Date date) {
         if (date == null) {
             return "";
