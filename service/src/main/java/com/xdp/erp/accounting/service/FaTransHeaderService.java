@@ -1041,12 +1041,12 @@ public class FaTransHeaderService {
 
 //        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         // create printFormatLog
-        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-        printFormatLogDTO.setHeaderTransId(obj.getId());
+//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
+//        printFormatLogDTO.setHeaderTransId(obj.getId());
 //        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-        printFormatLogDTO.setPostingDate(request.getPostingDate());
-        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-        obj.setPrintFormatNumber(printFormatLog.getFormat());
+//        printFormatLogDTO.setPostingDate(request.getPostingDate());
+//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
+//        obj.setPrintFormatNumber(printFormatLog.getFormat());
         mapResult.setFaTransHeader(obj);
         mapResult.setFaTransDetails(listFaDetails);
         return mapResult;
