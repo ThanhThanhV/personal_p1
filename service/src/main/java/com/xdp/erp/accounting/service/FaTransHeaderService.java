@@ -2011,6 +2011,8 @@ public class FaTransHeaderService {
                     mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
                     mapResult.put("assetCode", assetDTO.getAssetCode());
                     mapResult.put("currentValue", assetAccounting.getCurrentValue());
+                    mapResult.put("usefulLife", assetDTO.getUsefulLife());
+                    mapResult.put("startUseDate", assetDTO.getStartUseDate());
 //                    totalCurrentValue.set(totalCurrentValue.get().add(assetAccounting.getCurrentValue()));
                     BigDecimal annualDepreciationRate;
                     if (assetDTO.getUsefulLife() <= 12) {
