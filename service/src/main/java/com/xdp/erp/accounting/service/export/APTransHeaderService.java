@@ -429,9 +429,7 @@ public class APTransHeaderService {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
-
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
-
         List<ListOfInvoiceDocumentsReportDTO> reportDTOs = apTransHeaderService.listOfInvoiceDocumentsReport(
                 cid, uid,
                 reportRequest.getFromDate(),
@@ -441,10 +439,8 @@ public class APTransHeaderService {
         if (ObjectUtils.isEmpty(reportDTOs)) {
             throw new BusinessException("common.export.not_found.data");
         }
-
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
-
         Map<Integer, List<ListOfInvoiceDocumentsReportDTO>> groupedReportDTOs = reportDTOs
                 .stream()
                 .collect(Collectors.groupingBy(
@@ -452,9 +448,7 @@ public class APTransHeaderService {
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
-
         List<Map<String, Object>> listResult = new ArrayList<>();
-
         for (Map.Entry<Integer, List<ListOfInvoiceDocumentsReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Integer taxCategory = entry.getKey();
             String taxCategoryName = getTaxCategoryName(taxCategory);
@@ -490,26 +484,19 @@ public class APTransHeaderService {
                 rowData.put("noted", dto.getNoted());
                 rowData.put("taxCategoryId", dto.getTaxCategoryId());
                 rowData.put("taxCategoryName", taxCategoryName);
-
                 BigDecimal currentRevenueNonTax = dto.getRevenueNonTax();
                 ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", currentRevenueNonTax);
-
                 BigDecimal currentGTGTHaveDeducted = dto.getGtgtHaveDeducted();
                 ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", currentGTGTHaveDeducted);
-
                 if (ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == 0) {
                     rowData.put("stt", "Tổng cộng");
                 }
-
                 listResult.add(rowData);
             }
         }
-
         Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
                 .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
-
-
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
         String address = "";
@@ -1088,11 +1075,19 @@ public class APTransHeaderService {
             finalWorkbook = new com.aspose.cells.Workbook(
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
-
+            if(typeReport.equals(TYPE_REPORT_3)){
+                int dataStartRow = 7;
+                // 1️⃣ STT → CENTER
+                forceCenterAlignIndexColumn(
+                        finalWorkbook,
+                        dataStartRow,
+                        0   // STT thường là cột A = 0
+                );
+                forceLeftAlignGroupRowsByText(finalWorkbook, "1. Hàng hoá, dịch vụ dùng riêng cho SXKD chịu thuế GTGT và sử dụng cho các hoạt động cung cấp hàng hoá, dịch vụ không kê khai, nộp thuế GTGT đủ điều kiện khấu trừ thuế", 8, dataStartRow);
+            }
             // Tính startRow cho footer
             com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
             int lastDataRow = sheet.getCells().getMaxDataRow();
-
             // Thêm footer
             createReportFooter(finalWorkbook, listDataFieldsTemplate, lastDataRow + 1);
 
@@ -1117,22 +1112,77 @@ public class APTransHeaderService {
                 }
                 finalWorkbook.save(byteArrayOutputStream, pdfOptions);
                 headers.setContentDispositionFormData("attachment", "example.pdf");
-
-//                processor.createTemplateToPdf(inputStream, excelSheets, byteArrayOutputStream);
-//                headers.setContentDispositionFormData("attachment", "example.pdf");
                 break;
             case "excel":
                 finalWorkbook.save(byteArrayOutputStream, com.aspose.cells.SaveFormat.XLSX);
                 headers.setContentDispositionFormData("attachment", "example.xlsx");
-//
-//                processor.createTemplate(inputStream, excelSheets, byteArrayOutputStream, SaveFormat.XLSX);
-//                headers.setContentDispositionFormData("attachment", "example.xlsx");
                 break;
             default:
                 throw new BusinessException("Type note found");
         }
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private void forceCenterAlignIndexColumn(com.aspose.cells.Workbook wb,
+                                             int dataStartRow,
+                                             int indexCol) {
+
+        com.aspose.cells.Worksheet ws = wb.getWorksheets().get(0);
+        com.aspose.cells.Cells cells = ws.getCells();
+        int maxRow = cells.getMaxDataRow();
+
+        for (int r = dataStartRow; r <= maxRow; r++) {
+            com.aspose.cells.Cell c = cells.get(r, indexCol);
+            if (c == null) continue;
+
+            com.aspose.cells.Style s = c.getStyle();
+            s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.CENTER);
+            c.setStyle(s);
+        }
+    }
+
+    private void forceLeftAlignGroupRowsByText(com.aspose.cells.Workbook wb,
+                                               String groupPrefix,
+                                               int mergeWidth,
+                                               int dataStartRow) {
+
+        com.aspose.cells.Worksheet ws = wb.getWorksheets().get(0);
+        com.aspose.cells.Cells cells = ws.getCells();
+
+        int maxRow = cells.getMaxDataRow();
+        int maxCol = cells.getMaxDataColumn();
+
+        for (int r = dataStartRow; r <= maxRow; r++) {
+
+            int startCol = -1;
+
+            // tìm cell chứa "Mã khách hàng:"
+            for (int c = 0; c <= maxCol; c++) {
+                com.aspose.cells.Cell cell = cells.get(r, c);
+                String v = cell.getStringValue();
+                if (v != null && v.startsWith(groupPrefix)) {
+                    startCol = c;
+                    break;
+                }
+            }
+            if (startCol == -1) continue;
+
+            // áp style cho vùng mergeWidth cột tính từ startCol
+            int endCol = Math.min(maxCol, startCol + mergeWidth - 1);
+            for (int c = startCol; c <= endCol; c++) {
+                com.aspose.cells.Cell cc = cells.get(r, c);
+                com.aspose.cells.Style s = cc.getStyle();
+
+                // căn trái
+                s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.LEFT);
+
+                // bôi đậm (✅ sửa trực tiếp font)
+                s.getFont().setBold(true);
+
+                cc.setStyle(s);
+            }
+        }
     }
 
 
@@ -1417,36 +1467,23 @@ public class APTransHeaderService {
      */
     private List<ExcelHeader> renderExcelHeaderInvoiceDocuments() {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
-
         Map<String, Object> styleAlignLeft = Map.of(
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
         );
-
         Map<String, Object> styleAlignRightNumber = Map.of(
                 Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
                 "format", "#,##0",
                 "isWrapText", false,
                 "width", 20d
         );
-
         renderHeaderExcel.put("stt", new ExcelHeaderDTO("index", styleAlignLeft));
         renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("invoiceDate", new ExcelHeaderDTO("Ngày, tháng, năm lập hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("salesPersonName", new ExcelHeaderDTO("Tên người bán", styleAlignLeft));
         renderHeaderExcel.put("salesPersonTaxCode", new ExcelHeaderDTO("Mã số thuế người bán", styleAlignLeft));
-
-        renderHeaderExcel.put(
-                "revenueNonTax",
-                new ExcelHeaderDTO("Doanh số mua chưa có thuế", styleAlignRightNumber)
-        );
-
-        renderHeaderExcel.put(
-                "gtgtHaveDeducted",
-                new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber)
-        );
-
+        renderHeaderExcel.put("revenueNonTax", new ExcelHeaderDTO("Giá trị HHDV mua vào chưa có thuế", styleAlignRightNumber));
+        renderHeaderExcel.put("gtgtHaveDeducted", new ExcelHeaderDTO("Thuế GTGT đủ điều kiện khấu trừ thuế", styleAlignRightNumber));
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
-
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
