@@ -1082,14 +1082,14 @@ public class ARTransHeaderService {
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
             if(typeReport.equals(TYPE_REPORT_4)){
-                forceLeftAlignGroupRowsByText(finalWorkbook, "Mã Khách Hàng:", 8);
-                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng Cộng theo đối tượng", 4);
-                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng cộng", 4);
-
+                int dataStartRow = 9;
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Mã Khách Hàng:", 8, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng Cộng theo đối tượng", 4, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng cộng", 4, dataStartRow);
                 // 2️⃣ Căn phải các cột tiền / số
                 forceRightAlignByColumns(
                         finalWorkbook,
-                        4, 5, 7, 8, 9, 10, 11, 12, 13
+                        dataStartRow, 4, 5, 7, 8, 9, 10, 12, 13
                 );
 
             }
@@ -1142,7 +1142,8 @@ public class ARTransHeaderService {
 
     private void forceLeftAlignGroupRowsByText(com.aspose.cells.Workbook wb,
                                                String groupPrefix,
-                                               int mergeWidth) {
+                                               int mergeWidth,
+                                               int dataStartRow) {
 
         com.aspose.cells.Worksheet ws = wb.getWorksheets().get(0);
         com.aspose.cells.Cells cells = ws.getCells();
@@ -1150,10 +1151,9 @@ public class ARTransHeaderService {
         int maxRow = cells.getMaxDataRow();
         int maxCol = cells.getMaxDataColumn();
 
-        for (int r = 0; r <= maxRow; r++) {
+        for (int r = dataStartRow; r <= maxRow; r++) {   // ✅ bắt đầu từ dataStartRow
             int startCol = -1;
 
-            // tìm ô chứa "Mã khách hàng:"
             for (int c = 0; c <= maxCol; c++) {
                 com.aspose.cells.Cell cell = cells.get(r, c);
                 String v = cell.getStringValue();
@@ -1162,14 +1162,11 @@ public class ARTransHeaderService {
                     break;
                 }
             }
-
             if (startCol == -1) continue;
 
-            // ép LEFT cho mergeWidth cột từ startCol
             int endCol = Math.min(maxCol, startCol + mergeWidth - 1);
             for (int c = startCol; c <= endCol; c++) {
                 com.aspose.cells.Cell cc = cells.get(r, c);
-
                 com.aspose.cells.Style s = cc.getStyle();
                 s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.LEFT);
                 cc.setStyle(s);
@@ -1177,17 +1174,21 @@ public class ARTransHeaderService {
         }
     }
 
-    private void forceRightAlignByColumns(com.aspose.cells.Workbook wb, int... amountCols) {
+    private void forceRightAlignByColumns(com.aspose.cells.Workbook wb,
+                                          int dataStartRow,
+                                          int... amountCols) {
+
         com.aspose.cells.Worksheet ws = wb.getWorksheets().get(0);
-
-        com.aspose.cells.Style right = wb.createStyle();
-        right.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.RIGHT);
-
-        com.aspose.cells.StyleFlag flag = new com.aspose.cells.StyleFlag();
-        flag.setHorizontalAlignment(true);
+        com.aspose.cells.Cells cells = ws.getCells();
+        int maxRow = cells.getMaxDataRow();
 
         for (int col : amountCols) {
-            ws.getCells().getColumns().get(col).applyStyle(right, flag);
+            for (int r = dataStartRow; r <= maxRow; r++) {   // ✅ bỏ header
+                com.aspose.cells.Cell c = cells.get(r, col);
+                com.aspose.cells.Style s = c.getStyle();
+                s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.RIGHT);
+                c.setStyle(s);
+            }
         }
     }
 

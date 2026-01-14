@@ -125,8 +125,8 @@ public class ExcelUtils {
             return;
         }
         // Nếu = 0 thì không hiển thị
-        if (number == 0) {
-            rowData.put(key, null);      // hoặc ""
+        if (number <= 0) {
+            rowData.put(key, null);
             return;
         }
         // Nếu khác 0 -> put bình thường
