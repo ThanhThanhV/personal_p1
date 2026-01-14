@@ -108,7 +108,7 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             " group by th.id, th.transactionTypeId, th.postingDate, th.documentNumber, th.description, th.exchangeRateId," +
             " th.transactionStage, th.createBy, th.createDate, th.updateBy, th.modifiedDate, th.salePersonId, th.editFromId," +
             " thp.documentNumber, th.sobId, th.documentTypeId, th.referenceDocument, th.docDate, th.exchangeRate, th.postingType, i.invoiceFormat, i.invoiceNumber, i.invoiceSign, i.partnerIssueId, i.taxCategory, i.transHeaderId , thc.documentNumber " +
-            " order by th.postingDate asc "
+            " order by th.postingDate desc "
     )
     Page<Map<String, Object>> search(
             @Param("companyId") Long cid
