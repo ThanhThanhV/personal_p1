@@ -528,50 +528,39 @@ public class APTransHeaderService {
         if (ObjectUtils.isEmpty(jsonData) && (file == null || file.isEmpty())) {
             throw new BusinessException("not-input");
         }
-
         APReportRequest reportRequest = convertJsonToRequest(jsonData);
-
         if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
             reportRequest.setVendorIds(Set.of(0L));
         }
-
         if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
             reportRequest.setAccountIds(Set.of(0L));
         }
-
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
-
         List<ApAgedTrialBalanceReportDTO> reportDTOs = apTransHeaderService.listAgedTrialBalance(
                 cid, uid,
                 vendorIds,
                 accountIds,
                 reportRequest.getToDate()
         );
-
         if (ObjectUtils.isEmpty(reportDTOs)) {
             throw new BusinessException("common.export.not_found.data");
         }
-
         Map<Long, List<ApAgedTrialBalanceReportDTO>> groupedReportDTOs = reportDTOs.stream()
                 .collect(Collectors.groupingBy(
                         ApAgedTrialBalanceReportDTO::getVendorId,
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
-
         // Lay du lieu Nha cung cap Map theo ID
         Map<Long, VendorDTO> vendorDTOByMap = CommonDataUtils.getVendorDTOByMap(cid, uid);
-
         List<Map<String, Object>> listResult = new LinkedList<>();
-
         BigDecimal sumTotalDebitAmount = BigDecimal.ZERO;
         BigDecimal sumNonDueAmount = BigDecimal.ZERO;
         BigDecimal sumBeforeDue1To30Amount = BigDecimal.ZERO;
         BigDecimal sumBeforeDue31To60Amount = BigDecimal.ZERO;
         BigDecimal sumBeforeDueOver60Amount = BigDecimal.ZERO;
         BigDecimal sumTotalDebitDueAmount = BigDecimal.ZERO;
-
         int index = 1;
         for (Map.Entry<Long, List<ApAgedTrialBalanceReportDTO>> entry : groupedReportDTOs.entrySet()) {
             Long vendorId = entry.getKey();
@@ -628,7 +617,7 @@ public class APTransHeaderService {
                     ExcelUtils.putAmountToRowData(rowData, "dueAmount", currentDueAmount);
                 }
                 rowData.put("dueDay", dto.getDueDay());
-
+                ExcelUtils.putNumberToRowData(rowData, "dueDay", dto.getDueDay());
                 ExcelUtils.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
                 ExcelUtils.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
                 ExcelUtils.putAmountToRowData(rowData, "beforeDue1To30Amount", currentBeforeDue1To30Amount);
@@ -651,11 +640,6 @@ public class APTransHeaderService {
         ExcelUtils.putAmountToRowData(sumRow, "beforeDueOver60Amount", sumBeforeDueOver60Amount);
         ExcelUtils.putAmountToRowData(sumRow, "totalDebitDueAmount", sumTotalDebitDueAmount);
         listResult.add(sumRow);
-
-        Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
-                .stream()
-                .collect(Collectors.toMap(AccountDTO::getId, Function.identity()));
-
 
         List<Object[]> resultList = apTransHeaderRepo.getCompanyInfo(cid);
         String companyName = "";
@@ -1075,6 +1059,10 @@ public class APTransHeaderService {
             finalWorkbook = new com.aspose.cells.Workbook(
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
+            if(typeReport.equals(TYPE_REPORT_1)){
+                int dataStartRow = 9;
+                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 8, dataStartRow);
+            }
             if(typeReport.equals(TYPE_REPORT_3)){
                 int dataStartRow = 7;
                 // 1️⃣ STT → CENTER
@@ -1084,6 +1072,10 @@ public class APTransHeaderService {
                         0   // STT thường là cột A = 0
                 );
                 forceLeftAlignGroupRowsByText(finalWorkbook, "1. Hàng hoá, dịch vụ dùng riêng cho SXKD chịu thuế GTGT và sử dụng cho các hoạt động cung cấp hàng hoá, dịch vụ không kê khai, nộp thuế GTGT đủ điều kiện khấu trừ thuế", 8, dataStartRow);
+            }
+            if(typeReport.equals(TYPE_REPORT_4)){
+                int dataStartRow = 9;
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Nhà cung cấp", 8, dataStartRow);
             }
             // Tính startRow cho footer
             com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
@@ -1493,35 +1485,28 @@ public class APTransHeaderService {
      */
     private List<ExcelHeader> renderExcelHeaderAgedTrialBalance() {
         Map<String, ExcelHeaderDTO> renderHeaderExcel = new LinkedHashMap<>();
-
         Map<String, Object> styleAlignLeft = Map.of(
                 Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
         );
-
         Map<String, Object> styleAlignRightNumber = Map.of(
                 Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
                 "format", "#,##0",
                 "isWrapText", false,
-                "width", 20d
+                "width", 10d
         );
-
         renderHeaderExcel.put("documentNumber", new ExcelHeaderDTO("Số chứng từ", styleAlignLeft));
         renderHeaderExcel.put("postingDate", new ExcelHeaderDTO("Ngày hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("invoiceNumber", new ExcelHeaderDTO("Số hóa đơn", styleAlignLeft));
         renderHeaderExcel.put("description", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-
         renderHeaderExcel.put("totalDebitAmount", new ExcelHeaderDTO("Tổng nợ", styleAlignRightNumber));
         renderHeaderExcel.put("nonDueAmount", new ExcelHeaderDTO("Nợ trong hạn", styleAlignRightNumber));
-
         renderHeaderExcel.put("inDueDate", new ExcelHeaderDTO("Ngày đến hạn", styleAlignLeft));
-
         renderHeaderExcel.put("dueAmount", new ExcelHeaderDTO("Nợ đến hạn", styleAlignRightNumber));
-
         renderHeaderExcel.put("debitOverdue",
                 new ExcelHeaderDTO(
                         "Nợ quá hạn",
                         List.of(
-                                new ExcelHeaderChildDTO("beforeDue1To30Amount", "<= 30 ngày", styleAlignRightNumber),
+                                new ExcelHeaderChildDTO("beforeDue1To30Amount", "1-30 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("beforeDue31To60Amount", "31-60 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("beforeDueOver60Amount", ">= 60 ngày", styleAlignRightNumber),
                                 new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),
@@ -1530,7 +1515,6 @@ public class APTransHeaderService {
                         styleAlignRightNumber
                 )
         );
-
         return ExcelUtils.convertToHeaders(renderHeaderExcel);
     }
 
