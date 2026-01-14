@@ -1,9 +1,6 @@
 package com.xdp.erp.accounting.service.export;
 
-import com.aspose.cells.PageOrientationType;
-import com.aspose.cells.PdfSaveOptions;
-import com.aspose.cells.SaveFormat;
-import com.aspose.cells.Worksheet;
+import com.aspose.cells.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xdp.document.utils.Constants;
 import com.xdp.erp.accounting.dto.*;
@@ -30,6 +27,10 @@ import lombok.experimental.FieldDefaults;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -594,7 +595,7 @@ public class ARTransHeaderService {
             // Tao dong Nhom cac dong con
             Map<String, Object> groupByRow = new LinkedHashMap<>();
             groupByRow.put("stt", index);
-            groupByRow.put("documentNumber", "Nhà cung cấp: " + customerName);
+            groupByRow.put("documentNumber", "Mã Khách Hàng: " + customerName);
             groupByRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 8 cua dong
             listResult.add(groupByRow);
             index++;
@@ -638,6 +639,7 @@ public class ARTransHeaderService {
                 }
                 rowData.put("dueDay", dto.getDueDay());
 
+                ExcelUtils.putNumberToRowData(rowData, "dueDay", dto.getDueDay());
                 ExcelUtils.putAmountToRowData(rowData, "totalDebitAmount", currentTotalDebitAmount);
                 ExcelUtils.putAmountToRowData(rowData, "nonDueAmount", currentNonDueAmount);
                 ExcelUtils.putAmountToRowData(rowData, "overDue1To30Amount", currentOverDue1To30Amount);
@@ -1079,7 +1081,18 @@ public class ARTransHeaderService {
             finalWorkbook = new com.aspose.cells.Workbook(
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
+            if(typeReport.equals(TYPE_REPORT_4)){
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Mã Khách Hàng:", 8);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng Cộng theo đối tượng", 4);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng cộng", 4);
 
+                // 2️⃣ Căn phải các cột tiền / số
+                forceRightAlignByColumns(
+                        finalWorkbook,
+                        4, 5, 7, 8, 9, 10, 11, 12, 13
+                );
+
+            }
             // Tính startRow cho footer
             com.aspose.cells.Worksheet sheet = finalWorkbook.getWorksheets().get(0);
             int lastDataRow = sheet.getCells().getMaxDataRow();
@@ -1125,6 +1138,57 @@ public class ARTransHeaderService {
 
 
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    private void forceLeftAlignGroupRowsByText(com.aspose.cells.Workbook wb,
+                                               String groupPrefix,
+                                               int mergeWidth) {
+
+        com.aspose.cells.Worksheet ws = wb.getWorksheets().get(0);
+        com.aspose.cells.Cells cells = ws.getCells();
+
+        int maxRow = cells.getMaxDataRow();
+        int maxCol = cells.getMaxDataColumn();
+
+        for (int r = 0; r <= maxRow; r++) {
+            int startCol = -1;
+
+            // tìm ô chứa "Mã khách hàng:"
+            for (int c = 0; c <= maxCol; c++) {
+                com.aspose.cells.Cell cell = cells.get(r, c);
+                String v = cell.getStringValue();
+                if (v != null && v.startsWith(groupPrefix)) {
+                    startCol = c;
+                    break;
+                }
+            }
+
+            if (startCol == -1) continue;
+
+            // ép LEFT cho mergeWidth cột từ startCol
+            int endCol = Math.min(maxCol, startCol + mergeWidth - 1);
+            for (int c = startCol; c <= endCol; c++) {
+                com.aspose.cells.Cell cc = cells.get(r, c);
+
+                com.aspose.cells.Style s = cc.getStyle();
+                s.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.LEFT);
+                cc.setStyle(s);
+            }
+        }
+    }
+
+    private void forceRightAlignByColumns(com.aspose.cells.Workbook wb, int... amountCols) {
+        com.aspose.cells.Worksheet ws = wb.getWorksheets().get(0);
+
+        com.aspose.cells.Style right = wb.createStyle();
+        right.setHorizontalAlignment(com.aspose.cells.TextAlignmentType.RIGHT);
+
+        com.aspose.cells.StyleFlag flag = new com.aspose.cells.StyleFlag();
+        flag.setHorizontalAlignment(true);
+
+        for (int col : amountCols) {
+            ws.getCells().getColumns().get(col).applyStyle(right, flag);
+        }
     }
 
     private ResponseEntity<?> processExportData(MultipartFile file,
@@ -1431,7 +1495,7 @@ public class ARTransHeaderService {
 
         renderHeaderExcel.put("debitOverdue", new ExcelHeaderDTO("Nợ quá hạn",
                 List.of(
-                        new ExcelHeaderChildDTO("overDue1To30Amount", "<= 30 ngày", styleAlignLeft),
+                        new ExcelHeaderChildDTO("overDue1To30Amount", "1-30 ngày", styleAlignLeft),
                         new ExcelHeaderChildDTO("overDue31To60Amount", "31-60 ngày", styleAlignLeft),
                         new ExcelHeaderChildDTO("overDueOver60Amount", ">= 60 ngày", styleAlignLeft),
                         new ExcelHeaderChildDTO("dueDay", "Số ngày QH", styleAlignLeft),

@@ -119,6 +119,20 @@ public class ExcelUtils {
         rowData.put(key, ObjectUtils.isNotEmpty(amount) ? amount : BigDecimal.ZERO);
     }
 
+    public static void putNumberToRowData(Map<String, Object> rowData, String key, Integer number) {
+        if (number == null) {
+            rowData.put(key, null);      // hoặc "" tùy engine
+            return;
+        }
+        // Nếu = 0 thì không hiển thị
+        if (number == 0) {
+            rowData.put(key, null);      // hoặc ""
+            return;
+        }
+        // Nếu khác 0 -> put bình thường
+        rowData.put(key, number);
+    }
+
     public static String formatDate(Date date) {
         if (date == null) {
             return "";
