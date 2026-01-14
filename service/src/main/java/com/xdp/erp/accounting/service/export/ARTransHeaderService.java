@@ -1089,7 +1089,7 @@ public class ARTransHeaderService {
                 // 2️⃣ Căn phải các cột tiền / số
                 forceRightAlignByColumns(
                         finalWorkbook,
-                        dataStartRow, 4, 5, 7, 8, 9, 10, 12, 13
+                        dataStartRow,  4, 5, 7, 8, 9, 11
                 );
 
             }
