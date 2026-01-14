@@ -17,6 +17,7 @@ import com.xdp.erp.accounting.service.ApTransHeaderService;
 import com.xdp.erp.accounting.service.ErpMdModuleService;
 import com.xdp.erp.accounting.utils.CommonDataUtils;
 import com.xdp.erp.accounting.utils.CommonUtils;
+import com.xdp.erp.accounting.utils.ConstantsAccounting;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderChildDTO;
 import com.xdp.erp.accounting.utils.excel_helper.dto.ExcelHeaderDTO;
 import com.xdp.erp.accounting.utils.excel_helper.ExcelUtils;
@@ -28,7 +29,6 @@ import com.xdp.lib.exceptions.BusinessException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.*;
@@ -118,67 +118,119 @@ public class APTransHeaderService {
         // Lay du lieu Tai khoan Map theo ID
         Map<Long, AccountDTO> accountDTOByMap = CommonDataUtils.getAccountDTOByMap(cid, uid);
 
-        Map<Long, List<ApTrialBalanceDetailReportDTO>> groupedReportDTOs = reportDTOs
-                .stream()
-                .collect(Collectors.groupingBy(
-                        ApTrialBalanceDetailReportDTO::getAccountId,
-                        LinkedHashMap::new,
-                        Collectors.toList()
-                ));
+        Map<Long, VendorDTO> vendorDTOMap =
+                erpMdModuleService.getAllVendorByCid(cid, uid)
+                        .stream()
+                        .collect(Collectors.toMap(VendorDTO::getId, Function.identity()));
+
+        Map<Long, List<ApTrialBalanceDetailReportDTO>> groupedByVendor =
+                reportDTOs.stream()
+                        .collect(Collectors.groupingBy(
+                                ApTrialBalanceDetailReportDTO::getVendorId,
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
 
         List<Map<String, Object>> listResult = new ArrayList<>();
 
-        for (Map.Entry<Long, List<ApTrialBalanceDetailReportDTO>> entry : groupedReportDTOs.entrySet()) {
-            Long accountId = entry.getKey();
-            AccountDTO accountDTO = accountDTOByMap.getOrDefault(accountId, new AccountDTO());
-            String accountName = ObjectUtils.isNotEmpty(accountDTO)
-                    ? (accountDTO.getAccountCode() + " - " + accountDTO.getAccountName())
-                    : StringUtils.EMPTY;
+        BigDecimal totalEndDebit = BigDecimal.ZERO;
+        BigDecimal totalEndCredit = BigDecimal.ZERO;
 
-            List<ApTrialBalanceDetailReportDTO> DTOs = entry.getValue();
+        for (Map.Entry<Long, List<ApTrialBalanceDetailReportDTO>> entry : groupedByVendor.entrySet()) {
 
-            // Tao dong Tai khoan
-            Map<String, Object> accountRow = new LinkedHashMap<>();
-            accountRow.put("documentNumber", "Tài khoản: " + accountName);
-            accountRow.put("mergeColumn", 8); // Danh dau Merge tu Column 1 den Column 8 cua dong
-            listResult.add(accountRow);
+            Long vendorId = entry.getKey();
+            List<ApTrialBalanceDetailReportDTO> vendorRows = entry.getValue();
+
+            VendorDTO vendor = vendorDTOMap.get(vendorId);
+
+            String vendorDisplay = vendor != null
+                    ? "(" + vendor.getVendorCode() + ") " + vendor.getVendorName().toUpperCase()
+                    : "NHÀ CUNG CẤP KHÔNG XÁC ĐỊNH";
+
+            Map<String, Object> vendorRow = new LinkedHashMap<>();
+            vendorRow.put("documentNumber", vendorDisplay);
+            vendorRow.put("mergeColumn", 8);
+            vendorRow.put("align", Map.of(
+                    Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
+            ));
+            vendorRow.put("fontStyle", "B");
+            listResult.add(vendorRow);
 
             int rowIndex = 1;
-            for (ApTrialBalanceDetailReportDTO dto : DTOs) {
-                AccountDTO offsetAccountDTO = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
 
-                Map<String, Object> rowData = new LinkedHashMap<>();
-                rowData.put("stt", rowIndex++);
-                rowData.put("documentNumber", dto.getDocumentNumber());
-                rowData.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
-                rowData.put("invoiceNumber", dto.getInvoiceNumber());
-                // rowData.put("description", dto.getDescription());
-                rowData.put("explain", ObjectUtils.isEmpty(dto.getOffsetAccountId())
-                        ? ExcelUtils.getExplain(dto.getDescription())
-                        : dto.getDescription()
-                );
-                rowData.put("offsetAccountId", dto.getOffsetAccountId());
-                rowData.put("offsetAccountCode", ObjectUtils.isNotEmpty(offsetAccountDTO)
-                        ? offsetAccountDTO.getAccountCode()
-                        : StringUtils.EMPTY);
-                rowData.put("offsetAccountName", ObjectUtils.isNotEmpty(offsetAccountDTO)
-                        ? offsetAccountDTO.getAccountName()
-                        : StringUtils.EMPTY);
-                rowData.put("debitAmount", dto.getDebitAmount());
-                rowData.put("creditAmount", dto.getCreditAmount());
-                rowData.put("noted", dto.getNoted());
+            for (ApTrialBalanceDetailReportDTO dto : vendorRows) {
 
-                BigDecimal currentDebitAmount = dto.getDebitAmount();
-                ExcelUtils.putAmountToRowData(rowData, "debitAmount", currentDebitAmount);
+                if (!isSummaryLine(dto)) continue;
 
-                BigDecimal currentCreditAmount = ObjectUtils.isNotEmpty(dto.getCreditAmount())
-                        ? dto.getCreditAmount().abs()
-                        : BigDecimal.ZERO;
-                ExcelUtils.putAmountToRowData(rowData, "creditAmount", currentCreditAmount);
+                if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
+                        .equals(dto.getDescription())) {
 
-                listResult.add(rowData);
+                    if (dto.getDebitAmount() != null) {
+                        totalEndDebit = totalEndDebit.add(dto.getDebitAmount());
+                    }
+
+                    if (dto.getCreditAmount() != null) {
+                        totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
+                    }
+                }
+
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("stt", "");
+                row.put("documentNumber", "");
+                row.put("postingDate", "");
+                row.put("invoiceNumber", "");
+                mapDescription(row, dto.getDescription());
+                row.put("offsetAccountCode", "");
+                row.put("offsetAccountName", "");
+                row.put("debitAmount", dto.getDebitAmount());
+                row.put("creditAmount", dto.getCreditAmount());
+
+                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
+                ExcelUtils.putAmountToRowData(row, "creditAmount",
+                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                ? dto.getCreditAmount().abs()
+                                : BigDecimal.ZERO);
+
+                listResult.add(row);
+            }
+
+            for (ApTrialBalanceDetailReportDTO dto : vendorRows) {
+
+                if (isSummaryLine(dto)) continue;
+
+                AccountDTO offsetAccount =
+                        accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("stt", rowIndex++);
+                row.put("documentNumber", dto.getDocumentNumber());
+                row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
+                row.put("invoiceNumber", dto.getInvoiceNumber());
+                row.put("explain", dto.getDescription());
+                row.put("offsetAccountCode", offsetAccount.getAccountCode());
+                row.put("offsetAccountName", offsetAccount.getAccountName());
+
+                ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
+                ExcelUtils.putAmountToRowData(row, "creditAmount",
+                        ObjectUtils.isNotEmpty(dto.getCreditAmount())
+                                ? dto.getCreditAmount().abs()
+                                : BigDecimal.ZERO);
+
+                listResult.add(row);
             }
         }
+
+        Map<String, Object> totalRow = new LinkedHashMap<>();
+        totalRow.put(
+                "documentNumber",
+                "Tổng cộng"
+        );
+        totalRow.put("mergeColumn", 5);
+
+        ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", totalEndDebit);
+        ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", totalEndCredit);
+
+        listResult.add(totalRow);
 
         Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
                 .stream()
@@ -206,6 +258,30 @@ public class APTransHeaderService {
         listDataFieldsTemplate.put("toDate", ExcelUtils.formatDate(reportRequest.getToDate()));
         listDataFieldsTemplate.put("address", address);
         return processExportDataV2(file, listDataFieldsTemplate, listResult, reportRequest.getExportType(), TYPE_REPORT_1);
+    }
+
+    private boolean isSummaryLine(ApTrialBalanceDetailReportDTO dto) {
+        return ConstantsAccounting.TRANSACTION_PERIOD.OPEN_BALANCE.v().equals(dto.getDescription())
+                || ConstantsAccounting.TRANSACTION_PERIOD.ARISED_AMOUNT.v().equals(dto.getDescription())
+                || ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v().equals(dto.getDescription());
+    }
+
+    private void mapDescription(Map<String, Object> row, String description) {
+        if (description != null) {
+            switch (description) {
+                case "1":
+                    row.put("explain", "Số dư đầu kỳ");
+                    break;
+                case "2":
+                    row.put("explain", "Số phát sinh trong kỳ");
+                    break;
+                case "3":
+                    row.put("explain", "Số dư cuối kỳ");
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 
     /**
@@ -1229,9 +1305,15 @@ public class APTransHeaderService {
         Map<String, Object> styleAlignLeft = new HashMap<>();
         styleAlignLeft.put(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY);
 
+        // STYLE MỚI CHO SỐ TIỀN: Căn phải + Định dạng số
+        Map<String, Object> styleAlignRightNumber = new HashMap<>();
+        styleAlignRightNumber.put(Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY);
+        styleAlignRightNumber.put("isWrapText", false);
+        styleAlignRightNumber.put("format", "#,##0");
+
         renderHeaderExcel.put("document", new ExcelHeaderDTO("Chứng từ",
                 List.of(
-                        new ExcelHeaderChildDTO("documentNumber", "Số hiệu", styleAlignLeft),
+                        new ExcelHeaderChildDTO("documentNumber", "Số chứng từ", styleAlignLeft),
                         new ExcelHeaderChildDTO("postingDate", "Ngày tháng", styleAlignLeft)
                 ),
                 styleAlignLeft
@@ -1241,12 +1323,29 @@ public class APTransHeaderService {
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Số hiệu TK đối ứng", styleAlignLeft));
 
-        renderHeaderExcel.put("amount", new ExcelHeaderDTO("Số tiền",
+        renderHeaderExcel.put("amount", new ExcelHeaderDTO(
+                "Số tiền",
                 List.of(
-                        new ExcelHeaderChildDTO("debitAmount", "debit", styleAlignLeft),
-                        new ExcelHeaderChildDTO("creditAmount", "credit", styleAlignLeft)
+                        new ExcelHeaderChildDTO(
+                                "debitAmount",
+                                "Nợ",
+                                Map.of(
+                                        Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                                        "format", "#,##0",
+                                        "width", 20d
+                                )
+                        ),
+                        new ExcelHeaderChildDTO(
+                                "creditAmount",
+                                "Có",
+                                Map.of(
+                                        Constants.ALIGN_KEY, Constants.ALIGN_RIGHT_KEY,
+                                        "format", "#,##0",
+                                        "width", 20d
+                                )
+                        )
                 ),
-                styleAlignLeft
+                styleAlignRightNumber
         ));
 
         renderHeaderExcel.put("noted", new ExcelHeaderDTO("Ghi chú", styleAlignLeft));
@@ -1269,7 +1368,7 @@ public class APTransHeaderService {
 
         renderHeaderExcel.put("document", new ExcelHeaderDTO("Chứng từ",
                 List.of(
-                        new ExcelHeaderChildDTO("documentNumber", "Số hiệu", styleAlignLeft),
+                        new ExcelHeaderChildDTO("documentNumber", "Số chứng từ", styleAlignLeft),
                         new ExcelHeaderChildDTO("documentDate", "Ngày tháng", styleAlignLeft)
                 ),
                 styleAlignLeft
