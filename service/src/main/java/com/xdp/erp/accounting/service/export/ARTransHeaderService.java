@@ -1054,6 +1054,10 @@ public class ARTransHeaderService {
             finalWorkbook = new com.aspose.cells.Workbook(
                     new ByteArrayInputStream(tempDataOutputStream.toByteArray())
             );
+            if(typeReport.equals(TYPE_REPORT_1)){
+                int dataStartRow = 9;
+                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 8, dataStartRow);
+            }
             if(typeReport.equals(TYPE_REPORT_3)){
                 int dataStartRow = 9;
                 // 1️⃣ STT → CENTER
