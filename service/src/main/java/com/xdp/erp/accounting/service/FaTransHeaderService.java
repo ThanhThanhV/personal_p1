@@ -1977,9 +1977,13 @@ public class FaTransHeaderService {
         Map<String, Object> requestAsset = new HashMap<>();
         requestAsset.put("assetGroup", List.of(request.getAssetGroupId()));
         requestAsset.put("sobId", request.getSobId());
+        List<Integer> funcType = request.getFuncType();
+        if (funcType == null || funcType.isEmpty()) {
+            funcType = List.of(14, 16);
+        }
         List<Long> assetIds = new ArrayList<>();
         Map<Long, AssetDTO> mapAssetDto = erpMdModuleService.listAssetForReport(cid, uid, requestAsset).stream().peek(o -> assetIds.add(o.getId())).collect(Collectors.toMap(AssetDTO::getId, o -> o));
-        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(14, 16), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
+        Map<Long, List<Map<String, Object>>> mapFaIncrease = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, funcType, 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         Map<Long, List<Map<String, Object>>> mapFaReduce = faTransHeaderRepo.findByAssetIdsAndTransactionStage(cid, assetIds, List.of(15, 17), 3).stream().collect(Collectors.groupingBy(o -> MapUtils.getLong(o, "assetId")));
         List<Long> listAssetStatus3 = new ArrayList<>();
         Map<Long, AssetAccounting> mapAccounting = assetAccountingRepo.findByAssetIdInAndStatus(assetIds, Constants.ENTITY_ACTIVE).stream().peek(a -> {
@@ -2007,6 +2011,8 @@ public class FaTransHeaderService {
                     mapResult.put("startDeprDate", assetAccounting.getStartDeprDate());
                     mapResult.put("assetCode", assetDTO.getAssetCode());
                     mapResult.put("currentValue", assetAccounting.getCurrentValue());
+                    mapResult.put("usefulLife", assetDTO.getUsefulLife());
+                    mapResult.put("startUseDate", assetDTO.getStartUseDate());
 //                    totalCurrentValue.set(totalCurrentValue.get().add(assetAccounting.getCurrentValue()));
                     BigDecimal annualDepreciationRate;
                     if (assetDTO.getUsefulLife() <= 12) {

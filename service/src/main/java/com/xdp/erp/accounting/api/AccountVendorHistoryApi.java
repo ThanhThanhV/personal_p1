@@ -1,7 +1,9 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.ReportExportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
+import com.xdp.erp.accounting.utils.ReportExcelExporter;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -13,6 +15,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -96,6 +100,25 @@ public class AccountVendorHistoryApi {
         } catch (Exception e) {
             return ResponseUtils.handlerException(e);
         }
+    }
+
+    private final ReportExcelExporter exporter = new ReportExcelExporter();
+    @PostMapping(value = "list-trial-balance/export-data-v2", produces = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    @ActionMapping(action = Permission.VIEW)
+    @Operation(
+            summary = "ERP_AP - List By Trial Balance Report - Export Data v2",
+            description = "ERP_AP - List By Trial Balance Report - Export Data",
+            tags = {"AccountVendorHistoryAPI"}
+    )
+    public ResponseEntity<byte[]> exportExcel(@RequestBody ReportExportRequest req) throws Exception {
+        byte[] bytes = exporter.export(req);
+
+        String fileName = "report.xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(bytes);
     }
 
 }

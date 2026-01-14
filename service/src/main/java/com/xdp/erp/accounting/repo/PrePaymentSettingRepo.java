@@ -17,6 +17,12 @@ public interface PrePaymentSettingRepo extends JpaRepository<PrePaymentSetting, 
             @Param("prepaymentId") Long prepaymentId
     );
 
+    @Query(value = "select ps from PrePaymentSetting ps where ps.status = 1 and ps.prepaymentId in :prepaymentIds and ps.companyId = :cid")
+    List<PrePaymentSetting> findAllByPrePaymentIdIn(
+            @Param("prepaymentIds") List<Long> prepaymentId,
+            @Param("cid") Long cid
+    );
+
     @Query("select ps from PrePaymentSetting ps where ps.status = 1 and ps.id = :id and ps.companyId = :cid")
     Optional<PrePaymentSetting> findByIdAndCid(
             @Param("id") Long id,

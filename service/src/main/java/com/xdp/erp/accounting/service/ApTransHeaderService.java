@@ -159,8 +159,6 @@ public class ApTransHeaderService {
         obj.setType("AP");
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
         obj = repo.save(obj);
-
-        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, request.getDocumentTypeId());
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
@@ -1701,16 +1699,11 @@ public class ApTransHeaderService {
     }
 
     public List<ApTransHeaderDTO> createMulti(Long cid, String uid, List<CreateApTransHeaderDTO> requestDTOs) {
-
         var result = new ArrayList<ApTransHeaderDTO>();
-
         for (CreateApTransHeaderDTO request : requestDTOs) {
-
             var apTransHeaderDTO = create(cid, uid, request);
-
             result.add(apTransHeaderDTO);
         }
-
         return result;
     }
 
@@ -6303,14 +6296,6 @@ public class ApTransHeaderService {
                 valid = false;
                 fieldErrs.add("periodId");
                 errMessages.add(MessageContext.getMessage("period_id_is_null", new Object[]{line}));
-            }
-
-            if (Objects.isNull(request.getDocumentNumber())) {
-                if (Objects.isNull(request.getInvoiceFormatId())) {
-                    valid = false;
-                    fieldErrs.add("invoiceFormatId");
-                    errMessages.add(MessageContext.getMessage("invoice_format_id_is_null", new Object[]{line}));
-                }
             }
 
             if (request.getExchangeRate() == null) {

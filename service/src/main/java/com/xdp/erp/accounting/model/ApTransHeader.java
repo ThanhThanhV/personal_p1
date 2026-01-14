@@ -335,7 +335,6 @@ public class ApTransHeader extends XDPBasePersistModel<Long> implements Workflow
                 .updateBy(request.getUpdateBy())
                 .modifiedDate(request.getModifiedDate())
                 .createDate(request.getCreateDate())
-
                 .vendorId(request.getVendorId())
                 .assetId(request.getAssetId())
                 .poType(request.getPoType())
