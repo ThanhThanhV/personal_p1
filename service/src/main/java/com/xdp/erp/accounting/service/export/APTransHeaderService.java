@@ -91,22 +91,14 @@ public class APTransHeaderService {
 
         reportRequest.setVendorId(Optional.ofNullable(reportRequest.getVendorId()).orElse(0L));
 
-        if (ObjectUtils.isEmpty(reportRequest.getVendorIds())) {
-            reportRequest.setVendorIds(Set.of(0L));
-        }
-
-        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
-            reportRequest.setAccountIds(Set.of(0L));
-        }
-
         String vendorIds = CommonUtils.arrayToString(reportRequest.getVendorIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
         List<ApTrialBalanceDetailReportDTO> reportDTOs = apTransHeaderService.trialBalanceReport(
                 cid, uid,
-                vendorIds,
+                ObjectUtils.isEmpty(reportRequest.getVendorIds()) ? "" : vendorIds,
                 reportRequest.getVendorId(),
-                accountIds,
+                ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );

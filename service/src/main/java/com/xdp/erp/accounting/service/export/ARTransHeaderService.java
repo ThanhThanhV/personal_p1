@@ -87,22 +87,14 @@ public class ARTransHeaderService {
 
         reportRequest.setCustomerId(Optional.ofNullable(reportRequest.getCustomerId()).orElse(0L));
 
-        if (ObjectUtils.isEmpty(reportRequest.getCustomerIds())) {
-            reportRequest.setCustomerIds(Set.of(0L));
-        }
-
-        if (ObjectUtils.isEmpty(reportRequest.getAccountIds())) {
-            reportRequest.setAccountIds(Set.of(0L));
-        }
-
         String customerIds = CommonUtils.arrayToString(reportRequest.getCustomerIds().toArray(), ",");
         String accountIds = CommonUtils.arrayToString(reportRequest.getAccountIds().toArray(), ",");
 
         List<ArTrialBalanceDetailReportDTO> reportDTOs = arTransHeaderService.trialBalanceDetailReportV2(
                 cid, uid,
-                customerIds,
+                ObjectUtils.isEmpty(reportRequest.getCustomerIds()) ? "" : customerIds,
                 reportRequest.getCustomerId(),
-                accountIds,
+                ObjectUtils.isEmpty(reportRequest.getAccountIds()) ? "" : accountIds,
                 reportRequest.getFromDate(),
                 reportRequest.getToDate()
         );
