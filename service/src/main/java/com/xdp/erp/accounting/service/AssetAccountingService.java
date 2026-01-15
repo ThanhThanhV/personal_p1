@@ -788,21 +788,14 @@ public class AssetAccountingService {
         for (Map<String, Object> map : data) {
             Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) map.get("listMonthsDepr");
             List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
-
             ExcelHeader cellMonthly = new ExcelHeader("listMonthsDepr", ConstantsAccounting.getLocalisedText("allocation-listMonthsDepr"), styleAlignCenter);
             List<ExcelHeader> headerChildren = new ArrayList<>();
-
             for (Map<String, Object> monthData : listMonthsDepr) {
-
                 String key = "value_" + monthData.get("name");
-
                 ExcelHeader e = new ExcelHeader(key, (String) monthData.get("name"), styleAlignCenter);
-
                 headerChildren.add(e);
             }
-
             cellMonthly.setChildren(headerChildren);
-
             listHeader.add(cellMonthly);
             break;
         }
