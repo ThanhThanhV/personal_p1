@@ -41,8 +41,6 @@ public interface AssetAccountingRepo extends BaseRepo<AssetAccounting, Long> {
             " asa.start_depr_date as startDeprDate," +
             " a.depr_method as deprMethod" +
             " from md_service.asset a " +
-            "         inner join md_service.erp_asset_group ag on a.asset_group_id = ag.id " +
-            "         inner join md_service.org og on a.organization_id = og.id " +
             "         left join {h-schema}asset_accounting asa on a.id = asa.asset_id " +
             " where a.company_id = :companyId " +
             "  and ( a.asset_type in (:assetTypes) or 0 in (:assetTypes) ) " +

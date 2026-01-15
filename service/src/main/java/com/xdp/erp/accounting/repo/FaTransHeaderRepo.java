@@ -186,13 +186,11 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             ath.*,
             athc.document_number as cancel_from_doc_number
         from {h-schema}fa_trans_header ath
-             join md_service.asset a on ath.asset_id = a.id and a.company_id = ath.company_id 
-        join md_service.erp_asset_group ag on a.asset_group_id = ag.id and ag.company_id = ath.company_id and 
-             (ag.asset_type in (:assetTypeIdsToQuery) or 0 in (:assetTypeIdsToQuery)) 
         left join {h-schema}fa_trans_header athc
             on athc.id = ath.cancel_from_id
            and athc.status = 1
         where ath.status = 1
+          and ath.asset_id in (:assetIds)
           and ath.company_id = :companyId
           and (ath.transaction_type_id in (:transactionTypeIdsToQuery)
                or 0 in (:transactionTypeIdsToQuery))
@@ -229,7 +227,7 @@ public interface FaTransHeaderRepo extends BaseRepo<FaTransHeader, Long> {
             @Param("toDocDate") Date toDocDate,
             @Param("fromPostingDate") Date fromPostingDate,
             @Param("toPostingDate") Date toPostingDate,
-            @Param("assetTypeIdsToQuery") List<Integer> assetTypeIdsToQuery
+            @Param("assetIds") List<Long> assetIds
             );
 
     List<FaTransHeader> findAllByCompanyIdAndStatusAndIdIn(Long cid, Integer status, List<Long> ids);

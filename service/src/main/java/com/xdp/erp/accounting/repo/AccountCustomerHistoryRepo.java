@@ -28,9 +28,9 @@ public interface AccountCustomerHistoryRepo extends BaseRepo<AccountCustomerHist
     List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdAndCustomerIdInAndStatus(Long cid, List<Long> accountId, Long periodId, List<Long> customerIds, Integer status);
     List<AccountCustomerHistory> findByCompanyIdAndAccountIdInAndPeriodIdInAndCustomerIdInAndStatus(Long cid, List<Long> accountId, List<Long> periodIds, List<Long> customerIds, Integer status);
 
-    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 
-    @Query(value = "select  * from erp_md_service.customer tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCustomerByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.customer tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllCustomerByCompanyId(@Param("cid") Long cid);
 }

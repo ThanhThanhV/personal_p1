@@ -181,6 +181,10 @@ public class FaTransHeaderService {
             assetTypeIdsToQuery.add(Integer.parseInt(x));
         }
 
+        if (assetTypeIdsToQuery.isEmpty()) {
+            assetTypeIdsToQuery.add(0);
+        }
+
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
@@ -203,8 +207,12 @@ public class FaTransHeaderService {
             toPostingDate = c.getTime();
         }
 
+        List<Long> listAssetIds =  erpMdModuleService.listAssetIdsByAssetTypeIds(uid, cid, assetTypeIdsToQuery);
+        if (listAssetIds.isEmpty()) {
+            listAssetIds.add(0L);
+        }
         var listFaTrans = repo.listByCompanyId(
-                cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, assetTypeIdsToQuery);
+        cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds);
 
         if (!listFaTrans.isEmpty()) {
             for (var faTransHeader : listFaTrans) {
@@ -1930,9 +1938,10 @@ public class FaTransHeaderService {
         if (allocation == null || allocation.isEmpty()) {
             throw new BusinessException("allocation cannot be empty");
         }
-        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId, cid, Constants.ENTITY_ACTIVE);
-        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetIdAndCompanyIdAndStatus(assetId, cid, Constants.ENTITY_ACTIVE);
-
+        Map<String, Integer> periodNumberMap = erpMdModuleService.findPeriodNumberByIdAndCompanyIdAndStatus(uid, cid, prriodId);
+                assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId, cid, Constants.ENTITY_ACTIVE);
+        List<Long> periodAssetIds = assetDeprHistoryRepo.findPeriodIdsByAssetIdAndCompanyIdAndStatus(assetId, cid, Constants.ENTITY_ACTIVE);
+        List<Map<String, Integer>> periodNumberMapsByAssetId = erpMdModuleService.findAllPeriodNumberByIdAndCompanyIdAndStatus(uid, cid, periodAssetIds);
         Integer fiscalYear = Integer.parseInt(String.valueOf(periodNumberMap.get("fiscal_year")));
         Integer periodNumber = Integer.parseInt(String.valueOf(periodNumberMap.get("period_number")));
 

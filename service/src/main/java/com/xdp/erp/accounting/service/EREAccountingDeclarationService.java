@@ -246,114 +246,114 @@ public class EREAccountingDeclarationService {
         return repo.existsByCoaId(cid, coaId, Constants.ENTITY_ACTIVE);
     }
 
-    public Object ListExport(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
-        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
-        String[] parts = attachment.split(",");
-
-        List<Long> ids = Arrays.stream(parts)
-                .map(Long::parseLong)
-                .collect(Collectors.toList());
-
-        if (ids == null || ids.isEmpty()) {
-            throw new BusinessException("id-not-found");
-        }
-        var result = repo.findAllByCompanyIdAndIds(cid, ids);
-
-        var listCoa = repo.findAllCOAByCompanyId(cid);
-
-        var listAccount = repo.findAllAccountByCompanyId(cid);
-
-        var listEREAccount = ereAccountRepo.findAllByCompanyId(cid);
-
-        List<Map<String, Object>> modifiedResult = new ArrayList<>();
-
-        for (Map<String, Object> objectMap : result) {
-            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
-
-            Object currencyId = modifiableMap.get("coaId");
-            for (Map<String, Object> t : listCoa) {
-                Object id = t.get("id");
-
-                if (id != null && currencyId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(currencyId.toString()))) {
-                        modifiableMap.put("coaCode", t.get("coa_code"));
-                        break;
-                    }
-                }
-            }
-
-            Object postingAccountId = modifiableMap.get("postingAccountId");
-            for (Map<String, Object> t : listAccount) {
-                Object id = t.get("id");
-
-                if (id != null && postingAccountId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(postingAccountId.toString()))) {
-                        modifiableMap.put("postingAccountCode", t.get("account_code"));
-                        break;
-                    }
-                }
-            }
-            Object reEvaluateAccountId = modifiableMap.get("reEvaluateAccountId");
-            for (Map<String, Object> t : listAccount) {
-                Object id = t.get("id");
-
-                if (id != null && reEvaluateAccountId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(reEvaluateAccountId.toString()))) {
-                        modifiableMap.put("reEvaluateAccountCode", t.get("account_code"));
-                        break;
-                    }
-                }
-            }
-
-            Long exchangeRateTypeId = (Long) modifiableMap.get("exchangeRateTypeId");
-            if (exchangeRateTypeId != null) {
-                switch (exchangeRateTypeId.intValue()) {
-                    case 1:
-                        modifiableMap.put("exchangeRateType", "Tỉ giá mua vào");
-                        break;
-                    case 2:
-                        modifiableMap.put("exchangeRateType", "Tỉ giá bán ra");
-                        break;
-                    case 3:
-                        modifiableMap.put("exchangeRateType", "Tỉ giá bình quân");
-                        break;
-                    case 4:
-                        modifiableMap.put("exchangeRateType", "Tỉ giá tham chiếu");
-                        break;
-                }
-            }
-
-            Integer status = (Integer) modifiableMap.get("status");
-            if (status != null) {
-                modifiableMap.put("statusTex", status.equals(1) ? "Hoạt động" : "Không hoạt động");
-            }
-
-            Long id = (Long) modifiableMap.get("id");
-            for (Map<String, Object> ereAccount : listEREAccount) {
-                if (ereAccount.get("accountingDeclarationId").equals(id)) {
-                    Object accountId = ereAccount.get("accountId");
-                    for (Map<String, Object> account : listAccount) {
-                        System.out.println(account.get("id"));
-                        System.out.println(accountId);
-                        if (Long.valueOf(account.get("id").toString()).equals(Long.valueOf(accountId.toString()))) {
-                            modifiableMap.put("accountCode", account.get("account_code"));
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-
-            modifiedResult.add(modifiableMap);
-        }
-        for (int i = 0; i < result.size(); i++) {
-            result.set(i, modifiedResult.get(i));
-        }
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
-        return ListEREAccountingDeclarationExport(cid, uid, file, listDataFieldsTemplate, result, type);
-    }
+//    public Object ListExport(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
+//        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
+//        String[] parts = attachment.split(",");
+//
+//        List<Long> ids = Arrays.stream(parts)
+//                .map(Long::parseLong)
+//                .collect(Collectors.toList());
+//
+//        if (ids == null || ids.isEmpty()) {
+//            throw new BusinessException("id-not-found");
+//        }
+//        var result = repo.findAllByCompanyIdAndIds(cid, ids);
+//
+//        var listCoa = repo.findAllCOAByCompanyId(cid);
+//
+//        var listAccount = repo.findAllAccountByCompanyId(cid);
+//
+//        var listEREAccount = ereAccountRepo.findAllByCompanyId(cid);
+//
+//        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+//
+//        for (Map<String, Object> objectMap : result) {
+//            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+//
+//            Object currencyId = modifiableMap.get("coaId");
+//            for (Map<String, Object> t : listCoa) {
+//                Object id = t.get("id");
+//
+//                if (id != null && currencyId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(currencyId.toString()))) {
+//                        modifiableMap.put("coaCode", t.get("coa_code"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//            Object postingAccountId = modifiableMap.get("postingAccountId");
+//            for (Map<String, Object> t : listAccount) {
+//                Object id = t.get("id");
+//
+//                if (id != null && postingAccountId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(postingAccountId.toString()))) {
+//                        modifiableMap.put("postingAccountCode", t.get("account_code"));
+//                        break;
+//                    }
+//                }
+//            }
+//            Object reEvaluateAccountId = modifiableMap.get("reEvaluateAccountId");
+//            for (Map<String, Object> t : listAccount) {
+//                Object id = t.get("id");
+//
+//                if (id != null && reEvaluateAccountId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(reEvaluateAccountId.toString()))) {
+//                        modifiableMap.put("reEvaluateAccountCode", t.get("account_code"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//            Long exchangeRateTypeId = (Long) modifiableMap.get("exchangeRateTypeId");
+//            if (exchangeRateTypeId != null) {
+//                switch (exchangeRateTypeId.intValue()) {
+//                    case 1:
+//                        modifiableMap.put("exchangeRateType", "Tỉ giá mua vào");
+//                        break;
+//                    case 2:
+//                        modifiableMap.put("exchangeRateType", "Tỉ giá bán ra");
+//                        break;
+//                    case 3:
+//                        modifiableMap.put("exchangeRateType", "Tỉ giá bình quân");
+//                        break;
+//                    case 4:
+//                        modifiableMap.put("exchangeRateType", "Tỉ giá tham chiếu");
+//                        break;
+//                }
+//            }
+//
+//            Integer status = (Integer) modifiableMap.get("status");
+//            if (status != null) {
+//                modifiableMap.put("statusTex", status.equals(1) ? "Hoạt động" : "Không hoạt động");
+//            }
+//
+//            Long id = (Long) modifiableMap.get("id");
+//            for (Map<String, Object> ereAccount : listEREAccount) {
+//                if (ereAccount.get("accountingDeclarationId").equals(id)) {
+//                    Object accountId = ereAccount.get("accountId");
+//                    for (Map<String, Object> account : listAccount) {
+//                        System.out.println(account.get("id"));
+//                        System.out.println(accountId);
+//                        if (Long.valueOf(account.get("id").toString()).equals(Long.valueOf(accountId.toString()))) {
+//                            modifiableMap.put("accountCode", account.get("account_code"));
+//                            break;
+//                        }
+//                    }
+//                    break;
+//                }
+//            }
+//
+//            modifiedResult.add(modifiableMap);
+//        }
+//        for (int i = 0; i < result.size(); i++) {
+//            result.set(i, modifiedResult.get(i));
+//        }
+//
+//        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+//
+//        return ListEREAccountingDeclarationExport(cid, uid, file, listDataFieldsTemplate, result, type);
+//    }
 
 
     public ResponseEntity ListEREAccountingDeclarationExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {

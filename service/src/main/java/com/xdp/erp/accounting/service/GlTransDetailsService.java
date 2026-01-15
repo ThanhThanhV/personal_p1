@@ -151,70 +151,70 @@ public class GlTransDetailsService {
     }
 
 
-    public Object exportListByGlTransHeaderId(Long cid, String uid, Long glTransHeaderId, MultipartFile file, String type) throws Exception {
-        var result = listByGlTransHeaderId(cid, glTransHeaderId);
-        List<Map<String, Object>> resultMapList = new ArrayList<>();
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-        var listAccount = repo.findAllAccountByCompanyId(cid);
-        final BigDecimal[] totalDebit = {new BigDecimal(0)};
-        final BigDecimal[] totalCredit = {new BigDecimal(0)};
-        resultMapList = result.stream().map(dto -> {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", dto.getId());
-            map.put("glTransHeaderId", dto.getGlTransHeaderId());
-            map.put("accountId", dto.getAccountId());
-            map.put("recordType", dto.getRecordType());
-            map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
-            map.put("localAmount", formatAmount(dto.getLocalAmount()));
-            map.put("description", dto.getDescription());
-            map.put("referenceItemId", dto.getReferenceItemId());
-            map.put("segment01", dto.getSegment01());
-            map.put("segment02", dto.getSegment02());
-            map.put("segment03", dto.getSegment03());
-            map.put("segment04", dto.getSegment04());
-            map.put("segment05", dto.getSegment05());
-            map.put("segment06", dto.getSegment06());
-            map.put("segment07", dto.getSegment07());
-            map.put("segment08", dto.getSegment08());
-            map.put("segment09", dto.getSegment09());
-            map.put("segment10", dto.getSegment10());
-            map.put("taxId", dto.getTaxId());
-            map.put("isTax", dto.getIsTax());
-            map.put("createDate", dto.getCreateDate());
-            if (dto.getRecordType() == 1) {
-                map.put("debit", dto.getTransactionAmount().abs());
-                totalDebit[0] = totalDebit[0].add(dto.getTransactionAmount().abs());
-            }
-            if (dto.getRecordType() == 2) {
-                map.put("credit", dto.getTransactionAmount().abs());
-                totalCredit[0] = totalCredit[0].add(dto.getTransactionAmount().abs());
-            }
-
-            listDataFieldsTemplate.put("createDate", dto.getCreateDate());
-            listDataFieldsTemplate.put("createBy", dto.getCreateBy());
-
-            for (Map<String, Object> account : listAccount) {
-                if (account.get("id") != null && dto.getAccountId() != null) {
-                    if (dto.getAccountId().equals(Long.valueOf(account.get("id").toString()))) {
-                        map.put("accountCode", account.get("account_code"));
-                        break;
-                    }
-                }
-            }
-
-            return map;
-        }).collect(Collectors.toList());
-
-        if (result != null && !result.isEmpty()) {
-            Map<String, Object> lastObject = new HashMap<>();
-            lastObject.put("description", "tổng cộng");
-            lastObject.put("debit", totalDebit[0]);
-            lastObject.put("credit", totalCredit[0]);
-            resultMapList.add(lastObject);
-        }
-
-        return listByGlTransHeaderIdExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
-    }
+//    public Object exportListByGlTransHeaderId(Long cid, String uid, Long glTransHeaderId, MultipartFile file, String type) throws Exception {
+//        var result = listByGlTransHeaderId(cid, glTransHeaderId);
+//        List<Map<String, Object>> resultMapList = new ArrayList<>();
+//        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+//        var listAccount = repo.findAllAccountByCompanyId(cid);
+//        final BigDecimal[] totalDebit = {new BigDecimal(0)};
+//        final BigDecimal[] totalCredit = {new BigDecimal(0)};
+//        resultMapList = result.stream().map(dto -> {
+//            Map<String, Object> map = new HashMap<>();
+//            map.put("id", dto.getId());
+//            map.put("glTransHeaderId", dto.getGlTransHeaderId());
+//            map.put("accountId", dto.getAccountId());
+//            map.put("recordType", dto.getRecordType());
+//            map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
+//            map.put("localAmount", formatAmount(dto.getLocalAmount()));
+//            map.put("description", dto.getDescription());
+//            map.put("referenceItemId", dto.getReferenceItemId());
+//            map.put("segment01", dto.getSegment01());
+//            map.put("segment02", dto.getSegment02());
+//            map.put("segment03", dto.getSegment03());
+//            map.put("segment04", dto.getSegment04());
+//            map.put("segment05", dto.getSegment05());
+//            map.put("segment06", dto.getSegment06());
+//            map.put("segment07", dto.getSegment07());
+//            map.put("segment08", dto.getSegment08());
+//            map.put("segment09", dto.getSegment09());
+//            map.put("segment10", dto.getSegment10());
+//            map.put("taxId", dto.getTaxId());
+//            map.put("isTax", dto.getIsTax());
+//            map.put("createDate", dto.getCreateDate());
+//            if (dto.getRecordType() == 1) {
+//                map.put("debit", dto.getTransactionAmount().abs());
+//                totalDebit[0] = totalDebit[0].add(dto.getTransactionAmount().abs());
+//            }
+//            if (dto.getRecordType() == 2) {
+//                map.put("credit", dto.getTransactionAmount().abs());
+//                totalCredit[0] = totalCredit[0].add(dto.getTransactionAmount().abs());
+//            }
+//
+//            listDataFieldsTemplate.put("createDate", dto.getCreateDate());
+//            listDataFieldsTemplate.put("createBy", dto.getCreateBy());
+//
+//            for (Map<String, Object> account : listAccount) {
+//                if (account.get("id") != null && dto.getAccountId() != null) {
+//                    if (dto.getAccountId().equals(Long.valueOf(account.get("id").toString()))) {
+//                        map.put("accountCode", account.get("account_code"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//            return map;
+//        }).collect(Collectors.toList());
+//
+//        if (result != null && !result.isEmpty()) {
+//            Map<String, Object> lastObject = new HashMap<>();
+//            lastObject.put("description", "tổng cộng");
+//            lastObject.put("debit", totalDebit[0]);
+//            lastObject.put("credit", totalCredit[0]);
+//            resultMapList.add(lastObject);
+//        }
+//
+//        return listByGlTransHeaderIdExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
+//    }
 
 
     public ResponseEntity listByGlTransHeaderIdExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {

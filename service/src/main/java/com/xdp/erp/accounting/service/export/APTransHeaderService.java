@@ -141,10 +141,8 @@ public class APTransHeaderService {
 
             Map<String, Object> vendorRow = new LinkedHashMap<>();
             vendorRow.put("documentNumber", vendorDisplay);
-            vendorRow.put("mergeColumn", 6);
-            vendorRow.put("align", Map.of(
-                    Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
-            ));
+            vendorRow.put("mergeColumn", 7);
+            vendorRow.put("align", Map.of(Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY));
             vendorRow.put("fontStyle", "B");
             listResult.add(vendorRow);
 
@@ -171,6 +169,7 @@ public class APTransHeaderService {
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
                 mapDescription(row, dto.getDescription());
+                row.put("accountCode", "");
                 row.put("offsetAccountCode", "");
                 row.put("offsetAccountName", "");
                 row.put("debitAmount", dto.getDebitAmount());
@@ -189,14 +188,15 @@ public class APTransHeaderService {
 
                 if (isSummaryLine(dto)) continue;
 
-                AccountDTO offsetAccount =
-                        accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
+                AccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
+                AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
 
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 row.put("explain", dto.getDescription());
+                row.put("accountCode", account.getAccountCode());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
 
@@ -215,7 +215,7 @@ public class APTransHeaderService {
                 "documentNumber",
                 "Tổng cộng"
         );
-        totalRow.put("mergeColumn", 4);
+        totalRow.put("mergeColumn", 5);
 
         ExcelUtils.putAmountToRowDataV2(totalRow, "debitAmount", totalEndDebit);
         ExcelUtils.putAmountToRowDataV2(totalRow, "creditAmount", totalEndCredit);
@@ -1057,7 +1057,7 @@ public class APTransHeaderService {
             );
             if(typeReport.equals(TYPE_REPORT_1)){
                 int dataStartRow = 9;
-                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 6, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 7, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_3)){
                 int dataStartRow = 7;
@@ -1351,6 +1351,7 @@ public class APTransHeaderService {
                 styleAlignLeft
         ));
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
 
         renderHeaderExcel.put("amount", new ExcelHeaderDTO(

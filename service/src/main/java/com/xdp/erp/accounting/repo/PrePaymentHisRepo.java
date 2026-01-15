@@ -43,8 +43,8 @@ public interface PrePaymentHisRepo extends JpaRepository<PrePaymentHis, Long> {
             @Param("periodId") List<Long> periodId
     );
 
-    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
 
     @Query(value = "SELECT ph FROM PrePaymentHis ph WHERE ph.companyId = :cid AND ph.prepaymentId IN (:ids) AND ph.status = 1 ")
     Optional<List<PrePaymentHis>> findByCompanyIdAndIds(@Param("cid") Long cid, @Param("ids") Set<Long> ids);

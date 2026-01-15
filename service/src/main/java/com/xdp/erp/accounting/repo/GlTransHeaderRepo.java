@@ -312,103 +312,72 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                               @Param("toDate") Date toDate,
                                               @Param("valid") List<Integer> valid);
 
-    @Query(value = "select distinct gth.* " +
-            "from {h-schema}gl_trans_header gth " +
-            "inner join {h-schema}offsetting_account_header oah " +
-            "on gth.id = oah.trans_header_id " +
-            "inner join {h-schema}offsetting_account_item oai " +
-            "on oah.id = oai.offset_header_id " +
-            "inner join {h-schema}co_element ce " +
-            "on ce.transaction_item_id = oai.reference_credit_id or ce.transaction_item_id = oai.reference_debit_id " +
-            "inner join erp_md_service.segment_value sv " +
-            "on sv.id in (ce.segment01, ce.segment02, ce.segment03, ce.segment04, ce.segment05, ce.segment06, " +
-            "ce.segment07, ce.segment08, ce.segment09, ce.segment10 ) " +
-            "left join {h-schema}ap_trans_header aph on aph.id = gth.func_id and gth.module_id = 5 " +
-            "left join {h-schema}ar_trans_header arh on arh.id = gth.func_id and gth.module_id = 2 " +
-            "where gth.company_id = :cid and gth.transaction_stage = 3 and gth.status = 1 " +
-            "and (aph.cancel_status in :listCancelStatus " +
-            "or arh.cancel_status in :listCancelStatus or gth.module_id not in (2,5)) " +
-            "and gth.sob_id = :sobId " +
-            "and gth.posting_date >= :fromDate " +
-            "and gth.posting_date <= :toDate " +
-            "and sv.id in :segmentValues " +
-//            "and (sv.segment_id in :segmentIds) " +
-            "and ce.status = 1 and sv.status = 1 and oah.status = 1 " +
-            "order by gth.posting_date asc ", nativeQuery = true)
-    List<Map<String, Object>> getForGLGeneralLedgerBySegment(@Param("cid") Long cid,
-                                              @Param("listCancelStatus") List<Integer> listCancelStatus,
-                                              @Param("sobId") Long sobId,
-                                              @Param("fromDate") Date fromDate,
-                                              @Param("toDate") Date toDate,
-                                              @Param("segmentValues") List<Long> segmentValues);
-
-
-    @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
-            "gth.currency_id AS currency_id, " +
-            "gth.print_format_number AS print_format_number, " +
-            "gth.document_number AS document_number, " +
-            "gth.posting_date AS posting_date, " +
-            "CASE " +
-            "    WHEN gth.module_id = 2 THEN " +
-            "        (SELECT c.customer_name " +
-            "         FROM erp_md_service.customer c " +
-            "         LEFT JOIN {h-schema}ar_trans_header ath ON c.id = ath.customer_id " +
-            "         WHERE gth.func_id = ath.id) " +
-            "    WHEN gth.module_id = 5 THEN " +
-            "        (SELECT v.vendor_name " +
-            "         FROM erp_md_service.vendor v " +
-            "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
-            "         WHERE gth.func_id = ap.id) " +
-            "    WHEN gth.module_id = 1 THEN " +
-            "         (SELECT gth2.name_partner " +
-            "         FROM {h-schema}gl_trans_header gth2   " +
-            "         WHERE gth2.id = :id) " +
-            "    ELSE NULL " +
-            "END AS payer_name, " +
-            "CASE " +
-            "    WHEN gth.module_id = 2 THEN " +
-            "        (SELECT c.address1 " +
-            "         FROM erp_md_service.customer c " +
-            "         LEFT JOIN {h-schema}ar_trans_header ath ON c.id = ath.customer_id " +
-            "         WHERE gth.func_id = ath.id) " +
-            "    WHEN gth.module_id = 5 THEN " +
-            "        (SELECT v.address1 " +
-            "         FROM erp_md_service.vendor v " +
-            "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
-            "         WHERE gth.func_id = ap.id) " +
-            "    WHEN gth.module_id = 1 THEN " +
-            "         (SELECT gth2.address " +
-            "         FROM {h-schema}gl_trans_header gth2   " +
-            "         WHERE gth2.id = :id) " +
-            "    ELSE NULL " +
-            "END AS payer_address, " +
-            "(" +
-            "    SELECT MAX(a.account_code) AS account_code " +
-            "    FROM erp_md_service.account a " +
-            "    INNER JOIN {h-schema}gl_trans_details gtd ON gtd.account_id = a.id " +
-            "    WHERE gtd.gl_trans_header_id = gth.id AND a.account_type = 4 AND house_bank_id IS NOT NULL " +
-            ") " +
-            "FROM {h-schema}gl_trans_header gth " +
-            "WHERE gth.id = :id " +
-            "AND gth.company_id = :cid", nativeQuery = true)
-    Map<String,Object> findPrintDebit(@Param("cid") Long cid, @Param("id") Long id);
-
-    @Query(value = "   select hb.bank_account  from erp_md_service.account a " +
-            "left join erp_md_service.house_bank hb on a.house_bank_id = hb.id  " +
-            "where  a.account_code = :accountCode  and hb.company_id=:cid",nativeQuery = true)
-    Long findBankAccountIdByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
-
-    @Query(value =  "  select b.bank_name  from erp_md_service.account a left join" +
-            "  erp_md_service.house_bank hb on a.house_bank_id =hb.id left join" +
-            " erp_md_service.bank b   on b.id  = hb.bank_id  where a.account_code=:accountCode and b.company_id=:cid",nativeQuery = true)
-    String findBankNameByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
-
-    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc " +
-            "left join {h-schema}gl_trans_header gth  on cc.company_id =gth.company_id " +
-            " where gth.id =:id and cc.company_id=:cid and cc.status=1",nativeQuery = true)
-    Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
-
-    GlTransHeader findByCompanyIdAndStatusAndCancelFromIdAndTransactionStageEquals(Long cid, Integer status, Long cancelFromId , Integer transactionStage);
+//    @Query(value = "SELECT gth.id AS id, gth.description AS description, " +
+//            "gth.currency_id AS currency_id, " +
+//            "gth.print_format_number AS print_format_number, " +
+//            "gth.document_number AS document_number, " +
+//            "gth.posting_date AS posting_date, " +
+//            "CASE " +
+//            "    WHEN gth.module_id = 2 THEN " +
+//            "        (SELECT c.customer_name " +
+//            "         FROM erp_md_service.customer c " +
+//            "         LEFT JOIN {h-schema}ar_trans_header ath ON c.id = ath.customer_id " +
+//            "         WHERE gth.func_id = ath.id) " +
+//            "    WHEN gth.module_id = 5 THEN " +
+//            "        (SELECT v.vendor_name " +
+//            "         FROM erp_md_service.vendor v " +
+//            "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
+//            "         WHERE gth.func_id = ap.id) " +
+//            "    WHEN gth.module_id = 1 THEN " +
+//            "         (SELECT gth2.name_partner " +
+//            "         FROM {h-schema}gl_trans_header gth2   " +
+//            "         WHERE gth2.id = :id) " +
+//            "    ELSE NULL " +
+//            "END AS payer_name, " +
+//            "CASE " +
+//            "    WHEN gth.module_id = 2 THEN " +
+//            "        (SELECT c.address1 " +
+//            "         FROM erp_md_service.customer c " +
+//            "         LEFT JOIN {h-schema}ar_trans_header ath ON c.id = ath.customer_id " +
+//            "         WHERE gth.func_id = ath.id) " +
+//            "    WHEN gth.module_id = 5 THEN " +
+//            "        (SELECT v.address1 " +
+//            "         FROM erp_md_service.vendor v " +
+//            "         LEFT JOIN {h-schema}ap_trans_header ap ON v.id = ap.vendor_id " +
+//            "         WHERE gth.func_id = ap.id) " +
+//            "    WHEN gth.module_id = 1 THEN " +
+//            "         (SELECT gth2.address " +
+//            "         FROM {h-schema}gl_trans_header gth2   " +
+//            "         WHERE gth2.id = :id) " +
+//            "    ELSE NULL " +
+//            "END AS payer_address, " +
+//            "(" +
+//            "    SELECT MAX(a.account_code) AS account_code " +
+//            "    FROM erp_md_service.account a " +
+//            "    INNER JOIN {h-schema}gl_trans_details gtd ON gtd.account_id = a.id " +
+//            "    WHERE gtd.gl_trans_header_id = gth.id AND a.account_type = 4 AND house_bank_id IS NOT NULL " +
+//            ") " +
+//            "FROM {h-schema}gl_trans_header gth " +
+//            "WHERE gth.id = :id " +
+//            "AND gth.company_id = :cid", nativeQuery = true)
+//    Map<String,Object> findPrintDebit(@Param("cid") Long cid, @Param("id") Long id);
+//
+//    @Query(value = "   select hb.bank_account  from erp_md_service.account a " +
+//            "left join erp_md_service.house_bank hb on a.house_bank_id = hb.id  " +
+//            "where  a.account_code = :accountCode  and hb.company_id=:cid",nativeQuery = true)
+//    Long findBankAccountIdByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
+//
+//    @Query(value =  "  select b.bank_name  from erp_md_service.account a left join" +
+//            "  erp_md_service.house_bank hb on a.house_bank_id =hb.id left join" +
+//            " erp_md_service.bank b   on b.id  = hb.bank_id  where a.account_code=:accountCode and b.company_id=:cid",nativeQuery = true)
+//    String findBankNameByAccountCode(@Param("accountCode") String accountCode,@Param("cid") Long cid);
+//
+//    @Query(value = "  select  cc.local_currency_id  from erp_md_service.company_code cc " +
+//            "left join {h-schema}gl_trans_header gth  on cc.company_id =gth.company_id " +
+//            " where gth.id =:id and cc.company_id=:cid and cc.status=1",nativeQuery = true)
+//    Long findLocalCurrencyIdByGlTransHeaderId(@Param("id") Long id,@Param("cid") Long cid);
+//
+//    GlTransHeader findByCompanyIdAndStatusAndCancelFromIdAndTransactionStageEquals(Long cid, Integer status, Long cancelFromId , Integer transactionStage);
 
     @Query(value = "select g " +
             "from GlTransHeader g " +
@@ -420,11 +389,11 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
                                               @Param("transactionStage") Integer transactionStage);
     List<GlTransHeader> findAllByCompanyIdAndStatusAndEditFromId(Long cid, Integer status, Long editFromId);
 
-    @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
-    String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
+//    @Query(value = "select c.currency_name from erp_md_service.currency c where c.id = :id and c.company_id = :cid", nativeQuery = true)
+//    String findCurrencyByIdAndCompanyId(@Param("id") Long currencyId, @Param("cid") Long cid);
 
-    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
-    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.account a  where a.company_id =:cid and a.status=1",nativeQuery = true)
+//    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 
 
     @Query(value = " select th.id as id " +
@@ -498,12 +467,12 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
     List<Map<String, Object>> exportTransHeaderGL(@Param("cid") Long cid, @Param("ids") Set<Long> ids);
 
 
-    @Query(value = "select  * from erp_md_service.transaction_type tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllTransactionTypeByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.transaction_type tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllTransactionTypeByCompanyId(@Param("cid") Long cid);
 
 
-    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
 
     @Query(value = "SELECT DISTINCT NEW com.xdp.erp.accounting.dto.DocumentOffsettingDTO(" +
             "           th.id, th.documentNumber, th.fiscalYearId, th.documentTypeId, th.postingDate, th.periodId, " +
