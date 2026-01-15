@@ -92,15 +92,15 @@ public interface OffsettingHeaderRepo extends JpaRepository<OffsettingAccountHea
             @Param("ids") List<Long> ids,
             @Param("cid") Long cid);
 
-    @Query(value = "select  * from erp_md_service.period p where p.company_id =:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllPeriodByCompanyId(@Param("cid") Long cid);
-
-    @Query(value = "select  * from erp_md_service.fiscal_year p where p.company_id =:cid ",nativeQuery = true)
-    List<Map<String,Object>>  findAllFiscalYearByCompanyId(@Param("cid") Long cid);
-
-    @Query(value = "select  * from erp_md_service.document_type p where p.company_id =:cid ",nativeQuery = true)
-    List<Map<String,Object>>  findAllDocumentTypeByCompanyId(@Param("cid") Long cid);
-
-    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.period p where p.company_id =:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllPeriodByCompanyId(@Param("cid") Long cid);
+//
+//    @Query(value = "select  * from erp_md_service.fiscal_year p where p.company_id =:cid ",nativeQuery = true)
+//    List<Map<String,Object>>  findAllFiscalYearByCompanyId(@Param("cid") Long cid);
+//
+//    @Query(value = "select  * from erp_md_service.document_type p where p.company_id =:cid ",nativeQuery = true)
+//    List<Map<String,Object>>  findAllDocumentTypeByCompanyId(@Param("cid") Long cid);
+//
+//    @Query(value = "select  * from erp_md_service.currency tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllCurrencyByCompanyId(@Param("cid") Long cid);
 }

@@ -92,31 +92,31 @@ public class AccountCustomerHistoryApi {
     }
 
 
-    @PostMapping("list-trial-balance/export")
-    @ActionMapping(action = Permission.VIEW)
-    @Operation(summary = "export data "
-            , description = "export data "
-            , tags = { "GL" }
-    )
-    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
-            , schema = @Schema(implementation = String.class))
-    protected ResponseEntity exportTrialBalance(
-            @Parameter(description = "Id of Company") @RequestHeader Long cid
-            , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "accountIds") @RequestParam String accountIds
-            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
-            , @RequestParam(value = "file", required = false) MultipartFile file
-            , @RequestParam(value = "type") String type
-    ) {
-        try {
-
-            return (ResponseEntity) service.ExportTrialBalance(cid, uid,customerIds,accountIds,fromDate,toDate,file,type);
-        } catch (Exception ex) {
-            return ResponseUtils.handlerException(ex);
-        }
-    }
+//    @PostMapping("list-trial-balance/export")
+//    @ActionMapping(action = Permission.VIEW)
+//    @Operation(summary = "export data "
+//            , description = "export data "
+//            , tags = { "GL" }
+//    )
+//    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+//            , schema = @Schema(implementation = String.class))
+//    protected ResponseEntity exportTrialBalance(
+//            @Parameter(description = "Id of Company") @RequestHeader Long cid
+//            , @Parameter(description = "Id of User") @RequestHeader String uid
+//            , @Parameter(description = "accountIds") @RequestParam String accountIds
+//            , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
+//            , @RequestParam(value = "fromDate", required = false) Date fromDate
+//            , @RequestParam(value = "toDate", required = false) Date toDate
+//            , @RequestParam(value = "file", required = false) MultipartFile file
+//            , @RequestParam(value = "type") String type
+//    ) {
+//        try {
+//
+//            return (ResponseEntity) service.ExportTrialBalance(cid, uid,customerIds,accountIds,fromDate,toDate,file,type);
+//        } catch (Exception ex) {
+//            return ResponseUtils.handlerException(ex);
+//        }
+//    }
 
     @PostMapping("list-trial-balance/export-data")
     @ActionMapping(action = Permission.VIEW)

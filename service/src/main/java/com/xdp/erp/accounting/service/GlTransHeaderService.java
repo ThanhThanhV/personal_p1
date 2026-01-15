@@ -3137,65 +3137,65 @@ public class GlTransHeaderService {
         }
     }
 
-    public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
-        Map<String, Object> result = repo.findPrintDebit(cid, id);
-
-        if (ObjectUtils.isEmpty(result)) {
-            throw new BusinessException("common.data.not_found");
-        }
-
-        result = MapperUtils.underscoreToCamelcase(result);
-        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
-
-        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
-        Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
-        printDebtDTO.setCurrencyLocalId(localCurrencyId);
-
-        String accountCode = MapUtils.getString(result, "accountCode", StringUtils.EMPTY);
-        String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
-        BigDecimal money = BigDecimal.ZERO;
-        if (ObjectUtils.isNotEmpty(accountCode)) {
-            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
-            if (ObjectUtils.isNotEmpty(money) && money.compareTo(BigDecimal.ZERO) < 0) {
-                money = money.multiply(BigDecimal.valueOf(-1));
-            }
-        }
-
-        /*if (accountCode == null) {
-            money = BigDecimal.valueOf(0);
-        } else {
-            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
-            if (money.compareTo(BigDecimal.ZERO) < 0) {
-                money = money.multiply(BigDecimal.valueOf(-1));
-            }
-        }*/
-        printDebtDTO.setAmountOfMoney1(money);
-        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
-        if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
-            Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
-            String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
-            printDebtDTO.setBankAccountId(bankAccountId);
-            printDebtDTO.setBankName(bankName);
-        }
-
-        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
-        List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
-        for (OffsettingAccountItemPrintDTO dto : list) {
-            if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
-                dto.setAmountOfMoney2(dto.getTransactionAmount());
-                dto.setAmountOfMoney3(dto.getLocalAmount());
-            }
-            if (dto.getPostingType() == 3) {
-                BigDecimal transactionAmount = dto.getTransactionAmount();
-                BigDecimal negativeAmount = transactionAmount.multiply(BigDecimal.valueOf(-1));
-                dto.setAmountOfMoney2(negativeAmount);
-                dto.setAmountOfMoney3(dto.getLocalAmount());
-            }
-        }
-        printDebtDTO.setOffsettingAccountItemPrintDTO(list);
-
-        return printDebtDTO;
-    }
+//    public PrintDebitAndCreditDTO PrintDebitAndCredit(Long cid, String uid, Long id) {
+//        Map<String, Object> result = repo.findPrintDebit(cid, id);
+//
+//        if (ObjectUtils.isEmpty(result)) {
+//            throw new BusinessException("common.data.not_found");
+//        }
+//
+//        result = MapperUtils.underscoreToCamelcase(result);
+//        PrintDebitAndCreditDTO printDebtDTO = MapperUtils.map(result, PrintDebitAndCreditDTO.class);
+//
+//        // PrintDebitAndCreditDTO printDebtDTO = mapToPrintDebtDTO(result);
+//        Long localCurrencyId = repo.findLocalCurrencyIdByGlTransHeaderId(id, cid);
+//        printDebtDTO.setCurrencyLocalId(localCurrencyId);
+//
+//        String accountCode = MapUtils.getString(result, "accountCode", StringUtils.EMPTY);
+//        String currencyName = repo.findCurrencyByIdAndCompanyId(printDebtDTO.getCurrencyId(), cid);
+//        BigDecimal money = BigDecimal.ZERO;
+//        if (ObjectUtils.isNotEmpty(accountCode)) {
+//            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+//            if (ObjectUtils.isNotEmpty(money) && money.compareTo(BigDecimal.ZERO) < 0) {
+//                money = money.multiply(BigDecimal.valueOf(-1));
+//            }
+//        }
+//
+//        /*if (accountCode == null) {
+//            money = BigDecimal.valueOf(0);
+//        } else {
+//            money = glTransDetailsRepo.findAllTransactionAmountByGlTransHeaderIdAndStatus(printDebtDTO.getId(), accountCode, cid, Constants.ENTITY_ACTIVE);
+//            if (money.compareTo(BigDecimal.ZERO) < 0) {
+//                money = money.multiply(BigDecimal.valueOf(-1));
+//            }
+//        }*/
+//        printDebtDTO.setAmountOfMoney1(money);
+//        printDebtDTO.setAmountInWords(NumberToVietnameseWords.convert(money) + " " + currencyName);
+//        if (printDebtDTO.getAccountCode() != null && !printDebtDTO.getAccountCode().isEmpty()) {
+//            Long bankAccountId = repo.findBankAccountIdByAccountCode(printDebtDTO.getAccountCode(), cid);
+//            String bankName = repo.findBankNameByAccountCode(printDebtDTO.getAccountCode(), cid);
+//            printDebtDTO.setBankAccountId(bankAccountId);
+//            printDebtDTO.setBankName(bankName);
+//        }
+//
+//        List<OffsettingAccountItem> offsettingAccountItemPrintDTO = offsettingItemRepo.findAllByTransHeaderIdAndCompanyIdAndStatus(id, cid, Constants.ENTITY_ACTIVE);
+//        List<OffsettingAccountItemPrintDTO> list = MapperUtils.map(offsettingAccountItemPrintDTO, OffsettingAccountItemPrintDTO.class);
+//        for (OffsettingAccountItemPrintDTO dto : list) {
+//            if (dto.getPostingType() == 1 || dto.getPostingType() == 2) {
+//                dto.setAmountOfMoney2(dto.getTransactionAmount());
+//                dto.setAmountOfMoney3(dto.getLocalAmount());
+//            }
+//            if (dto.getPostingType() == 3) {
+//                BigDecimal transactionAmount = dto.getTransactionAmount();
+//                BigDecimal negativeAmount = transactionAmount.multiply(BigDecimal.valueOf(-1));
+//                dto.setAmountOfMoney2(negativeAmount);
+//                dto.setAmountOfMoney3(dto.getLocalAmount());
+//            }
+//        }
+//        printDebtDTO.setOffsettingAccountItemPrintDTO(list);
+//
+//        return printDebtDTO;
+//    }
 
     private PrintDebitAndCreditDTO mapToPrintDebtDTO(Map<String, Object> map) {
         PrintDebitAndCreditDTO printDebtDTO = new PrintDebitAndCreditDTO();
@@ -3515,55 +3515,55 @@ public class GlTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    public Object exportDebitAndCredit(Long cid, String uid, Long id, MultipartFile file, String type) throws Exception {
-        var result = PrintDebitAndCredit(cid, uid, id);
-
-        var listAccount = repo.findAllAccountByCompanyId(cid);
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
-        List<OffsettingAccountItemPrintDTO> data = result.getOffsettingAccountItemPrintDTO();
-
-
-        List<Map<String, Object>> resultMapList = data.stream()
-                .map(dto -> {
-                    Map<String, Object> map = new HashMap<>();
-                    map.put("localAmount", formatAmount(dto.getLocalAmount()));
-                    map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
-                    map.put("postingType", dto.getPostingType());
-                    map.put("amountOfMoney2", formatAmount(dto.getAmountOfMoney2()));
-                    map.put("amountOfMoney3", formatAmount(dto.getAmountOfMoney3()));
-                    map.put("description", result.getDescription());
-
-
-                    listDataFieldsTemplate.put("payerName", result.getPayerName());
-                    listDataFieldsTemplate.put("payerAddress", result.getPayerAddress());
-                    listDataFieldsTemplate.put("description", result.getDescription());
-                    listDataFieldsTemplate.put("printFormatNumber", result.getPrintFormatNumber());
-                    listDataFieldsTemplate.put("documentNumber", result.getDocumentNumber());
-                    listDataFieldsTemplate.put("postingDate", result.getPostingDate());
-                    listDataFieldsTemplate.put("accountCode", result.getAccountCode());
-                    listDataFieldsTemplate.put("bankAccountId", result.getBankAccountId());
-                    listDataFieldsTemplate.put("bankName", result.getBankName());
-                    listDataFieldsTemplate.put("amountOfMoney1", formatAmount(result.getAmountOfMoney1()));
-                    listDataFieldsTemplate.put("amountInWords", result.getAmountInWords());
-                    listDataFieldsTemplate.put("currencyId", result.getCurrencyId());
-                    listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
-
-                    for (Map<String, Object> account : listAccount) {
-                        if (dto.getDebitAcct().equals(Long.valueOf(account.get("id").toString()))) {
-                            map.put("debitAcct", account.get("account_code"));
-                        }
-                        if (dto.getCreditAcct().equals(Long.valueOf(account.get("id").toString()))) {
-                            map.put("creditAcct", account.get("account_code"));
-                        }
-                    }
-                    return map;
-                })
-                .collect(Collectors.toList());
-
-
-        return listByGlTransHeaderIdExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
-    }
+//    public Object exportDebitAndCredit(Long cid, String uid, Long id, MultipartFile file, String type) throws Exception {
+//        var result = PrintDebitAndCredit(cid, uid, id);
+//
+//        var listAccount = repo.findAllAccountByCompanyId(cid);
+//        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+//
+//        List<OffsettingAccountItemPrintDTO> data = result.getOffsettingAccountItemPrintDTO();
+//
+//
+//        List<Map<String, Object>> resultMapList = data.stream()
+//                .map(dto -> {
+//                    Map<String, Object> map = new HashMap<>();
+//                    map.put("localAmount", formatAmount(dto.getLocalAmount()));
+//                    map.put("transactionAmount", formatAmount(dto.getTransactionAmount()));
+//                    map.put("postingType", dto.getPostingType());
+//                    map.put("amountOfMoney2", formatAmount(dto.getAmountOfMoney2()));
+//                    map.put("amountOfMoney3", formatAmount(dto.getAmountOfMoney3()));
+//                    map.put("description", result.getDescription());
+//
+//
+//                    listDataFieldsTemplate.put("payerName", result.getPayerName());
+//                    listDataFieldsTemplate.put("payerAddress", result.getPayerAddress());
+//                    listDataFieldsTemplate.put("description", result.getDescription());
+//                    listDataFieldsTemplate.put("printFormatNumber", result.getPrintFormatNumber());
+//                    listDataFieldsTemplate.put("documentNumber", result.getDocumentNumber());
+//                    listDataFieldsTemplate.put("postingDate", result.getPostingDate());
+//                    listDataFieldsTemplate.put("accountCode", result.getAccountCode());
+//                    listDataFieldsTemplate.put("bankAccountId", result.getBankAccountId());
+//                    listDataFieldsTemplate.put("bankName", result.getBankName());
+//                    listDataFieldsTemplate.put("amountOfMoney1", formatAmount(result.getAmountOfMoney1()));
+//                    listDataFieldsTemplate.put("amountInWords", result.getAmountInWords());
+//                    listDataFieldsTemplate.put("currencyId", result.getCurrencyId());
+//                    listDataFieldsTemplate.put("currencyLocalId", result.getCurrencyLocalId());
+//
+//                    for (Map<String, Object> account : listAccount) {
+//                        if (dto.getDebitAcct().equals(Long.valueOf(account.get("id").toString()))) {
+//                            map.put("debitAcct", account.get("account_code"));
+//                        }
+//                        if (dto.getCreditAcct().equals(Long.valueOf(account.get("id").toString()))) {
+//                            map.put("creditAcct", account.get("account_code"));
+//                        }
+//                    }
+//                    return map;
+//                })
+//                .collect(Collectors.toList());
+//
+//
+//        return listByGlTransHeaderIdExport(cid, uid, file, resultMapList, listDataFieldsTemplate, type);
+//    }
 
     public ResponseEntity listByGlTransHeaderIdExport(Long cid, String uid, MultipartFile file, List<Map<String, Object>> resultMapList, Map<String, Object> listDataFieldsTemplate, String type) throws Exception {
         InputStream inputStream = null;
@@ -3664,96 +3664,96 @@ public class GlTransHeaderService {
         return new ResponseEntity<>(byteArrayOutputStream.toByteArray(), headers, HttpStatus.OK);
     }
 
-    public Object ExportListGL(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
-        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
-        String[] parts = attachment.split(",");
-
-        List<Long> ids = Arrays.stream(parts)
-                .map(Long::parseLong)
-                .collect(Collectors.toList());
-
-        if (ids == null || ids.isEmpty()) {
-            throw new BusinessException("id-not-found");
-        }
-
-        var result = repo.exportListGL(cid, ids);
-        var listTransactionType = repo.findAllTransactionTypeByCompanyId(cid);
-        var listCurrency = repo.findAllCurrencyByCompanyId(cid);
-        List<Map<String, Object>> modifiedResult = new ArrayList<>();
-
-        for (Map<String, Object> objectMap : result) {
-            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
-
-            Object transactionTypeId = modifiableMap.get("transactionTypeId");
-            for (Map<String, Object> t : listTransactionType) {
-                Object id = t.get("id");
-
-                if (id != null && transactionTypeId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(transactionTypeId.toString()))) {
-                        modifiableMap.put("transactionTypeName", t.get("transaction_type_name"));
-                        break;
-                    }
-                }
-            }
-
-            Object currencyId = modifiableMap.get("currencyId");
-            for (Map<String, Object> t : listCurrency) {
-                Object id = t.get("id");
-
-                if (id != null && currencyId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(currencyId.toString()))) {
-                        modifiableMap.put("currencyCode", t.get("currency_code"));
-                        break;
-                    }
-                }
-            }
-
-
-            Integer transactionStage = (Integer) modifiableMap.get("transactionStage");
-            if (transactionStage != null) {
-                if (transactionStage.equals(3)) {
-                    modifiableMap.put("transactionStageText", "Duyệt");
-                } else if (transactionStage.equals(2)) {
-                    modifiableMap.put("transactionStageText", "Chờ phê duyệt");
-                } else if (transactionStage.equals(1)) {
-                    modifiableMap.put("transactionStageText", "Nháp");
-                }
-            }
-
-            Integer cancelStatus = (Integer) modifiableMap.get("cancelStatus");
-            if (cancelStatus != null) {
-                if (cancelStatus.equals(0)) {
-                    modifiableMap.put("cancelStatusText", "Bình thường");
-                } else if (cancelStatus.equals(1)) {
-                    modifiableMap.put("cancelStatusText", "Huỷ");
-                } else if (cancelStatus.equals(1)) {
-                    modifiableMap.put("cancelStatusText", "Bị huỷ");
-                }
-            }
-
-            modifiedResult.add(modifiableMap);
-        }
-
-        for (int i = 0; i < result.size(); i++) {
-            result.set(i, modifiedResult.get(i));
-        }
-
-        for (Map<String, Object> map : result) {
-            if (map.containsKey("totalLocalAmount")) {
-                String totalLocalAmountStr = map.get("totalLocalAmount").toString();
-                try {
-                    BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
-                    map.put("totalLocalAmount", formatAmount(totalValue.abs()));
-                } catch (NumberFormatException e) {
-                }
-            }
-        }
-
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
-        return ListGLExport(cid, uid, file, listDataFieldsTemplate, result, type);
-    }
+//    public Object ExportListGL(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
+//        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
+//        String[] parts = attachment.split(",");
+//
+//        List<Long> ids = Arrays.stream(parts)
+//                .map(Long::parseLong)
+//                .collect(Collectors.toList());
+//
+//        if (ids == null || ids.isEmpty()) {
+//            throw new BusinessException("id-not-found");
+//        }
+//
+//        var result = repo.exportListGL(cid, ids);
+//        var listTransactionType = repo.findAllTransactionTypeByCompanyId(cid);
+//        var listCurrency = repo.findAllCurrencyByCompanyId(cid);
+//        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+//
+//        for (Map<String, Object> objectMap : result) {
+//            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+//
+//            Object transactionTypeId = modifiableMap.get("transactionTypeId");
+//            for (Map<String, Object> t : listTransactionType) {
+//                Object id = t.get("id");
+//
+//                if (id != null && transactionTypeId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(transactionTypeId.toString()))) {
+//                        modifiableMap.put("transactionTypeName", t.get("transaction_type_name"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//            Object currencyId = modifiableMap.get("currencyId");
+//            for (Map<String, Object> t : listCurrency) {
+//                Object id = t.get("id");
+//
+//                if (id != null && currencyId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(currencyId.toString()))) {
+//                        modifiableMap.put("currencyCode", t.get("currency_code"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//
+//            Integer transactionStage = (Integer) modifiableMap.get("transactionStage");
+//            if (transactionStage != null) {
+//                if (transactionStage.equals(3)) {
+//                    modifiableMap.put("transactionStageText", "Duyệt");
+//                } else if (transactionStage.equals(2)) {
+//                    modifiableMap.put("transactionStageText", "Chờ phê duyệt");
+//                } else if (transactionStage.equals(1)) {
+//                    modifiableMap.put("transactionStageText", "Nháp");
+//                }
+//            }
+//
+//            Integer cancelStatus = (Integer) modifiableMap.get("cancelStatus");
+//            if (cancelStatus != null) {
+//                if (cancelStatus.equals(0)) {
+//                    modifiableMap.put("cancelStatusText", "Bình thường");
+//                } else if (cancelStatus.equals(1)) {
+//                    modifiableMap.put("cancelStatusText", "Huỷ");
+//                } else if (cancelStatus.equals(1)) {
+//                    modifiableMap.put("cancelStatusText", "Bị huỷ");
+//                }
+//            }
+//
+//            modifiedResult.add(modifiableMap);
+//        }
+//
+//        for (int i = 0; i < result.size(); i++) {
+//            result.set(i, modifiedResult.get(i));
+//        }
+//
+//        for (Map<String, Object> map : result) {
+//            if (map.containsKey("totalLocalAmount")) {
+//                String totalLocalAmountStr = map.get("totalLocalAmount").toString();
+//                try {
+//                    BigDecimal totalValue = new BigDecimal(totalLocalAmountStr);
+//                    map.put("totalLocalAmount", formatAmount(totalValue.abs()));
+//                } catch (NumberFormatException e) {
+//                }
+//            }
+//        }
+//
+//
+//        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+//
+//        return ListGLExport(cid, uid, file, listDataFieldsTemplate, result, type);
+//    }
 
     public ResponseEntity ListGLExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
         InputStream inputStream = null;

@@ -1026,126 +1026,126 @@ public class AccountCustomerHistoryService {
         return genKey.toString();
     }
 
-    public Object ExportTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
-        var result = listTrialBalanceV2(cid, uid, customerIds, accountIds, fromDate, toDate);
-
-        var listAccount = repo.findAllAccountByCompanyId(cid);
-        var listCustomer = repo.findAllCustomerByCompanyId(cid);
-
-
-        BigDecimal sumOpenDebitAmount = BigDecimal.ZERO;
-        BigDecimal sumOpenCreditAmount = BigDecimal.ZERO;
-        BigDecimal sumDebitAmount = BigDecimal.ZERO;
-        BigDecimal sumCreditAmount = BigDecimal.ZERO;
-        BigDecimal sumCloseDebitAmount = BigDecimal.ZERO;
-        BigDecimal sumCloseCreditAmount = BigDecimal.ZERO;
-
-        for (ARTrialBalanceReportDTO dto :result){
-            if (dto.getOpenDebitAmount() != null && dto.getCustomerId()!=0) {
-                sumOpenDebitAmount = sumOpenDebitAmount.add(dto.getOpenDebitAmount());
-            }
-            if (dto.getOpenCreditAmount() != null && dto.getCustomerId()!=0) {
-                sumOpenCreditAmount = sumOpenCreditAmount.add(dto.getOpenCreditAmount());
-            }
-            if (dto.getDebitAmount() != null && dto.getCustomerId()!=0) {
-                sumDebitAmount = sumDebitAmount.add(dto.getDebitAmount());
-            }
-            if (dto.getCreditAmount() != null && dto.getCustomerId()!=0) {
-                sumCreditAmount = sumCreditAmount.add(dto.getCreditAmount());
-            }
-            if (dto.getCloseDebitAmount() != null && dto.getCustomerId()!=0) {
-                sumCloseDebitAmount = sumCloseDebitAmount.add(dto.getCloseDebitAmount());
-            }
-            if (dto.getCloseCreditAmount() != null && dto.getCustomerId()!=0) {
-                sumCloseCreditAmount = sumCloseCreditAmount.add(dto.getCreditAmount());
-            }
-        }
-
-        List<Map<String, Object>> mappedResult = new ArrayList<>();
-        for (ARTrialBalanceReportDTO dto: result) {
-            Map<String, Object> map = new HashMap<>();
-            map.put("level", dto.getLevel());
-            map.put("accountId", dto.getAccountId());
-            if(dto.getCustomerId()!=0){
-                map.put("customerId", dto.getCustomerId());
-            }
-            if(dto.getCustomerId()==0) {
-                map.put("customerName", "Tổng cộng");
-            }
-            map.put("openDebitAmount", formatAmount(dto.getOpenDebitAmount().abs()));
-            map.put("openCreditAmount", formatAmount(dto.getOpenCreditAmount().abs()));
-            map.put("debitAmount", formatAmount(dto.getDebitAmount().abs()));
-            map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
-            map.put("closeDebitAmount", formatAmount(dto.getCloseDebitAmount().abs()));
-            map.put("closeCreditAmount", formatAmount(dto.getCloseCreditAmount().abs()));
-            mappedResult.add(map);
-
-                if ( dto.getCustomerId()==0  ) {
-                    Map<String, Object> nullMap = new HashMap<>();
-                    mappedResult.add(nullMap);
-                }
-            }
-
-
-
-        List<Map<String, Object>> modifiedResult = new ArrayList<>();
-
-        for (Map<String, Object> objectMap : mappedResult) {
-            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
-
-            Object accountId = modifiableMap.get("accountId");
-            for (Map<String, Object> t : listAccount) {
-                Object id = t.get("id");
-
-                if (id != null && accountId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(accountId.toString()))) {
-                        modifiableMap.put("accountCode", t.get("account_code")+"-"+t.get("account_name"));
-                        break;
-                    }
-                }
-            }
-
-            Object customerId = modifiableMap.get("customerId");
-            for (Map<String, Object> t : listCustomer) {
-                Object id = t.get("id");
-
-                if (id != null && customerId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
-                        modifiableMap.put("customerName", t.get("customer_name"));
-                        break;
-                    }
-                }
-            }
-            for (Map<String, Object> t : listCustomer) {
-                Object id = t.get("id");
-
-                if (id != null && customerId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
-                        modifiableMap.put("customerCode", t.get("customer_code"));
-                        break;
-                    }
-                }
-            }
-            modifiedResult.add(modifiableMap);
-        }
-
-        for (int i = 0; i < mappedResult.size(); i++) {
-            mappedResult.set(i, modifiedResult.get(i));
-        }
-
-        Map<String,Object> map = new HashMap<>();
-        map.put("customerName","Tổng cộng");
-        map.put("openDebitAmount", formatAmount(sumOpenDebitAmount.abs()));
-        map.put("openCreditAmount", formatAmount(sumOpenCreditAmount.abs()));
-        map.put("debitAmount", formatAmount(sumDebitAmount.abs()));
-        map.put("creditAmount", formatAmount(sumCreditAmount.abs()));
-        map.put("closeDebitAmount", formatAmount(sumCloseDebitAmount.abs()));
-        map.put("closeCreditAmount", formatAmount(sumCloseCreditAmount.abs()));
-        mappedResult.add(map);
-
-        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
-        return   TrialBalanceExport(cid,uid, file,listDataFieldsTemplate,mappedResult,type);
-    }
+//    public Object ExportTrialBalance(Long cid, String uid, String customerIds, String accountIds, Date fromDate, Date toDate, MultipartFile file, String type) throws Exception {
+//        var result = listTrialBalanceV2(cid, uid, customerIds, accountIds, fromDate, toDate);
+//
+//        var listAccount = repo.findAllAccountByCompanyId(cid);
+//        var listCustomer = repo.findAllCustomerByCompanyId(cid);
+//
+//
+//        BigDecimal sumOpenDebitAmount = BigDecimal.ZERO;
+//        BigDecimal sumOpenCreditAmount = BigDecimal.ZERO;
+//        BigDecimal sumDebitAmount = BigDecimal.ZERO;
+//        BigDecimal sumCreditAmount = BigDecimal.ZERO;
+//        BigDecimal sumCloseDebitAmount = BigDecimal.ZERO;
+//        BigDecimal sumCloseCreditAmount = BigDecimal.ZERO;
+//
+//        for (ARTrialBalanceReportDTO dto :result){
+//            if (dto.getOpenDebitAmount() != null && dto.getCustomerId()!=0) {
+//                sumOpenDebitAmount = sumOpenDebitAmount.add(dto.getOpenDebitAmount());
+//            }
+//            if (dto.getOpenCreditAmount() != null && dto.getCustomerId()!=0) {
+//                sumOpenCreditAmount = sumOpenCreditAmount.add(dto.getOpenCreditAmount());
+//            }
+//            if (dto.getDebitAmount() != null && dto.getCustomerId()!=0) {
+//                sumDebitAmount = sumDebitAmount.add(dto.getDebitAmount());
+//            }
+//            if (dto.getCreditAmount() != null && dto.getCustomerId()!=0) {
+//                sumCreditAmount = sumCreditAmount.add(dto.getCreditAmount());
+//            }
+//            if (dto.getCloseDebitAmount() != null && dto.getCustomerId()!=0) {
+//                sumCloseDebitAmount = sumCloseDebitAmount.add(dto.getCloseDebitAmount());
+//            }
+//            if (dto.getCloseCreditAmount() != null && dto.getCustomerId()!=0) {
+//                sumCloseCreditAmount = sumCloseCreditAmount.add(dto.getCreditAmount());
+//            }
+//        }
+//
+//        List<Map<String, Object>> mappedResult = new ArrayList<>();
+//        for (ARTrialBalanceReportDTO dto: result) {
+//            Map<String, Object> map = new HashMap<>();
+//            map.put("level", dto.getLevel());
+//            map.put("accountId", dto.getAccountId());
+//            if(dto.getCustomerId()!=0){
+//                map.put("customerId", dto.getCustomerId());
+//            }
+//            if(dto.getCustomerId()==0) {
+//                map.put("customerName", "Tổng cộng");
+//            }
+//            map.put("openDebitAmount", formatAmount(dto.getOpenDebitAmount().abs()));
+//            map.put("openCreditAmount", formatAmount(dto.getOpenCreditAmount().abs()));
+//            map.put("debitAmount", formatAmount(dto.getDebitAmount().abs()));
+//            map.put("creditAmount", formatAmount(dto.getCreditAmount().abs()));
+//            map.put("closeDebitAmount", formatAmount(dto.getCloseDebitAmount().abs()));
+//            map.put("closeCreditAmount", formatAmount(dto.getCloseCreditAmount().abs()));
+//            mappedResult.add(map);
+//
+//                if ( dto.getCustomerId()==0  ) {
+//                    Map<String, Object> nullMap = new HashMap<>();
+//                    mappedResult.add(nullMap);
+//                }
+//            }
+//
+//
+//
+//        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+//
+//        for (Map<String, Object> objectMap : mappedResult) {
+//            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+//
+//            Object accountId = modifiableMap.get("accountId");
+//            for (Map<String, Object> t : listAccount) {
+//                Object id = t.get("id");
+//
+//                if (id != null && accountId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(accountId.toString()))) {
+//                        modifiableMap.put("accountCode", t.get("account_code")+"-"+t.get("account_name"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//            Object customerId = modifiableMap.get("customerId");
+//            for (Map<String, Object> t : listCustomer) {
+//                Object id = t.get("id");
+//
+//                if (id != null && customerId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
+//                        modifiableMap.put("customerName", t.get("customer_name"));
+//                        break;
+//                    }
+//                }
+//            }
+//            for (Map<String, Object> t : listCustomer) {
+//                Object id = t.get("id");
+//
+//                if (id != null && customerId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
+//                        modifiableMap.put("customerCode", t.get("customer_code"));
+//                        break;
+//                    }
+//                }
+//            }
+//            modifiedResult.add(modifiableMap);
+//        }
+//
+//        for (int i = 0; i < mappedResult.size(); i++) {
+//            mappedResult.set(i, modifiedResult.get(i));
+//        }
+//
+//        Map<String,Object> map = new HashMap<>();
+//        map.put("customerName","Tổng cộng");
+//        map.put("openDebitAmount", formatAmount(sumOpenDebitAmount.abs()));
+//        map.put("openCreditAmount", formatAmount(sumOpenCreditAmount.abs()));
+//        map.put("debitAmount", formatAmount(sumDebitAmount.abs()));
+//        map.put("creditAmount", formatAmount(sumCreditAmount.abs()));
+//        map.put("closeDebitAmount", formatAmount(sumCloseDebitAmount.abs()));
+//        map.put("closeCreditAmount", formatAmount(sumCloseCreditAmount.abs()));
+//        mappedResult.add(map);
+//
+//        Map<String,Object> listDataFieldsTemplate = new HashMap<>();
+//        return   TrialBalanceExport(cid,uid, file,listDataFieldsTemplate,mappedResult,type);
+//    }
 
     public ResponseEntity TrialBalanceExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
         InputStream inputStream = null;
