@@ -1371,7 +1371,7 @@ public class ARTransHeaderService {
                 )
         );
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
-        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Số hiệu TK đối ứng", styleAlignLeft));
+        renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("amount",
                 new ExcelHeaderDTO(
                         "Số tiền",
