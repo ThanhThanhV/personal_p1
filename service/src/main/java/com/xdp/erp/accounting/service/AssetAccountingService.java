@@ -794,10 +794,10 @@ public class AssetAccountingService {
                 String key = "value_" + monthData.get("name");
                 ExcelHeader e = new ExcelHeader(key, (String) monthData.get("name"), styleAlignCenter);
                 headerChildren.add(e);
+                headerChildren.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
             }
             cellMonthly.setChildren(headerChildren);
             listHeader.add(cellMonthly);
-            listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
             break;
         }
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueEndMonths"), styleAlignRight));
@@ -839,20 +839,14 @@ public class AssetAccountingService {
 
             ExcelHeader cellMonthly = new ExcelHeader("listMonthsDepr", ConstantsAccounting.getLocalisedText("depr-listMonthsDepr"), styleAlignCenter);
             List<ExcelHeader> headerChildren = new ArrayList<>();
-
             for (Map<String, Object> monthData : listMonthsDepr) {
-
                 String key = "value_" + monthData.get("name");
-
                 ExcelHeader e = new ExcelHeader(key, (String) monthData.get("name"), styleAlignRight);
-
                 headerChildren.add(e);
+                headerChildren.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
             }
-
             cellMonthly.setChildren(headerChildren);
-
             listHeader.add(cellMonthly);
-            listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
             break;
         }
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("depr-totalValueEndMonths"), styleAlignRight));
