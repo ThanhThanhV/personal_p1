@@ -584,6 +584,12 @@ public class ARTransHeaderService {
 
                 BigDecimal currentTotalDebitAmount = dto.getTotalDebitAmount();
                 BigDecimal currentNonDueAmount = dto.getNonDueAmount();
+                if (dto.getDueAmount() != null && dto.getDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                    currentNonDueAmount = dto.getDueAmount();
+                }
+                if (dto.getInDueAmount() != null && dto.getInDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                    currentNonDueAmount = dto.getInDueAmount();
+                }
                 BigDecimal currentOverDue1To30Amount = dto.getOverDue1_30Amount();
                 BigDecimal currentOverDue31To60Amount = dto.getOverDue31_60Amount();
                 BigDecimal currentOverDueOver60Amount = dto.getOverDueOver60Amount();
