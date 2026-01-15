@@ -67,11 +67,11 @@ public class AssetDeprHeaderService {
         this.supportService = supportService;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 
@@ -209,7 +209,7 @@ public class AssetDeprHeaderService {
 //                    repo.save(obj);
 //                }
 //            }
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
             repo.save(obj);
 
@@ -674,7 +674,7 @@ public class AssetDeprHeaderService {
         // create invoiceFormatLog and create printFormatLog
 //        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, aah.getId(), invoiceFormatId);
 //        aah.setDocumentNumber(invoiceFormatLog.getNumberRange());
-        String documentNumber = generateCode(cid, uid);
+        String documentNumber = generateCode(cid, uid, obj.getPostingDate());
         aah.setDocumentNumber(documentNumber);
 
 

@@ -150,11 +150,11 @@ public class GlTransHeaderService {
 
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 
@@ -184,7 +184,9 @@ public class GlTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
 //            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            Map<String, Object> dataReplace = new HashMap<>();
+            dataReplace.put("date", obj.getPostingDate());
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
 
         }
@@ -301,7 +303,7 @@ public class GlTransHeaderService {
         // create invoiceFormatLog and create printFormatLog
 //        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
 //        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
-        String documentNumber = generateCode(cid, uid);
+        String documentNumber = generateCode(cid, uid, glth.getPostingDate());
         glth.setDocumentNumber(documentNumber);
 
 
@@ -425,7 +427,7 @@ public class GlTransHeaderService {
             //create invoiceFormatLog
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), documentTypeDTO.getInvoiceFormatId());
 //            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, glTransHeader.getPostingDate());
             glTransHeader.setDocumentNumber(documentNumber);
 
             // create printFormatLog
@@ -1291,7 +1293,7 @@ public class GlTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
 //            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, glTransHeader.getPostingDate());
             glTransHeader.setDocumentNumber(documentNumber);
             glTransHeader = repo.save(glTransHeader);
         }
@@ -1382,7 +1384,7 @@ public class GlTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
 //            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, glTransHeader.getPostingDate());
             glTransHeader.setDocumentNumber(documentNumber);
         }
 
@@ -1547,7 +1549,7 @@ public class GlTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glTransHeader.getId(), request.getInvoiceFormatId());
 //            glTransHeader.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, glTransHeader.getPostingDate());
             glTransHeader.setDocumentNumber(documentNumber);
             glTransHeader = repo.save(glTransHeader);
         }

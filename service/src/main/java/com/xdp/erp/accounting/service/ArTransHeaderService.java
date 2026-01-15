@@ -175,7 +175,7 @@ public class ArTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
         /*
@@ -1070,7 +1070,7 @@ public class ArTransHeaderService {
 
         //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
         //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-        String documentNumber = generateCode(cid, uid);
+        String documentNumber = generateCode(cid, uid, obj.getPostingDate());
         obj.setDocumentNumber(documentNumber);
 
         /*
@@ -6668,7 +6668,7 @@ public class ArTransHeaderService {
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, arTransHeader.getPostingDate());
             arTransHeader.setDocumentNumber(documentNumber);
         }
         //coElement
@@ -6785,11 +6785,11 @@ public class ArTransHeaderService {
         return arTransDetails;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 

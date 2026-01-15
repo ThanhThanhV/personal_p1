@@ -128,11 +128,11 @@ public class FaTransHeaderService {
         this.supportService = supportService;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 
@@ -666,7 +666,7 @@ public class FaTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
 //            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String generatedCode = generateCode(cid, uid);
+            String generatedCode = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(generatedCode);
         }
 
@@ -982,7 +982,7 @@ public class FaTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
 //            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
 
@@ -2157,7 +2157,7 @@ public class FaTransHeaderService {
         if (NumberRange == null || NumberRange.isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
 //            fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, fath.getPostingDate());
             fath.setDocumentNumber(documentNumber);
         } else {
             fath.setDocumentNumber(NumberRange);
@@ -2658,7 +2658,7 @@ public class FaTransHeaderService {
 //            invoiceFormatLogDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 //            invoiceFormatLogDTO = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
 //            newObj.setDocumentNumber(invoiceFormatLogDTO.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, newObj.getPostingDate());
             newObj.setDocumentNumber(documentNumber);
             newObj = repo.save(newObj);
 
@@ -2771,7 +2771,7 @@ public class FaTransHeaderService {
 //                        repo.save(newHeader);
 //                    }
 //                }
-                String documentNumber = generateCode(cid, uid);
+                String documentNumber = generateCode(cid, uid, newHeader.getPostingDate());
                 newHeader.setDocumentNumber(documentNumber);
                 repo.save(newHeader);
                 List<FaTransDetails> details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(

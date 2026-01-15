@@ -788,26 +788,18 @@ public class AssetAccountingService {
         for (Map<String, Object> map : data) {
             Collection<Map<String, Object>> collection = (Collection<Map<String, Object>>) map.get("listMonthsDepr");
             List<Map<String, Object>> listMonthsDepr = new ArrayList<>(collection);
-
             ExcelHeader cellMonthly = new ExcelHeader("listMonthsDepr", ConstantsAccounting.getLocalisedText("allocation-listMonthsDepr"), styleAlignCenter);
             List<ExcelHeader> headerChildren = new ArrayList<>();
-
             for (Map<String, Object> monthData : listMonthsDepr) {
-
                 String key = "value_" + monthData.get("name");
-
                 ExcelHeader e = new ExcelHeader(key, (String) monthData.get("name"), styleAlignCenter);
-
                 headerChildren.add(e);
             }
-
             cellMonthly.setChildren(headerChildren);
-
             listHeader.add(cellMonthly);
+            listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
             break;
         }
-
-        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueEndMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("allocation-residualValue"), styleAlignRight));
         listHeader.add(new ExcelHeader("valueAccount", ConstantsAccounting.getLocalisedText("depr-valueAccount"), styleAlignRight));
@@ -860,10 +852,9 @@ public class AssetAccountingService {
             cellMonthly.setChildren(headerChildren);
 
             listHeader.add(cellMonthly);
+            listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
             break;
         }
-
-        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("depr-totalValueEndMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("depr-residualValue"), styleAlignRight));
         listHeader.add(new ExcelHeader("valueAccount", ConstantsAccounting.getLocalisedText("depr-valueAccount"), styleAlignRight));

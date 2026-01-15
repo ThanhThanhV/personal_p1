@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,12 +29,16 @@ public class SupportService {
     public String generateCode(
             Long cid, String uid,
             ConstantsAccounting.EntityType entityType,
-            Map<String, Object> dataReplace
+            Map<String, Object> dataReplace, Date date
     ) {
+        if (date == null) {
+            date = new Date();
+        }
         Map<String, Object> payload = new HashMap<>();
         payload.put("application", this.application);
         payload.put("refType", "autoCode");
         payload.put("refId", entityType.getValue());
+        payload.put("date", date);
 
         if (MapUtils.isNotEmpty(dataReplace)) {
             payload.put("dataReplace", dataReplace);
