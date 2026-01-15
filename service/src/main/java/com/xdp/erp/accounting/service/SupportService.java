@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.fm.sdk.utils.StringUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -34,11 +35,12 @@ public class SupportService {
         if (date == null) {
             date = new Date();
         }
+        String dateStr = DateTimeUtils.formatDate(date, "yyyy-MM-dd'T'HH:mm:ssZ");
         Map<String, Object> payload = new HashMap<>();
         payload.put("application", this.application);
         payload.put("refType", "autoCode");
         payload.put("refId", entityType.getValue());
-        payload.put("date", date);
+        payload.put("date", dateStr);
 
         if (MapUtils.isNotEmpty(dataReplace)) {
             payload.put("dataReplace", dataReplace);
