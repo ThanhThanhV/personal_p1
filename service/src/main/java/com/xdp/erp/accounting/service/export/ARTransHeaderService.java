@@ -126,19 +126,16 @@ public class ARTransHeaderService {
         BigDecimal totalEndCredit = BigDecimal.ZERO;
 
         for (Map.Entry<Long, List<ArTrialBalanceDetailReportDTO>> entry : groupedByCustomer.entrySet()) {
-
             Long customerId = entry.getKey();
             List<ArTrialBalanceDetailReportDTO> customerRows = entry.getValue();
-
             CustomerDTO customer = customerDTOMap.get(customerId);
-
             String customerDisplay = customer != null
                     ? "(" + customer.getCustomerCode() + ") " + customer.getCustomerName().toUpperCase()
                     : "KHÁCH HÀNG KHÔNG XÁC ĐỊNH";
 
             Map<String, Object> customerRow = new LinkedHashMap<>();
             customerRow.put("documentNumber", customerDisplay);
-            customerRow.put("mergeColumn", 6);
+            customerRow.put("mergeColumn", 7);
             customerRow.put("align", Map.of(
                     Constants.ALIGN_KEY, Constants.ALIGN_LEFT_KEY
             ));
@@ -146,9 +143,7 @@ public class ARTransHeaderService {
             listResult.add(customerRow);
 
             for (ArTrialBalanceDetailReportDTO dto : customerRows) {
-
                 if (!isSummaryLine(dto)) continue;
-
                 if (ConstantsAccounting.TRANSACTION_PERIOD.END_BALANCE.v()
                         .equals(dto.getDescription())) {
 
@@ -159,15 +154,14 @@ public class ARTransHeaderService {
                         totalEndCredit = totalEndCredit.add(dto.getCreditAmount().abs());
                     }
                 }
-
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", "");
                 row.put("documentNumber", "");
                 row.put("postingDate", "");
                 mapDescription(row, dto.getDescription());
+                row.put("accountCode", "");
                 row.put("offsetAccountCode", "");
                 row.put("offsetAccountName", "");
-
                 ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
                 ExcelUtils.putAmountToRowData(
                         row,
@@ -183,17 +177,15 @@ public class ARTransHeaderService {
             int rowIndex = 1;
 
             for (ArTrialBalanceDetailReportDTO dto : customerRows) {
-
                 if (isSummaryLine(dto)) continue;
-
-                AccountDTO offsetAccount =
-                        accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
-
+                AccountDTO account = accountDTOByMap.getOrDefault(dto.getAccountId(), new AccountDTO());
+                AccountDTO offsetAccount = accountDTOByMap.getOrDefault(dto.getOffsetAccountId(), new AccountDTO());
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("stt", rowIndex++);
                 row.put("documentNumber", dto.getDocumentNumber());
                 row.put("postingDate", ExcelUtils.getDateString(dto.getPostingDate()));
                 row.put("explain", dto.getDescription());
+                row.put("accountCode", account.getAccountCode());
                 row.put("offsetAccountCode", offsetAccount.getAccountCode());
                 row.put("offsetAccountName", offsetAccount.getAccountName());
                 ExcelUtils.putAmountToRowData(row, "debitAmount", dto.getDebitAmount());
@@ -204,7 +196,6 @@ public class ARTransHeaderService {
                                 ? dto.getCreditAmount().abs()
                                 : BigDecimal.ZERO
                 );
-
                 listResult.add(row);
             }
         }
@@ -214,7 +205,7 @@ public class ARTransHeaderService {
                 "documentNumber",
                 "Tổng cộng"
         );
-        totalRow.put("mergeColumn", 4);
+        totalRow.put("mergeColumn", 5);
 
         ExcelUtils.putAmountToRowData(totalRow, "debitAmount", totalEndDebit);
         ExcelUtils.putAmountToRowData(totalRow, "creditAmount", totalEndCredit);
@@ -446,13 +437,13 @@ public class ARTransHeaderService {
             Long taxId = entry.getKey();
             TaxDTO taxDTO = taxDTOByMap.getOrDefault(taxId, new TaxDTO());
             List<SalesInvoiceListReportDTO> DTOs = entry.getValue();
-
             // Tao dong Tax
             Map<String, Object> taxRow = new LinkedHashMap<>();
             taxRow.put("stt", ObjectUtils.isNotEmpty(taxDTO) ? taxDTO.getTaxName() : StringUtils.EMPTY);
-            taxRow.put("mergeColumn", 6);  // Danh dau Merge tu Column 1 den Column 6 cua dong
+            taxRow.put("mergeColumn", 8);  // Danh dau Merge tu Column 1 den Column 6 cua dong
             listResult.add(taxRow);
-
+            BigDecimal sumRevenueNonTax = BigDecimal.valueOf(0L);
+            BigDecimal sumGtgtHaveDeducted = BigDecimal.valueOf(0L);
             int rowIndex = 1;
             for (SalesInvoiceListReportDTO dto : DTOs) {
                 CustomerDTO customerDTO = customerDTOByMap.getOrDefault(dto.getCustomerId(), new CustomerDTO());
@@ -475,11 +466,16 @@ public class ARTransHeaderService {
                 rowData.put("taxName", taxDTO.getTaxName());
                 ExcelUtils.putAmountToRowData(rowData, "revenueNonTax", dto.getRevenueNonTax());
                 ExcelUtils.putAmountToRowData(rowData, "gtgtHaveDeducted", dto.getGtgtHaveDeducted());
-                if (ObjectUtils.isNotEmpty(dto.getLevel()) && dto.getLevel() == 0) {
-                    rowData.put("stt", "Tổng cộng");
-                }
                 listResult.add(rowData);
+                sumRevenueNonTax = sumRevenueNonTax.add(dto.getRevenueNonTax());
+                sumGtgtHaveDeducted = sumGtgtHaveDeducted.add(dto.getGtgtHaveDeducted());
             }
+            Map<String, Object> rowSum = new LinkedHashMap<>();
+            rowSum.put("stt", "Tổng cộng");
+            rowSum.put("mergeColumn", 5);  // Danh dau Merge tu Column 1 den Column 5 cua dong
+            ExcelUtils.putAmountToRowData(rowSum, "revenueNonTax", sumRevenueNonTax);
+            ExcelUtils.putAmountToRowData(rowSum, "gtgtHaveDeducted", sumGtgtHaveDeducted);
+            listResult.add(rowSum);
         }
 
         Map<Long, AccountDTO> accountDTOS = erpMdModuleService.getAllAccountByCid(cid, uid)
@@ -588,6 +584,12 @@ public class ARTransHeaderService {
 
                 BigDecimal currentTotalDebitAmount = dto.getTotalDebitAmount();
                 BigDecimal currentNonDueAmount = dto.getNonDueAmount();
+                if (dto.getDueAmount() != null && dto.getDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                    currentNonDueAmount = dto.getDueAmount();
+                }
+                if (dto.getInDueAmount() != null && dto.getInDueAmount().compareTo(BigDecimal.ZERO) != 0) {
+                    currentNonDueAmount = dto.getInDueAmount();
+                }
                 BigDecimal currentOverDue1To30Amount = dto.getOverDue1_30Amount();
                 BigDecimal currentOverDue31To60Amount = dto.getOverDue31_60Amount();
                 BigDecimal currentOverDueOver60Amount = dto.getOverDueOver60Amount();
@@ -1052,7 +1054,7 @@ public class ARTransHeaderService {
             );
             if(typeReport.equals(TYPE_REPORT_1)){
                 int dataStartRow = 9;
-                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 6, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "(", 7, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_3)){
                 int dataStartRow = 9;
@@ -1063,6 +1065,7 @@ public class ARTransHeaderService {
                         0   // STT thường là cột A = 0
                 );
                 forceLeftAlignGroupRowsByText(finalWorkbook, "Thuế suất đầu ra", 6, dataStartRow);
+                forceLeftAlignGroupRowsByText(finalWorkbook, "Tổng cộng", 5, dataStartRow);
             }
             if(typeReport.equals(TYPE_REPORT_4)){
                 int dataStartRow = 9;
@@ -1371,6 +1374,7 @@ public class ARTransHeaderService {
                 )
         );
         renderHeaderExcel.put("explain", new ExcelHeaderDTO("Diễn giải", styleAlignLeft));
+        renderHeaderExcel.put("accountCode", new ExcelHeaderDTO("Tài khoản", styleAlignLeft));
         renderHeaderExcel.put("offsetAccountCode", new ExcelHeaderDTO("Tài khoản đối ứng", styleAlignLeft));
         renderHeaderExcel.put("amount",
                 new ExcelHeaderDTO(
