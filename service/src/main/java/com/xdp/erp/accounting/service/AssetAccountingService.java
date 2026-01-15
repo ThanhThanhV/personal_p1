@@ -797,10 +797,9 @@ public class AssetAccountingService {
             }
             cellMonthly.setChildren(headerChildren);
             listHeader.add(cellMonthly);
+            listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
             break;
         }
-
-        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueInMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("allocation-totalValueEndMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("allocation-residualValue"), styleAlignRight));
         listHeader.add(new ExcelHeader("valueAccount", ConstantsAccounting.getLocalisedText("depr-valueAccount"), styleAlignRight));
@@ -853,10 +852,9 @@ public class AssetAccountingService {
             cellMonthly.setChildren(headerChildren);
 
             listHeader.add(cellMonthly);
+            listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
             break;
         }
-
-        listHeader.add(new ExcelHeader("totalValueInMonths", ConstantsAccounting.getLocalisedText("depr-totalValueInMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("totalValueEndMonths", ConstantsAccounting.getLocalisedText("depr-totalValueEndMonths"), styleAlignRight));
         listHeader.add(new ExcelHeader("residualValue", ConstantsAccounting.getLocalisedText("depr-residualValue"), styleAlignRight));
         listHeader.add(new ExcelHeader("valueAccount", ConstantsAccounting.getLocalisedText("depr-valueAccount"), styleAlignRight));
