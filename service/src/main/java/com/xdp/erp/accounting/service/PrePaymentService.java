@@ -343,7 +343,7 @@ public class PrePaymentService {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.pre_payment,
-                null
+                null, null
         );
     }
 

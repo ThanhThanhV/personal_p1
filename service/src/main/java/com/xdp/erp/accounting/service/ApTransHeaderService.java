@@ -162,7 +162,7 @@ public class ApTransHeaderService {
         if (!ObjectUtils.isEmpty(request.getDocumentNumber()) && !Objects.isNull(request.getId())) {
             obj.setDocumentNumber(request.getDocumentNumber());
         } else {
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
         PeriodDTO periodDTO = erpMdModuleService.getPeriod(cid, uid, request.getPeriodId());
@@ -1999,7 +1999,7 @@ public class ApTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
 
@@ -6451,7 +6451,7 @@ public class ApTransHeaderService {
         }
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, apTransHeader.getPostingDate());
             apTransHeader.setDocumentNumber(documentNumber);
         }
         /*
@@ -6571,11 +6571,11 @@ public class ApTransHeaderService {
         return apTransDetails;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 }
