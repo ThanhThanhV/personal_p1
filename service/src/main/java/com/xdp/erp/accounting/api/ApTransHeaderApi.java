@@ -441,7 +441,7 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
-            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
+            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, uid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

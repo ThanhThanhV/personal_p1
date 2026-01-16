@@ -22,4 +22,26 @@ public interface WorkflowConfigRepo extends BaseRepo<WorkflowConfig, Long> {
             " and w.status = 1 " +
             " order by w.name")
     List<WorkflowConfig> list(@Param("companyId") Long companyId);
+
+    /**
+     * Check workflow có tồn tại TASK theo state truyền vào hay không
+     */
+    @Query(
+            value = """
+        SELECT EXISTS (
+            SELECT 1
+            FROM workflow_service.workflow_task wt
+            JOIN workflow_service.workflow_process_instance wpi
+              ON wt.process_instance_id = wpi.instance_id
+            WHERE wpi.id = :processId
+              AND wt.type = 'TASK'
+              AND wt.state = :state
+        )
+    """,
+            nativeQuery = true
+    )
+    boolean checkWorkflowApprovedStatus(
+            @Param("processId") Long processId,
+            @Param("state") String state
+    );
 }

@@ -1039,8 +1039,32 @@ public class ApTransHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public ApTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
-        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ApTransHeader());
+    @Transactional
+    public ApTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id) throws ParseException {
+
+        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new BusinessException("AP_TRANS_HEADER_NOT_FOUND"));
+
+        if (obj.getProcessInstanceId() == null) {
+            return obj.toDTO();
+        }
+
+        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
+                obj.getProcessInstanceId(),
+                Constants.STATE.approve.v()
+        );
+
+        if (approved && !Objects.equals(
+                obj.getTransStage(),
+                Constants.TRANSACTION_HEADER_STATUS.approved.v()
+        )) {
+
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(obj.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            return changeStage(cid, uid, approveRequest);
+        }
+
         return obj.toDTO();
     }
 
