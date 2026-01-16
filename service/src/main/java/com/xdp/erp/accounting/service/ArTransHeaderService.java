@@ -175,7 +175,7 @@ public class ArTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
             //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
             //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
         /*
@@ -1093,7 +1093,7 @@ public class ArTransHeaderService {
 
         //var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), documentTypeDTO.getInvoiceFormatId());
         //obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-        String documentNumber = generateCode(cid, uid);
+        String documentNumber = generateCode(cid, uid, obj.getPostingDate());
         obj.setDocumentNumber(documentNumber);
 
         /*
@@ -2876,25 +2876,19 @@ public class ArTransHeaderService {
 
         for (var accountDetails : listAccountDetails) {
             var document = listDocumentMap.get(accountDetails.getArTransHeaderId());
-
             if (document != null) {
                 var resultLine = new ArAgedTrialBalanceReportDTO();
-
                 resultLine.setInDueDate(accountDetails.getDueDate());
-
                 if (document.getPrintFormatNumber() != null)
                     resultLine.setDocumentNumber(document.getPrintFormatNumber());
                 else resultLine.setDocumentNumber("");
-
                 if (accountDetails.getInvoiceId() == null) {
                     resultLine.setBillingDate(document.getDocDate());
                     resultLine.setDescription(document.getDescription());
                 } else {
                     Invoice invoice = invoiceMap.get(accountDetails.getInvoiceId());
-
                     if (invoice != null) {
                         resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
-
                         ArTransHeader arTransHeaderInvoice = apTransHeaderMap.get(invoice.getTransHeaderId());
                         if (arTransHeaderInvoice != null) {
                             resultLine.setBillingDate(arTransHeaderInvoice.getDocDate());
@@ -2902,7 +2896,6 @@ public class ArTransHeaderService {
                         }
                     }
                 }
-
                 BigDecimal nonDueAmount = BigDecimal.ZERO;
 
                 int diffDay = diffDay(accountDetails.getDueDate(), toDate);
@@ -3057,13 +3050,10 @@ public class ArTransHeaderService {
 
     private BigDecimal dueAmount(Map<Long, List<ArTransDetails>> debitAmount, Long invoiceId) {
         List<ArTransDetails> arTransDetailDebit = debitAmount.get(invoiceId);
-
         BigDecimal nonDueAmount = BigDecimal.ZERO;
-
         if (arTransDetailDebit != null && !arTransDetailDebit.isEmpty()) {
             nonDueAmount = arTransDetailDebit.stream().map(ArTransDetails::getLocalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
-
         return nonDueAmount;
     }
 
@@ -5474,18 +5464,12 @@ public class ArTransHeaderService {
         BigDecimal sumOverDueOver60Amount = BigDecimal.ZERO;
         BigDecimal sumTotalDebitDueAmount = BigDecimal.ZERO;
         Integer sumDay = 0;
-
         result.sort(Comparator.comparing(ArAgedTrialBalanceReportDTO::getCustomerId));
-
         Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
         List<Map<String, Object>> mappedResult = new ArrayList<>();
-
         List<Map<String, Object>> modifiedResult = new ArrayList<>();
-
         for (ArAgedTrialBalanceReportDTO dto : result) {
             Long currentId = dto.getAccountId();
-
             Map<String, Object> map = new HashMap<>();
             if (dto.getDocumentNumber() != null) {
                 if (dto.getDocumentNumber().equals("Total")) {
@@ -5494,14 +5478,12 @@ public class ArTransHeaderService {
                     map.put("documentNumber", dto.getDocumentNumber());
                 }
             }
-
             if (dto.getNonDueAmount() != null && dto.getNonDueAmount().compareTo(BigDecimal.ZERO) != 0) {
                 map.put("dueDebt", formatAmount(dto.getNonDueAmount()));
             }
             if (dto.getInDueAmount() != null && dto.getInDueAmount().compareTo(BigDecimal.ZERO) != 0) {
                 map.put("dueDebt", formatAmount(dto.getInDueAmount()));
             }
-
             map.put("customerId", dto.getCustomerId());
             map.put("billingDate", dto.getBillingDate());
             map.put("invoiceNumber", dto.getInvoiceNumber());
@@ -5526,7 +5508,6 @@ public class ArTransHeaderService {
             if (dto.getTotalDebitDueAmount().compareTo(BigDecimal.ZERO) != 0) {
                 map.put("totalDebitDueAmount", formatAmount(dto.getTotalDebitDueAmount()));
             }
-
             // Sum calculations
             if (dto.getTotalDebitAmount() != null && dto.getAccountId() == null) {
                 sumTotalDebitAmount = sumTotalDebitAmount.add(dto.getTotalDebitAmount());
@@ -5551,22 +5532,17 @@ public class ArTransHeaderService {
             if (dto.getDueDay() != 0) {
                 sumDay = sumDay + dto.getDueDay();
             }
-
             mappedResult.add(map);
             if (currentId == null) {
                 Map<String, Object> nullMap = new HashMap<>();
                 mappedResult.add(nullMap);
             }
         }
-
-
         for (Map<String, Object> objectMap : mappedResult) {
             Map<String, Object> modifiableMap = new HashMap<>(objectMap);
-
             Object customerId = modifiableMap.get("customerId");
             for (Map<String, Object> t : listCustomerId) {
                 Object id = t.get("id");
-
                 if (id != null && customerId != null) {
                     if (Long.valueOf(id.toString()).equals(Long.valueOf(customerId.toString()))) {
                         modifiableMap.put("customerName", t.get("customer_name"));
@@ -5574,15 +5550,11 @@ public class ArTransHeaderService {
                     }
                 }
             }
-
             modifiedResult.add(modifiableMap);
         }
-
         for (int i = 0; i < modifiedResult.size(); i++) {
             mappedResult.set(i, modifiedResult.get(i));
         }
-
-
         Map<String, Object> map = new HashMap<>();
         map.put("customerName", "Tổng cộng");
         map.put("totalDebitAmount", sumTotalDebitAmount);
@@ -5593,7 +5565,6 @@ public class ArTransHeaderService {
         map.put("totalDebitDueAmount", sumTotalDebitDueAmount);
         map.put("dueDay", sumDay);
         mappedResult.add(map);
-
         return listAgedTrialBalanceExport(cid, uid, file, listDataFieldsTemplate, mappedResult, type);
     }
 
@@ -5625,7 +5596,6 @@ public class ArTransHeaderService {
                     }
                 }
             }
-
             // Ghi workbook đã cập nhật vào một ByteArrayOutputStream
             ByteArrayOutputStream updatedInputStream = new ByteArrayOutputStream();
             workbook.write(updatedInputStream);
@@ -5669,12 +5639,14 @@ public class ArTransHeaderService {
         listHeader.add(new ExcelHeader("inDueDate", ConstantsAccounting.getLocalisedText("in-due-date"), styleAlignLeft));
         listHeader.add(new ExcelHeader("dueAmount", ConstantsAccounting.getLocalisedText("due-amount"), styleAlignLeft));
         ExcelHeader cellDocument1 = new ExcelHeader("overdue", ConstantsAccounting.getLocalisedText("overdue"), styleAlignLeft);
-        cellDocument1.setChildren(List.of(new ExcelHeader("overDue1_30Amount", ConstantsAccounting.getLocalisedText("over-due1-30-amount"), styleAlignLeft), new ExcelHeader("overDue31_60Amount", ConstantsAccounting.getLocalisedText("over-due31-60-amount"), styleAlignLeft), new ExcelHeader("overDueOver60Amount", ConstantsAccounting.getLocalisedText("over-due-over-60-amount"), styleAlignLeft), new ExcelHeader("dueDay", ConstantsAccounting.getLocalisedText("due-day"), styleAlignLeft), new ExcelHeader("totalDebitDueAmount", ConstantsAccounting.getLocalisedText("total-debit-due-amount"), styleAlignLeft)
-
+        cellDocument1.setChildren(List.of(
+                new ExcelHeader("overDue1_30Amount", ConstantsAccounting.getLocalisedText("over-due1-30-amount"), styleAlignLeft),
+                new ExcelHeader("overDue31_60Amount", ConstantsAccounting.getLocalisedText("over-due31-60-amount"), styleAlignLeft),
+                new ExcelHeader("overDueOver60Amount", ConstantsAccounting.getLocalisedText("over-due-over-60-amount"), styleAlignLeft),
+                new ExcelHeader("dueDay", ConstantsAccounting.getLocalisedText("due-day"), styleAlignLeft),
+                new ExcelHeader("totalDebitDueAmount", ConstantsAccounting.getLocalisedText("total-debit-due-amount"), styleAlignLeft)
         ));
         listHeader.add(cellDocument1);
-
-
         excelSheet.setHeaders(listHeader);
         excelSheet.setBody(listResult.stream().map(r -> {
             ExcelRow row = new ExcelRow();
@@ -6722,7 +6694,7 @@ public class ArTransHeaderService {
         request.setDocumentNumber(arTransHeader.getDocumentNumber());
         //create invoiceFormatLog
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, arTransHeader.getPostingDate());
             arTransHeader.setDocumentNumber(documentNumber);
         }
         //coElement
@@ -6839,11 +6811,11 @@ public class ArTransHeaderService {
         return arTransDetails;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 

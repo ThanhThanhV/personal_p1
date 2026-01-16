@@ -41,11 +41,11 @@ public class AssetTransferService {
         this.supportService = supportService;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 
@@ -83,7 +83,7 @@ public class AssetTransferService {
         obj.setCreateBy(uid);
         obj.setUpdateBy(uid);
         obj.setStatus(request.getStatus() == null ? Constants.ENTITY_ACTIVE : request.getStatus());
-        String generatedCode = generateCode(cid, uid);
+        String generatedCode = generateCode(cid, uid, obj.getTransferDate());
         obj.setDocumentNumber(generatedCode);
         obj = repo.save(obj);
 //        DocumentTypeDTO document = null;

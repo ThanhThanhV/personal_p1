@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.service;
 
 import com.xdp.erp.accounting.utils.ConstantsAccounting;
+import com.xdp.erp.accounting.utils.DateTimeUtils;
 import com.xdp.fm.sdk.utils.StringUtils;
 import com.xdp.lib.dto.RequestContext;
 import com.xdp.lib.exceptions.BusinessException;
@@ -12,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,12 +30,17 @@ public class SupportService {
     public String generateCode(
             Long cid, String uid,
             ConstantsAccounting.EntityType entityType,
-            Map<String, Object> dataReplace
+            Map<String, Object> dataReplace, Date date
     ) {
+        if (date == null) {
+            date = new Date();
+        }
+        String dateStr = DateTimeUtils.formatDate(date, "yyyy-MM-dd'T'HH:mm:ssZ");
         Map<String, Object> payload = new HashMap<>();
         payload.put("application", this.application);
         payload.put("refType", "autoCode");
         payload.put("refId", entityType.getValue());
+        payload.put("date", dateStr);
 
         if (MapUtils.isNotEmpty(dataReplace)) {
             payload.put("dataReplace", dataReplace);

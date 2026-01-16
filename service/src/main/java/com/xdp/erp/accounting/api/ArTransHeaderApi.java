@@ -503,11 +503,9 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "customerIds", required = false, defaultValue = "0") String customerIds
-//            , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try {
-            ;
             return ResponseUtils.handlerSuccess(service.listAgedTrialBalance(cid, uid, customerIds, accountIds, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);

@@ -848,64 +848,64 @@ public class ExRateEvaluateService {
         return repo.existsByCoaId(cid, sobId, Constants.ENTITY_ACTIVE);
     }
 
-    public Object ExportListERE(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
-        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
-        String[] parts = attachment.split(",");
-
-        List<Long> ids = Arrays.stream(parts)
-                .map(Long::parseLong)
-                .collect(Collectors.toList());
-
-        if (ids == null || ids.isEmpty()) {
-            throw new BusinessException("id-not-found");
-        }
-
-        var result = repo.findAllByIdsAndCompanyId(cid, ids);
-        var listSob = repo.findAllSobByCid(cid);
-
-        List<Map<String, Object>> modifiedResult = new ArrayList<>();
-
-        for (Map<String, Object> objectMap : result) {
-            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
-
-            Object sobId = modifiableMap.get("sobId");
-
-            for (Map<String, Object> t : listSob) {
-                Object id = t.get("id");
-
-                if (id != null && sobId != null) {
-                    if (Long.valueOf(id.toString()).equals(Long.valueOf(sobId.toString()))) {
-                        modifiableMap.put("sobName", t.get("sob_code")+"-"+ t.get("sob_name"));
-                        break;
-                    }
-                }
-            }
-
-
-            Integer carryForwardStage = (Integer) modifiableMap.get("exRateEvaluateStage");
-
-            if (carryForwardStage != null) {
-                if (carryForwardStage.equals(3)) {
-                    modifiableMap.put("exRateEvaluateStageTex", "Duyệt");
-                } else if (carryForwardStage.equals(2)) {
-                    modifiableMap.put("exRateEvaluateStageTex", "Chờ phê duyệt");
-                } else if (carryForwardStage.equals(1)) {
-                    modifiableMap.put("exRateEvaluateStageTex", "Nháp");
-                }
-            }
-
-
-            modifiedResult.add(modifiableMap);
-        }
-
-        for (int i = 0; i < result.size(); i++) {
-            result.set(i, modifiedResult.get(i));
-        }
-
-        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
-
-        return listEREExport (cid, uid, file, listDataFieldsTemplate, result, type);
-    }
+//    public Object ExportListERE(Long cid, String uid, String attachment, MultipartFile file, String type) throws Exception {
+//        attachment = attachment.replaceAll("[\\[\\]\\s]", "");
+//        String[] parts = attachment.split(",");
+//
+//        List<Long> ids = Arrays.stream(parts)
+//                .map(Long::parseLong)
+//                .collect(Collectors.toList());
+//
+//        if (ids == null || ids.isEmpty()) {
+//            throw new BusinessException("id-not-found");
+//        }
+//
+//        var result = repo.findAllByIdsAndCompanyId(cid, ids);
+//        var listSob = repo.findAllSobByCid(cid);
+//
+//        List<Map<String, Object>> modifiedResult = new ArrayList<>();
+//
+//        for (Map<String, Object> objectMap : result) {
+//            Map<String, Object> modifiableMap = new HashMap<>(objectMap);
+//
+//            Object sobId = modifiableMap.get("sobId");
+//
+//            for (Map<String, Object> t : listSob) {
+//                Object id = t.get("id");
+//
+//                if (id != null && sobId != null) {
+//                    if (Long.valueOf(id.toString()).equals(Long.valueOf(sobId.toString()))) {
+//                        modifiableMap.put("sobName", t.get("sob_code")+"-"+ t.get("sob_name"));
+//                        break;
+//                    }
+//                }
+//            }
+//
+//
+//            Integer carryForwardStage = (Integer) modifiableMap.get("exRateEvaluateStage");
+//
+//            if (carryForwardStage != null) {
+//                if (carryForwardStage.equals(3)) {
+//                    modifiableMap.put("exRateEvaluateStageTex", "Duyệt");
+//                } else if (carryForwardStage.equals(2)) {
+//                    modifiableMap.put("exRateEvaluateStageTex", "Chờ phê duyệt");
+//                } else if (carryForwardStage.equals(1)) {
+//                    modifiableMap.put("exRateEvaluateStageTex", "Nháp");
+//                }
+//            }
+//
+//
+//            modifiedResult.add(modifiableMap);
+//        }
+//
+//        for (int i = 0; i < result.size(); i++) {
+//            result.set(i, modifiedResult.get(i));
+//        }
+//
+//        Map<String, Object> listDataFieldsTemplate = new HashMap<>();
+//
+//        return listEREExport (cid, uid, file, listDataFieldsTemplate, result, type);
+//    }
 
     public ResponseEntity listEREExport(Long cid, String uid, MultipartFile file, Map<String, Object> listDataFieldsTemplate, Object result, String type) throws Exception {
         InputStream inputStream = null;

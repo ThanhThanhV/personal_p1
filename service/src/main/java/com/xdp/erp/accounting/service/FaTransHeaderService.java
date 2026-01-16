@@ -128,11 +128,11 @@ public class FaTransHeaderService {
         this.supportService = supportService;
     }
 
-    public String generateCode(Long cid, String uid) {
+    public String generateCode(Long cid, String uid, Date date) {
         return supportService.generateCode(
                 cid, uid,
                 ConstantsAccounting.EntityType.gl_trans_header,
-                null
+                null, date
         );
     }
 
@@ -181,6 +181,10 @@ public class FaTransHeaderService {
             assetTypeIdsToQuery.add(Integer.parseInt(x));
         }
 
+        if (assetTypeIdsToQuery.isEmpty()) {
+            assetTypeIdsToQuery.add(0);
+        }
+
         for (String x : transactionTypeIds.split(",")) {
             transactionTypeIdsToQuery.add(Long.parseLong(x));
         }
@@ -203,8 +207,12 @@ public class FaTransHeaderService {
             toPostingDate = c.getTime();
         }
 
+        List<Long> listAssetIds =  erpMdModuleService.listAssetIdsByAssetTypeIds(uid, cid, assetTypeIdsToQuery);
+        if (listAssetIds.isEmpty()) {
+            listAssetIds.add(0L);
+        }
         var listFaTrans = repo.listByCompanyId(
-                cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, assetTypeIdsToQuery);
+        cid, search, transactionTypeIdsToQuery, transactionStagesToQuery, fromDocDate, toDocDate, fromPostingDate, toPostingDate, listAssetIds);
 
         if (!listFaTrans.isEmpty()) {
             for (var faTransHeader : listFaTrans) {
@@ -658,7 +666,7 @@ public class FaTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
 //            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String generatedCode = generateCode(cid, uid);
+            String generatedCode = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(generatedCode);
         }
 
@@ -974,7 +982,7 @@ public class FaTransHeaderService {
         if (request.getDocumentNumber() == null || request.getDocumentNumber().isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, obj.getId(), request.getInvoiceFormatId());
 //            obj.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, obj.getPostingDate());
             obj.setDocumentNumber(documentNumber);
         }
 
@@ -1930,9 +1938,10 @@ public class FaTransHeaderService {
         if (allocation == null || allocation.isEmpty()) {
             throw new BusinessException("allocation cannot be empty");
         }
-        Map<String, Integer> periodNumberMap = assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId, cid, Constants.ENTITY_ACTIVE);
-        List<Map<String, Integer>> periodNumberMapsByAssetId = assetDeprHistoryRepo.findPeriodNumberByAssetIdAndCompanyIdAndStatus(assetId, cid, Constants.ENTITY_ACTIVE);
-
+        Map<String, Integer> periodNumberMap = erpMdModuleService.findPeriodNumberByIdAndCompanyIdAndStatus(uid, cid, prriodId);
+                assetDeprHistoryRepo.findPeriodNumberByIdAndCompanyIdAndStatus(prriodId, cid, Constants.ENTITY_ACTIVE);
+        List<Long> periodAssetIds = assetDeprHistoryRepo.findPeriodIdsByAssetIdAndCompanyIdAndStatus(assetId, cid, Constants.ENTITY_ACTIVE);
+        List<Map<String, Integer>> periodNumberMapsByAssetId = erpMdModuleService.findAllPeriodNumberByIdAndCompanyIdAndStatus(uid, cid, periodAssetIds);
         Integer fiscalYear = Integer.parseInt(String.valueOf(periodNumberMap.get("fiscal_year")));
         Integer periodNumber = Integer.parseInt(String.valueOf(periodNumberMap.get("period_number")));
 
@@ -2148,7 +2157,7 @@ public class FaTransHeaderService {
         if (NumberRange == null || NumberRange.isEmpty()) {
 //            var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, fath.getId(), invoiceFormatId);
 //            fath.setDocumentNumber(invoiceFormatLog.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, fath.getPostingDate());
             fath.setDocumentNumber(documentNumber);
         } else {
             fath.setDocumentNumber(NumberRange);
@@ -2649,7 +2658,7 @@ public class FaTransHeaderService {
 //            invoiceFormatLogDTO.setInvoiceFormatId(documentTypeDTO.getInvoiceFormatId());
 //            invoiceFormatLogDTO = erpMdModuleService.createInvoiceFormatLog(cid, uid, invoiceFormatLogDTO);
 //            newObj.setDocumentNumber(invoiceFormatLogDTO.getNumberRange());
-            String documentNumber = generateCode(cid, uid);
+            String documentNumber = generateCode(cid, uid, newObj.getPostingDate());
             newObj.setDocumentNumber(documentNumber);
             newObj = repo.save(newObj);
 
@@ -2762,7 +2771,7 @@ public class FaTransHeaderService {
 //                        repo.save(newHeader);
 //                    }
 //                }
-                String documentNumber = generateCode(cid, uid);
+                String documentNumber = generateCode(cid, uid, newHeader.getPostingDate());
                 newHeader.setDocumentNumber(documentNumber);
                 repo.save(newHeader);
                 List<FaTransDetails> details = faTransDetailsRepo.findAllByCompanyIdAndFaTransHeaderIdAndStatus(

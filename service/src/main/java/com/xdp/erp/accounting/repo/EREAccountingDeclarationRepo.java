@@ -103,11 +103,11 @@ public interface EREAccountingDeclarationRepo extends BaseRepo<EREAccountingDecl
             @Param("cid") Long cid,
             @Param("ids") List<Long> ids);
 
-    @Query(value = "select  * from erp_md_service.account_chart tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllCOAByCompanyId(@Param("cid") Long cid);
-
-    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
-    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
+//    @Query(value = "select  * from erp_md_service.account_chart tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllCOAByCompanyId(@Param("cid") Long cid);
+//
+//    @Query(value = "select  * from erp_md_service.account tt  where tt.company_id=:cid ",nativeQuery = true)
+//    List<Map<String,Object>> findAllAccountByCompanyId(@Param("cid") Long cid);
 
     @Query(value = "SELECT ad FROM EREAccountingDeclaration ad " +
             "   WHERE ad.companyId = :cid " +
