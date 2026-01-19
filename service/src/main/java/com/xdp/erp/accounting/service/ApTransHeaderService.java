@@ -3997,8 +3997,12 @@ public class ApTransHeaderService {
                                     : ap.getReferenceDebitId(),
                             new GlTransDetails()
                     );
-                    line.setDescription(glDesc.getDescription());
+                    if (glDesc.getDescription() == null) {
+                        line.setDescription(ap.getDescription());
 
+                    } else {
+                        line.setDescription(glDesc.getDescription());
+                    }
                     if (ap.getDebitAcct().equals(accountLine)) {
                         line.setOffsetAccountId(ap.getCreditAcct());
                         line.setDebitAmount(ap.getLocalAmount());

@@ -3945,7 +3945,12 @@ public class ArTransHeaderService {
                                     : ar.getReferenceDebitId(),
                             new GlTransDetails()
                     );
-                    line.setDescription(glDesc.getDescription());
+                    if (glDesc.getDescription() == null) {
+                        line.setDescription(ar.getDescription());
+
+                    } else {
+                        line.setDescription(glDesc.getDescription());
+                    }
 
                     if (ar.getDebitAcct().equals(accountLine)) {
                         line.setOffsetAccountId(ar.getCreditAcct());
