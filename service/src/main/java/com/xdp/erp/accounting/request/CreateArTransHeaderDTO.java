@@ -27,6 +27,8 @@ public class CreateArTransHeaderDTO extends ArTransHeaderDTO {
 
     private Integer transChangeType;
 
+    private Long rootDocumentId;
+
     private String url;
 
 }
