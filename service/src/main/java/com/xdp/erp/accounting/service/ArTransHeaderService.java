@@ -6459,6 +6459,7 @@ public class ArTransHeaderService {
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
             clonedRequest.setPostingDate(request.getPostingDate());
+            clonedRequest.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
             clonedRequest.setRootDocumentNumber(rootArTransHeader.getDocumentNumber());
             clonedRequest.setItems(ArTransDetails.toDTOs(arDetails));
             createAndChangeStage(cid, uid, clonedRequest);

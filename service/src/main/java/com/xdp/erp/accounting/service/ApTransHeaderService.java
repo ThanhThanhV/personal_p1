@@ -1314,6 +1314,7 @@ public class ApTransHeaderService {
             clonedRequest.setDocDate(request.getDocDate());
             clonedRequest.setRootDocumentNumber(rootApTransHeader.getDocumentNumber());
             clonedRequest.setPostingDate(request.getPostingDate());
+            clonedRequest.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
             clonedRequest.setItems(ApTransDetails.toDTOs(apDetails));
             createAndChangeStage(cid, uid, clonedRequest);
         }
