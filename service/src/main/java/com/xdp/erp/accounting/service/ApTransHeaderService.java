@@ -1304,16 +1304,17 @@ public class ApTransHeaderService {
 
         if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v()) && rootApTransHeader != null) {
             CreateApTransHeaderDTO clonedRequest = new CreateApTransHeaderDTO();
-//            var apDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
-//                    cid,
-//                    rootApTransHeader.getId(),
-//                    Constants.ENTITY_ACTIVE
-//            );
+            var apDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+                    cid,
+                    rootApTransHeader.getId(),
+                    Constants.ENTITY_ACTIVE
+            );
             BeanUtils.copyProperties(rootApTransHeader, clonedRequest);
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
+            clonedRequest.setRootDocumentNumber(rootApTransHeader.getDocumentNumber());
             clonedRequest.setPostingDate(request.getPostingDate());
-            clonedRequest.setItems(request.getItems());
+            clonedRequest.setItems(ApTransDetails.toDTOs(apDetails));
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
@@ -1681,7 +1682,7 @@ public class ApTransHeaderService {
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
@@ -2120,7 +2121,7 @@ public class ApTransHeaderService {
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
             throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
         }
-        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
 
