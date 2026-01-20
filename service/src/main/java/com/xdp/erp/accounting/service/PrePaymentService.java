@@ -506,13 +506,6 @@ public class PrePaymentService {
             List listHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodIdIn(prePayment.getId(), beforeRequestPeriod.stream().map(p -> p.getId()).collect(Collectors.toList()));
             if (beforeRequestPeriod.size() != listHis.size())
                 throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
-//            for (PeriodDTO beforePeriod : beforeRequestPeriod) {
-//                PrePaymentHis prePaymentHis = prePaymentHisRepo.findByPrepaymentIdAndPeriodId(prePayment.getId(), beforePeriod.getId());
-//                if (prePaymentHis == null) {
-//                    throw new BusinessException(errorMessage("before_periods_have_not_allocated_yet"));
-//                }
-//            }
-
             //use for start date -> update later
             Date startDate = periodDTO.getStartDate();
             Calendar calendar = constructDate(startDate);
