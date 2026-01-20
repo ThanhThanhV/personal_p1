@@ -1056,7 +1056,7 @@ public class ArTransHeaderService {
     }
 
     @Transactional
-    private ArTransHeaderDTO handleWorkflowIfNeeded(
+    public ArTransHeaderDTO handleWorkflowIfNeeded(
             Long cid,
             String uid,
             ArTransHeader obj
@@ -1066,8 +1066,7 @@ public class ArTransHeaderService {
         }
 
         boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId(),
-                Constants.STATE.approve.v()
+                obj.getProcessInstanceId()
         );
 
         if (approved && !Objects.equals(
