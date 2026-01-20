@@ -1025,10 +1025,42 @@ public class ArTransHeaderService {
      * search: String searchText
      **/
     @Transactional
-    public ArTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id) throws ParseException {
+    public ArTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id)
+            throws ParseException {
+
         ArTransHeader obj = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new BusinessException("AR_TRANS_HEADER_NOT_FOUND"));
 
+        return handleWorkflowIfNeeded(cid, uid, obj);
+    }
+
+    @Transactional
+    public List<Map<String, Object>> list(Long cid, String uid, Long customerId) throws ParseException {
+
+        List<Map<String, Object>> result = repo.list(cid, customerId);
+
+        for (Map<String, Object> row : result) {
+
+            Long processInstanceId = (Long) row.get("process_instance_id");
+            Integer transStage = (Integer) row.get("trans_stage");
+
+            if (processInstanceId != null
+                    && !Constants.TRANSACTION_HEADER_STATUS.approved.v().equals(transStage)) {
+
+                Long headerId = ((Number) row.get("id")).longValue();
+                findByCompanyIdAndId(cid, uid, headerId);
+            }
+        }
+
+        return result;
+    }
+
+    @Transactional
+    private ArTransHeaderDTO handleWorkflowIfNeeded(
+            Long cid,
+            String uid,
+            ArTransHeader obj
+    ) throws ParseException {
         if (obj.getProcessInstanceId() == null) {
             return obj.toDTO();
         }
@@ -1042,7 +1074,6 @@ public class ArTransHeaderService {
                 obj.getTransStage(),
                 Constants.TRANSACTION_HEADER_STATUS.approved.v()
         )) {
-
             ApproveRequest approveRequest = new ApproveRequest();
             approveRequest.setHeaderId(obj.getId());
             approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
@@ -1050,10 +1081,6 @@ public class ArTransHeaderService {
         }
 
         return obj.toDTO();
-    }
-
-    public List<Map<String, Object>> list(Long cid, String uid, Long customerId) {
-        return repo.list(cid, customerId);
     }
 
     @Transactional
