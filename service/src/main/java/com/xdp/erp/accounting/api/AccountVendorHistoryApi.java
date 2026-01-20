@@ -1,5 +1,6 @@
 package com.xdp.erp.accounting.api;
 
+import com.xdp.erp.accounting.request.ListTrialBalanceReq;
 import com.xdp.erp.accounting.request.ReportExportRequest;
 import com.xdp.erp.accounting.service.AccountVendorHistoryService;
 import com.xdp.erp.accounting.service.export.APAccountVendorHistoryService;
@@ -21,8 +22,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Date;
-
 @RestController
 @RequestMapping("account-vendor-history")
 @RequiredArgsConstructor
@@ -33,7 +32,7 @@ public class AccountVendorHistoryApi {
     private final AccountVendorHistoryService service;
     private final APAccountVendorHistoryService apService;
 
-    @GetMapping("/list-trial-balance")
+    @PostMapping("/list-trial-balance")
     @ActionMapping(action = Permission.VIEW)
     @Operation(summary = "List by Trial Balance Report"
             , description = "List by Trial Balance Report"
@@ -44,14 +43,10 @@ public class AccountVendorHistoryApi {
     protected ResponseEntity listTrialBalance(
             @Parameter(description = "Id of Company") @RequestHeader Long cid
             , @Parameter(description = "Id of User") @RequestHeader String uid
-            , @Parameter(description = "accountIds") @RequestParam String accountIds
-            , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
-            , @RequestParam(value = "fromDate", required = false) Date fromDate
-            , @RequestParam(value = "toDate", required = false) Date toDate
+            , @RequestBody ListTrialBalanceReq request
     ) {
         try {
-            ;
-            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, vendorIds, accountIds, fromDate, toDate));
+            return ResponseUtils.handlerSuccess(service.listTrialBalanceV2(cid, uid, request.getVendorIds(), request.getAccountIds(), request.getFromDate(), request.getToDate()));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }

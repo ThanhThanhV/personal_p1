@@ -548,20 +548,16 @@ public class AccountVendorHistoryService {
 
     public List<APTrialBalanceReportDTO> listTrialBalanceV2(Long cid, String uid, String vendorIds, String accountIds, Date fromDate, Date toDate) {
         List<APTrialBalanceReportDTO> result = new ArrayList<>();
-
         Date toDateFilter = DateTimeUtils.getLastDayOfMonth(toDate);
-
         var listVendorIds = new ArrayList<Long>();
         var listVendorIdsTemp = new HashSet<Long>();
         var listAccountIds = new ArrayList<Long>();
         var listPeriodIds = new ArrayList<Long>();
         var listBetweenPeriodIds = new ArrayList<Long>();
         var listBetweenFiscalYearIds = new ArrayList<Long>();
-
         for (String vendor : vendorIds.split(",")) {
             listVendorIds.add(Long.parseLong(vendor));
         }
-
         for (String account : accountIds.split(",")) {
             listAccountIds.add(Long.parseLong(account));
         }
