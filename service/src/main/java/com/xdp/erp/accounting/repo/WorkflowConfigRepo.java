@@ -35,13 +35,12 @@ public interface WorkflowConfigRepo extends BaseRepo<WorkflowConfig, Long> {
               ON wt.process_instance_id = wpi.instance_id
             WHERE wpi.id = :processId
               AND wt.type = 'TASK'
-              AND wt.state = :state
+              AND wt.state IN ('APPROVE', 'APPROVED')
         )
     """,
             nativeQuery = true
     )
     boolean checkWorkflowApprovedStatus(
-            @Param("processId") Long processId,
-            @Param("state") String state
+            @Param("processId") Long processId
     );
 }

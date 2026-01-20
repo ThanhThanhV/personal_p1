@@ -1070,7 +1070,7 @@ public class ApTransHeaderService {
     }
 
     @Transactional
-    private ApTransHeaderDTO handleWorkflowIfNeeded(
+    public ApTransHeaderDTO handleWorkflowIfNeeded(
             Long cid,
             String uid,
             ApTransHeader obj
@@ -1081,8 +1081,7 @@ public class ApTransHeaderService {
         }
 
         boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId(),
-                Constants.STATE.approve.v()
+                obj.getProcessInstanceId()
         );
 
         if (approved && !Objects.equals(
