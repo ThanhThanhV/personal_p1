@@ -11,6 +11,7 @@ import com.xdp.erp.accounting.service.export.ARTransHeaderService;
 import com.xdp.erp.accounting.service.print.TransHeaderPrintService;
 import com.xdp.erp.accounting.share.dto.ArTransHeaderShareDto;
 import com.xdp.erp.md.share.dto.DeleteDTO;
+import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.annotation.ActionMapping;
 import com.xdp.lib.utils.ResponseUtils;
 import com.xdp.policy.utils.Permission;
@@ -140,6 +141,25 @@ public class ArTransHeaderApi {
             , @RequestBody CreateArTransHeaderDTO request) {
         try {
             return ResponseUtils.handlerSuccess(service.create(cid, uid, request));
+        } catch (Exception ex) {
+            return ResponseUtils.handlerException(ex);
+        }
+    }
+
+    @PostMapping("check/sync-from-scm")
+    @ActionMapping(action = Permission.CREATE)
+    @Operation(summary = "Check sync from scm"
+            , description = "Create single Transaction"
+            , tags = {"ArTransHeader"}
+    )
+    @Parameter(in = ParameterIn.HEADER, description = "Addition Key to bypass authen", name = "key"
+            , schema = @Schema(implementation = String.class))
+    protected ResponseEntity checkSyncFromScm(
+            @Parameter(description = "Id of Company") @RequestHeader Long cid
+            , @Parameter(description = "Id of User") @RequestHeader String uid
+            , @RequestBody EventRequest<Map<String, Object>> request) {
+        try {
+            return ResponseUtils.handlerSuccess(service.checkSyncFromScm(cid, uid, request));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -425,7 +445,7 @@ public class ArTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "Path Variable") @PathVariable(value = "id") Long id) {
         try {
-            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, id));
+            return ResponseUtils.handlerSuccess(service.findByCompanyIdAndId(cid, uid, id));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
         }
@@ -1174,4 +1194,6 @@ public class ArTransHeaderApi {
             return ResponseUtils.handlerException(ex);
         }
     }
+
+
 }

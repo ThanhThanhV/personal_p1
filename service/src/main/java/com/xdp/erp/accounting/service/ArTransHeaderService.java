@@ -37,6 +37,7 @@ import com.xdp.fm.sdk.dto.other.UnitDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
+import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -1023,8 +1024,31 @@ public class ArTransHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public ArTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
-        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ArTransHeader());
+    @Transactional
+    public ArTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id) throws ParseException {
+        ArTransHeader obj = repo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new BusinessException("AR_TRANS_HEADER_NOT_FOUND"));
+
+        if (obj.getProcessInstanceId() == null) {
+            return obj.toDTO();
+        }
+
+        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
+                obj.getProcessInstanceId(),
+                Constants.STATE.approve.v()
+        );
+
+        if (approved && !Objects.equals(
+                obj.getTransStage(),
+                Constants.TRANSACTION_HEADER_STATUS.approved.v()
+        )) {
+
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(obj.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            return changeStage(cid, uid, approveRequest);
+        }
+
         return obj.toDTO();
     }
 
@@ -3919,7 +3943,12 @@ public class ArTransHeaderService {
                                     : ar.getReferenceDebitId(),
                             new GlTransDetails()
                     );
-                    line.setDescription(glDesc.getDescription());
+                    if (glDesc.getDescription() == null) {
+                        line.setDescription(ar.getDescription());
+
+                    } else {
+                        line.setDescription(glDesc.getDescription());
+                    }
 
                     if (ar.getDebitAcct().equals(accountLine)) {
                         line.setOffsetAccountId(ar.getCreditAcct());
@@ -6379,7 +6408,7 @@ public class ArTransHeaderService {
         ArTransHeader rootArTransHeader = null;
         if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
             String referenceDocument = request.getRootDocumentNumber();
-            rootArTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+            rootArTransHeader = repo.findFirstByCompanyIdAndStatusAndReferenceDocument(
                     cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
 
             if (rootArTransHeader == null) {
@@ -6392,10 +6421,16 @@ public class ArTransHeaderService {
 
         if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v()) && rootArTransHeader != null) {
             CreateArTransHeaderDTO clonedRequest = new CreateArTransHeaderDTO();
+//            var arDetails = arTransDetailsRepo.findAllByCompanyIdAndArTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+//                    cid,
+//                    rootArTransHeader.getId(),
+//                    Constants.ENTITY_ACTIVE
+//            );
             BeanUtils.copyProperties(rootArTransHeader, clonedRequest);
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
             clonedRequest.setPostingDate(request.getPostingDate());
+            clonedRequest.setItems(request.getItems());
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
@@ -6793,7 +6828,7 @@ public class ArTransHeaderService {
         );
     }
 
-    private CreateArTransHeaderDTO mapRequestOdooToCreateArTransHeaderDTO(Long cid, CreateArTransHeaderDTO dto) {
+    private void mapRequestOdooToCreateArTransHeaderDTO(Long cid, CreateArTransHeaderDTO dto) {
         String uid = dto.getCreateBy() != null ? dto.getCreateBy() : "system";
 
         UnitDTO currency = CommonDataUtils
@@ -6804,6 +6839,18 @@ public class ArTransHeaderService {
                         )
                 );
         dto.setFromCurrencyId(currency.getId());
+
+        if (dto.getRootDocumentId() != null
+                && Constants.CANCEL_STATUS_CANCEL.equals(dto.getCancelStatus())) {
+
+            ArTransHeader rootDocument = repo
+                    .findByCompanyIdAndId(cid, dto.getRootDocumentId())
+                    .orElseThrow(() -> new BusinessException(
+                            "Root document not found with id: " + dto.getRootDocumentId()
+                    ));
+
+            dto.setRootDocumentNumber(rootDocument.getDocumentNumber());
+        }
 
         PeriodDTO period = erpMdModuleService.getPeriodByDate(cid, uid, new Date());
         if (period == null) {
@@ -6876,7 +6923,6 @@ public class ArTransHeaderService {
             );
         }
 
-        return dto;
     }
 
     private void mapAccountingByPaymentMethod(Long cid, String uid, CreateArTransHeaderDTO dto,
@@ -6911,6 +6957,12 @@ public class ArTransHeaderService {
             detail.setBlockStatus(detail.getBlockStatus() == null ? 1 : detail.getBlockStatus());
             detail.setCustomerId(detail.getCustomerId() == null ? dto.getCustomerId() : detail.getCustomerId());
         });
+    }
+
+    public ArTransHeaderDTO checkSyncFromScm(Long cid, String uid, EventRequest<Map<String, Object>> request) {
+        Map<String, Object> mapper = request.getPayload();
+        CreateArTransHeaderDTO createArTransHeaderDTO = mapRequestSCMToCreateArTransHeaderDTO(request.getCompanyId(), mapper);
+        return createGeneralWithoutValid(cid, uid, createArTransHeaderDTO);
     }
 }
 

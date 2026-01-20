@@ -8,10 +8,7 @@ import com.xdp.erp.accounting.dto.trialBalance.OffSettingItemReportAp;
 import com.xdp.erp.accounting.model.*;
 import com.xdp.erp.accounting.repo.*;
 import com.xdp.erp.accounting.repo.custom.RunningImportRepo;
-import com.xdp.erp.accounting.request.ApTransHeaderFilterReq;
-import com.xdp.erp.accounting.request.CreateApTransHeader;
-import com.xdp.erp.accounting.request.CreateApTransHeaderDTO;
-import com.xdp.erp.accounting.request.CreateFaTransHeader;
+import com.xdp.erp.accounting.request.*;
 import com.xdp.erp.accounting.request.importExel.ApTransImport;
 import com.xdp.erp.accounting.request.importExel.ImportModelResponse;
 import com.xdp.erp.accounting.request.oldMd.ApproveRequest;
@@ -29,6 +26,7 @@ import com.xdp.fm.sdk.dto.BudgetTransactionDTO;
 import com.xdp.fm.sdk.payload.request.IntegratedTransactionRequest;
 import com.xdp.fm.sdk.payload.response.BudgetTransactionResponse;
 import com.xdp.fm.sdk.utils.AppConstants;
+import com.xdp.kafka.dto.EventRequest;
 import com.xdp.lib.exceptions.BusinessException;
 import com.xdp.lib.exceptions.EntityNotFoundException;
 import com.xdp.lib.utils.CompareUtil;
@@ -1039,8 +1037,32 @@ public class ApTransHeaderService {
      * cid : id of company update
      * search: String searchText
      **/
-    public ApTransHeaderDTO findByCompanyIdAndId(Long cid, Long id) {
-        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElse(new ApTransHeader());
+    @Transactional
+    public ApTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id) throws ParseException {
+
+        ApTransHeader obj = repo.findByCompanyIdAndId(cid, id)
+                .orElseThrow(() -> new BusinessException("AP_TRANS_HEADER_NOT_FOUND"));
+
+        if (obj.getProcessInstanceId() == null) {
+            return obj.toDTO();
+        }
+
+        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
+                obj.getProcessInstanceId(),
+                Constants.STATE.approve.v()
+        );
+
+        if (approved && !Objects.equals(
+                obj.getTransStage(),
+                Constants.TRANSACTION_HEADER_STATUS.approved.v()
+        )) {
+
+            ApproveRequest approveRequest = new ApproveRequest();
+            approveRequest.setHeaderId(obj.getId());
+            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+            return changeStage(cid, uid, approveRequest);
+        }
+
         return obj.toDTO();
     }
 
@@ -1240,7 +1262,7 @@ public class ApTransHeaderService {
         ApTransHeader rootApTransHeader = null;
         if (!ObjectUtils.isEmpty(request.getRootDocumentNumber())) {
             String referenceDocument = request.getRootDocumentNumber();
-            rootApTransHeader = repo.findByCompanyIdAndStatusAndReferenceDocument(
+            rootApTransHeader = repo.findFirstByCompanyIdAndStatusAndReferenceDocument(
                     cid, Constants.STATUS_ACTIVE, referenceDocument).orElse(null);
 
             if (rootApTransHeader == null) {
@@ -1253,10 +1275,16 @@ public class ApTransHeaderService {
 
         if (Objects.equals(request.getTransChangeType(), ConstantsAccounting.TRANS_CHANGE_TYPE.REPLACEMENT.v()) && rootApTransHeader != null) {
             CreateApTransHeaderDTO clonedRequest = new CreateApTransHeaderDTO();
+//            var apDetails = apTransDetailsRepo.findAllByCompanyIdAndApTransHeaderIdAndStatusOrderByReferenceItemIdAscDescriptionAscRecordTypeAsc(
+//                    cid,
+//                    rootApTransHeader.getId(),
+//                    Constants.ENTITY_ACTIVE
+//            );
             BeanUtils.copyProperties(rootApTransHeader, clonedRequest);
             clonedRequest.setCancelStatus(Constants.CANCEL_STATUS_OPEN);
             clonedRequest.setDocDate(request.getDocDate());
             clonedRequest.setPostingDate(request.getPostingDate());
+            clonedRequest.setItems(request.getItems());
             createAndChangeStage(cid, uid, clonedRequest);
         }
 
@@ -3973,8 +4001,12 @@ public class ApTransHeaderService {
                                     : ap.getReferenceDebitId(),
                             new GlTransDetails()
                     );
-                    line.setDescription(glDesc.getDescription());
+                    if (glDesc.getDescription() == null) {
+                        line.setDescription(ap.getDescription());
 
+                    } else {
+                        line.setDescription(glDesc.getDescription());
+                    }
                     if (ap.getDebitAcct().equals(accountLine)) {
                         line.setOffsetAccountId(ap.getCreditAcct());
                         line.setDebitAmount(ap.getLocalAmount());
@@ -6567,5 +6599,12 @@ public class ApTransHeaderService {
                 ConstantsAccounting.EntityType.gl_trans_header,
                 null, date
         );
+    }
+
+
+    public ApTransHeaderDTO checkSyncFromScm(Long cid, String uid, EventRequest<Map<String, Object>> request) {
+        Map<String, Object> mapper = request.getPayload();
+        CreateApTransHeaderDTO createApTransHeaderDTO = mapRequestSCMToCreateApTransHeaderDTO(request.getCompanyId(), mapper);
+        return createGeneralWithoutValid(cid, uid, createApTransHeaderDTO);
     }
 }

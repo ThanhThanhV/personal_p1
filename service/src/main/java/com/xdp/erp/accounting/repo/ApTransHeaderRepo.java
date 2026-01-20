@@ -17,7 +17,7 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
 
     Optional<ApTransHeader> findByCompanyIdAndPrintFormatNumber(Long companyId, String printFormatNumber);
 
-    Optional<ApTransHeader> findByCompanyIdAndStatusAndReferenceDocument(Long cid, Integer status, String referenceDocument);
+    Optional<ApTransHeader> findFirstByCompanyIdAndStatusAndReferenceDocument(Long cid, Integer status, String referenceDocument);
 
     List<ApTransHeader> findAllByCompanyIdAndStatusAndProcessInstanceId(Long cid, Integer status, Long id);
 
@@ -450,8 +450,6 @@ public interface ApTransHeaderRepo extends BaseRepo<ApTransHeader, Long> {
             " WHERE a.recon_account_type = 3 AND a.id IN :accountIds", nativeQuery = true)
     List<Long> checkCreateAPByAccountId(@Param("accountIds") List<Long> accountIds);
 
-    
-    
     @Query(value = "select sob.id from md_service.erp_set_of_book sob where sob.is_default = 1 and sob.company_id = :cid",nativeQuery = true)
     Long findSobIdByCid(@Param("cid") Long cid);
 
