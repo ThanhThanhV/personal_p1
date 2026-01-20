@@ -1038,10 +1038,43 @@ public class ApTransHeaderService {
      * search: String searchText
      **/
     @Transactional
-    public ApTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id) throws ParseException {
+    public ApTransHeaderDTO findByCompanyIdAndId(Long cid, String uid, Long id)
+            throws ParseException {
 
         ApTransHeader obj = repo.findByCompanyIdAndId(cid, id)
                 .orElseThrow(() -> new BusinessException("AP_TRANS_HEADER_NOT_FOUND"));
+
+        return handleWorkflowIfNeeded(cid, uid, obj);
+    }
+
+    @Transactional
+    public List<Map<String, Object>> list(Long cid, String uid, Long vendorId)
+            throws ParseException {
+
+        List<Map<String, Object>> result = repo.list(cid, vendorId);
+
+        for (Map<String, Object> row : result) {
+
+            Long processInstanceId = (Long) row.get("process_instance_id");
+            Integer transStage = (Integer) row.get("trans_stage");
+
+            if (processInstanceId != null
+                    && !Constants.TRANSACTION_HEADER_STATUS.approved.v().equals(transStage)) {
+
+                Long headerId = ((Number) row.get("id")).longValue();
+                findByCompanyIdAndId(cid, uid, headerId);
+            }
+        }
+
+        return result;
+    }
+
+    @Transactional
+    private ApTransHeaderDTO handleWorkflowIfNeeded(
+            Long cid,
+            String uid,
+            ApTransHeader obj
+    ) throws ParseException {
 
         if (obj.getProcessInstanceId() == null) {
             return obj.toDTO();
@@ -1060,14 +1093,11 @@ public class ApTransHeaderService {
             ApproveRequest approveRequest = new ApproveRequest();
             approveRequest.setHeaderId(obj.getId());
             approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+
             return changeStage(cid, uid, approveRequest);
         }
 
         return obj.toDTO();
-    }
-
-    public List<Map<String, Object>> list(Long cid, String uid, Long vendorId) {
-        return repo.list(cid, vendorId);
     }
 
     public CreateApTransHeaderDTO setTransApHeader(
