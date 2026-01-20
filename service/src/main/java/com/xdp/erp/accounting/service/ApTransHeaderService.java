@@ -1055,8 +1055,8 @@ public class ApTransHeaderService {
 
         for (Map<String, Object> row : result) {
 
-            Long processInstanceId = (Long) row.get("process_instance_id");
-            Integer transStage = (Integer) row.get("trans_stage");
+            Long processInstanceId = (Long) row.get("processInstanceId");
+            Integer transStage = (Integer) row.get("transStage");
 
             if (processInstanceId != null
                     && !Constants.TRANSACTION_HEADER_STATUS.approved.v().equals(transStage)) {
