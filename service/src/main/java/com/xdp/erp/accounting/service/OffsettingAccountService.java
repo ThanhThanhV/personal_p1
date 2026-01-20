@@ -444,8 +444,16 @@ public class OffsettingAccountService {
             off.setCompanyId(cid);
             off.setCreateBy(uid);
             off.setUpdateBy(uid);
-            off.setLocalAmount(detail.getLocalAmount().abs());
-            off.setTransactionAmount(detail.getTransactionAmount().abs());
+            off.setLocalAmount(
+                    Optional.ofNullable(detail.getLocalAmount())
+                            .map(BigDecimal::abs)
+                            .orElse(BigDecimal.ZERO)
+            );
+            off.setTransactionAmount(
+                    Optional.ofNullable(detail.getTransactionAmount())
+                            .map(BigDecimal::abs)
+                            .orElse(BigDecimal.ZERO)
+            );
             off.setOffsetHeaderId(offsetHeaderId);
             off.setPostingType(postingType);
             if (Objects.equals(isOffset.getRecordType(), Constants.TRANSACTION_RECORD_TYPE_DEBIT)) {
