@@ -534,4 +534,15 @@ public interface GlTransHeaderRepo extends BaseRepo<GlTransHeader, Long> {
             @Param("detailIds") List<Long> detailIds,
             @Param("periodIds") List<Long> periodIds
     );
+
+    Optional<GlTransHeader> findByCompanyIdAndModuleIdAndFuncTypeAndFuncIdAndPeriodIdAndDocumentNumberAndTransactionTypeIdAndReferenceDocument(
+            Long companyId,
+            Long moduleId,
+            Integer funcType,
+            Long funcId,
+            Long periodId,
+            String documentNumber,
+            Long transactionTypeId,
+            String referenceDocument
+    );
 }
