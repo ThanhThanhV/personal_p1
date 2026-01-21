@@ -228,97 +228,6 @@ public class GlTransHeaderService {
         return result;
     }
 
-//    public BudgetTransactionResponse checkIntegration(Long cid, String uid, CreateGlTransHeader payload) {
-//        IntegratedTransactionRequest integratedTransactionRequest = toIntegratedTransactionRequest(cid, uid, payload, false);
-//        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
-//
-//    }
-//
-//    public BudgetTransactionResponse checkValidIntegration(Long cid, String uid, IntegratedTransactionRequest integratedTransactionRequest) {
-//        return shareTransactionAPI.checkData(cid, uid, integratedTransactionRequest);
-//    }
-
-//    IntegratedTransactionRequest toIntegratedTransactionRequest(Long cid, String uid, CreateGlTransHeader payload, Boolean isThrow) {
-//        IntegratedTransactionRequest request = new IntegratedTransactionRequest();
-//
-//        request.setSource(SOURCE);
-//        request.setDocumentCode(payload.getDocumentNumber());
-//        request.setTransactionType(TYPE);
-//        request.setTransactionDate(payload.getPostingDate());
-//        request.setResponsibleId(uid);
-//        request.setDescription(payload.getDescription());
-//        request.setThrow(isThrow);
-//
-//        List<BudgetTransactionDTO> budgetTransactions = new ArrayList<>();
-//
-//        Map<Long, ItemGroupDTO> mapGroupDto = erpMdModuleService.getListItemGroup(cid, uid)
-//                .stream()
-//                .collect(Collectors.toMap(
-//                        ItemGroupDTO::getId,
-//                        Function.identity()
-//                ));
-//
-//        Map<Long, AccountDTO> mapAccount = erpMdModuleService.getAllAccountByCid(cid, uid)
-//                .stream()
-//                .collect(Collectors.toMap(
-//                        AccountDTO::getId,
-//                        Function.identity()
-//                ));
-//
-//
-//        List<SalePersonDTO> salePersons = erpMdModuleService.listBySalePersons(cid, uid);
-//        SalePersonDTO personDTO = salePersons.stream().filter(x->x.getOrganizationId() != null && x.getOrganizationId().equals(payload.getRequesterId())).findFirst().orElse(null);
-//        String orgCode = null;
-//        if (personDTO != null && personDTO.getOrganizationId() != null) {
-//            OrganizationDTO OrganizationDTO = erpMdModuleService.listAllOrganization(cid,uid)
-//                    .stream()
-//                    .filter(organizationDTO -> organizationDTO.getId().equals(personDTO.getOrganizationId()))
-//                    .findFirst().orElse(null);
-//            if (OrganizationDTO != null){
-//                orgCode = OrganizationDTO.getOrganizationCode();
-//            }
-//        }
-//        for (GlTransDetailsDTO item : payload.getItems()) {
-//            String accountCode = null;
-//            AccountDTO accountDTO = mapAccount.get(item.getAccountId());
-//            if (accountDTO != null) {
-//                accountCode = accountDTO.getAccountCode();
-//            } else {
-//                throw new BusinessException("Không tìm thấy thông tin account với accountId" + item.getAccountId());
-//            }
-//
-//            BudgetTransactionDTO budgetTransaction = new BudgetTransactionDTO();
-
-    ////            budgetTransaction.setFundCode(payload.getFundCode());
-//            Map<String, Object> conversionField = new HashMap<>();
-//            conversionField.put("accountCode", accountCode);
-//            conversionField.put("organization",orgCode);
-//            budgetTransaction.setConversionField(conversionField);
-//
-//            budgetTransaction.setFundCenterCode(null);
-//            budgetTransaction.setCommitmentItemCode(item.getCommitmentItemCode());
-//            budgetTransaction.setRefTransactionType(null);
-//            String currencyCode = "VND";
-//            BigDecimal taxAmount = BigDecimal.ZERO;
-//            budgetTransaction.setTaxRate(BigDecimal.ZERO);
-//
-//            BigDecimal beforeTaxAmount = item.getTotalPrice() != null ? item.getTotalPrice() : BigDecimal.ZERO;
-//
-//            budgetTransaction.setAmount(beforeTaxAmount.add(taxAmount));
-//            budgetTransaction.setAmountBeforeTax(beforeTaxAmount);
-//            budgetTransaction.setAmountAfterTax(beforeTaxAmount.add(taxAmount));
-//            budgetTransaction.setDescription(null); //can thi bo sung sau
-//            budgetTransaction.setUnit("VND"); //thay day bang baseCurrencyCode
-//            budgetTransaction.setIntegrationKey(item.getIntegrationKey()); //set null cung duoc
-//            budgetTransactions.add(budgetTransaction);
-//
-//
-//        }
-//
-//        request.setBudgetTransactionDTOs(budgetTransactions);
-//
-//        return request;
-//    }
     public Page<Map<String, Object>> searchByType(Long cid, String uid, String search, String transactionTypeIds, String exchangeRateIds, String transactionStages, Date fromDate, Date toDate, Integer funcType, Pageable pageable) {
 
         var transactionTypeIdsToQuery = new ArrayList<Long>();
@@ -373,45 +282,24 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId) {
+    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
-
         var cloneGlTransHeader = new GlTransHeader();
         MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber", "editFromId", "documentNumberRoot");
-
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
         cloneGlTransHeader.setCompanyId(cid);
         cloneGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-//        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         cloneGlTransHeader.setCancelStatus(CANCEL);
         cloneGlTransHeader.setPostingType(postingType);
         cloneGlTransHeader.setCancelFromId(obj.getId());
         cloneGlTransHeader.setTransactionStage(stageId);
-
         var glth = repo.save(cloneGlTransHeader);
-
-        // create invoiceFormatLog and create printFormatLog
-//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
-//        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
         String documentNumber = generateCode(cid, uid, glth.getPostingDate());
         glth.setDocumentNumber(documentNumber);
-
-
-//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
-//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-//        printFormatLogDTO.setHeaderTransId(glth.getId());
-//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-//        printFormatLogDTO.setPostingDate(glth.getPostingDate());
-//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-//
-//        glth.setPrintFormatNumber(printFormatLog.getFormat());
         glth.setFuncId(glth.getId());
-
         repo.save(glth);
-
         // end create invoiceFormatLog and create printFormatLog
-
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, obj.getId(), Constants.ENTITY_ACTIVE);
         if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
             for (var item : listItem) {
@@ -1843,9 +1731,6 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getTransactionTypeId())) {
             throw new BusinessException(errorMessage("transaction_type_id_is_null"));
         }
-//        if (Objects.isNull(request.getDocumentTypeId())) {
-//            throw new BusinessException(errorMessage("document_type_id_is_null"));
-//        }
         if (Objects.isNull(request.getCurrencyId())) {
             throw new BusinessException(errorMessage("currency_id_is_null"));
         }
@@ -1861,11 +1746,6 @@ public class GlTransHeaderService {
         if (Objects.isNull(request.getPeriodId())) {
             throw new BusinessException(errorMessage("period_id_is_null"));
         }
-//        if (Objects.isNull(request.getDocumentNumber())) {
-//            if (Objects.isNull(request.getInvoiceFormatId())) {
-//                throw new BusinessException(errorMessage("invoice_format_id_is_null"));
-//            }
-//        }
         if (request.getExchangeRate() == null) {
             throw new BusinessException(errorMessage("exchange_rate_is_null"));
         }
