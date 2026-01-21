@@ -1061,23 +1061,23 @@ public class ArTransHeaderService {
             String uid,
             ArTransHeader obj
     ) throws ParseException {
-        if (obj.getProcessInstanceId() == null) {
-            return obj.toDTO();
-        }
-
-        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId()
-        );
-
-        if (approved && !Objects.equals(
-                obj.getTransStage(),
-                Constants.TRANSACTION_HEADER_STATUS.approved.v()
-        )) {
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(obj.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-            return changeStage(cid, uid, approveRequest);
-        }
+//        if (obj.getProcessInstanceId() == null) {
+//            return obj.toDTO();
+//        }
+//
+//        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
+//                obj.getProcessInstanceId()
+//        );
+//
+//        if (approved && !Objects.equals(
+//                obj.getTransStage(),
+//                Constants.TRANSACTION_HEADER_STATUS.approved.v()
+//        )) {
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(obj.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+//            return changeStage(cid, uid, approveRequest);
+//        }
 
         return obj.toDTO();
     }
@@ -2192,6 +2192,24 @@ public class ArTransHeaderService {
                 }
 
 //                var glHeaderDTO = glTransHeaderService.createSingleTransactionHeader(cid, uid, transHeaderDTO);
+
+//                Optional<GlTransHeader> existed =
+//                        glTransHeaderRepo
+//                                .findByCompanyIdAndModuleIdAndFuncTypeAndFuncIdAndPeriodIdAndDocumentNumberAndTransactionTypeIdAndReferenceDocument(
+//                                        cid,
+//                                        transHeaderDTO.getModuleId(),
+//                                        transHeaderDTO.getFuncType(),
+//                                        transHeaderDTO.getFuncId(),
+//                                        transHeaderDTO.getPeriodId(),
+//                                        transHeaderDTO.getDocumentNumber(),
+//                                        transHeaderDTO.getTransactionTypeId(),
+//                                        transHeaderDTO.getReferenceDocument()
+//                                );
+//
+//                if (existed.isPresent()) {
+//                    throw new BusinessException(errorMessage("GL already exists for funcId={}, funcType={}", transHeaderDTO.getFuncId(), transHeaderDTO.getFuncType()));
+//                }
+
                 var glHeaderDTO = glTransHeaderService.createGeneralLedgerV2(cid, uid, transHeaderDTO);
 //                //Auto doi ung
 //                if (listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_DEBIT)).collect(Collectors.toList()).size() == 1 || listArDetails.stream().filter(o -> o.getRecordType().equals(Constants.TRANSACTION_RECORD_TYPE_CREDIT)).collect(Collectors.toList()).size() == 1) {

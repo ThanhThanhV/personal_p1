@@ -1076,25 +1076,25 @@ public class ApTransHeaderService {
             ApTransHeader obj
     ) throws ParseException {
 
-        if (obj.getProcessInstanceId() == null) {
-            return obj.toDTO();
-        }
-
-        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
-                obj.getProcessInstanceId()
-        );
-
-        if (approved && !Objects.equals(
-                obj.getTransStage(),
-                Constants.TRANSACTION_HEADER_STATUS.approved.v()
-        )) {
-
-            ApproveRequest approveRequest = new ApproveRequest();
-            approveRequest.setHeaderId(obj.getId());
-            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
-
-            return changeStage(cid, uid, approveRequest);
-        }
+//        if (obj.getProcessInstanceId() == null) {
+//            return obj.toDTO();
+//        }
+//
+//        boolean approved = workflowConfigRepo.checkWorkflowApprovedStatus(
+//                obj.getProcessInstanceId()
+//        );
+//
+//        if (approved && !Objects.equals(
+//                obj.getTransStage(),
+//                Constants.TRANSACTION_HEADER_STATUS.approved.v()
+//        )) {
+//
+//            ApproveRequest approveRequest = new ApproveRequest();
+//            approveRequest.setHeaderId(obj.getId());
+//            approveRequest.setStage(Constants.TRANSACTION_HEADER_STATUS.approved.v());
+//
+//            return changeStage(cid, uid, approveRequest);
+//        }
 
         return obj.toDTO();
     }
