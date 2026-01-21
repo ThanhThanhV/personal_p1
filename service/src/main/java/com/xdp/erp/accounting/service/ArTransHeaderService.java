@@ -6461,7 +6461,7 @@ public class ArTransHeaderService {
             clonedRequest.setPostingDate(request.getPostingDate());
             clonedRequest.setPostingType(Constants.TRANSACTION_POSTING_TYPE.invert.v());
             clonedRequest.setRootDocumentNumber(rootArTransHeader.getDocumentNumber());
-            clonedRequest.setItems(ArTransDetails.toDTOs(arDetails));
+            clonedRequest.setItems(ArTransDetails.toDTOsSyncSCM(arDetails));
             createAndChangeStage(cid, uid, clonedRequest);
         }
 

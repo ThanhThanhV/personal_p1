@@ -1,6 +1,7 @@
 package com.xdp.erp.accounting.model;
 
 import com.xdp.erp.accounting.dto.ApTransDetailDTO;
+import com.xdp.erp.accounting.dto.ArTransDetailsDTO;
 import com.xdp.erp.md.share.base.XDPBasePersistModel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -186,6 +187,43 @@ public class ApTransDetails extends XDPBasePersistModel<Long> {
 
     public static List<ApTransDetailDTO> toDTOs(List<ApTransDetails> entities) {
         return entities.stream().map(item -> toDTO(item)).collect(Collectors.toList());
+    }
+
+    public static List<ApTransDetailDTO> toDTOsSyncSCM(List<ApTransDetails> entities) {
+        return entities.stream().map(ApTransDetails::toDTOSyncSCM).collect(Collectors.toList());
+    }
+
+    public static ApTransDetailDTO toDTOSyncSCM(ApTransDetails request) {
+        return ApTransDetailDTO.builder()
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+                .assetId(request.getAssetId())
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount().abs())
+                .baseAmount(request.getBaseAmount().abs())
+                .transferAmount(request.getTransferAmount().abs())
+                .description(request.getDescription())
+                .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
+                .vendorId(request.getVendorId())
+                .customerId(request.getCustomerId())
+                .documentNumberHeader(request.getDocumentNumberHeader())
+                .referenceItemId(request.getReferenceItemId())
+                .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
+                .isExchangeRateDiff(request.getIsExchangeRateDiff())
+                .indexItem(request.getIndexItem())
+                .taxId(request.getTaxId())
+                .isTax(request.getIsTax())
+                .purchaseOrderId(request.getPurchaseOrderId())
+                .purchaseOrderItemId(request.getPurchaseOrderItemId())
+                .taxAmount(request.taxAmount)
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
+                .build();
     }
 
 }

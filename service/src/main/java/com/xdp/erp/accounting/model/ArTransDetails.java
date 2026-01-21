@@ -177,5 +177,43 @@ public class ArTransDetails extends XDPBasePersistModel<Long> {
         return entities.stream().map(item -> toDTO(item)).collect(Collectors.toList());
     }
 
+    public static List<ArTransDetailsDTO> toDTOsSyncSCM(List<ArTransDetails> entities) {
+        return entities.stream().map(ArTransDetails::toDTOSyncSCM).collect(Collectors.toList());
+    }
+
+    public static ArTransDetailsDTO toDTOSyncSCM(ArTransDetails request){
+
+        return ArTransDetailsDTO.builder()
+                .accountId(request.getAccountId())
+                .recordType(request.getRecordType())
+                .localAmount(request.getLocalAmount().abs())
+                .baseAmount(request.getBaseAmount().abs())
+                .description(request.getDescription())
+                .referenceItemId(request.getReferenceItemId())
+                .isTax(request.getIsTax())
+
+                .status(request.getStatus())
+                .createBy(request.getCreateBy())
+                .updateBy(request.getUpdateBy())
+                .modifiedDate(request.getModifiedDate())
+                .createDate(request.getCreateDate())
+
+                .clearingStatus(request.getClearingStatus())
+                .blockStatus(request.getBlockStatus())
+                .customerId(request.getCustomerId())
+                .vendorId(request.getVendorId())
+                .taxId(request.getTaxId())
+                .deliveryOrderId(request.getDeliveryOrderId())
+                .deliveryOrderItemId(request.getDeliveryOrderItemId())
+                .quantity(request.getQuantity())
+                .dueDate(request.getDueDate())
+                .isMoney(request.getIsMoney())
+                .isExchangeRateDiff(request.getIsExchangeRateDiff())
+                .indexItem(request.getIndexItem())
+                .printFormatNumberHeader(request.getPrintFormatNumberHeader())
+                .invoiceId(request.getInvoiceId())
+                .build();
+    }
+
 }
 
