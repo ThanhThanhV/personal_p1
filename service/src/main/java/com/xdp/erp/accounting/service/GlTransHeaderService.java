@@ -282,45 +282,24 @@ public class GlTransHeaderService {
      * request: payload update
      **/
 
-    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId) {
+    public GlTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId) {
         GlTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
-
         var cloneGlTransHeader = new GlTransHeader();
         MapperUtils.copy(obj, cloneGlTransHeader, "createBy", "createDate", "version", "status", "companyId", "id", "postingType", "transactionStage", "documentNumber", "printFormatNumber", "editFromId", "documentNumberRoot");
-
         cloneGlTransHeader.setCreateBy(uid);
         cloneGlTransHeader.setUpdateBy(uid);
         cloneGlTransHeader.setCompanyId(cid);
         cloneGlTransHeader.setStatus(Constants.ENTITY_ACTIVE);
-//        cloneGlTransHeader.setTransactionStage(Constants.TRANSACTION_HEADER_STATUS.draft.v());
         cloneGlTransHeader.setCancelStatus(CANCEL);
         cloneGlTransHeader.setPostingType(postingType);
         cloneGlTransHeader.setCancelFromId(obj.getId());
         cloneGlTransHeader.setTransactionStage(stageId);
-
         var glth = repo.save(cloneGlTransHeader);
-
-        // create invoiceFormatLog and create printFormatLog
-//        var invoiceFormatLog = createInvoiceFormatService.create(cid, uid, glth.getId(), invoiceFormatId);
-//        glth.setDocumentNumber(invoiceFormatLog.getNumberRange());
         String documentNumber = generateCode(cid, uid, glth.getPostingDate());
         glth.setDocumentNumber(documentNumber);
-
-
-//        DocumentTypeDTO documentTypeDTO = erpMdModuleService.getDocumentType(cid, uid, glth.getDocumentTypeId());
-//        PrintFormatLogDTO printFormatLogDTO = new PrintFormatLogDTO();
-//        printFormatLogDTO.setHeaderTransId(glth.getId());
-//        printFormatLogDTO.setPrintFormatId(documentTypeDTO.getPrintFormatId());
-//        printFormatLogDTO.setPostingDate(glth.getPostingDate());
-//        var printFormatLog = erpMdModuleService.createPrintFormatLog(cid, uid, printFormatLogDTO);
-//
-//        glth.setPrintFormatNumber(printFormatLog.getFormat());
         glth.setFuncId(glth.getId());
-
         repo.save(glth);
-
         // end create invoiceFormatLog and create printFormatLog
-
         var listItem = glTransDetailsRepo.findAllByCompanyIdAndGlTransHeaderIdAndStatusOrderByDescriptionAscRecordTypeAsc(cid, obj.getId(), Constants.ENTITY_ACTIVE);
         if (postingType.equals(Constants.TRANSACTION_POSTING_TYPE.negative.v())) {
             for (var item : listItem) {
