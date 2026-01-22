@@ -2135,7 +2135,7 @@ public class FaTransHeaderService {
         if (request.getAssetGroupId() == null) throw new BusinessException("asset_group_id_is_null");
     }
 
-    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, Long invoiceFormatId, boolean isAutoApprove, String NumberRange, String Format) {
+    public FaTransHeader cancel(Long cid, String uid, Long id, Integer postingType, Integer stageId, boolean isAutoApprove, String NumberRange, String Format) {
         FaTransHeader obj = repo.findByCompanyIdAndId(cid, id).orElseThrow(() -> new BusinessException(errorMessage("Item-not-found")));
 
         var cloneFaTransHeader = new FaTransHeader();
