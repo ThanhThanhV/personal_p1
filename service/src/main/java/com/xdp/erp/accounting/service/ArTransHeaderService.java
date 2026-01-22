@@ -6495,6 +6495,18 @@ public class ArTransHeaderService {
     public ArTransHeaderDTO createPublic(Long cid, String uid, CreateArTransHeaderDTO request) {
 //        checkPublicPermission(cid, uid);
         mapRequestOdooToCreateArTransHeaderDTO(cid, request);
+        Optional<ArTransHeader> existed = repo.findByCompanyIdAndReferenceDocumentAndTransactionTypeIdAndCancelStatusAndCustomerIdAndPeriodId(
+                cid, request.getReferenceDocument(), request.getTransactionTypeId(), request.getCancelStatus(),
+                request.getCustomerId(), request.getPeriodId()
+        );
+        if (existed.isPresent()) {
+            throw new BusinessException(errorMessage(
+                    String.format("Payment already exists for ReferenceDocument=%s, TransactionTypeId=%s",
+                            request.getReferenceDocument(), request.getTransactionTypeId()
+                    )
+            ));
+        }
+
         return createGeneralWithoutValid(cid, uid, request);
     }
 

@@ -462,4 +462,7 @@ public interface ArTransHeaderRepo extends BaseRepo<ArTransHeader, Long> {
                                                                     @Param("processInstanceId") Long processInstanceId);
 
     Optional<ArTransHeader> findByCompanyIdAndProcessInstanceId(Long cid, Long id);
+
+    Optional<ArTransHeader> findByCompanyIdAndReferenceDocumentAndTransactionTypeIdAndCancelStatusAndCustomerIdAndPeriodId(
+            Long cid, String referenceDocument, Long transactionTypeId, Integer cancelStatus, Long customerId, Long periodId);
 }
