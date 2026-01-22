@@ -539,7 +539,6 @@ public class ApTransHeaderApi {
             , @Parameter(description = "Id of User") @RequestHeader String uid
             , @Parameter(description = "accountIds") @RequestParam String accountIds
             , @RequestParam(value = "vendorIds", required = false, defaultValue = "0") String vendorIds
-//            , @RequestParam(value = "fromDate", required = false) Date fromDate
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try {
