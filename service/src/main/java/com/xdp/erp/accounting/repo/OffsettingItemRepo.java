@@ -87,7 +87,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "oi.postingType," +
             "oi.referenceDebitId," +
             "oi.referenceCreditId," +
-            "ap.printFormatNumber," +
+            "ap.documentNumber," +
             "ad.accountId," +
             "ad.vendorId," +
             "ap.description," +
@@ -129,7 +129,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "oi.postingType," +
             "oi.referenceDebitId," +
             "oi.referenceCreditId," +
-            "ar.printFormatNumber," +
+            "ar.documentNumber," +
             "ad.accountId," +
             "ad.customerId," +
             "ar.description," +

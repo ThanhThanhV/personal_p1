@@ -590,7 +590,6 @@ public class ApTransHeaderApi {
             , @RequestParam(value = "toDate", required = false) Date toDate
     ) {
         try {
-            ;
             return ResponseUtils.handlerSuccess(service.trialBalanceReport(cid, uid, vendorIds, vendorId, accountIds, fromDate, toDate));
         } catch (Exception ex) {
             return ResponseUtils.handlerException(ex);
