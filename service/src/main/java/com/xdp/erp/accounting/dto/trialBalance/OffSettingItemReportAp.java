@@ -20,7 +20,7 @@ public class OffSettingItemReportAp {
     private Integer postingType;
     private Long referenceDebitId;
     private Long referenceCreditId;
-    private String printFormatNumber;
+    private String documentNumber;
     private Long accountId;
     private Long vendorId;
     private String description;
@@ -28,7 +28,7 @@ public class OffSettingItemReportAp {
     private Date documentDate;
     private String invoiceNumber;
 
-    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String printFormatNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate) {
+    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -38,7 +38,7 @@ public class OffSettingItemReportAp {
         this.postingType = postingType;
         this.referenceDebitId = referenceDebitId;
         this.referenceCreditId = referenceCreditId;
-        this.printFormatNumber = printFormatNumber;
+        this.documentNumber = documentNumber;
         this.accountId = accountId;
         this.vendorId = vendorId;
         this.description = description;
@@ -46,7 +46,7 @@ public class OffSettingItemReportAp {
         this.documentDate = documentDate;
     }
 
-    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String printFormatNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate,String invoiceNumber) {
+    public OffSettingItemReportAp(Long id, Long offsetHeaderId, Long debitAcct, Long creditAcct, BigDecimal localAmount, BigDecimal transactionAmount, Integer postingType, Long referenceDebitId, Long referenceCreditId, String documentNumber, Long accountId, Long vendorId, String description, Date postingDate, Date documentDate,String invoiceNumber) {
         this.id = id;
         this.offsetHeaderId = offsetHeaderId;
         this.debitAcct = debitAcct;
@@ -56,7 +56,7 @@ public class OffSettingItemReportAp {
         this.postingType = postingType;
         this.referenceDebitId = referenceDebitId;
         this.referenceCreditId = referenceCreditId;
-        this.printFormatNumber = printFormatNumber;
+        this.documentNumber = documentNumber;
         this.accountId = accountId;
         this.vendorId = vendorId;
         this.description = description;
