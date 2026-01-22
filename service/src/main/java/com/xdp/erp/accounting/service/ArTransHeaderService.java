@@ -2903,9 +2903,7 @@ public class ArTransHeaderService {
             if (document != null) {
                 var resultLine = new ArAgedTrialBalanceReportDTO();
                 resultLine.setInDueDate(accountDetails.getDueDate());
-                if (document.getPrintFormatNumber() != null)
-                    resultLine.setDocumentNumber(document.getPrintFormatNumber());
-                else resultLine.setDocumentNumber("");
+                resultLine.setDocumentNumber(document.getDocumentNumber());
                 if (accountDetails.getInvoiceId() == null) {
                     resultLine.setBillingDate(document.getDocDate());
                     resultLine.setDescription(document.getDescription());
@@ -3960,7 +3958,7 @@ public class ArTransHeaderService {
                     line.setCustomerId(customerLine);
                     line.setAccountId(accountLine);
                     line.setPostingDate(ar.getPostingDate());
-                    line.setDocumentNumber(ar.getPrintFormatNumber());
+                    line.setDocumentNumber(ar.getDocumentNumber());
                     line.setInvoiceNumber(ar.getInvoiceNumber());
 
                     GlTransDetails glDesc = glTransDetailsMap.getOrDefault(
@@ -4753,7 +4751,7 @@ public class ArTransHeaderService {
                         resultLine.setDocumentDate(offSettingItemReportAr.getDocumentDate());
                         resultLine.setCustomerId(offSettingItemReportAr.getCustomerId());
                         resultLine.setPostingDate(offSettingItemReportAr.getPostingDate());
-                        resultLine.setDocumentNumber(offSettingItemReportAr.getPrintFormatNumber());
+                        resultLine.setDocumentNumber(offSettingItemReportAr.getDocumentNumber());
 
                         Long debitAcct = offSettingItemReportAr.getDebitAcct();
                         Long creditAcct = offSettingItemReportAr.getCreditAcct();
