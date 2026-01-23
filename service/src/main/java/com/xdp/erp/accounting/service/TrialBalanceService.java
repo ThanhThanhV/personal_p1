@@ -237,7 +237,7 @@ public class TrialBalanceService {
                     sumAmount = accountHistory.getPtdDebitBalance()
                             .add(accountHistory.getPtdCreditBalance())
                             .add(accountHistory.getDebitAmount())
-                            .subtract(accountHistory.getCreditAmount());;
+                            .subtract(accountHistory.getCreditAmount());
                 }
             }
 
