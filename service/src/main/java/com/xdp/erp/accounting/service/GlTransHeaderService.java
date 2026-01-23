@@ -2904,7 +2904,7 @@ public class GlTransHeaderService {
                     mapDetail.put("documentDate", detailAccountDTO.getDocDate());
                     if (detailAccountDTO.getDocTypeId() != null)
                         mapDetail.put("documentType", mapDocTypeName.get(detailAccountDTO.getDocTypeId()));
-                    mapDetail.put("documentNumber", detailAccountDTO.getDocumentNumber());
+                    mapDetail.put("documentNumber", glTransHeader.getDocumentNumber());
                     mapDetail.put("generalDescription", detailAccountDTO.getDescription());
                     String codeDebitAccount = mapAccount.get(detailAccountDTO.getDebitAccountId()) != null ?  mapAccount.get(detailAccountDTO.getDebitAccountId()).getAccountCode() : "";
                     String codeCreditAccount = mapAccount.get(detailAccountDTO.getCreditAccountId()) != null ? mapAccount.get(detailAccountDTO.getCreditAccountId()).getAccountCode() : "";
