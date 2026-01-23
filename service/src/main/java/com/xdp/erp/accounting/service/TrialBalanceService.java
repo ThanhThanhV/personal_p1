@@ -234,7 +234,10 @@ public class TrialBalanceService {
                     accountHistories.sort(comParseAccount);
 
                     accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
-                    sumAmount = accountHistory.getEndBalance();
+                    sumAmount = accountHistory.getPtdDebitBalance()
+                            .add(accountHistory.getPtdCreditBalance())
+                            .add(accountHistory.getDebitAmount())
+                            .subtract(accountHistory.getCreditAmount());;
                 }
             }
 
