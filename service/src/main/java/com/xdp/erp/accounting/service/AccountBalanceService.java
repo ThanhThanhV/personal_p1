@@ -487,11 +487,8 @@ public class AccountBalanceService {
 
                     accountHistory = accountHistories.stream().reduce((first, second) -> second).get();
 
-                    if (accountHistory != null && !accountHistory.isNew()) {
-                        openingBalance = accountHistory.getPtdDebitBalance()
-                                .add(accountHistory.getPtdCreditBalance())
-                                .add(accountHistory.getDebitAmount())
-                                .subtract(accountHistory.getCreditAmount());
+                    if (!accountHistory.isNew()) {
+                        openingBalance = accountHistory.getEndBalance();
                     }
                 }
             }
