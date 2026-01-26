@@ -137,7 +137,17 @@ public class ReportDetailAccountService {
         } else if (reportDetailAccountDTO.getPtdOpenAmount().compareTo(BigDecimal.ZERO) > 0) {
             sumDebitTopLine = reportDetailAccountDTO.getPtdOpenAmount();
         }
-        detailAccountDTOS = detailAccountDTOS.stream().filter(o -> glTransHeaders.stream().filter(x -> x.getId().equals(o.getTransHeaderId())).collect(Collectors.toList()).size() > 0).collect(Collectors.toList());
+        Map<Long, String> glDocNumberMap = glTransHeaders.stream()
+                .collect(Collectors.toMap(
+                        GlTransHeader::getId,
+                        GlTransHeader::getDocumentNumber
+                ));
+        detailAccountDTOS = detailAccountDTOS.stream()
+                .filter(o -> glDocNumberMap.containsKey(o.getTransHeaderId()))
+                .peek(o -> o.setDocumentNumber(
+                        glDocNumberMap.get(o.getTransHeaderId())
+                ))
+                .collect(Collectors.toList());
         for (DetailAccountDTO detailAccountDTO : detailAccountDTOS) {
             if(detailAccountDTO.getFuncId() != null) {
                 if(arTransHeaderMap.containsKey(detailAccountDTO.getFuncId())) {
