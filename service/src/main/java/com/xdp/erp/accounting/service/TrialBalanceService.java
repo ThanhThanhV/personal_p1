@@ -167,7 +167,7 @@ public class TrialBalanceService {
         BigDecimal totalEndDebitAmount = BigDecimal.ZERO;
         BigDecimal totalEndCreditAmount = BigDecimal.ZERO;
         for (AccountDTO accountDTO : listAccount) {
-            if (accountDTO.getId() == 2111009901) {
+            if (accountDTO.getId() == 3381009901L) {
                 log.info("debug");
             }
             List<DetailAccountDTO> detailAccountDTOList = detailAccountDTOS
@@ -315,8 +315,14 @@ public class TrialBalanceService {
                     }
                 }
             }
+            BigDecimal endBalance = BigDecimal.ZERO;
 
-            BigDecimal endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).subtract(creditAmount);
+            if (creditAmount.compareTo(BigDecimal.ZERO) > 0) {
+                endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).subtract(creditAmount);
+            } else {
+                endBalance = ptdDebitAmount.add(ptdCreditAmount).add(debitAmount).add(creditAmount);
+            }
+
             if (endBalance.compareTo(BigDecimal.ZERO) > 0) {
                 endDebitAmount = endBalance;
             } else {
