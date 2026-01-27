@@ -3514,6 +3514,8 @@ public class ApTransHeaderService {
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
+        var listTax = erpMdModuleService.listTax(cid, uid);
+
         //remove account null in listTaxCoa
         listTaxCoa.removeIf(x -> x.getPurchaseAccountId() == null);
 
@@ -3614,6 +3616,19 @@ public class ApTransHeaderService {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 sumGTGTAmount = sumGTGTAmount.add(localAmount);
                             }
+
+                            Long taxId = itemDetail.getTaxId();
+                            resultLine.setTaxId(taxId);
+
+                            if (taxId != null) {
+                                listTax.stream()
+                                        .filter(t -> taxId.equals(t.getId()))
+                                        .findFirst()
+                                        .ifPresent(tax -> {
+                                            resultLine.setTaxCode(tax.getTaxCode());
+                                            resultLine.setTaxName(tax.getTaxName());
+                                        });
+                            }
                         }
 
                         resultLine.setRevenueNonTax(revenueNonTax);
@@ -3672,6 +3687,19 @@ public class ApTransHeaderService {
                             if (isTax && itemDetail.getTaxId() != null) {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 sumGTGTAmount = sumGTGTAmount.add(localAmount);
+                            }
+
+                            Long taxId = itemDetail.getTaxId();
+                            resultLine.setTaxId(taxId);
+
+                            if (taxId != null) {
+                                listTax.stream()
+                                        .filter(t -> taxId.equals(t.getId()))
+                                        .findFirst()
+                                        .ifPresent(tax -> {
+                                            resultLine.setTaxCode(tax.getTaxCode());
+                                            resultLine.setTaxName(tax.getTaxName());
+                                        });
                             }
                         }
                         resultLine.setRevenueNonTax(revenueNonTax);

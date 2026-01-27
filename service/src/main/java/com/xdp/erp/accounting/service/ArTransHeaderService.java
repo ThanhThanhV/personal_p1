@@ -3199,6 +3199,18 @@ public class ArTransHeaderService {
                                 if (isTax && itemDetail.getTaxId() != null) {
                                     gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 }
+
+                                resultLine.setTaxId(itemDetail.getTaxId());
+
+                                if (itemDetail.getTaxId() != null) {
+                                    listTax.stream()
+                                            .filter(t -> taxId.equals(t.getId()))
+                                            .findFirst()
+                                            .ifPresent(tax -> {
+                                                resultLine.setTaxCode(tax.getTaxCode());
+                                                resultLine.setTaxName(tax.getTaxName());
+                                            });
+                                }
                             }
                             resultLine.setRevenueNonTax(revenueNonTax);
                             resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
@@ -3263,6 +3275,18 @@ public class ArTransHeaderService {
                                 }
                                 if (isTax && itemDetail.getTaxId() != null) {
                                     gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                                }
+
+                                resultLine.setTaxId(itemDetail.getTaxId());
+
+                                if (itemDetail.getTaxId() != null) {
+                                    listTax.stream()
+                                            .filter(t -> taxId.equals(t.getId()))
+                                            .findFirst()
+                                            .ifPresent(tax -> {
+                                                resultLine.setTaxCode(tax.getTaxCode());
+                                                resultLine.setTaxName(tax.getTaxName());
+                                            });
                                 }
                             }
 
