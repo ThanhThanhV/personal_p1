@@ -3582,6 +3582,8 @@ public class ApTransHeaderService {
                         var listDetails = glTransDetailsListMap.get(invoice.getTransHeaderId());
                         level++;
                         resultLine.setLevel(level);
+                        resultLine.setInvoiceSign(invoice.getInvoiceSign());
+                        resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
                         resultLine.setTransHeaderId(glTransHeader.getId());
                         resultLine.setDocumentNumber(glTransHeader.getDocumentNumber());
                         resultLine.setInvoiceNumber(invoice.getInvoiceNumber());
@@ -3642,6 +3644,8 @@ public class ApTransHeaderService {
                         var listDetails = apTransDetailsListMap.get(invoice.getTransHeaderId());
 
                         level++;
+                        resultLine.setInvoiceSign(invoice.getInvoiceSign());
+                        resultLine.setInvoiceFormat(invoice.getInvoiceFormat());
                         resultLine.setLevel(level);
                         resultLine.setTransHeaderId(apTransHeader.getId());
                         resultLine.setDocumentNumber(apTransHeader.getDocumentNumber());

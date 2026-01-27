@@ -46,4 +46,8 @@ public class ListOfInvoiceDocumentsReportDTO {
 
     private String taxCode;
 
+    private String invoiceFormat;
+
+    private String invoiceSign;
+
 }
