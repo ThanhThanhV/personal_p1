@@ -121,8 +121,13 @@ public class AccountBalanceService {
             String search,
             List<Long> accountIds,
             Integer level,
-            String voucherType
+            String voucherType,
+            Long currencyId
     ) {
+
+        if (currencyId == null) {
+            currencyId = -1L;
+        }
 
         /* 0. LOAD ACCOUNT LEVEL (CHỈ ĐỂ BIẾT ACCOUNT CHA)*/
         List<AccountLevelDTO> listAccountLevel = new ArrayList<>();
@@ -188,7 +193,8 @@ public class AccountBalanceService {
                         cid,
                         fromDate,
                         toDate,
-                        accountIds
+                        accountIds,
+                        currencyId
                 );
 
         /*GROUP PHÁT SINH THEO ACCOUNT TIỀN*/

@@ -185,7 +185,7 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             "th.postingDate, th.docDate, th.documentTypeId, th.documentNumber, th.description, oai.localAmount," +
             "oai.creditAcct, oai.debitAcct, th.postingType, oai.referenceCreditId, oai.referenceDebitId, th.funcId) " +
             "from OffsettingAccountItem oai inner join OffsettingAccountHeader oah " +
-            "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id " +
+            "on oai.offsetHeaderId = oah.id inner join GlTransHeader th on oah.transHeaderId = th.id and (th.currencyId = :currencyId or -1 = :currencyId) " +
             "where th.companyId = :cid and oah.offsetStatus = 1 " +
             "and th.transactionStage = 3 " +
             "and (coalesce(:fromDate, null) is null or th.postingDate >= :fromDate) " +
@@ -196,7 +196,8 @@ public interface OffsettingItemRepo extends JpaRepository<OffsettingAccountItem,
             @Param("cid") Long cid,
             @Param("fromDate") Date fromDate,
             @Param("toDate") Date toDate,
-            @Param("accountId") List<Long> accountId
+            @Param("accountId") List<Long> accountId,
+            @Param("currencyId") Long currencyId
     );
 
     @Query(value = "select new com.xdp.erp.accounting.dto.reportDetailAccount.DetailAccountDTO(th.id," +
