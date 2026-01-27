@@ -40,4 +40,10 @@ public class ListOfInvoiceDocumentsReportDTO {
 
     private Integer taxCategoryId;
 
+    private String taxName;
+
+    private Long taxId;
+
+    private String taxCode;
+
 }

@@ -44,4 +44,8 @@ public class SalesInvoiceListReportDTO {
 
     private Long taxId;
 
+    private String taxCode;
+
+    private String taxName;
+
 }

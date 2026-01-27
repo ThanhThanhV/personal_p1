@@ -741,7 +741,7 @@ public class ArTransHeaderService {
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
             throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
         }
-        if (debit.subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
 
@@ -1909,7 +1909,7 @@ public class ArTransHeaderService {
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
@@ -3199,6 +3199,18 @@ public class ArTransHeaderService {
                                 if (isTax && itemDetail.getTaxId() != null) {
                                     gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 }
+
+                                resultLine.setTaxId(itemDetail.getTaxId());
+
+                                if (itemDetail.getTaxId() != null) {
+                                    listTax.stream()
+                                            .filter(t -> taxId.equals(t.getId()))
+                                            .findFirst()
+                                            .ifPresent(tax -> {
+                                                resultLine.setTaxCode(tax.getTaxCode());
+                                                resultLine.setTaxName(tax.getTaxName());
+                                            });
+                                }
                             }
                             resultLine.setRevenueNonTax(revenueNonTax);
                             resultLine.setGtgtHaveDeducted(gtgtHaveDeduct);
@@ -3263,6 +3275,18 @@ public class ArTransHeaderService {
                                 }
                                 if (isTax && itemDetail.getTaxId() != null) {
                                     gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
+                                }
+
+                                resultLine.setTaxId(itemDetail.getTaxId());
+
+                                if (itemDetail.getTaxId() != null) {
+                                    listTax.stream()
+                                            .filter(t -> taxId.equals(t.getId()))
+                                            .findFirst()
+                                            .ifPresent(tax -> {
+                                                resultLine.setTaxCode(tax.getTaxCode());
+                                                resultLine.setTaxName(tax.getTaxName());
+                                            });
                                 }
                             }
 

@@ -1669,7 +1669,7 @@ public class ApTransHeaderService {
 
         debit = debit.setScale(0, RoundingMode.HALF_UP);
         credit = credit.setScale(0, RoundingMode.HALF_UP);
-        if (debit.subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
     }
@@ -2108,7 +2108,7 @@ public class ApTransHeaderService {
         if (debit.compareTo(BigDecimal.ZERO) == 0 || credit.compareTo(BigDecimal.ZERO) == 0) {
             throw new BusinessException(errorMessage("debit_or_credit_is_zero"));
         }
-        if (debit.subtract(credit.abs()).compareTo(BigDecimal.ZERO) != 0) {
+        if (debit.subtract(credit).compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException(errorMessage("debit_and_credit_not_equal"));
         }
 
@@ -3514,6 +3514,8 @@ public class ApTransHeaderService {
 
         var listTaxCoa = erpMdModuleService.listTaxCoa(cid, uid);
 
+        var listTax = erpMdModuleService.listTax(cid, uid);
+
         //remove account null in listTaxCoa
         listTaxCoa.removeIf(x -> x.getPurchaseAccountId() == null);
 
@@ -3614,6 +3616,19 @@ public class ApTransHeaderService {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 sumGTGTAmount = sumGTGTAmount.add(localAmount);
                             }
+
+                            Long taxId = itemDetail.getTaxId();
+                            resultLine.setTaxId(taxId);
+
+                            if (taxId != null) {
+                                listTax.stream()
+                                        .filter(t -> taxId.equals(t.getId()))
+                                        .findFirst()
+                                        .ifPresent(tax -> {
+                                            resultLine.setTaxCode(tax.getTaxCode());
+                                            resultLine.setTaxName(tax.getTaxName());
+                                        });
+                            }
                         }
 
                         resultLine.setRevenueNonTax(revenueNonTax);
@@ -3672,6 +3687,19 @@ public class ApTransHeaderService {
                             if (isTax && itemDetail.getTaxId() != null) {
                                 gtgtHaveDeduct = gtgtHaveDeduct.add(localAmount);
                                 sumGTGTAmount = sumGTGTAmount.add(localAmount);
+                            }
+
+                            Long taxId = itemDetail.getTaxId();
+                            resultLine.setTaxId(taxId);
+
+                            if (taxId != null) {
+                                listTax.stream()
+                                        .filter(t -> taxId.equals(t.getId()))
+                                        .findFirst()
+                                        .ifPresent(tax -> {
+                                            resultLine.setTaxCode(tax.getTaxCode());
+                                            resultLine.setTaxName(tax.getTaxName());
+                                        });
                             }
                         }
                         resultLine.setRevenueNonTax(revenueNonTax);
