@@ -224,6 +224,12 @@ public class ReportDetailAccountService {
                 //balance = balance.subtract(detailAccountDTO.getCreditAmount().multiply(new BigDecimal(-1)).add(detailAccountDTO.getDebitAmount()));
                 detailAccountDTO.setOutstandingBalance(outStandingBalance);
 
+                if (Objects.equals(detailAccountDTO.getDocumentNumber(), null)) {
+                    GlTransHeader rootGlTransHeader = glTransHeaderRepo.findByCompanyIdAndId(cid, detailAccountDTO.getTransHeaderId())
+                            .orElse(new GlTransHeader());
+                    detailAccountDTO.setDocumentNumber(rootGlTransHeader.getDocumentNumber());
+                }
+
                 detailAccountResponse.add(detailAccountDTO);
             }
 
@@ -258,6 +264,12 @@ public class ReportDetailAccountService {
 
                 //balance = balance.subtract(detailAccountDebit.getCreditAmount().multiply(new BigDecimal(-1)).add(detailAccountDebit.getDebitAmount()));
                 detailAccountDebit.setOutstandingBalance(outStandingBalance);
+
+                if (Objects.equals(detailAccountDebit.getDocumentNumber(), null)) {
+                    GlTransHeader rootGlTransHeader = glTransHeaderRepo.findByCompanyIdAndId(cid, detailAccountDebit.getTransHeaderId())
+                            .orElse(new GlTransHeader());
+                    detailAccountDebit.setDocumentNumber(rootGlTransHeader.getDocumentNumber());
+                }
 
                 detailAccountResponse.add(detailAccountDebit);
             }
