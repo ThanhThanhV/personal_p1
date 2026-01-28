@@ -3864,6 +3864,7 @@ public class ApTransHeaderService {
         }
 
         var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
+        List<Date> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
 
         for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
@@ -3871,10 +3872,10 @@ public class ApTransHeaderService {
             referenceItemIds.add(offSettingItemReportAp.getReferenceDebitId());
         }
 
-        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceItemIds), Constants.ENTITY_ACTIVE);
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.getByReport(cid, listAccountIds, docDates);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
-        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds);
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds, referenceItemIds);
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 
@@ -4776,15 +4777,16 @@ public class ApTransHeaderService {
             listAccountIdsTemp.addAll(listAccountIds);
         }
         var listReport = offsettingItemRepo.getListReport(cid, listVendorIdsTemp, listAccountIdsTemp, fromDate, toDateFilter);
+        List<Date> docDates = listReport.stream().map(OffSettingItemReportAp::getDocumentDate).distinct().sorted().toList();
         Set<Long> referenceItemIds = new HashSet<>();
         for (OffSettingItemReportAp offSettingItemReportAp : listReport) {
             referenceItemIds.add(offSettingItemReportAp.getReferenceCreditId());
             referenceItemIds.add(offSettingItemReportAp.getReferenceDebitId());
         }
-        List<ApTransDetails> apTransDetails = apTransDetailsRepo.findAllByCompanyIdAndIdInAndStatus(cid, new ArrayList<>(referenceItemIds), Constants.ENTITY_ACTIVE);
+        List<ApTransDetails> apTransDetails = apTransDetailsRepo.getByReport(cid, listAccountIds, docDates);
         Map<Long, ApTransDetails> apTransDetailsMap = apTransDetails.stream().collect(Collectors.toMap(ApTransDetails::getId, Function.identity()));
 
-        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds);
+        List<GlTransDetails> glTransDetailsList = glTransDetailsRepo.findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.ENTITY_ACTIVE, referenceItemIds, referenceItemIds);
 
         Map<Long, GlTransDetails> glTransDetailsMap = glTransDetailsList.stream().collect(Collectors.toMap(GlTransDetails::getId, Function.identity()));
 

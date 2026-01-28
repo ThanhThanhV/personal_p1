@@ -957,7 +957,7 @@ public class ReportDetailAccountServiceV2 {
             }
             if (ObjectUtils.isEmpty(glTransDetails)) {
                 glTransDetails = glTransDetailsRepo
-                        .findAllByCompanyIdAndStatusAndReferenceItemIdIn(cid, Constants.STATUS_ACTIVE, new HashSet<>(referenceIds));
+                        .findAllByCompanyIdAndStatusAndReferenceItemIdInOrIdIn(cid, Constants.STATUS_ACTIVE, new HashSet<>(referenceIds), new HashSet<>(referenceIds));
 
                 if (Boolean.TRUE.equals(request.getIsCache())) {
                     String description = "Get GL Trans Details. Cache key: " + keyCache;
